@@ -4,7 +4,7 @@
 namespace Game::Cmp::SceneSettings
 {
 
-//! @brief Scene-level setting toggling shader effects, e.g. via the F9 debug/cheat key.
+//! @brief Scene-level setting toggling shader effects.
 struct Shaders
 {
   //! @brief Whether shader effects are active.

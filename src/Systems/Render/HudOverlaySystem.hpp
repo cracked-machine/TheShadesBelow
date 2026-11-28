@@ -48,7 +48,7 @@ public:
   void update( sf::Time dt ) override;
 
   //! @brief Render the current dungeon level depth text while its display cooldown has not yet elapsed.
-  //! Not part of update(): only GraveyardScene advances the display timer, so other scenes would show it frozen.
+  //! Not part of update(): only GraveyardScene and VillageScene advance the display timer, so other scenes would show it frozen.
   void render_level_depth();
 
 private:

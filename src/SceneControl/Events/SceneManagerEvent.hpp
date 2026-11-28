@@ -44,7 +44,9 @@ struct SceneManagerEvent
     //! @brief Exit the shop scene, returning to the graveyard scene.
     EXIT_SHOP,
     //! @brief Return to the title scene.
-    RETURN_TO_TITLE
+    RETURN_TO_TITLE,
+    //! @brief Jump to the village scene (final level). Debug shortcut.
+    ENTER_VILLAGE
   };
 
   //! @brief The scene transition requested by this event.

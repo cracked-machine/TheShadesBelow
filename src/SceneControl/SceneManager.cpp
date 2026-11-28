@@ -13,8 +13,10 @@
 #include <SceneControl/Scenes/SettingsMenuScene.hpp>
 #include <SceneControl/Scenes/ShopScene.hpp>
 #include <SceneControl/Scenes/TitleScene.hpp>
+#include <SceneControl/Scenes/VillageScene.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
+#include <Utils/Player.hpp>
 
 namespace Game::Scene
 {
@@ -237,8 +239,17 @@ void SceneManager::handle_events( const Events::SceneManagerEvent &event )
     }
     case Events::SceneManagerEvent::Type::EXIT_SHOP: {
       SPDLOG_DEBUG( "SceneManager: Events::SceneManagerEvent::Type::EXIT_SHOP requested" );
-      auto graveyard_scene = std::make_unique<GraveyardScene>( m_sound_bank, m_system_store, m_nav_event_dispatcher );
-      replace( std::move( graveyard_scene ), RegCopyMode::ALL );
+      // the last level of the run is the village, every other level is a new graveyard
+      if ( Utils::Player::is_next_level_final( m_scene_stack.current().registry() ) )
+      {
+        auto village_scene = std::make_unique<VillageScene>( m_sound_bank, m_system_store, m_nav_event_dispatcher );
+        replace( std::move( village_scene ), RegCopyMode::ALL );
+      }
+      else
+      {
+        auto graveyard_scene = std::make_unique<GraveyardScene>( m_sound_bank, m_system_store, m_nav_event_dispatcher );
+        replace( std::move( graveyard_scene ), RegCopyMode::ALL );
+      }
       break;
     }
     case Events::SceneManagerEvent::Type::ENTER_RUIN_LOWER: {
@@ -301,6 +312,12 @@ void SceneManager::handle_events( const Events::SceneManagerEvent &event )
       SPDLOG_DEBUG( "SceneManager: Events::SceneManagerEvent::Type::LEVEL_COMPLETE requested" );
       auto level_complete_scene = std::make_unique<LevelCompleteScene>( m_sound_bank, m_system_store, m_nav_event_dispatcher );
       replace( std::move( level_complete_scene ), RegCopyMode::ALL, /*xfer_cart_barrels=*/true );
+      break;
+    }
+    case Events::SceneManagerEvent::Type::ENTER_VILLAGE: {
+      SPDLOG_DEBUG( "SceneManager: Events::SceneManagerEvent::Type::ENTER_VILLAGE requested" );
+      auto village_scene = std::make_unique<VillageScene>( m_sound_bank, m_system_store, m_nav_event_dispatcher );
+      replace( std::move( village_scene ), RegCopyMode::ALL );
       break;
     }
     case Events::SceneManagerEvent::Type::RETURN_TO_TITLE: {

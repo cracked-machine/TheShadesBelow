@@ -114,6 +114,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/SceneControl/SceneInputRouter.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/SceneManager.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/GraveyardScene.cpp
+    ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/VillageScene.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/SettingsMenuScene.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/GameOverScene.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/TitleScene.cpp

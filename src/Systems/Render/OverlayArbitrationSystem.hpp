@@ -105,7 +105,7 @@ private:
   //! @brief True if the current scene has the grimoire overlay (open book and hover).
   [[nodiscard]] bool has_grimoire();
 
-  //! @brief True if the current scene shows the level depth banner. Only GraveyardScene advances its display timer.
+  //! @brief True if the current scene shows the level depth banner. Only GraveyardScene and VillageScene advance its display timer.
   [[nodiscard]] bool has_level_depth();
 
   //! @brief True if the current scene has the cart barrel overlay.

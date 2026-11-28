@@ -184,6 +184,12 @@ bool is_final_level_depth( entt::registry &reg )
   return get_level_depth( reg ).get_count() >= static_cast<unsigned int>( max_depth );
 }
 
+bool is_next_level_final( entt::registry &reg )
+{
+  const int max_depth = std::max( 1, Sys::PersistSystem::get<Cmp::Persist::MaxLevelDepth>( reg ).get_value() );
+  return get_level_depth( reg ).get_count() + 1 >= static_cast<unsigned int>( max_depth );
+}
+
 Cmp::Player::Wealth &get_wealth( entt::registry &reg )
 {
   auto *wealth = reg.try_get<Cmp::Player::Wealth>( get_entity( reg ) );

@@ -27,7 +27,9 @@ enum class SceneId {
   //! @brief The game over scene
   GAME_OVER,
   //! @brief The level complete scene
-  LEVEL_COMPLETE
+  LEVEL_COMPLETE,
+  //! @brief The village scene: the final level
+  VILLAGE
 };
 
 //! @brief Identifies which scene an entity/context belongs to.

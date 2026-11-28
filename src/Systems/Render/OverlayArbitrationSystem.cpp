@@ -203,7 +203,11 @@ bool OverlayArbitrationSystem::has_barber() { return Utils::is_current_scene( re
 
 bool OverlayArbitrationSystem::has_grimoire() { return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ); }
 
-bool OverlayArbitrationSystem::has_level_depth() { return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ); }
+bool OverlayArbitrationSystem::has_level_depth()
+{
+  return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ) or
+         Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::VILLAGE );
+}
 
 bool OverlayArbitrationSystem::has_cart_overlay() { return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ); }
 

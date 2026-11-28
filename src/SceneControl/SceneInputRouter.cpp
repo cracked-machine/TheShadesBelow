@@ -40,11 +40,17 @@
 #include <SceneControl/Events/ProcessSettingsMenuSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessShopSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessTitleSceneInputEvent.hpp>
+#include <SceneControl/Events/ProcessVillageSceneInputEvent.hpp>
 #include <SceneControl/Events/SceneManagerEvent.hpp>
 #include <SceneControl/SceneInputRouter.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/ShopSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
+#include <Components/Persistent/MaxLevelDepth.hpp>
+#include <Components/Player/LevelDepth.hpp>
+#include <Components/SceneSettings/CurrentScene.hpp>
+#include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
 
@@ -67,6 +73,8 @@ SceneInputRouter::SceneInputRouter( entt::registry &reg, sf::RenderWindow &m_win
   m_nav_event_dispatcher.sink<Events::ProcessTitleSceneInputEvent>().connect<&SceneInputRouter::title_scene_input_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessSettingsMenuSceneInputEvent>().connect<&SceneInputRouter::settings_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessGraveyardSceneInputEvent>().connect<&SceneInputRouter::graveyard_scene_state_handler>(this );
+  // the village plays like the graveyard: its graveyard-only overlays (grimoire, leave prompt) are gated on the scene id
+  m_nav_event_dispatcher.sink<Events::ProcessVillageSceneInputEvent>().connect<&SceneInputRouter::graveyard_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessGameoverSceneInputEvent>().connect<&SceneInputRouter::game_over_scene_state_handler>(this );
   m_nav_event_dispatcher.sink<Events::ProcessLevelCompleteSceneInputEvent>().connect<&SceneInputRouter::level_complete_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessCryptSceneInputEvent>().connect<&SceneInputRouter::crypt_scene_state_handler>( this );
@@ -751,7 +759,15 @@ void SceneInputRouter::try_handle_debug_key( [[maybe_unused]] sf::Keyboard::Scan
     get_systems_event_queue().trigger( Events::OverlayEvent( Events::OverlayEvent::OverlayActions::DEBUG_TOGGLE ) );
   }
   else if ( scancode == Scancode::F4 ) { toggle_setting<Cmp::SceneSettings::ShowNavmesh>( "Show navmesh is" ); }
-  else if ( scancode == Scancode::F9 ) { toggle_setting<Cmp::SceneSettings::Shaders>( "Shaders are" ); }
+  else if ( scancode == Scancode::F9 and Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ) )
+  {
+    // jump to the final level: VillageScene::on_init() adds one level, landing the player on exactly MaxLevelDepth
+    const auto max_depth = static_cast<unsigned int>( std::max( 1, Sys::PersistSystem::get<Cmp::Persist::MaxLevelDepth>( reg() ).get_value() ) );
+    auto &level_depth = Utils::Player::get_level_depth( reg() );
+    if ( level_depth.get_count() + 1 < max_depth ) { level_depth.increment_count( max_depth - 1 - level_depth.get_count() ); }
+    Factory::Player::remove_player_last_graveyard_pos( reg() );
+    enqueue( Events::SceneManagerEvent::Type::ENTER_VILLAGE );
+  }
   else if ( scancode == Scancode::F10 ) { toggle_setting<Cmp::SceneSettings::Footsteps>( "Footsteps are" ); }
   else if ( scancode == Scancode::F11 ) { queue_suicide_event(); }
   else if ( scancode == Scancode::Numpad3 ) { Utils::Player::get_stats( reg() ).apply( { {}, {}, {}, Cmp::Stats::Infamy{ 10 }, {}, {} } ); }

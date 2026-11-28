@@ -97,6 +97,11 @@ Cmp::Player::LevelDepth &get_level_depth( entt::registry &reg );
 //! @return true if completing this level ends the run
 bool is_final_level_depth( entt::registry &reg );
 
+//! @brief Whether the level after the player's current one is the last of the run (Cmp::Persist::MaxLevelDepth or deeper).
+//! @param reg
+//! @return true if the next level is the final (village) level
+bool is_next_level_final( entt::registry &reg );
+
 //! @brief Get the player's wealth object.
 //! @param reg reference to the entt registry
 //! @return Cmp::Player::Wealth& Reference to the player's wealth.

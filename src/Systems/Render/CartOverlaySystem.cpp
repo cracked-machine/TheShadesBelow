@@ -15,9 +15,9 @@
 
 #include <algorithm>
 #include <format>
-#include <stdexcept>
 #include <imgui-SFML.h>
 #include <imgui.h>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -149,10 +149,12 @@ void CartOverlaySystem::render_level_labels( bool show_continue )
   const auto &layout = *m_level_complete_ui_layout;
   const float outline = 2.f * layout.scale();
   const auto draw_label = [outline]( const Render::UiLayout::Label &label, std::string_view text )
-  { draw_text( text, static_cast<float>( label.font_size ), label_text_pos( label ), sf::Color::White, to_text_align( label.align ), sf::Color::Black, outline ); };
+  {
+    draw_text( text, static_cast<float>( label.font_size ), label_text_pos( label ), sf::Color::White, to_text_align( label.align ), sf::Color::Black,
+               outline );
+  };
 
-  const int max_level_depth = Sys::PersistSystem::get<Cmp::Persist::MaxLevelDepth>( reg() ).get_value();
-  const unsigned int depth = max_level_depth - Utils::Player::get_level_depth( reg() ).get_count();
+  const unsigned int depth = Utils::Player::get_level_depth( reg() ).get_count();
   const bool final_depth = Utils::Player::is_final_level_depth( reg() );
 
   draw_label( find_element( layout.m_labels, "title_lbl" ),
@@ -290,7 +292,8 @@ float CartOverlaySystem::render_empty_slots( std::size_t slot_count, sf::Vector2
   const sf::Vector2f slot_size = Constants::kGridSizePxF * kInventoryIconScale * scale;
   const float gap = slot_size.x / 4.f;
   const sf::Vector2f panel_pad = ( m_panel_ui_layout->design_size() - m_slot_ui_layout->design_size() ) * scale / 2.f;
-  const sf::Vector2f panel_size( ( static_cast<float>( slot_count ) * slot_size.x ) + ( static_cast<float>( slot_count - 1 ) * gap ) + ( 2.f * panel_pad.x ),
+  const sf::Vector2f panel_size( ( static_cast<float>( slot_count ) * slot_size.x ) + ( static_cast<float>( slot_count - 1 ) * gap ) +
+                                     ( 2.f * panel_pad.x ),
                                  slot_size.y + ( 2.f * panel_pad.y ) );
   render_panel( sf::FloatRect( top_left, panel_size ), scale );
 
@@ -360,8 +363,8 @@ sf::Vector2f CartOverlaySystem::barrel_row_panel_size( std::size_t barrel_count,
   return { ( slot_size.x * static_cast<float>( barrel_count ) ) + ( 2.f * panel_pad.x ), slot_size.y + ( 2.f * panel_pad.y ) };
 }
 
-void CartOverlaySystem::render_barrel_slot( const Cmp::Cart::Barrel &barrel_cmp, std::size_t barrel_idx, sf::Vector2f slot_origin,
-                                            float scale, std::optional<BarrelProgress> progress )
+void CartOverlaySystem::render_barrel_slot( const Cmp::Cart::Barrel &barrel_cmp, std::size_t barrel_idx, sf::Vector2f slot_origin, float scale,
+                                            std::optional<BarrelProgress> progress )
 {
   m_slot_ui_layout->sync_to_scale( scale, slot_origin );
   render_outlines_imgui( *m_slot_ui_layout );
@@ -370,7 +373,7 @@ void CartOverlaySystem::render_barrel_slot( const Cmp::Cart::Barrel &barrel_cmp,
     // the icon's name is its part's sprite; its sprite_type is only the placeholder shown in Tiled
     const Sys::SpriteKey part_key( icon.name );
     const bool *filled = barrel_cmp.part( part_key );
-    if ( not filled or not *filled ) { continue; }
+    if ( not filled or not*filled ) { continue; }
 
     bool counted = false;
     bool current = false;

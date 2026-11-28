@@ -1,7 +1,7 @@
+#include <Components/AbsoluteRenderOffset.hpp>
 #include <Components/Altar/Activated.hpp>
 #include <Components/Altar/BloodCount.hpp>
 #include <Components/Altar/MultiBlock.hpp>
-#include <Components/AbsoluteRenderOffset.hpp>
 #include <Components/AnimData.hpp>
 #include <Components/Crypt/ShuffleTimer.hpp>
 #include <Components/DamagePopup.hpp>
@@ -30,6 +30,7 @@
 #include <Components/Player/ToxicImmunity.hpp>
 #include <Components/Player/Wealth.hpp>
 #include <Components/Position.hpp>
+#include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/Toxicity/Bradycadia.hpp>
 #include <Components/Toxicity/Halucinogen.hpp>
 #include <Components/Toxicity/Hypoxia.hpp>
@@ -57,8 +58,8 @@
 
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/RectangleShape.hpp>
-#include <SFML/Window/Mouse.hpp>
 #include <SFML/System/Vector2.hpp>
+#include <SFML/Window/Mouse.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -293,8 +294,7 @@ void HudOverlaySystem::render_inventory_drag_icon( const Cmp::InventoryDrag &dra
   static constexpr std::size_t kBlockedIconIndex = 2;
   const sf::Vector2f blocked_size = Sys::SpriteStore::instance().get( blocked_sprite ).sprite_size();
   const sf::Vector2f blocked_pos = mouse_pos - ( blocked_size * slot_icon->scale / 2.f );
-  RenderSystem::safe_render_sprite_screen( blocked_sprite, { blocked_pos, blocked_size }, kBlockedIconIndex,
-                                           { slot_icon->scale, slot_icon->scale } );
+  RenderSystem::safe_render_sprite_screen( blocked_sprite, { blocked_pos, blocked_size }, kBlockedIconIndex, { slot_icon->scale, slot_icon->scale } );
 }
 
 void HudOverlaySystem::place_imgui_text( const Render::UiLayout::Label &label, sf::Vector2f slot_origin, const std::string &text )
@@ -722,15 +722,17 @@ void HudOverlaySystem::render_level_depth()
   const Cmp::Player::LevelDepth &level_depth_cmp = Utils::Player::get_level_depth( reg() );
   if ( level_depth_cmp.display_timer >= level_depth_cmp.display_cooldown ) { return; }
 
-  const int max_level_depth = Sys::PersistSystem::get<Cmp::Persist::MaxLevelDepth>( reg() ).get_value();
   const auto display_res = sf::Vector2f( m_window.getSize() );
   // its own window: this is drawn after update(), outside the HUD's other windows
   begin_overlay_window( "##hud_level_depth" );
   // behind every other overlay, like the HUD's meters
   ImGui::BringWindowToDisplayBack( ImGui::GetCurrentWindow() );
-  draw_text( "Nekropolis " + std::to_string( max_level_depth - level_depth_cmp.get_count() ),
-             static_cast<float>( scaled_char_size( 100, m_main_ui_layout.get() ) ), { display_res.x / 2.f, 100.f * hud_scale() }, sf::Color::White,
-             TextAlign::CENTER );
+  // the final level is the village, not another nekropolis
+  const std::string banner = Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::VILLAGE )
+                                 ? std::string( "Village" )
+                                 : "Nekropolis " + std::to_string( level_depth_cmp.get_count() );
+  draw_text( banner, static_cast<float>( scaled_char_size( 100, m_main_ui_layout.get() ) ),
+             { display_res.x / 2.f, 100.f * hud_scale() }, sf::Color::White, TextAlign::CENTER );
   end_overlay_window();
 }
 
