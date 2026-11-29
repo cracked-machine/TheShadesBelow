@@ -3,6 +3,7 @@
 
 #include <Components/Position.hpp>
 #include <Utils/Constants.hpp>
+#include <Utils/Grid.hpp>
 
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
@@ -64,16 +65,10 @@ public:
   [[nodiscard]] auto world_cells( sf::Vector2f npc_top_left ) const
   {
     return m_cells | std::views::transform( [npc_top_left]( sf::Vector2i cell )
-    { return Cmp::Position( npc_top_left + to_pixels( cell ), Constants::kGridSizePxF ); } );
+    { return Cmp::Position( npc_top_left + Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF ); } );
   }
 
 private:
-  //! @brief Convert a grid pos or grid size to pixels.
-  [[nodiscard]] static sf::Vector2f to_pixels( sf::Vector2i grid )
-  {
-    return { static_cast<float>( grid.x ) * Constants::kGridSizePxF.x, static_cast<float>( grid.y ) * Constants::kGridSizePxF.y };
-  }
-
   //! @brief Grid pos of every cell, anchor cell first. See cells().
   std::vector<sf::Vector2i> m_cells{ { 0, 0 } };
 

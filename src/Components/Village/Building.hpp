@@ -2,12 +2,12 @@
 #define SRC_COMPONENTS_VILLAGE_BUILDING_HPP__
 
 #include <Utils/Constants.hpp>
+#include <Utils/Grid.hpp>
 
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
 #include <entt/entity/entity.hpp>
 
-#include <cmath>
 #include <utility>
 #include <vector>
 
@@ -39,9 +39,7 @@ public:
   //! @brief Exterior bounds (the full wall outline), in grid cells.
   sf::IntRect exterior_cells() const
   {
-    return { { static_cast<int>( std::lround( position.x / Constants::kGridSizePxF.x ) ),
-               static_cast<int>( std::lround( position.y / Constants::kGridSizePxF.y ) ) },
-             exterior_size_cells() };
+    return { Utils::Grid::px_to_cell( position ), exterior_size_cells() };
   }
 
   //! @brief Every cell the building occupies, in grid cells: the wall outline plus the cap row above its top wall.
@@ -52,11 +50,7 @@ public:
   }
 
   //! @brief Exterior width/height in grid cells.
-  sf::Vector2i exterior_size_cells() const
-  {
-    return { static_cast<int>( std::lround( size.x / Constants::kGridSizePxF.x ) ),
-             static_cast<int>( std::lround( size.y / Constants::kGridSizePxF.y ) ) };
-  }
+  sf::Vector2i exterior_size_cells() const { return Utils::Grid::px_to_cell( size ); }
 
   //! @brief Interior width/height in grid cells.
   sf::Vector2i interior_size_cells() const { return exterior_size_cells() - sf::Vector2i{ 2, 2 }; }

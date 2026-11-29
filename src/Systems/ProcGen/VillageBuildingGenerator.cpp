@@ -16,13 +16,13 @@
 #include <Systems/ProcGen/VillageBuildingGenerator.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Constants.hpp>
+#include <Utils/Grid.hpp>
 
 #include <entt/entity/registry.hpp>
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <utility>
 
 namespace Game::Sys::ProcGen
@@ -30,12 +30,6 @@ namespace Game::Sys::ProcGen
 
 namespace
 {
-
-//! @brief Top-left pixel position of a grid cell.
-sf::Vector2f cell_to_px( sf::Vector2i cell )
-{
-  return { static_cast<float>( cell.x ) * Constants::kGridSizePxF.x, static_cast<float>( cell.y ) * Constants::kGridSizePxF.y };
-}
 
 //! @brief A building side, for doorway placement.
 enum class Side : int { NORTH = 0, EAST = 1, SOUTH = 2, WEST = 3 };
@@ -62,8 +56,7 @@ void VillageBuildingGenerator::generate( sf::Vector2u map_grid_size )
 
   // the cell the player spawns in on entering the village: keep it clear of buildings
   const sf::Vector2f start_px = Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( reg() );
-  const sf::Vector2i start_cell{ static_cast<int>( std::floor( start_px.x / Constants::kGridSizePxF.x ) ),
-                                 static_cast<int>( std::floor( start_px.y / Constants::kGridSizePxF.y ) ) };
+  const sf::Vector2i start_cell = Utils::Grid::px_to_cell( start_px );
 
   // every building placed so far; build() adds one entity per building
   const auto building_view = reg().view<Cmp::Village::Building>();
@@ -144,7 +137,7 @@ bool VillageBuildingGenerator::is_area_blocked( const sf::IntRect &cells ) const
   {
     for ( int cx = cells.position.x; cx < cells.position.x + cells.size.x; ++cx )
     {
-      const Cmp::Position pos( cell_to_px( { cx, cy } ), Constants::kGridSizePxF );
+      const Cmp::Position pos( Utils::Grid::cell_to_px( { cx, cy } ), Constants::kGridSizePxF );
       if ( reserved_sm and not reserved_sm->at( pos ).empty() ) return true;
       if ( item_sm and not item_sm->at( pos ).empty() ) return true;
     }
@@ -186,13 +179,11 @@ void VillageBuildingGenerator::build( const sf::IntRect &outline )
   doorways_px.reserve( door_count );
   for ( int i = 0; i < door_count; ++i )
   {
-    doorways_px.push_back( cell_to_px( doors.at( i ) ) );
+    doorways_px.push_back( Utils::Grid::cell_to_px( doors.at( i ) ) );
   }
-  const sf::Vector2f outline_size_px{ static_cast<float>( outline.size.x ) * Constants::kGridSizePxF.x,
-                                      static_cast<float>( outline.size.y ) * Constants::kGridSizePxF.y };
+  const sf::FloatRect outline_px = Utils::Grid::cell_to_px( outline );
   const auto building_entt = reg().create();
-  auto &building_cmp = reg().emplace<Cmp::Village::Building>( building_entt, cell_to_px( outline.position ), outline_size_px,
-                                                              std::move( doorways_px ) );
+  auto &building_cmp = reg().emplace<Cmp::Village::Building>( building_entt, outline_px.position, outline_px.size, std::move( doorways_px ) );
 
   auto is_wall = [&]( sf::Vector2i cell )
   {
@@ -240,7 +231,7 @@ void VillageBuildingGenerator::build( const sf::IntRect &outline )
 
 entt::entity VillageBuildingGenerator::world_tile_at( sf::Vector2i cell )
 {
-  const Cmp::Position pos( cell_to_px( cell ), Constants::kGridSizePxF );
+  const Cmp::Position pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
   const auto world_tile_sm = m_world_tile_sm.lock();
   if ( world_tile_sm )
   {

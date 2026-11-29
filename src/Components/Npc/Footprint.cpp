@@ -43,14 +43,14 @@ Footprint::Footprint( const Sprites::SpriteSheet &ss )
 
 sf::FloatRect Footprint::bounds( sf::Vector2f npc_top_left ) const
 {
-  return { npc_top_left + to_pixels( m_grid_bounds.position ), to_pixels( m_grid_bounds.size ) };
+  return { npc_top_left + Utils::Grid::cell_to_px( m_grid_bounds.position ), Utils::Grid::cell_to_px( m_grid_bounds.size ) };
 }
 
 Cmp::Position Footprint::anchor( sf::Vector2f npc_top_left ) const
 {
-  return { npc_top_left + to_pixels( m_cells.front() ), Constants::kGridSizePxF };
+  return { npc_top_left + Utils::Grid::cell_to_px( m_cells.front() ), Constants::kGridSizePxF };
 }
 
-sf::Vector2f Footprint::top_left_for_anchor( sf::Vector2f anchor_world_pos ) const { return anchor_world_pos - to_pixels( m_cells.front() ); }
+sf::Vector2f Footprint::top_left_for_anchor( sf::Vector2f anchor_world_pos ) const { return anchor_world_pos - Utils::Grid::cell_to_px( m_cells.front() ); }
 
 } // namespace Game::Cmp::Npc
