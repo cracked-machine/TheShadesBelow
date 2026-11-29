@@ -45,6 +45,10 @@ public:
   //! @param dt Delta time since last update call
   void update( sf::Time dt );
 
+  //! @brief Spawn Watchmen at once, ignoring the spawn cooldown, until Cmp::Persist::NpcWatchmanSpawnMax are present.
+  //! Spawning still needs the player's infamy to reach Cmp::Persist::NpcWatchmanSpawnInfamy, and a free spawn cell.
+  void spawn_max_watchmen();
+
 private:
   //! @brief Rate-limit the spawning of Watchman NPCs
   sf::Time m_watchman_spawn_timer;
@@ -56,6 +60,14 @@ private:
   //! centered on the NPC's current walking direction (falling back to the last known facing
   //! direction while stationary).
   void update_searchlights( sf::Time dt );
+
+  //! @brief Footprint tracking for Watchmen not locked onto the player: a beam (see update_searchlights) that lights a
+  //! player footprint fresher than any followed so far sends the Watchman to it (Cmp::Npc::WatchmanSearchlight::
+  //! footstep_target, walked to by NpcSystem). The target is dropped once reached, once it fades, or on lock-on.
+  void update_footstep_tracking();
+
+  //! @brief Gameplay time accumulated by update(); the clock footprint creation times are measured on.
+  sf::Time m_elapsed{ sf::Time::Zero };
 
   //! @brief Per-Watchman fire-rate state machine, gated by whether the player is currently
   //! inside that Watchman's searchlight cone.

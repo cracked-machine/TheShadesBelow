@@ -1,5 +1,6 @@
 #include <Audio/SoundBank.hpp>
 #include <Components/Direction.hpp>
+#include <Components/FootStepTimer.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Npc/Watchman.hpp>
 #include <Components/Npc/WatchmanSearchlight.hpp>
@@ -60,6 +61,7 @@ WatchmanSystem::WatchmanSystem( entt::registry &reg, sf::RenderWindow &window, A
 
 void WatchmanSystem::update( sf::Time dt )
 {
+  m_elapsed += dt;
   m_watchman_spawn_timer += dt;
   if ( m_watchman_spawn_timer.asSeconds() >= Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSpawnCooldown>( reg() ).get_value() )
   {
@@ -68,6 +70,8 @@ void WatchmanSystem::update( sf::Time dt )
   }
 
   update_searchlights( dt );
+  // after update_searchlights: uses this tick's cone direction and lock-on state
+  update_footstep_tracking();
 
   if ( Utils::Player::get_mortality( reg() ).state == Cmp::Player::Mortality::State::ALIVE ) { update_gunfire( dt ); }
 
@@ -146,6 +150,55 @@ void WatchmanSystem::update_searchlights( sf::Time dt )
         searchlight_cmp.locked_on_player = true;
         searchlight_cmp.cone_direction = *to_player;
       }
+    }
+  }
+}
+
+void WatchmanSystem::update_footstep_tracking()
+{
+  const auto cone_half_angle = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeHalfAngle>( reg() ).get_value();
+  const auto cone_length = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeLength>( reg() ).get_value();
+  auto footstep_view = reg().view<Cmp::FootStepTimer, Cmp::Position>();
+
+  for ( auto [npc_entt, npc_cmp, npc_pos_cmp, searchlight_cmp] :
+        reg().view<Cmp::Npc::Watchman, Cmp::Position, Cmp::Npc::WatchmanSearchlight>().each() )
+  {
+    // chasing the player directly: footprints don't matter
+    if ( searchlight_cmp.locked_on_player )
+    {
+      searchlight_cmp.footstep_target = entt::null;
+      continue;
+    }
+    const sf::Vector2f npc_center = npc_pos_cmp.getCenter();
+
+    // the trail went cold (the footprint faded away), or the Watchman has reached it
+    if ( searchlight_cmp.footstep_target != entt::null )
+    {
+      const auto *target_pos_cmp = reg().valid( searchlight_cmp.footstep_target ) ? reg().try_get<Cmp::Position>( searchlight_cmp.footstep_target )
+                                                                                 : nullptr;
+      if ( not target_pos_cmp or Utils::Maths::getEuclideanDistance( npc_center, target_pos_cmp->getCenter() ) < Constants::kGridSizePxF.x )
+      {
+        searchlight_cmp.footstep_target = entt::null;
+      }
+    }
+
+    // follow the freshest footprint the beam lights, if it is further along the trail than any followed so far.
+    // Like detecting the player, obstacles don't block the beam here.
+    entt::entity freshest = entt::null;
+    sf::Time freshest_time = searchlight_cmp.footstep_trail_time;
+    for ( auto [footstep_entt, timer_cmp, footstep_pos_cmp] : footstep_view.each() )
+    {
+      const sf::Time created = m_elapsed - timer_cmp.m_elapsed;
+      if ( created <= freshest_time ) continue;
+      if ( not Utils::Maths::is_point_in_cone( npc_center, searchlight_cmp.cone_direction, cone_half_angle, cone_length, footstep_pos_cmp.getCenter() ) )
+        continue;
+      freshest = footstep_entt;
+      freshest_time = created;
+    }
+    if ( freshest != entt::null )
+    {
+      searchlight_cmp.footstep_target = freshest;
+      searchlight_cmp.footstep_trail_time = freshest_time;
     }
   }
 }
@@ -288,6 +341,19 @@ void WatchmanSystem::spawn_watchman()
     get_systems_event_queue().trigger( Events::CreateNpcEvent( "npc.nightwatchman", rnd_pos_cmp ) );
     SPDLOG_INFO( "Spawned Watchman at {},{}", rnd_pos_cmp.x(), rnd_pos_cmp.y() );
   }
+}
+
+void WatchmanSystem::spawn_max_watchmen()
+{
+  const auto max_spawn_limit = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSpawnMax>( reg() ).get_value();
+  auto watchman_view = reg().view<Cmp::Npc::Watchman>();
+  // spawn_watchman() can come up empty (no free cell among its candidates), so allow a few extra attempts
+  const std::size_t max_attempts = static_cast<std::size_t>( max_spawn_limit ) * 2;
+  for ( std::size_t attempt = 0; attempt < max_attempts and watchman_view.size() < static_cast<std::size_t>( max_spawn_limit ); ++attempt )
+  {
+    spawn_watchman();
+  }
+  SPDLOG_INFO( "{}/{} Watchmen present after spawning to the max", watchman_view.size(), max_spawn_limit );
 }
 
 void WatchmanSystem::fire_gun( Cmp::Position &npc_pos_cmp, Cmp::UUID &npc_uuid_cmp )

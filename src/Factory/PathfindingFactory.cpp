@@ -7,6 +7,8 @@
 #include <Components/Player/NoPath.hpp>
 #include <Components/Position.hpp>
 #include <Components/UUID.hpp>
+#include <Components/Village/Building.hpp>
+#include <Components/Village/Path.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Factory/PathfindingFactory.hpp>
 #include <PathFinding/SmartPointers.hpp>
@@ -87,6 +89,21 @@ PathFinding::SpatialHashGridSharedPtr create_open_navmesh( entt::registry &reg )
     open_navmesh->insert( pos_entt, pos_cmp );
   }
   return open_navmesh;
+}
+
+PathFinding::SpatialHashGridSharedPtr create_village_watchman_navmesh( entt::registry &reg )
+{
+  PathFinding::SpatialHashGridSharedPtr navmesh = std::make_shared<PathFinding::SpatialHashGrid>();
+  for ( auto [pos_entt, pos_cmp] : reg.view<Cmp::Position>().each() )
+  {
+    if ( reg.any_of<Cmp::Village::Path, Cmp::Village::Building::Floor>( pos_entt ) ) { navmesh->insert( pos_entt, pos_cmp ); }
+  }
+  // as create_npc_navmesh: any Cmp::Npc::NoPathFinding invalidates the entire bucket at its position
+  for ( auto [pos_entt, pos_cmp] : reg.view<Cmp::Position>().each() )
+  {
+    if ( reg.all_of<Cmp::Npc::NoPathFinding>( pos_entt ) ) { navmesh->remove_all( pos_cmp ); }
+  }
+  return navmesh;
 }
 
 PathFinding::SpatialHashGridSharedPtr create_world_tile_grid( entt::registry &reg )

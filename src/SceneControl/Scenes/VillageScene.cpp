@@ -13,6 +13,9 @@
 #include <Components/SceneSettings/ShowDebugStats.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
 #include <Components/SceneSettings/ShowPathFinding.hpp>
+#include <Components/Stats/BaseAction.hpp>
+#include <Components/Village/Path.hpp>
+#include <Components/Position.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
 #include <Factory/ParticleFactory.hpp>
@@ -43,6 +46,7 @@
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
+#include <Systems/Threats/WatchmanSystem.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Profiling.hpp>
 
@@ -123,6 +127,8 @@ void VillageScene::on_init()
   m_ghost_navmesh = Factory::Pathfinding::create_ghost_navmesh( m_reg );
   m_player_navmesh = Factory::Pathfinding::create_player_navmesh( m_reg );
   m_open_navmesh = Factory::Pathfinding::create_open_navmesh( m_reg );
+  // Watchmen keep to the paths and building floors
+  m_watchman_navmesh = Factory::Pathfinding::create_village_watchman_navmesh( m_reg );
   m_loot_sm = Factory::Pathfinding::create_loot_grid( m_reg );
 
   reinit_system_spatial_maps();
@@ -165,6 +171,12 @@ void VillageScene::on_enter()
     SPDLOG_INFO( "Player entered village at position ({}, {})", player_pos.position.x, player_pos.position.y );
     m_just_spawned = false;
   }
+
+  // the village knows the player: full infamy, and every Watchman already out on the paths.
+  // After the player is placed, so the spawns avoid the player's cell.
+  Utils::Player::get_stats( m_reg ).apply(
+      Cmp::BaseAction( Cmp::Stats::Health{}, Cmp::Stats::Fear{}, Cmp::Stats::Despair{}, Cmp::Stats::Infamy{ 100 }, {}, {} ) );
+  m_sys.find<Sys::Store::Type::WatchmanSystem>().spawn_max_watchmen();
 
   // prevent the player from wandering off before the scene has loaded
   auto &player_dir = Utils::Player::get_direction( m_reg );
@@ -210,6 +222,8 @@ void VillageScene::do_update( sf::Time dt )
     PROFILED( m_sys.find<Sys::Store::Type::AnimSystem>().update( dt ) );
     // before anything that checks Utils::Player::is_flying() this frame
     PROFILED( m_sys.find<Sys::Store::Type::FlyingSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::NpcSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::WatchmanSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::FootstepSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt ) );
@@ -226,7 +240,15 @@ void VillageScene::do_update( sf::Time dt )
 
 void VillageScene::reinit_system_spatial_maps()
 {
-  m_sys.find<Sys::Store::Type::NpcSystem>().init( m_generic_npc_navmesh, m_open_navmesh, m_ghost_navmesh, m_reserved_sm, m_loot_sm, m_item_sm );
+  m_sys.find<Sys::Store::Type::NpcSystem>().init( m_generic_npc_navmesh, m_open_navmesh, m_ghost_navmesh, m_reserved_sm, m_loot_sm, m_item_sm,
+                                                  m_watchman_navmesh );
+  // Watchmen spawn on the village paths
+  std::vector<sf::Vector2f> path_positions;
+  for ( auto [path_entt, pos_cmp] : m_reg.view<Cmp::Village::Path, Cmp::Position>().each() )
+  {
+    path_positions.push_back( pos_cmp.position );
+  }
+  m_sys.find<Sys::Store::Type::WatchmanSystem>().init( std::move( path_positions ), m_item_sm, m_hazard_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, m_ghost_navmesh, m_loot_sm );
   m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
                                                         m_ghost_navmesh );

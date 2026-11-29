@@ -49,8 +49,10 @@ public:
   void init( const PathFinding::SpatialHashGridSharedPtr &npc_navmesh, const PathFinding::SpatialHashGridSharedPtr &open_navmesh,
              const PathFinding::SpatialHashGridSharedPtr &ghost_navmesh = nullptr,
              const PathFinding::SpatialHashGridSharedPtr &reserved_sm = nullptr, const PathFinding::SpatialHashGridSharedPtr &loot_sm = nullptr,
-             const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr )
+             const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr,
+             const PathFinding::SpatialHashGridSharedPtr &watchman_navmesh = nullptr )
   {
+    m_watchman_navmesh = watchman_navmesh;
     m_npc_navmesh = npc_navmesh;
     m_open_navmesh = open_navmesh;
     m_ghost_navmesh = ghost_navmesh;
@@ -328,6 +330,10 @@ private:
 
   //! @brief Used for ghost NPCs to pathfind while ignoring plant segments; falls back to m_npc_navmesh when unset.
   PathFinding::SpatialHashGridWeakPtr m_ghost_navmesh;
+
+  //! @brief Used for Watchmen where the scene restricts them to certain cells (the village paths and building floors);
+  //!        falls back to m_npc_navmesh when unset.
+  PathFinding::SpatialHashGridWeakPtr m_watchman_navmesh;
 
   //! @brief Used for NPCs to move freely within the level boundaries.
   PathFinding::SpatialHashGridWeakPtr m_open_navmesh;

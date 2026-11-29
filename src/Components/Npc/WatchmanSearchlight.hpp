@@ -4,6 +4,7 @@
 #include <SFML/System/Time.hpp>
 #include <SFML/System/Vector2.hpp>
 #include <Utils/Cardinal.hpp>
+#include <entt/entity/entity.hpp>
 
 namespace Game::Cmp::Npc
 {
@@ -48,6 +49,14 @@ struct WatchmanSearchlight
   //! target acquisition happens immediately (no reload delay); every cock after that waits out
   //! NpcWatchmanGunReloadRate.
   bool gun_ever_fired{ false };
+
+  //! @brief The player footprint (a Cmp::FootStepTimer entity) the Watchman is walking to, after its beam lit it;
+  //! entt::null when not tracking. Cleared once reached, once it fades away, or on lock-on to the player.
+  entt::entity footstep_target{ entt::null };
+
+  //! @brief Creation time, on WatchmanSystem's clock, of the freshest footprint followed so far. Only fresher
+  //! footprints are followed, so the Watchman moves along the trail and never doubles back.
+  sf::Time footstep_trail_time{ sf::Time::Zero };
 };
 
 } // namespace Game::Cmp::Npc

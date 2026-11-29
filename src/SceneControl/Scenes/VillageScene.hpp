@@ -62,6 +62,10 @@ private:
   //! @brief Store of game systems the scene drives each update
   Sys::Store &m_sys;
 
+  //! @brief Watchman navmesh: only the village path cells and building floors, see
+  //!        Factory::Pathfinding::create_village_watchman_navmesh().
+  PathFinding::SpatialHashGridSharedPtr m_watchman_navmesh;
+
   //! @brief Re-wires the scene's navmeshes into the systems that depend on them
   void reinit_system_spatial_maps();
 };

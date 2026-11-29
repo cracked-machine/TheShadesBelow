@@ -32,6 +32,7 @@
 #include <Components/Npc/SpawnMeleeGrace.hpp>
 #include <Components/Npc/SpawnedBy.hpp>
 #include <Components/Npc/SummonOffering.hpp>
+#include <Components/Npc/Watchman.hpp>
 #include <Components/Npc/WatchmanSearchlight.hpp>
 #include <Components/Npc/Wisp.hpp>
 #include <Components/Obstacle.hpp>
@@ -1131,11 +1132,17 @@ void NpcSystem::update_pathfinding( sf::Time dt )
       if ( reg().any_of<Cmp::Npc::Crow>( npc_entt ) ) continue;
 
       // Watchmen stand sentry, sweeping their searchlight, until they actually catch the player
-      // in the beam — only then do they give chase.
+      // in the beam — only then do they give chase. A beam that lights the player's footprints instead
+      // sends the Watchman along the trail (see WatchmanSystem::update_footstep_tracking).
       auto *searchlight_cmp = reg().try_get<Cmp::Npc::WatchmanSearchlight>( npc_entt );
       if ( searchlight_cmp and not searchlight_cmp->locked_on_player )
       {
-        reg().emplace_or_replace<Cmp::Direction>( npc_entt, Cmp::Direction( { 0.0f, 0.0f } ) );
+        const auto *footstep_pos_cmp = reg().valid( searchlight_cmp->footstep_target )
+                                           ? reg().try_get<Cmp::Position>( searchlight_cmp->footstep_target )
+                                           : nullptr;
+        auto navmesh = footstep_pos_cmp ? navmesh_for( npc_entt ) : nullptr;
+        if ( navmesh ) { update_pathfinding_for( *navmesh, *footstep_pos_cmp, npc_entt, false, lights ); }
+        else { reg().emplace_or_replace<Cmp::Direction>( npc_entt, Cmp::Direction( { 0.0f, 0.0f } ) ); }
         continue;
       }
 
@@ -1350,6 +1357,11 @@ PathFinding::SpatialHashGridSharedPtr NpcSystem::navmesh_for( entt::entity npc_e
   {
     // ghosts pass through plants; fall back to the regular navmesh in scenes without one
     if ( auto ghost_navmesh = m_ghost_navmesh.lock() ) { return ghost_navmesh; }
+  }
+  if ( reg().any_of<Cmp::Npc::Watchman>( npc_entity ) )
+  {
+    // e.g. village Watchmen keep to the paths and building floors; fall back to the regular navmesh in scenes without one
+    if ( auto watchman_navmesh = m_watchman_navmesh.lock() ) { return watchman_navmesh; }
   }
   return m_npc_navmesh.lock();
 }
