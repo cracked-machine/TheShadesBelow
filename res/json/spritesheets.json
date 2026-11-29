@@ -503,6 +503,76 @@
         }
       }
     },
+    "sprite.village.path.center": {
+      "spritesheet": {
+        "displayname": "sprite.village.path.center",
+        "AbsoluteZOrder": [-12,-12,-12],
+        "texture_path": "res/textures/villagepath.png",
+        "sprite_indices": [4,13,22],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.village.path.north": {
+      "spritesheet": {
+        "displayname": "sprite.village.path.north",
+        "AbsoluteZOrder": [-12,-12,-12],
+        "texture_path": "res/textures/villagepath.png",
+        "sprite_indices": [1,10,19],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.village.path.east": {
+      "spritesheet": {
+        "displayname": "sprite.village.path.east",
+        "AbsoluteZOrder": [-12,-12,-12],
+        "texture_path": "res/textures/villagepath.png",
+        "sprite_indices": [5,14,23],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.village.path.south": {
+      "spritesheet": {
+        "displayname": "sprite.village.path.south",
+        "AbsoluteZOrder": [-12,-12,-12],
+        "texture_path": "res/textures/villagepath.png",
+        "sprite_indices": [7,16,25],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.village.path.west": {
+      "spritesheet": {
+        "displayname": "sprite.village.path.west",
+        "AbsoluteZOrder": [-12,-12,-12],
+        "texture_path": "res/textures/villagepath.png",
+        "sprite_indices": [3,12,21],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
     "sprite.death.anim.banish": {
       "spritesheet": {
         "displayname": "sprite.death.anim.banish",

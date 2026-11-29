@@ -17,7 +17,7 @@ namespace Game::Scene
 
 //! @brief The village scene: the final level of the game (level depth == Cmp::Persist::MaxLevelDepth).
 //! Built from the hand-authored res/scenes/village.json layout, plus procedurally placed building outlines
-//! (see Sys::ProcGen::VillageBuildingGenerator).
+//! (see Sys::ProcGen::VillageBuildingGenerator) linked by pathways (see Sys::ProcGen::VillagePathwayGenerator).
 class VillageScene : public Scene<Events::ProcessVillageSceneInputEvent>
 {
 public:

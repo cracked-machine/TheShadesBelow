@@ -35,6 +35,7 @@
 #include <Systems/PlayerSystem.hpp>
 #include <Systems/ProcGen/LevelGenerator.hpp>
 #include <Systems/ProcGen/VillageBuildingGenerator.hpp>
+#include <Systems/ProcGen/VillagePathwayGenerator.hpp>
 #include <Systems/Render/DebugOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
@@ -110,6 +111,12 @@ void VillageScene::on_init()
   auto &building_gen = m_sys.find<Sys::Store::Type::VillageBuildingGenerator>();
   building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm );
   building_gen.generate( map_size_grid );
+
+  // pathways linking the building doorways and the player start. After the buildings (it routes around them),
+  // before the navmeshes.
+  auto &path_gen = m_sys.find<Sys::Store::Type::VillagePathwayGenerator>();
+  path_gen.init( m_reserved_sm, m_item_sm );
+  path_gen.generate( map_size_grid );
 
   // create navmeshes for pathfinding
   m_generic_npc_navmesh = Factory::Pathfinding::create_npc_navmesh( m_reg );

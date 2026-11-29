@@ -610,6 +610,22 @@
     "detail": "Village: max building interior area (cells)",
     "format": "%d"
   },
+  "VillagePathMinWidth": {
+    "type": "int",
+    "value": 2,
+    "min_value": 2,
+    "max_value": 5,
+    "detail": "Village: min path width (cells)",
+    "format": "%d"
+  },
+  "VillagePathMaxWidth": {
+    "type": "int",
+    "value": 5,
+    "min_value": 2,
+    "max_value": 5,
+    "detail": "Village: max path width (cells)",
+    "format": "%d"
+  },
   "GraveClusterExternalPadding": {
     "type": "int",
     "value": 4,

@@ -596,20 +596,6 @@
          "tilecount":9,
          "tileheight":16,
          "tilewidth":16
-        }, 
-        {
-         "class":"path",
-         "columns":4,
-         "firstgid":31,
-         "image":"..\/textures\/graveyardpath.png",
-         "imageheight":64,
-         "imagewidth":64,
-         "margin":0,
-         "name":"sprite.graveyard.path",
-         "spacing":0,
-         "tilecount":16,
-         "tileheight":16,
-         "tilewidth":16
         }],
  "tilewidth":16,
  "type":"map",

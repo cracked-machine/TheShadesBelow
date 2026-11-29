@@ -160,6 +160,8 @@
 #include <Components/Persistent/VenomHealthDmgPerSec.hpp>
 #include <Components/Persistent/VertigoHealthDmgPerSec.hpp>
 #include <Components/Persistent/VillageBuildingClearance.hpp>
+#include <Components/Persistent/VillagePathMaxWidth.hpp>
+#include <Components/Persistent/VillagePathMinWidth.hpp>
 #include <Components/Persistent/VillageBuildingMaxArea.hpp>
 #include <Components/Persistent/VillageBuildingMaxCount.hpp>
 #include <Components/Persistent/VillageBuildingMinArea.hpp>
@@ -257,6 +259,8 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::VillageBuildingMinArea>();
   add_component<Cmp::Persist::VillageBuildingMaxArea>();
   add_component<Cmp::Persist::VillageBuildingClearance>();
+  add_component<Cmp::Persist::VillagePathMinWidth>();
+  add_component<Cmp::Persist::VillagePathMaxWidth>();
   add_component<Cmp::Persist::GraveyardProcGenInitChance>();
   add_component<Cmp::Persist::GraveyardProcGenMaxIterations>();
   add_component<Cmp::Persist::GraveyardProcGenBirthThreshold>();

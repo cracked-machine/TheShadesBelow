@@ -12,7 +12,7 @@
 // clang-format off
 namespace Game::Audio { class SoundBank; }
 namespace sf { class RenderWindow; }
-namespace Game::Sys::ProcGen { class CellAutomataSystem; class DLASystem; class DowsingGuideSystem; class LevelGenerator; class VillageBuildingGenerator; }
+namespace Game::Sys::ProcGen { class CellAutomataSystem; class DLASystem; class DowsingGuideSystem; class LevelGenerator; class VillageBuildingGenerator; class VillagePathwayGenerator; }
 // clang-format on
 
 namespace Game::Sys
@@ -142,6 +142,8 @@ public:
     LevelGenerator,
     //! @brief Key for ProcGen::VillageBuildingGenerator.
     VillageBuildingGenerator,
+    //! @brief Key for ProcGen::VillagePathwayGenerator.
+    VillagePathwayGenerator,
     //! @brief Key for DebugOverlaySystem.
     DebugOverlaySystem,
     //! @brief Key for RenderGameSystem.
@@ -281,6 +283,7 @@ template<> struct Store::SystemTraits<Store::Type::PlantSystem>              { u
 template<> struct Store::SystemTraits<Store::Type::PlayerSystem>             { using type = PlayerSystem; };
 template<> struct Store::SystemTraits<Store::Type::LevelGenerator>         { using type = ProcGen::LevelGenerator; };
 template<> struct Store::SystemTraits<Store::Type::VillageBuildingGenerator> { using type = ProcGen::VillageBuildingGenerator; };
+template<> struct Store::SystemTraits<Store::Type::VillagePathwayGenerator> { using type = ProcGen::VillagePathwayGenerator; };
 template<> struct Store::SystemTraits<Store::Type::DebugOverlaySystem>       { using type = DebugOverlaySystem; };
 template<> struct Store::SystemTraits<Store::Type::RenderGameSystem>         { using type = RenderGameSystem; };
 template<> struct Store::SystemTraits<Store::Type::HudOverlaySystem>         { using type = HudOverlaySystem; };
