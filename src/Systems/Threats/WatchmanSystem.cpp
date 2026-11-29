@@ -22,6 +22,8 @@
 #include <Components/Random.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/UUID.hpp>
+#include <Components/Village/Building.hpp>
+#include <Components/Wall.hpp>
 #include <Components/WeaponDamage.hpp>
 #include <Events/CreateNpcEvent.hpp>
 #include <Events/WeaponHitEvent.hpp>
@@ -69,9 +71,11 @@ void WatchmanSystem::update( sf::Time dt )
     m_watchman_spawn_timer = sf::Time::Zero;
   }
 
-  update_searchlights( dt );
+  // walls block the beam, for spotting both the player and their footprints
+  const std::vector<sf::FloatRect> sight_blockers = collect_sight_blockers();
+  update_searchlights( dt, sight_blockers );
   // after update_searchlights: uses this tick's cone direction and lock-on state
-  update_footstep_tracking();
+  update_footstep_tracking( sight_blockers );
 
   if ( Utils::Player::get_mortality( reg() ).state == Cmp::Player::Mortality::State::ALIVE ) { update_gunfire( dt ); }
 
@@ -85,7 +89,7 @@ void WatchmanSystem::update( sf::Time dt )
   check_gunfire_npc_collision();
 }
 
-void WatchmanSystem::update_searchlights( sf::Time dt )
+void WatchmanSystem::update_searchlights( sf::Time dt, const std::vector<sf::FloatRect> &sight_blockers )
 {
   const auto sweep_speed = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSweepSpeed>( reg() ).get_value();
   const auto sweep_amplitude = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSweepAmplitude>( reg() ).get_value();
@@ -99,7 +103,17 @@ void WatchmanSystem::update_searchlights( sf::Time dt )
   {
     const sf::Vector2f npc_center = npc_pos_cmp.getCenter();
 
-    if ( auto facing_angle = Utils::Maths::angle( dir_cmp ); facing_angle.has_value() )
+    // the player close by (within kFacePlayerRangeCells, Chebyshev): turn to face them, even through walls (heard, not
+    // seen). The sweep then centres on them; whether the beam actually catches them still depends on line of sight.
+    const bool player_close = Utils::Maths::getChebyshevDistance( npc_center, player_center ) <=
+                              static_cast<float>( kFacePlayerRangeCells ) * Constants::kGridSizePxF.x;
+    if ( const auto player_angle = Utils::Maths::angle( player_center - npc_center );
+         not searchlight_cmp.locked_on_player and player_close and player_angle.has_value() )
+    {
+      searchlight_cmp.last_facing_angle = player_angle->asRadians();
+      searchlight_cmp.idle_direction_timer = sf::Time::Zero;
+    }
+    else if ( auto facing_angle = Utils::Maths::angle( dir_cmp ); facing_angle.has_value() )
     {
       // actively moving (chasing) — face the direction of travel, and reset the idle patrol timer
       // so a fresh interval starts once it stops again
@@ -130,10 +144,14 @@ void WatchmanSystem::update_searchlights( sf::Time dt )
 
     if ( searchlight_cmp.locked_on_player )
     {
-      // stay locked onto the player, tracking them directly, as long as they remain in cone range —
-      // detection/pursuit works through obstacles and multiblocks (the Watchman "senses" them);
-      // only actually firing requires a clear shot, gated separately in update_gunfire
-      if ( to_player.has_value() and dist_to_player < cone_length ) { searchlight_cmp.cone_direction = *to_player; }
+      // stay locked onto the player, tracking them directly, as long as they remain in cone range and
+      // no wall comes between them — detection/pursuit works through other obstacles and multiblocks
+      // (the Watchman "senses" them); only actually firing requires a clear shot, gated separately in update_gunfire.
+      // Ducking behind a wall breaks the lock, leaving the Watchman to follow the player's footprints.
+      if ( to_player.has_value() and dist_to_player < cone_length and not is_sight_blocked( sight_blockers, npc_center, player_center ) )
+      {
+        searchlight_cmp.cone_direction = *to_player;
+      }
       else
       {
         searchlight_cmp.locked_on_player = false;
@@ -144,8 +162,9 @@ void WatchmanSystem::update_searchlights( sf::Time dt )
     {
       searchlight_cmp.cone_direction = swept_direction;
       // once the sweeping cone catches the player, lock the beam onto them and start pursuit —
-      // no line-of-sight requirement here, obstacles don't block detection, only gunfire
-      if ( to_player.has_value() and Utils::Maths::is_point_in_cone( npc_center, swept_direction, cone_half_angle, cone_length, player_center ) )
+      // walls block the beam, but other obstacles don't block detection, only gunfire
+      if ( to_player.has_value() and Utils::Maths::is_point_in_cone( npc_center, swept_direction, cone_half_angle, cone_length, player_center ) and
+           not is_sight_blocked( sight_blockers, npc_center, player_center ) )
       {
         searchlight_cmp.locked_on_player = true;
         searchlight_cmp.cone_direction = *to_player;
@@ -154,7 +173,7 @@ void WatchmanSystem::update_searchlights( sf::Time dt )
   }
 }
 
-void WatchmanSystem::update_footstep_tracking()
+void WatchmanSystem::update_footstep_tracking( const std::vector<sf::FloatRect> &sight_blockers )
 {
   const auto cone_half_angle = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeHalfAngle>( reg() ).get_value();
   const auto cone_length = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeLength>( reg() ).get_value();
@@ -183,15 +202,17 @@ void WatchmanSystem::update_footstep_tracking()
     }
 
     // follow the freshest footprint the beam lights, if it is further along the trail than any followed so far.
-    // Like detecting the player, obstacles don't block the beam here.
+    // Like detecting the player, walls block the beam but other obstacles don't.
     entt::entity freshest = entt::null;
     sf::Time freshest_time = searchlight_cmp.footstep_trail_time;
     for ( auto [footstep_entt, timer_cmp, footstep_pos_cmp] : footstep_view.each() )
     {
       const sf::Time created = m_elapsed - timer_cmp.m_elapsed;
       if ( created <= freshest_time ) continue;
-      if ( not Utils::Maths::is_point_in_cone( npc_center, searchlight_cmp.cone_direction, cone_half_angle, cone_length, footstep_pos_cmp.getCenter() ) )
+      const sf::Vector2f footstep_center = footstep_pos_cmp.getCenter();
+      if ( not Utils::Maths::is_point_in_cone( npc_center, searchlight_cmp.cone_direction, cone_half_angle, cone_length, footstep_center ) )
         continue;
+      if ( is_sight_blocked( sight_blockers, npc_center, footstep_center ) ) continue;
       freshest = footstep_entt;
       freshest_time = created;
     }
@@ -257,6 +278,31 @@ void WatchmanSystem::update_gunfire( sf::Time dt )
       searchlight_cmp.gunfire_timer = sf::Time::Zero;
     }
   }
+}
+
+std::vector<sf::FloatRect> WatchmanSystem::collect_sight_blockers()
+{
+  std::vector<sf::FloatRect> blockers;
+  // scene walls, e.g. the village boundary wall
+  for ( auto [wall_entt, wall_cmp, wall_pos_cmp] : reg().view<Cmp::Wall, Cmp::Position>().each() )
+  {
+    blockers.push_back( wall_pos_cmp );
+  }
+  // village building walls (obstacles made from world tiles, so not Cmp::Wall)
+  for ( auto [building_entt, building_cmp] : reg().view<Cmp::Village::Building>().each() )
+  {
+    for ( auto wall_entt : building_cmp.m_wall_entities )
+    {
+      if ( not reg().valid( wall_entt ) ) continue;
+      if ( const auto *wall_pos_cmp = reg().try_get<Cmp::Position>( wall_entt ) ) blockers.push_back( *wall_pos_cmp );
+    }
+  }
+  return blockers;
+}
+
+bool WatchmanSystem::is_sight_blocked( const std::vector<sf::FloatRect> &sight_blockers, sf::Vector2f from, sf::Vector2f to )
+{
+  return std::ranges::any_of( sight_blockers, [&]( const sf::FloatRect &rect ) { return Utils::Maths::segment_intersects_rect( from, to, rect ); } );
 }
 
 bool WatchmanSystem::has_line_of_sight( sf::Vector2f from, sf::Vector2f to )
