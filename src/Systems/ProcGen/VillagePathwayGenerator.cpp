@@ -222,19 +222,7 @@ std::vector<bool> VillagePathwayGenerator::make_blocked_grid() const
       }
     }
   }
-
-  // building interiors (the walls and caps are already reserved; doorway cells stay free)
-  for ( const auto &[entt, building] : reg().view<Cmp::Village::Building>().each() )
-  {
-    const sf::IntRect outline = building.exterior_cells();
-    for ( int cy = outline.position.y + 1; cy < outline.position.y + outline.size.y - 1; ++cy )
-    {
-      for ( int cx = outline.position.x + 1; cx < outline.position.x + outline.size.x - 1; ++cx )
-      {
-        if ( in_bounds( { cx, cy } ) ) blocked.at( index( { cx, cy } ) ) = true;
-      }
-    }
-  }
+  // building walls, caps and interior floors are all reserved; doorway cells stay free
   return blocked;
 }
 

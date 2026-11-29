@@ -10,6 +10,7 @@
 #include <Components/Wall.hpp>
 #include <Components/WorldTile.hpp>
 #include <Factory/ObstacleFactory.hpp>
+#include <Factory/WallFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Sprites/SpriteSheet.hpp>
 #include <Systems/PersistSystem.hpp>
@@ -246,6 +247,21 @@ void VillageBuildingGenerator::build( const sf::IntRect &outline )
       Factory::Obstacle::add_obstacle_cap( reg(), cap_entt );
       if ( reserved_sm ) reserved_sm->insert( cap_entt, cap_pos_cmp );
       building_cmp.m_cap_entities.push_back( cap_entt );
+    }
+  }
+
+  // interior floor: random variants of the path center tile
+  const Sprites::SpriteSheet &ss_floor = Sys::SpriteStore::instance().get( "sprite.village.path.center" );
+  Cmp::RandomInt floor_variant_rng{ 0, static_cast<int>( ss_floor.sheet_size() ) - 1 };
+  for ( int cy = top + 1; cy < bottom; ++cy )
+  {
+    for ( int cx = left + 1; cx < right; ++cx )
+    {
+      const sf::Vector2f pos_px = Utils::Grid::cell_to_px( { cx, cy } );
+      const auto floor_entt = Factory::Wall::add_path_entity( reg(), pos_px, ss_floor, static_cast<std::size_t>( floor_variant_rng.gen() ) );
+      reg().emplace<Cmp::Village::Building::Floor>( floor_entt );
+      if ( reserved_sm ) reserved_sm->insert( floor_entt, Cmp::Position( pos_px, Constants::kGridSizePxF ) );
+      building_cmp.m_floor_entities.push_back( floor_entt );
     }
   }
 }

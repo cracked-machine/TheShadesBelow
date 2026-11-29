@@ -15,9 +15,10 @@ namespace Game::Sys::ProcGen
 //!          whose cell count lies within [Cmp::Persist::VillageBuildingMinArea, Cmp::Persist::VillageBuildingMaxArea].
 //!          It has 1 or 2 doorways, each a single empty cell on a different side. A "sprite.village.building.wall.cap"
 //!          is drawn in the cell above every wall cell. Walls are blocking obstacles
-//!          (same scheme as CryptSystem's room walls) and walls/caps are added to the scene's reserved grid.
-//!          Each building also gets its own entity with a Cmp::Village::Building recording its bounds, doorways
-//!          and wall/cap entities.
+//!          (same scheme as CryptSystem's room walls). Every interior cell gets a "sprite.village.path.center" floor
+//!          entity (Cmp::PathTile plus Cmp::Village::Building::Floor). Walls, caps and floors are added to the scene's
+//!          reserved grid. Each building also gets its own entity with a Cmp::Village::Building recording its bounds,
+//!          doorways and wall/cap/floor entities.
 class VillageBuildingGenerator : public BaseSystem
 {
 public:

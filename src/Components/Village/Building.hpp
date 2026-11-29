@@ -16,10 +16,17 @@ namespace Game::Cmp::Village
 
 //! @brief A generated village building, defined geometrically as its wall outline (exterior) in world pixels.
 //! @details The base rect is the exterior: the full one-cell wall ring, excluding the cap row drawn above it.
-//!          The interior is the floor area inside the wall ring.
+//!          The interior is the floor area inside the wall ring, covered by Building::Floor tiles.
 class Building : public sf::FloatRect
 {
 public:
+  //! @brief Tags a building interior floor cell ("sprite.village.path.center"), see Sys::ProcGen::VillageBuildingGenerator.
+  //! @details The entity is also a Cmp::PathTile (flat, walkable ground items may be dropped on) and is in the
+  //!          scene's reserved grid so later procgen won't repurpose it.
+  struct Floor
+  {
+  };
+
   //! @brief Construct a new Building object.
   //! @param position Top-left world pixel position of the wall outline.
   //! @param size Pixel dimensions of the wall outline.
@@ -75,6 +82,8 @@ public:
   std::vector<entt::entity> m_wall_entities;
   //! @brief Cap entities drawn in the cell above each wall cell.
   std::vector<entt::entity> m_cap_entities;
+  //! @brief Floor entities (Building::Floor) covering the interior.
+  std::vector<entt::entity> m_floor_entities;
 };
 
 } // namespace Game::Cmp::Village
