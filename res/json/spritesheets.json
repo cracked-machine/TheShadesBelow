@@ -481,6 +481,28 @@
         }
       }
     },
+    "sprite.village.wall.ext": {
+      "spritesheet": {
+        "displayname": "sprite.village.wall.ext",
+        "RelativeZOrder": [
+          0, 0, 0,
+          0, 0, 0,
+          0, 0, 0
+        ],
+        "texture_path": "res/textures/villagewall.png",
+        "sprite_indices": [
+          0, 1, 2,
+          3, 4, 5,
+          6, 7, 8
+        ],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
     "sprite.death.anim.banish": {
       "spritesheet": {
         "displayname": "sprite.death.anim.banish",
