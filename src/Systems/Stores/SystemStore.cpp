@@ -22,6 +22,7 @@
 #include <Systems/ProcGen/DLASystem.hpp>
 #include <Systems/ProcGen/DowsingGuideSystem.hpp>
 #include <Systems/ProcGen/LevelGenerator.hpp>
+#include <Systems/ProcGen/VillageBuildingGenerator.hpp>
 #include <Systems/ProcGen/PassageSystem.hpp>
 #include <Systems/Render/BarberOverlaySystem.hpp>
 #include <Systems/Render/CartOverlaySystem.hpp>
@@ -94,6 +95,7 @@ Store::Store( sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::disp
   emplace<Type::PlayerSystem>( m_initial_reg, window, sound_bank, scenemanager_event_dispatcher );
   emplace<Type::PersistSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::LevelGenerator>( m_initial_reg, window, sound_bank );
+  emplace<Type::VillageBuildingGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::DebugOverlaySystem>( m_initial_reg, window, sound_bank );
   emplace<Type::RenderGameSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::RenderMenuSystem>( m_initial_reg, window, sound_bank );

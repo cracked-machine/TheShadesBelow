@@ -159,6 +159,10 @@
 #include <Components/Persistent/ToxicImmunityMeterTint.hpp>
 #include <Components/Persistent/VenomHealthDmgPerSec.hpp>
 #include <Components/Persistent/VertigoHealthDmgPerSec.hpp>
+#include <Components/Persistent/VillageBuildingClearance.hpp>
+#include <Components/Persistent/VillageBuildingMaxArea.hpp>
+#include <Components/Persistent/VillageBuildingMaxCount.hpp>
+#include <Components/Persistent/VillageBuildingMinArea.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
 #include <Components/Persistent/WormholeSeed.hpp>
 #include <Events/LoadSettingsEvent.hpp>
@@ -249,6 +253,10 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::GraveDropTalismanRank>();
   add_component<Cmp::Persist::GraveClusterGridSize>();
   add_component<Cmp::Persist::GraveClusterExternalPadding>();
+  add_component<Cmp::Persist::VillageBuildingMaxCount>();
+  add_component<Cmp::Persist::VillageBuildingMinArea>();
+  add_component<Cmp::Persist::VillageBuildingMaxArea>();
+  add_component<Cmp::Persist::VillageBuildingClearance>();
   add_component<Cmp::Persist::GraveyardProcGenInitChance>();
   add_component<Cmp::Persist::GraveyardProcGenMaxIterations>();
   add_component<Cmp::Persist::GraveyardProcGenBirthThreshold>();

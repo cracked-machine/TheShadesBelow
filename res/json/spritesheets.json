@@ -453,6 +453,34 @@
         }
       }
     },
+    "sprite.village.building.wall.cap": {
+      "spritesheet": {
+        "displayname": "sprite.village.building.wall.cap",
+        "RelativeZOrder": [5],
+        "texture_path": "res/textures/village.png",
+        "sprite_indices": [0],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.village.building.wall.main": {
+      "spritesheet": {
+        "displayname": "sprite.village.building.wall.main",
+        "RelativeZOrder": [-5],
+        "texture_path": "res/textures/village.png",
+        "sprite_indices": [10],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
     "sprite.death.anim.banish": {
       "spritesheet": {
         "displayname": "sprite.death.anim.banish",

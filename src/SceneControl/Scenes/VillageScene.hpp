@@ -16,7 +16,8 @@ namespace Game::Scene
 {
 
 //! @brief The village scene: the final level of the game (level depth == Cmp::Persist::MaxLevelDepth).
-//! Built entirely from the hand-authored res/scenes/village.json layout - no procedural generation.
+//! Built from the hand-authored res/scenes/village.json layout, plus procedurally placed building outlines
+//! (see Sys::ProcGen::VillageBuildingGenerator).
 class VillageScene : public Scene<Events::ProcessVillageSceneInputEvent>
 {
 public:
@@ -31,7 +32,7 @@ public:
   {
   }
 
-  //! @brief Builds the village from its scene data (walls, paths, floor tiles, navmeshes), advances the level
+  //! @brief Builds the village from its scene data (walls, paths, floor tiles), generates its buildings, builds the navmeshes, advances the level
   //! depth and initializes persistent state
   void on_init() override;
 

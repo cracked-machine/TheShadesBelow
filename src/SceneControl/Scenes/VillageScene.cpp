@@ -34,6 +34,7 @@
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/PlayerSystem.hpp>
 #include <Systems/ProcGen/LevelGenerator.hpp>
+#include <Systems/ProcGen/VillageBuildingGenerator.hpp>
 #include <Systems/Render/DebugOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
@@ -89,7 +90,6 @@ void VillageScene::on_init()
   }
 
   auto [map_size_grid, map_size_pixel] = m_scene_data->map_size();
-
   const auto &display_res = Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg );
   auto &shader_sys = m_sys.find<Sys::Store::Type::ShaderSystem>();
   Factory::Shader::add_night_static( shader_sys, map_size_pixel );
@@ -99,12 +99,17 @@ void VillageScene::on_init()
   Factory::Shader::add_dolly_zoom( shader_sys, display_res );
   Factory::Shader::add_screen_shudder( shader_sys, display_res );
 
-  // the village is hand-authored: build it straight from the scene data, no procedural generation
+  // build the hand-authored layout from the scene data
   auto &level_gen = m_sys.find<Sys::Store::Type::LevelGenerator>();
   level_gen.init( m_reserved_sm, m_item_sm );
   level_gen.build_scene_from_data( *m_scene_data );
   m_world_tile_sm = Factory::Pathfinding::create_world_tile_grid( m_reg );
   level_gen.set_world_tile_sm( m_world_tile_sm );
+
+  // procedurally placed building outlines. Before the navmeshes, so they pick up the blocking walls.
+  auto &building_gen = m_sys.find<Sys::Store::Type::VillageBuildingGenerator>();
+  building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm );
+  building_gen.generate( map_size_grid );
 
   // create navmeshes for pathfinding
   m_generic_npc_navmesh = Factory::Pathfinding::create_npc_navmesh( m_reg );
@@ -216,7 +221,8 @@ void VillageScene::reinit_system_spatial_maps()
 {
   m_sys.find<Sys::Store::Type::NpcSystem>().init( m_generic_npc_navmesh, m_open_navmesh, m_ghost_navmesh, m_reserved_sm, m_loot_sm, m_item_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, m_ghost_navmesh, m_loot_sm );
-  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
+  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
+                                                        m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, m_hazard_sm );
 }

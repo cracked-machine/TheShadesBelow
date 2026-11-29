@@ -154,6 +154,10 @@
 #include <Components/Persistent/ToxicImmunityMeterTint.hpp>
 #include <Components/Persistent/VenomHealthDmgPerSec.hpp>
 #include <Components/Persistent/VertigoHealthDmgPerSec.hpp>
+#include <Components/Persistent/VillageBuildingClearance.hpp>
+#include <Components/Persistent/VillageBuildingMaxArea.hpp>
+#include <Components/Persistent/VillageBuildingMaxCount.hpp>
+#include <Components/Persistent/VillageBuildingMinArea.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
 #include <Components/Persistent/WormholeSeed.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
@@ -488,6 +492,10 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     Sys::PersistSystem::get<Cmp::Persist::GraveClusterGridSize>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::GrassSpawnChance>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::GraveClusterExternalPadding>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMaxCount>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMinArea>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMaxArea>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::VillageBuildingClearance>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::PaidHealAmount>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::RuinProcGenInitChance>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::RuinProcGenMaxIterations>( reg() ).render_widget();

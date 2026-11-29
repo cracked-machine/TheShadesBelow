@@ -1,0 +1,257 @@
+#include <Components/Persistent/PlayerStartPosition.hpp>
+#include <Components/Persistent/VillageBuildingClearance.hpp>
+#include <Components/Persistent/VillageBuildingMaxArea.hpp>
+#include <Components/Persistent/VillageBuildingMaxCount.hpp>
+#include <Components/Persistent/VillageBuildingMinArea.hpp>
+#include <Components/Position.hpp>
+#include <Components/Random.hpp>
+#include <Components/UUID.hpp>
+#include <Components/Village/Building.hpp>
+#include <Components/WorldTile.hpp>
+#include <Factory/ObstacleFactory.hpp>
+#include <PathFinding/SpatialHashGrid.hpp>
+#include <Sprites/SpriteSheet.hpp>
+#include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
+#include <Systems/ProcGen/VillageBuildingGenerator.hpp>
+#include <Systems/Stores/SpriteStore.hpp>
+#include <Utils/Constants.hpp>
+
+#include <entt/entity/registry.hpp>
+#include <spdlog/spdlog.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <utility>
+
+namespace Game::Sys::ProcGen
+{
+
+namespace
+{
+
+//! @brief Top-left pixel position of a grid cell.
+sf::Vector2f cell_to_px( sf::Vector2i cell )
+{
+  return { static_cast<float>( cell.x ) * Constants::kGridSizePxF.x, static_cast<float>( cell.y ) * Constants::kGridSizePxF.y };
+}
+
+//! @brief A building side, for doorway placement.
+enum class Side : int { NORTH = 0, EAST = 1, SOUTH = 2, WEST = 3 };
+
+} // namespace
+
+void VillageBuildingGenerator::init( const PathFinding::SpatialHashGridSharedPtr &reserved_sm, const PathFinding::SpatialHashGridSharedPtr &item_sm,
+                                     const PathFinding::SpatialHashGridSharedPtr &world_tile_sm )
+{
+  m_reserved_sm = reserved_sm;
+  m_item_sm = item_sm;
+  m_world_tile_sm = world_tile_sm;
+}
+
+void VillageBuildingGenerator::generate( sf::Vector2u map_grid_size )
+{
+  const int max_count = Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMaxCount>( reg() ).get_value();
+  const int min_area = Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMinArea>( reg() ).get_value();
+  const int max_area = Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMaxArea>( reg() ).get_value();
+  // measured from each building's outermost cells (its walls, and the cap row above its top wall)
+  const int clearance = Sys::PersistSystem::get<Cmp::Persist::VillageBuildingClearance>( reg() ).get_value();
+  const int map_w = static_cast<int>( map_grid_size.x );
+  const int map_h = static_cast<int>( map_grid_size.y );
+
+  // the cell the player spawns in on entering the village: keep it clear of buildings
+  const sf::Vector2f start_px = Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( reg() );
+  const sf::Vector2i start_cell{ static_cast<int>( std::floor( start_px.x / Constants::kGridSizePxF.x ) ),
+                                 static_cast<int>( std::floor( start_px.y / Constants::kGridSizePxF.y ) ) };
+
+  // every building placed so far; build() adds one entity per building
+  const auto building_view = reg().view<Cmp::Village::Building>();
+  int attempts = 0;
+  while ( static_cast<int>( building_view.size() ) < max_count )
+  {
+    if ( attempts++ >= kMaxAttempts )
+    {
+      SPDLOG_WARN( "Max attempts reached when generating village buildings, placed {}/{}.", building_view.size(), max_count );
+      break;
+    }
+
+    // interior size: min_area <= iw * ih <= max_area
+    const int iw = Cmp::RandomInt{ kMinInteriorSide, std::max( kMinInteriorSide, max_area / kMinInteriorSide ) }.gen();
+    const int ih_min = std::max( kMinInteriorSide, ( min_area + iw - 1 ) / iw );
+    const int ih_max = max_area / iw;
+    if ( ih_min > ih_max ) continue;
+    const int ih = Cmp::RandomInt{ ih_min, ih_max }.gen();
+    if ( std::max( iw, ih ) > kMaxInteriorSideRatio * std::min( iw, ih ) ) continue;
+
+    // outline = interior + one-cell wall ring; row 0 is left free for the top-row caps.
+    // The outline's top-left corner stays fixed at this position while the building shrinks below.
+    if ( iw + 2 > map_w or ih + 3 > map_h ) continue;
+    const sf::Vector2i origin{ Cmp::RandomInt{ 0, map_w - ( iw + 2 ) }.gen(), Cmp::RandomInt{ 1, map_h - ( ih + 2 ) }.gen() };
+
+    // try the rolled size, then progressively smaller ones (one cell off the longer side first) down to the minimum
+    // area, before abandoning this position
+    sf::Vector2i interior{ iw, ih };
+    bool fits = can_place( footprint_cells( origin, interior ), clearance, start_cell );
+    while ( not fits )
+    {
+      const sf::Vector2i shrink_w{ interior.x - 1, interior.y };
+      const sf::Vector2i shrink_h{ interior.x, interior.y - 1 };
+      const std::array<sf::Vector2i, 2> candidates = interior.x >= interior.y ? std::array{ shrink_w, shrink_h } : std::array{ shrink_h, shrink_w };
+      const auto *const next = std::ranges::find_if( candidates, [&]( sf::Vector2i c ) { return is_allowed_interior( c, min_area ); } );
+      if ( next == candidates.end() ) break;
+      interior = *next;
+      fits = can_place( footprint_cells( origin, interior ), clearance, start_cell );
+    }
+    if ( not fits ) continue;
+
+    SPDLOG_DEBUG( "Village building at ({}, {}) interior {}x{} ({} cells, rolled {}x{})", origin.x, origin.y, interior.x, interior.y,
+                  interior.x * interior.y, iw, ih );
+    build( sf::IntRect{ origin, { interior.x + 2, interior.y + 2 } } );
+  }
+
+  SPDLOG_INFO( "Generated {} village buildings in {} attempts", building_view.size(), attempts );
+}
+
+sf::IntRect VillageBuildingGenerator::footprint_cells( sf::Vector2i origin, sf::Vector2i interior )
+{
+  return { { origin.x, origin.y - 1 }, { interior.x + 2, interior.y + 3 } };
+}
+
+bool VillageBuildingGenerator::is_allowed_interior( sf::Vector2i interior, int min_area )
+{
+  return interior.x >= kMinInteriorSide and interior.y >= kMinInteriorSide and interior.x * interior.y >= min_area and
+         std::max( interior.x, interior.y ) <= kMaxInteriorSideRatio * std::min( interior.x, interior.y );
+}
+
+bool VillageBuildingGenerator::can_place( const sf::IntRect &footprint, int clearance, sf::Vector2i start_cell ) const
+{
+  const sf::IntRect spaced{ footprint.position - sf::Vector2i{ clearance, clearance },
+                            footprint.size + sf::Vector2i{ 2 * clearance, 2 * clearance } };
+  if ( spaced.contains( start_cell ) ) return false;
+  for ( const auto &[entt, other] : reg().view<Cmp::Village::Building>().each() )
+  {
+    if ( spaced.findIntersection( other.footprint_cells() ).has_value() ) return false;
+  }
+  return not is_area_blocked( footprint );
+}
+
+bool VillageBuildingGenerator::is_area_blocked( const sf::IntRect &cells ) const
+{
+  const auto reserved_sm = m_reserved_sm.lock();
+  const auto item_sm = m_item_sm.lock();
+  for ( int cy = cells.position.y; cy < cells.position.y + cells.size.y; ++cy )
+  {
+    for ( int cx = cells.position.x; cx < cells.position.x + cells.size.x; ++cx )
+    {
+      const Cmp::Position pos( cell_to_px( { cx, cy } ), Constants::kGridSizePxF );
+      if ( reserved_sm and not reserved_sm->at( pos ).empty() ) return true;
+      if ( item_sm and not item_sm->at( pos ).empty() ) return true;
+    }
+  }
+  return false;
+}
+
+void VillageBuildingGenerator::build( const sf::IntRect &outline )
+{
+  const Sprites::SpriteSheet &ss_main = Sys::SpriteStore::instance().get( "sprite.village.building.wall.main" );
+  const Sprites::SpriteSheet &ss_cap = Sys::SpriteStore::instance().get( "sprite.village.building.wall.cap" );
+  const auto reserved_sm = m_reserved_sm.lock();
+
+  const int left = outline.position.x;
+  const int top = outline.position.y;
+  const int right = left + outline.size.x - 1;
+  const int bottom = top + outline.size.y - 1;
+
+  // 1 or 2 doorways, never two on the same side, each on a non-corner cell
+  std::array<sf::Vector2i, 2> doors{};
+  const int door_count = Cmp::RandomInt{ 1, 2 }.gen();
+  const int first_side = Cmp::RandomInt{ 0, 3 }.gen();
+  const std::array<int, 2> sides{ first_side, ( first_side + Cmp::RandomInt{ 1, 3 }.gen() ) % 4 };
+  for ( int i = 0; i < door_count; ++i )
+  {
+    const int along_x = Cmp::RandomInt{ left + 1, right - 1 }.gen();
+    const int along_y = Cmp::RandomInt{ top + 1, bottom - 1 }.gen();
+    switch ( static_cast<Side>( sides.at( i ) ) )
+    {
+      case Side::NORTH: doors.at( i ) = { along_x, top }; break;
+      case Side::EAST: doors.at( i ) = { right, along_y }; break;
+      case Side::SOUTH: doors.at( i ) = { along_x, bottom }; break;
+      case Side::WEST: doors.at( i ) = { left, along_y }; break;
+    }
+  }
+
+  // one entity per building, recording its bounds, doorways and wall/cap entities
+  std::vector<sf::Vector2f> doorways_px;
+  doorways_px.reserve( door_count );
+  for ( int i = 0; i < door_count; ++i )
+  {
+    doorways_px.push_back( cell_to_px( doors.at( i ) ) );
+  }
+  const sf::Vector2f outline_size_px{ static_cast<float>( outline.size.x ) * Constants::kGridSizePxF.x,
+                                      static_cast<float>( outline.size.y ) * Constants::kGridSizePxF.y };
+  const auto building_entt = reg().create();
+  auto &building_cmp = reg().emplace<Cmp::Village::Building>( building_entt, cell_to_px( outline.position ), outline_size_px,
+                                                              std::move( doorways_px ) );
+
+  auto is_wall = [&]( sf::Vector2i cell )
+  {
+    if ( cell.x < left or cell.x > right or cell.y < top or cell.y > bottom ) return false;
+    const bool on_perimeter = cell.x == left or cell.x == right or cell.y == top or cell.y == bottom;
+    if ( not on_perimeter ) return false;
+    for ( int i = 0; i < door_count; ++i )
+    {
+      if ( doors.at( i ) == cell ) return false;
+    }
+    return true;
+  };
+
+  for ( int cy = top; cy <= bottom; ++cy )
+  {
+    for ( int cx = left; cx <= right; ++cx )
+    {
+      const sf::Vector2i cell{ cx, cy };
+      if ( not is_wall( cell ) ) continue;
+
+      // blocking wall, same scheme as CryptSystem::decorate_interior_wall()
+      const auto main_entt = world_tile_at( cell );
+      const Cmp::Position main_pos_cmp = reg().get<Cmp::Position>( main_entt );
+      const auto uuid = Cmp::UUID::generate();
+      Factory::Obstacle::add_obstacle( reg(), main_entt );
+      Factory::Obstacle::decorate_obstacle( reg(), main_entt, main_pos_cmp, ss_main, 0, ss_main.zorder( 0, main_pos_cmp.y() ) );
+      reg().emplace_or_replace<Cmp::UUID>( main_entt, uuid );
+      if ( reserved_sm ) reserved_sm->insert( main_entt, main_pos_cmp );
+      building_cmp.m_wall_entities.push_back( main_entt );
+
+      // every wall cell (horizontal and vertical) gets a cap in the cell above, drawn over any wall there
+      auto cap_entt = reg().create();
+      const Cmp::Position cap_pos_cmp( { main_pos_cmp.x(), main_pos_cmp.y() - main_pos_cmp.size.y }, main_pos_cmp.size );
+      reg().emplace_or_replace<Cmp::Position>( cap_entt, cap_pos_cmp );
+      const float cap_zorder = Factory::Obstacle::cap_zorder_over_walls( reg(), reserved_sm.get(), main_pos_cmp, cap_pos_cmp,
+                                                                         ss_cap.zorder( 0, main_pos_cmp.y() ) );
+      Factory::Obstacle::decorate_obstacle( reg(), cap_entt, cap_pos_cmp, ss_cap, 0, cap_zorder, false );
+      reg().emplace_or_replace<Cmp::UUID>( cap_entt, uuid );
+      Factory::Obstacle::add_obstacle_cap( reg(), cap_entt );
+      if ( reserved_sm ) reserved_sm->insert( cap_entt, cap_pos_cmp );
+      building_cmp.m_cap_entities.push_back( cap_entt );
+    }
+  }
+}
+
+entt::entity VillageBuildingGenerator::world_tile_at( sf::Vector2i cell )
+{
+  const Cmp::Position pos( cell_to_px( cell ), Constants::kGridSizePxF );
+  const auto world_tile_sm = m_world_tile_sm.lock();
+  if ( world_tile_sm )
+  {
+    for ( auto e : world_tile_sm->at( pos ) )
+    {
+      if ( reg().valid( e ) and reg().all_of<Cmp::WorldTile>( e ) ) return e;
+    }
+  }
+  auto entt = Factory::Obstacle::create_world_pos( reg(), pos.position );
+  if ( world_tile_sm ) world_tile_sm->insert( entt, pos );
+  return entt;
+}
+
+} // namespace Game::Sys::ProcGen

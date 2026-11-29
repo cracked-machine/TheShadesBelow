@@ -578,6 +578,38 @@
     "detail": "Grave Cluster Grid Size",
     "format": "%d"
   },
+  "VillageBuildingMaxCount": {
+    "type": "int",
+    "value": 100,
+    "min_value": 0,
+    "max_value": 200,
+    "detail": "Village: max building count",
+    "format": "%d"
+  },
+  "VillageBuildingClearance": {
+    "type": "int",
+    "value": 3,
+    "min_value": 0,
+    "max_value": 10,
+    "detail": "Village: min clearance between buildings (cells)",
+    "format": "%d"
+  },
+  "VillageBuildingMinArea": {
+    "type": "int",
+    "value": 25,
+    "min_value": 9,
+    "max_value": 50,
+    "detail": "Village: min building interior area (cells)",
+    "format": "%d"
+  },
+  "VillageBuildingMaxArea": {
+    "type": "int",
+    "value": 100,
+    "min_value": 50,
+    "max_value": 400,
+    "detail": "Village: max building interior area (cells)",
+    "format": "%d"
+  },
   "GraveClusterExternalPadding": {
     "type": "int",
     "value": 4,
