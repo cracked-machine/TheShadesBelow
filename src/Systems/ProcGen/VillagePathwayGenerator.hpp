@@ -18,7 +18,8 @@ namespace Game::Sys::ProcGen
 //!          network with a noise-weighted Dijkstra search, and any disconnected part of the network is joined to the
 //!          rest, so everything is reachable. Path width ebbs and flows smoothly across the map between
 //!          Cmp::Persist::VillagePathMinWidth and Cmp::Persist::VillagePathMaxWidth, tapering to one cell at doorways.
-//!          Paths never cover structures, world items or building interiors. Every path cell gets its own entity
+//!          Paths never cover structures, world items or building interiors, except that doorway cells are always
+//!          paved (an east/west doorway holds the cap of the wall below it). Every path cell gets its own entity
 //!          (a Cmp::PathTile plus Cmp::Village::Path) which is added to the scene's reserved grid.
 class VillagePathwayGenerator : public BaseSystem
 {
@@ -53,7 +54,8 @@ private:
   //! @brief Cell of a row-major index, see index().
   [[nodiscard]] sf::Vector2i cell_of( int idx ) const;
 
-  //! @brief Per-cell flag: true where a path must not go (structures, world items, building interiors).
+  //! @brief Per-cell flag: true where a path must not go (structures, world items, building interiors); doorway
+  //!        cells are always false.
   [[nodiscard]] std::vector<bool> make_blocked_grid() const;
 
   //! @brief Per-cell step cost: smoothed random noise, so routes bend gently instead of running straight.
@@ -82,10 +84,13 @@ private:
   void paint_brush( sf::Vector2i cell, int width, const std::vector<bool> &blocked, std::vector<bool> &path_cells ) const;
 
   //! @brief Create one path entity per painted cell and add it to the reserved grid.
-  //! @details A cell with exactly one non-path 4-neighbour (or the map edge) gets a random variant of that side's
-  //!          "sprite.village.path.<north|east|south|west>" sheet; every other cell a "sprite.village.path.center" one.
+  //! @details A cell with exactly one non-path 4-neighbour (or the map edge), on a path at least two cells wide
+  //!          (both diagonals behind the open side are path), gets a random variant of that side's
+  //!          "sprite.village.path.<north|east|south|west>" sheet; every other cell, including every cell of a
+  //!          one-wide path, a "sprite.village.path.center" one.
+  //! @param center_cells Cells that always get a center tile (the cell just outside each doorway).
   //! @return The number of entities created.
-  int create_path_entities( const std::vector<bool> &path_cells );
+  int create_path_entities( const std::vector<bool> &path_cells, const std::vector<bool> &center_cells );
 
   //! @brief Scene-owned reserved grid, see init().
   PathFinding::SpatialHashGridWeakPtr m_reserved_sm;

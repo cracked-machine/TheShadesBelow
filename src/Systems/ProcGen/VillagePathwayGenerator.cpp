@@ -85,6 +85,8 @@ void VillagePathwayGenerator::generate( sf::Vector2u map_grid_size )
   // path centerlines; the brush painted around them gives the visible path
   std::vector<bool> network = make_ridge_grid( blocked );
   std::vector<bool> path_cells( blocked.size(), false );
+  // the cell just outside each doorway, always drawn as a center tile
+  std::vector<bool> porch_cells( blocked.size(), false );
 
   // ridges are two cells thick (one each side of the equidistant line), so a brush one narrower gives the set width
   for ( std::size_t idx = 0; idx < network.size(); ++idx )
@@ -148,6 +150,7 @@ void VillagePathwayGenerator::generate( sf::Vector2u map_grid_size )
         SPDLOG_WARN( "Village doorway at ({}, {}) has no free cell outside it, no path for it", door.x, door.y );
         continue;
       }
+      porch_cells.at( index( porch ) ) = true;
       if ( std::ranges::find( network, true ) == network.end() ) { network.at( index( porch ) ) = true; }
       std::vector<sf::Vector2i> route = route_to( { porch }, blocked, cost, network );
       if ( route.empty() )
@@ -195,7 +198,7 @@ void VillagePathwayGenerator::generate( sf::Vector2u map_grid_size )
     }
   }
 
-  const int cell_count = create_path_entities( path_cells );
+  const int cell_count = create_path_entities( path_cells, porch_cells );
   SPDLOG_INFO( "Generated {} village path cells ({} network sections joined), connecting {}/{} doorways", cell_count, component_count, connected,
                doorway_count );
 }
@@ -222,7 +225,16 @@ std::vector<bool> VillagePathwayGenerator::make_blocked_grid() const
       }
     }
   }
-  // building walls, caps and interior floors are all reserved; doorway cells stay free
+  // building walls, caps and interior floors are all reserved. Doorways are always open ground: an east/west doorway
+  // holds the cap of the wall cell below it, but the path must still reach the door cell.
+  for ( const auto &[entt, building] : reg().view<Cmp::Village::Building>().each() )
+  {
+    for ( const sf::Vector2f &door_px : building.m_doorways )
+    {
+      const sf::Vector2i door = Utils::Grid::px_to_cell( door_px );
+      if ( in_bounds( door ) ) blocked.at( index( door ) ) = false;
+    }
+  }
   return blocked;
 }
 
@@ -495,7 +507,7 @@ void VillagePathwayGenerator::paint_brush( sf::Vector2i cell, int width, const s
   }
 }
 
-int VillagePathwayGenerator::create_path_entities( const std::vector<bool> &path_cells )
+int VillagePathwayGenerator::create_path_entities( const std::vector<bool> &path_cells, const std::vector<bool> &center_cells )
 {
   // a sprite sheet plus a variant picker sized to it
   struct Tile
@@ -521,17 +533,28 @@ int VillagePathwayGenerator::create_path_entities( const std::vector<bool> &path
     if ( not path_cells.at( idx ) ) continue;
     const sf::Vector2i cell = cell_of( static_cast<int>( idx ) );
 
+    auto is_path = [&]( sf::Vector2i c ) { return in_bounds( c ) and path_cells.at( index( c ) ); };
+
     // an edge tile only where exactly one side borders non-path; corners, tapers and dead ends stay center tiles
     int exposed_count = 0;
     Utils::Cardinal exposed_side;
     for ( auto c : Utils::Cardinal() )
     {
-      const sf::Vector2i next = cell + sf::Vector2i( c.vector() );
-      if ( in_bounds( next ) and path_cells.at( index( next ) ) ) continue;
+      if ( is_path( cell + sf::Vector2i( c.vector() ) ) ) continue;
       ++exposed_count;
       exposed_side = c;
     }
-    Tile &tile = exposed_count == 1 ? edge_tiles.at( static_cast<std::size_t>( exposed_side.value() ) ) : center_tile;
+
+    // ...and only where the path is at least two cells wide: both diagonals behind the open side must be path too.
+    // Otherwise the cell is on a one-wide path where a branch joins it (e.g. a T-junction), so it stays a center tile.
+    bool wide = false;
+    if ( exposed_count == 1 )
+    {
+      const sf::Vector2i out( exposed_side.vector() );
+      const sf::Vector2i across{ out.y, out.x };
+      wide = is_path( cell - out + across ) and is_path( cell - out - across );
+    }
+    Tile &tile = wide and not center_cells.at( idx ) ? edge_tiles.at( static_cast<std::size_t>( exposed_side.value() ) ) : center_tile;
 
     const sf::Vector2f pos_px = Utils::Grid::cell_to_px( cell );
     const int sprite_index = tile.variant_rng.gen();
