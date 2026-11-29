@@ -7,6 +7,7 @@
 #include <Components/Random.hpp>
 #include <Components/UUID.hpp>
 #include <Components/Village/Building.hpp>
+#include <Components/Wall.hpp>
 #include <Components/WorldTile.hpp>
 #include <Factory/ObstacleFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
@@ -49,7 +50,8 @@ void VillageBuildingGenerator::generate( sf::Vector2u map_grid_size )
   const int max_count = Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMaxCount>( reg() ).get_value();
   const int min_area = Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMinArea>( reg() ).get_value();
   const int max_area = Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMaxArea>( reg() ).get_value();
-  // measured from each building's outermost cells (its walls, and the cap row above its top wall)
+  // kept from other buildings and the scene's boundary walls, measured from each building's outermost cells
+  // (its walls, and the cap row above its top wall)
   const int clearance = Sys::PersistSystem::get<Cmp::Persist::VillageBuildingClearance>( reg() ).get_value();
   const int map_w = static_cast<int>( map_grid_size.x );
   const int map_h = static_cast<int>( map_grid_size.y );
@@ -126,7 +128,26 @@ bool VillageBuildingGenerator::can_place( const sf::IntRect &footprint, int clea
   {
     if ( spaced.findIntersection( other.footprint_cells() ).has_value() ) return false;
   }
+  if ( is_wall_within( spaced ) ) return false;
   return not is_area_blocked( footprint );
+}
+
+bool VillageBuildingGenerator::is_wall_within( const sf::IntRect &cells ) const
+{
+  const auto reserved_sm = m_reserved_sm.lock();
+  if ( not reserved_sm ) return false;
+  for ( int cy = cells.position.y; cy < cells.position.y + cells.size.y; ++cy )
+  {
+    for ( int cx = cells.position.x; cx < cells.position.x + cells.size.x; ++cx )
+    {
+      const Cmp::Position pos( Utils::Grid::cell_to_px( { cx, cy } ), Constants::kGridSizePxF );
+      for ( auto e : reserved_sm->at( pos ) )
+      {
+        if ( reg().valid( e ) and reg().all_of<Cmp::Wall>( e ) ) return true;
+      }
+    }
+  }
+  return false;
 }
 
 bool VillageBuildingGenerator::is_area_blocked( const sf::IntRect &cells ) const

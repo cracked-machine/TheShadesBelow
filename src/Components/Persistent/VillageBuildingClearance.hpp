@@ -5,7 +5,7 @@
 namespace Game::Cmp::Persist
 {
 
-//! @brief Minimum empty grid cells between neighbouring village buildings, measured from their walls and cap rows. See ProcGen::VillageBuildingGenerator::generate().
+//! @brief Minimum empty grid cells between neighbouring village buildings, and between a building and the scene's boundary wall, measured from their walls and cap rows. See ProcGen::VillageBuildingGenerator::generate().
 class VillageBuildingClearance : public BasePersistent<int>
 {
 public:

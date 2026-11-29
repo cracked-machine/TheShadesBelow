@@ -57,14 +57,18 @@ private:
   static bool is_allowed_interior( sf::Vector2i interior, int min_area );
 
   //! @brief Whether a building footprint can be placed: it (expanded by `clearance`) must not cover the player start
-  //!        cell or touch any existing Cmp::Village::Building footprint, and none of its cells may be blocked.
+  //!        cell, touch any existing Cmp::Village::Building footprint or any scene boundary wall (Cmp::Wall),
+  //!        and none of its cells may be blocked.
   //! @param footprint Building footprint in grid cells, see footprint_cells().
-  //! @param clearance Minimum gap in grid cells to other buildings and the player start cell.
+  //! @param clearance Minimum gap in grid cells to other buildings, the boundary walls and the player start cell.
   //! @param start_cell The player start cell, kept clear of buildings.
   [[nodiscard]] bool can_place( const sf::IntRect &footprint, int clearance, sf::Vector2i start_cell ) const;
 
   //! @brief Whether any cell of `cells` (grid space) is taken by a structure or a world item.
   [[nodiscard]] bool is_area_blocked( const sf::IntRect &cells ) const;
+
+  //! @brief Whether any cell of `cells` (grid space) holds a scene wall (Cmp::Wall), e.g. the boundary wall.
+  [[nodiscard]] bool is_wall_within( const sf::IntRect &cells ) const;
 
   //! @brief Create the walls (and caps) of one building outline, leaving its doorway cells empty, plus its
   //!        Cmp::Village::Building entity.
