@@ -837,7 +837,7 @@
   },
   "NpcWatchmanConeHalfAngle": {
     "type": "float",
-    "value": 0.4,
+    "value": 0.5,
     "min_value": 0.05,
     "max_value": 1.5,
     "detail": "NPC Watchman Cone Half Angle (radians)",
@@ -845,7 +845,7 @@
   },
   "NpcWatchmanConeLength": {
     "type": "float",
-    "value": 75.0,
+    "value": 100.0,
     "min_value": 32.0,
     "max_value": 2000.0,
     "detail": "NPC Watchman Cone Length (px)",
@@ -853,7 +853,7 @@
   },
   "NpcWatchmanGunFireRate": {
     "type": "float",
-    "value": 2.0,
+    "value": 3.0,
     "min_value": 1.0,
     "max_value": 200.0,
     "detail": "NPC Watchman Gun Fire Rate",
@@ -873,6 +873,14 @@
     "min_value": 1.0,
     "max_value": 120.0,
     "detail": "NPC Watchman Idle Direction Change Interval (sec)",
+    "format": "%.1f"
+  },
+  "NpcWatchmanSpottedMemory": {
+    "type": "float",
+    "value": 8.0,
+    "min_value": 0.0,
+    "max_value": 60.0,
+    "detail": "NPC Watchman Spotted Direction Memory (sec)",
     "format": "%.1f"
   },
   "NpcWatchmanSpawnMax": {

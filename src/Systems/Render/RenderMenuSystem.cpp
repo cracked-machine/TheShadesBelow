@@ -101,6 +101,7 @@
 #include <Components/Persistent/NpcWatchmanGunFireRate.hpp>
 #include <Components/Persistent/NpcWatchmanGunReloadRate.hpp>
 #include <Components/Persistent/NpcWatchmanIdleDirectionChangeInterval.hpp>
+#include <Components/Persistent/NpcWatchmanSpottedMemory.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnCooldown.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnInfamy.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnMax.hpp>
@@ -438,6 +439,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSweepSpeed>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSweepAmplitude>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanIdleDirectionChangeInterval>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSpottedMemory>( reg() ).render_widget();
 
     auto &npc_push_back = Sys::PersistSystem::get<Cmp::Persist::NpcPushBack>( reg() );
     const float push_back_step = Constants::kGridSizePxF.x;

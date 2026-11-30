@@ -10,6 +10,7 @@
 #include <Components/Persistent/NpcWatchmanGunFireRate.hpp>
 #include <Components/Persistent/NpcWatchmanGunReloadRate.hpp>
 #include <Components/Persistent/NpcWatchmanIdleDirectionChangeInterval.hpp>
+#include <Components/Persistent/NpcWatchmanSpottedMemory.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnCooldown.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnInfamy.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnMax.hpp>
@@ -96,7 +97,15 @@ void WatchmanSystem::update_searchlights( sf::Time dt, const std::vector<sf::Flo
   const auto cone_half_angle = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeHalfAngle>( reg() ).get_value();
   const auto cone_length = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeLength>( reg() ).get_value();
   const auto idle_direction_change_interval = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanIdleDirectionChangeInterval>( reg() ).get_value();
+  const sf::Time spotted_memory = sf::seconds( Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSpottedMemory>( reg() ).get_value() );
   const sf::Vector2f player_center = Utils::Player::get_position( reg() ).getCenter();
+
+  // the player is in sight this tick: remember which way, and restart the memory
+  auto remember_spotted = []( Cmp::Npc::WatchmanSearchlight &searchlight, sf::Vector2f to_player, sf::Time memory )
+  {
+    searchlight.last_spotted_angle = Utils::Maths::angle( to_player ).value_or( sf::Angle::Zero ).asRadians();
+    searchlight.spotted_memory_timer = memory;
+  };
 
   auto watchman_view = reg().view<Cmp::Npc::Watchman, Cmp::Position, Cmp::Direction, Cmp::Npc::WatchmanSearchlight>();
   for ( auto [npc_entt, npc_cmp, npc_pos_cmp, dir_cmp, searchlight_cmp] : watchman_view.each() )
@@ -119,6 +128,15 @@ void WatchmanSystem::update_searchlights( sf::Time dt, const std::vector<sf::Flo
       // so a fresh interval starts once it stops again
       searchlight_cmp.last_facing_angle = facing_angle->asRadians();
       searchlight_cmp.idle_direction_timer = sf::Time::Zero;
+    }
+    else if ( not searchlight_cmp.locked_on_player and searchlight_cmp.spotted_memory_timer > sf::Time::Zero )
+    {
+      // lost the player — keep watching where they were last spotted for a while (Cmp::Persist::NpcWatchmanSpottedMemory)
+      searchlight_cmp.last_facing_angle = searchlight_cmp.last_spotted_angle;
+      searchlight_cmp.spotted_memory_timer -= dt;
+      // memory gone: straight back to the idle direction changes, rather than waiting out another full interval
+      searchlight_cmp.idle_direction_timer = searchlight_cmp.spotted_memory_timer > sf::Time::Zero ? sf::Time::Zero
+                                                                                                    : sf::seconds( idle_direction_change_interval );
     }
     else if ( not searchlight_cmp.locked_on_player )
     {
@@ -151,6 +169,7 @@ void WatchmanSystem::update_searchlights( sf::Time dt, const std::vector<sf::Flo
       if ( to_player.has_value() and dist_to_player < cone_length and not is_sight_blocked( sight_blockers, npc_center, player_center ) )
       {
         searchlight_cmp.cone_direction = *to_player;
+        remember_spotted( searchlight_cmp, *to_player, spotted_memory );
       }
       else
       {
@@ -168,6 +187,7 @@ void WatchmanSystem::update_searchlights( sf::Time dt, const std::vector<sf::Flo
       {
         searchlight_cmp.locked_on_player = true;
         searchlight_cmp.cone_direction = *to_player;
+        remember_spotted( searchlight_cmp, *to_player, spotted_memory );
       }
     }
   }

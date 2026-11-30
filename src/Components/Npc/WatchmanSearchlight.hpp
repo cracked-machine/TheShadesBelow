@@ -28,6 +28,13 @@ struct WatchmanSearchlight
   //! player directly instead of continuing its sin() sweep, until they escape cone range.
   bool locked_on_player{ false };
 
+  //! @brief Facing angle (radians) toward where the player was last spotted, refreshed every tick while locked on.
+  float last_spotted_angle{ 0.f };
+
+  //! @brief Time left facing last_spotted_angle after losing the player, before going back to the idle direction
+  //! changes. Set to Cmp::Persist::NpcWatchmanSpottedMemory on every tick the player is seen.
+  sf::Time spotted_memory_timer{ sf::Time::Zero };
+
   //! @brief Seconds since the last idle cardinal-direction change; only advances while the
   //! Watchman is standing sentry (not locked onto and not physically moving toward the player).
   sf::Time idle_direction_timer{ sf::Time::Zero };
