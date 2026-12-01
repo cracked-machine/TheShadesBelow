@@ -15,6 +15,7 @@
 #include <Components/SceneSettings/ShowPathFinding.hpp>
 #include <Components/Stats/BaseAction.hpp>
 #include <Components/Village/Path.hpp>
+#include <Components/Village/VisibilityMask.hpp>
 #include <Components/Position.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
@@ -43,6 +44,7 @@
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
 #include <Systems/Render/RenderGameSystem.hpp>
+#include <Systems/Render/VisibilityMaskRenderSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
@@ -115,6 +117,11 @@ void VillageScene::on_init()
   auto &building_gen = m_sys.find<Sys::Store::Type::VillageBuildingGenerator>();
   building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm );
   building_gen.generate( map_size_grid );
+
+  // hides building interiors from outside, and the outside from within a building
+  const auto mask_entt = m_reg.create();
+  m_reg.emplace<Cmp::Village::VisibilityMask>( mask_entt );
+  m_reg.emplace<Cmp::ZOrderValue>( mask_entt, Cmp::Village::VisibilityMask::kZOrder );
 
   // pathways linking the building doorways and the player start. After the buildings (it routes around them),
   // before the navmeshes.
@@ -233,6 +240,8 @@ void VillageScene::do_update( sf::Time dt )
     PROFILED( m_sys.find<Sys::Store::Type::ParticleSystem>().update( dt ) );
   }
 
+  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt ) );
+  PROFILED( m_sys.find<Sys::Store::Type::VisibilityMaskRenderSystem>().update( world_dt ) );
   PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt ) );
   // HUD, tooltip, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
   PROFILED( m_sys.find<Sys::Store::Type::OverlayArbitrationSystem>().update( dt, world_dt ) );

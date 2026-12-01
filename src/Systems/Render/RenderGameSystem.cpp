@@ -38,6 +38,7 @@
 #include <Components/Player/Doglegs.hpp>
 #include <Components/Position.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
+#include <Components/Village/VisibilityMask.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <SFML/Graphics/CircleShape.hpp>
@@ -50,7 +51,9 @@
 #include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Render/UiLayout.hpp>
+#include <Systems/Render/VisibilityMaskRenderSystem.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
+#include <Systems/Stores/SystemStore.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Maths.hpp>
 #include <Utils/Optimizations.hpp>
@@ -59,6 +62,7 @@
 #include <Utils/Utils.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <format>
@@ -70,8 +74,9 @@
 namespace Game::Sys
 {
 
-RenderGameSystem::RenderGameSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
-    : RenderSystem( reg, window, sound_bank )
+RenderGameSystem::RenderGameSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank, Store &sys )
+    : RenderSystem( reg, window, sound_bank ),
+      m_sys( sys )
 {
   // the compass arrow avoids the UI panels down the left of the screen, see update_compass_left_inset()
   m_hud_ui_layout = std::make_unique<Render::UiLayout>( "res/ui/ui.json" );
@@ -94,10 +99,6 @@ void RenderGameSystem::update_compass_left_inset()
 
 void RenderGameSystem::render_game( sf::Time dt, const PathFinding::SpatialHashGridSharedPtr &render_position_grid )
 {
-  // make sure the local view is centered on the player mid-point and not at their top-left corner
-  // (otherwise this makes views, shaders, etc look off-center)
-  PROFILED( update_camera( dt ) );
-
   // re-populate the z-order queue with the latest entity/component data
   PROFILED( s_zorder_queue.refresh( reg(), Utils::calculate_view_bounds( s_world_view ), render_position_grid ) );
 
@@ -156,6 +157,10 @@ void RenderGameSystem::render_zorder_queue()
     }
 
     else if ( auto *floor_tiles = reg().try_get<Sprites::Containers::VertexFloor>( entity ) ) { draw_vertex_floor( *floor_tiles ); }
+    else if ( const auto *mask_cmp = reg().try_get<Cmp::Village::VisibilityMask>( entity ) )
+    {
+      m_sys.find<Store::Type::VisibilityMaskRenderSystem>().draw( *mask_cmp );
+    }
     // the inventory slot holding the dowsing rod: draws the chevrons above the floor and below sprites, only while it is in hand
     else if ( reg().all_of<Cmp::Inventory::DowsingTarget>( entity ) )
     {
@@ -205,7 +210,8 @@ void RenderGameSystem::update_camera( sf::Time dt )
     m_camera_position = target_pos.position;
   }
 
-  // Update the view center
+  // Update the view center: the player mid-point and not their top-left corner
+  // (otherwise this makes views, shaders, etc look off-center)
   sf::Vector2f view_center = m_camera_position + ( target_pos.size / 2.f );
   s_world_view.setCenter( view_center );
 }

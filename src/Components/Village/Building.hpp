@@ -56,6 +56,9 @@ public:
     return { { outline.position.x, outline.position.y - 1 }, { outline.size.x, outline.size.y + 1 } };
   }
 
+  //! @brief Interior floor bounds, in grid cells.
+  sf::IntRect interior_cells() const { return { exterior_cells().position + sf::Vector2i{ 1, 1 }, interior_size_cells() }; }
+
   //! @brief Exterior width/height in grid cells.
   sf::Vector2i exterior_size_cells() const { return Utils::Grid::px_to_cell( size ); }
 

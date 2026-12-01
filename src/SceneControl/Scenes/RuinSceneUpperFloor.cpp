@@ -197,6 +197,7 @@ void RuinSceneUpperFloor::do_update( sf::Time dt )
     m_sys.find<Sys::Store::Type::ParticleSystem>().update( dt );
   }
 
+  m_sys.find<Store::Type::RenderGameSystem>().update_camera( world_dt );
   m_sys.find<Store::Type::RenderGameSystem>().render_game( world_dt );
   // HUD, shop, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
   m_sys.find<Store::Type::OverlayArbitrationSystem>().update( dt, world_dt );

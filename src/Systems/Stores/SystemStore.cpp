@@ -37,6 +37,7 @@
 #include <Systems/Render/RenderMenuSystem.hpp>
 #include <Systems/Render/ShopOverlaySystem.hpp>
 #include <Systems/Render/TooltipOverlaySystem.hpp>
+#include <Systems/Render/VisibilityMaskRenderSystem.hpp>
 #include <Systems/RuinSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/ShopSystem.hpp>
@@ -99,7 +100,8 @@ Store::Store( sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::disp
   emplace<Type::VillageBuildingGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::VillagePathwayGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::DebugOverlaySystem>( m_initial_reg, window, sound_bank );
-  emplace<Type::RenderGameSystem>( m_initial_reg, window, sound_bank );
+  emplace<Type::RenderGameSystem>( m_initial_reg, window, sound_bank, *this );
+  emplace<Type::VisibilityMaskRenderSystem>( m_initial_reg, window, sound_bank, *this );
   emplace<Type::RenderMenuSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::HudOverlaySystem>( m_initial_reg, window, sound_bank );
   emplace<Type::ShopOverlaySystem>( m_initial_reg, window, sound_bank );

@@ -58,6 +58,8 @@ namespace Game::Cmp::Shader { struct SpriteOwner; }
 namespace Game::Sys
 {
 
+class Store;
+
 //! @brief Renders everything that exists in the game world: the z-ordered entity queue (sprites, particles, shaders, floor tiles),
 //! player-adjacent effects (shockwaves, lightning, compass arrow), and the camera. UI and debug rendering are done
 //! separately by the overlay systems, see OverlayArbitrationSystem.
@@ -65,10 +67,19 @@ class RenderGameSystem : public RenderSystem
 {
 public:
   //! @brief Construct a new Render Game System object
-  RenderGameSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank );
+  //! @param reg
+  //! @param window
+  //! @param sound_bank
+  //! @param sys The system store, to look up VisibilityMaskRenderSystem.
+  RenderGameSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank, Store &sys );
 
   //! @brief Destroy the Render Game System object
   ~RenderGameSystem();
+
+  //! @brief Update the camera center on the player using lerp for smooth transform. Call once per frame, before
+  //! render_game() and anything else that needs this frame's world view.
+  //! @param dt
+  void update_camera( sf::Time dt );
 
   //! @brief Entrypoint for rendering the game world. Draws into the frame that SceneManager::update() clears beforehand
   //! and presents afterwards; OverlayArbitrationSystem::update draws the overlays on top of it.
@@ -90,17 +101,13 @@ public:
   //! @brief Return the world view to following the player.
   void unlock_camera() { m_camera_lock.reset(); }
 
-private:
-  //! @brief Draws every entity in `s_zorder_queue` (sprites, particles, shaders, floor tiles), lowest z-order first
-  void render_zorder_queue();
-
-  //! @brief Update the camera center on the player using lerp for smooth transform.
-  //! @param deltaTime
-  void update_camera( sf::Time dt );
-
   //! @brief Draws a Cmp::Position + Cmp::AnimData sprite, applying any Absolute* overrides, then its decorations
   //! (wear level, armed indicator)
   void draw_animated_sprite( entt::entity entity );
+
+private:
+  //! @brief Draws every entity in `s_zorder_queue` (sprites, particles, shaders, floor tiles), lowest z-order first
+  void render_zorder_queue();
 
   //! @brief Lazily load res/shaders/Greyscale.frag (Cmp::Greyscale sprites) on first use.
   //! @return true if the shader is usable, false if sprites should be drawn in colour instead
@@ -231,6 +238,9 @@ private:
   sf::Shader m_greyscale_shader;
   //! @brief Result of the lazy greyscale shader load; unset until first use
   std::optional<bool> m_greyscale_shader_ok;
+
+  //! @brief The system store, to look up VisibilityMaskRenderSystem.
+  Store &m_sys;
 };
 
 } // namespace Game::Sys

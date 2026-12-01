@@ -74,6 +74,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/BarberOverlaySystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/TooltipOverlaySystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/UiLayout.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/Render/VisibilityMaskRenderSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/ZOrderQueue.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/AnimSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/BaseSystem.cpp

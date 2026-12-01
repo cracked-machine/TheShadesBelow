@@ -52,6 +52,7 @@ class PlayerSystem;
 class DebugOverlaySystem;
 class RenderGameSystem;
 class RenderMenuSystem;
+class VisibilityMaskRenderSystem;
 class HudOverlaySystem;
 class OverlayArbitrationSystem;
 class ShopOverlaySystem;
@@ -150,6 +151,8 @@ public:
     RenderGameSystem,
     //! @brief Key for RenderMenuSystem.
     RenderMenuSystem,
+    //! @brief Key for VisibilityMaskRenderSystem.
+    VisibilityMaskRenderSystem,
     //! @brief Key for HudOverlaySystem.
     HudOverlaySystem,
     //! @brief Key for ShopOverlaySystem.
@@ -291,6 +294,7 @@ template<> struct Store::SystemTraits<Store::Type::ShopOverlaySystem>        { u
 template<> struct Store::SystemTraits<Store::Type::BarberOverlaySystem>      { using type = BarberOverlaySystem; };
 template<> struct Store::SystemTraits<Store::Type::OverlayArbitrationSystem> { using type = OverlayArbitrationSystem; };
 template<> struct Store::SystemTraits<Store::Type::RenderMenuSystem>         { using type = RenderMenuSystem; };
+template<> struct Store::SystemTraits<Store::Type::VisibilityMaskRenderSystem> { using type = VisibilityMaskRenderSystem; };
 template<> struct Store::SystemTraits<Store::Type::SceneInputRouter>         { using type = SceneInputRouter; };
 template<> struct Store::SystemTraits<Store::Type::ShaderSystem>             { using type = ShaderSystem; };
 template<> struct Store::SystemTraits<Store::Type::ShockwaveSystem>          { using type = ShockwaveSystem; };
