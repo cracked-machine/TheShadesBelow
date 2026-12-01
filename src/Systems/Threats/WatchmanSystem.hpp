@@ -64,12 +64,8 @@ private:
   //! @brief Advance each Watchman's searchlight sweep phase and recompute its cone direction,
   //! centered on the NPC's current walking direction (falling back to the last known facing
   //! direction while stationary).
-  //! @param sight_blockers Walls the beam can't see through, see collect_sight_blockers().
+  //! @param sight_blockers Walls the beam can't see through, see Utils::Sight::collect_blockers().
   void update_searchlights( sf::Time dt, const std::vector<sf::FloatRect> &sight_blockers );
-
-  //! @brief The rects of every wall the searchlight beam can't see through: scene walls (Cmp::Wall) and village
-  //! building walls (Cmp::Village::Building::m_wall_entities). Other obstacles and multiblocks don't block the beam.
-  std::vector<sf::FloatRect> collect_sight_blockers();
 
   //! @brief Whether any of `sight_blockers` crosses the line between `from` and `to`.
   static bool is_sight_blocked( const std::vector<sf::FloatRect> &sight_blockers, sf::Vector2f from, sf::Vector2f to );
@@ -77,7 +73,7 @@ private:
   //! @brief Footprint tracking for Watchmen not locked onto the player: a beam (see update_searchlights) that lights a
   //! player footprint fresher than any followed so far sends the Watchman to it (Cmp::Npc::WatchmanSearchlight::
   //! footstep_target, walked to by NpcSystem). The target is dropped once reached, once it fades, or on lock-on.
-  //! @param sight_blockers Walls the beam can't see through, see collect_sight_blockers().
+  //! @param sight_blockers Walls the beam can't see through, see Utils::Sight::collect_blockers().
   void update_footstep_tracking( const std::vector<sf::FloatRect> &sight_blockers );
 
   //! @brief Gameplay time accumulated by update(); the clock footprint creation times are measured on.

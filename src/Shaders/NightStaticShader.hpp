@@ -1,9 +1,14 @@
 #ifndef SRC_SHADERS_NIGHTSTATICSHADER_HPP__
 #define SRC_SHADERS_NIGHTSTATICSHADER_HPP__
 
+#include <SFML/Graphics/Texture.hpp>
 #include <SFML/System/Time.hpp>
 
 #include <Shaders/BaseShaderSprite.hpp>
+
+#include <cstdint>
+#include <optional>
+#include <vector>
 
 namespace Game::Sprites
 {
@@ -41,6 +46,20 @@ public:
   void update( entt::registry &reg, sf::Time dt ) override;
 
 private:
+  //! @brief Upload the walls (red) and wall caps (green) around the view as a texture of one texel per grid cell, so the frag shader can stop the
+  //! Watchman searchlight beams at them, and set the uniforms that go with it.
+  //! @param reg The entt registry, used to source the walls.
+  //! @param view_bounds World-space bounds of the current view.
+  //! @param cone_length Reach of the beams; walls this far outside the view still cast shadows into it.
+  void update_blocker_texture( entt::registry &reg, const sf::FloatRect &view_bounds, float cone_length );
+
+  //! @brief The walls around the view, see update_blocker_texture(). The shader keeps a pointer to it.
+  sf::Texture m_blocker_texture;
+  //! @brief RGBA pixels uploaded to m_blocker_texture, kept to avoid a reallocation every frame.
+  std::vector<std::uint8_t> m_blocker_pixels;
+  //! @brief Height in pixels of the transparent strip at the top of the village wall cap sprite; unset until first use.
+  std::optional<float> m_cap_gap;
+
   //! @brief Time the player has held a usable ElderFlute, capped at the fade-in duration. Drives the ghost grave light fade-in.
   sf::Time m_ghost_grave_fade{ sf::Time::Zero };
 };

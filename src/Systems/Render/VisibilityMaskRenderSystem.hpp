@@ -13,7 +13,7 @@
 #include <vector>
 
 // clang-format off
-namespace sf { class Image; class VertexArray; }
+namespace sf { class VertexArray; }
 namespace Game::Cmp::Village { class Building; struct VisibilityMask; }
 // clang-format on
 
@@ -90,9 +90,6 @@ private:
   //! @brief Height in pixels of the transparent strip at the top of the village wall cap sprite, read from its texture
   //! on first use.
   float cap_gap();
-
-  //! @brief True if row `y` of the one-cell-wide sprite at `origin` has no visible pixel.
-  [[nodiscard]] static bool row_is_transparent( const sf::Image &image, sf::Vector2u origin, unsigned int y );
 
   //! @brief The system store, to look up RenderGameSystem.
   Store &m_sys;

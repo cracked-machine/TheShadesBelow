@@ -143,6 +143,12 @@ public:
   //! @return const sf::Texture&
   [[nodiscard]] const sf::Texture &texture() const { return *m_spritesheet_texture; }
 
+  //! @brief Height in pixels of the fully transparent strip at the top of a sprite.
+  //! @note Slow: copies the texture back from the GPU, so callers should cache the result.
+  //! @param index Sprite index in the range [0, sprite count)
+  //! @throws std::out_of_range if index is not less than the sprite count.
+  [[nodiscard]] unsigned int top_gap( std::size_t index ) const;
+
   //! @brief Get the display name for the spritesheet
   //! @return std::string
   [[nodiscard]] std::string display_name() const { return m_display_name; }

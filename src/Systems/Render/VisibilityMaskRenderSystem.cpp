@@ -13,8 +13,6 @@
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
 
-#include <SFML/Graphics/Image.hpp>
-#include <SFML/Graphics/Texture.hpp>
 #include <SFML/Graphics/VertexArray.hpp>
 #include <entt/entity/registry.hpp>
 
@@ -221,29 +219,8 @@ sf::Vector2f VisibilityMaskRenderSystem::view_fraction( const sf::FloatRect &vie
 
 float VisibilityMaskRenderSystem::cap_gap()
 {
-  if ( m_cap_gap ) return *m_cap_gap;
-
-  const auto &ss_cap = Sys::SpriteStore::instance().get( "sprite.village.building.wall.cap" );
-  const sf::Image image = ss_cap.texture().copyToImage();
-  const sf::Vector2u origin( ss_cap.get_vertex_array( 0 )[0].texCoords );
-
-  // rows above the first one with a visible pixel
-  unsigned int gap = 0;
-  while ( gap < Constants::kGridSizePx.y and row_is_transparent( image, origin, gap ) )
-  {
-    ++gap;
-  }
-  m_cap_gap = static_cast<float>( gap );
+  if ( not m_cap_gap ) m_cap_gap = static_cast<float>( Sys::SpriteStore::instance().get( "sprite.village.building.wall.cap" ).top_gap( 0 ) );
   return *m_cap_gap;
-}
-
-bool VisibilityMaskRenderSystem::row_is_transparent( const sf::Image &image, sf::Vector2u origin, unsigned int y )
-{
-  for ( unsigned int x = 0; x < Constants::kGridSizePx.x; ++x )
-  {
-    if ( image.getPixel( { origin.x + x, origin.y + y } ).a > 0 ) return false;
-  }
-  return true;
 }
 
 } // namespace Game::Sys

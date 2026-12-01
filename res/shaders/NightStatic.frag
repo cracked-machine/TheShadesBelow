@@ -63,6 +63,13 @@ uniform vec4 npc_color[MAX_TORCH_COUNT];
 uniform float npc_torch_length; // shared reach for all Watchman cones, world units
 uniform float npc_torch_angle;  // shared half-angle for all Watchman cones, radians
 
+// walls that stop the searchlight beams: one texel per grid cell. Red is a wall, green is the cap drawn above a wall
+uniform sampler2D blocker_cells;
+uniform ivec2 blocker_origin; // grid cell of texel (0,0)
+uniform ivec2 blocker_size;   // in cells; cells outside are open
+uniform vec2 blocker_cell_px; // world size of a grid cell
+uniform float cap_gap_px;     // height of the transparent strip at the top of a cap, world units
+
 // final output pixel sampled_color
 out vec4 out_color;
 
@@ -97,12 +104,76 @@ float player_torch_pixel( vec2 frag_coord, int torch_idx )
   return clamp( 1.0 - ( dist_to_player / flickered_radius ), 0.0, 1.0 );
 }
 
+// The walls texel for a grid cell; all zero (open) outside the texture
+vec4 blocker_texel( ivec2 cell )
+{
+  ivec2 texel = cell - blocker_origin;
+  if ( any( lessThan( texel, ivec2( 0 ) ) ) || any( greaterThanEqual( texel, blocker_size ) ) ) return vec4( 0.0 );
+  return texelFetch( blocker_cells, texel, 0 );
+}
+
+bool is_wall_cell( ivec2 cell ) { return blocker_texel( cell ).r > 0.5; }
+
+// Whether a world position is on the visible part of a wall cap. Caps don't stop the beam, but aren't lit by it.
+bool on_wall_cap( vec2 pos )
+{
+  if ( blocker_size.x == 0 ) return false;
+  vec2 cell = floor( pos / blocker_cell_px );
+  return blocker_texel( ivec2( cell ) ).g > 0.5 && pos.y - cell.y * blocker_cell_px.y >= cap_gap_px;
+}
+
+// Whether a wall stops the beam between two world positions. The beam stops at the edge of the first wall
+// it meets, leaving the wall itself unlit. Visits each grid cell along the line in turn (Amanatides-Woo grid traversal).
+bool beam_blocked( vec2 from, vec2 to )
+{
+  if ( blocker_size.x == 0 ) return false;
+
+  vec2 start = from / blocker_cell_px;
+  vec2 delta = to / blocker_cell_px - start;
+  ivec2 cell = ivec2( floor( start ) );
+  ivec2 end_cell = ivec2( floor( start + delta ) );
+  ivec2 step_dir = ivec2( sign( delta ) );
+
+  // fraction of the line needed to cross one cell, and to reach the next cell edge, on each axis
+  vec2 t_delta = vec2( 1e30 );
+  vec2 t_next = vec2( 1e30 );
+  if ( delta.x != 0.0 )
+  {
+    t_delta.x = abs( 1.0 / delta.x );
+    t_next.x = ( float( cell.x + max( step_dir.x, 0 ) ) - start.x ) / delta.x;
+  }
+  if ( delta.y != 0.0 )
+  {
+    t_delta.y = abs( 1.0 / delta.y );
+    t_next.y = ( float( cell.y + max( step_dir.y, 0 ) ) - start.y ) / delta.y;
+  }
+
+  ivec2 cell_distance = abs( end_cell - cell );
+  int steps = cell_distance.x + cell_distance.y;
+  for ( int i = 0; i < steps; i++ )
+  {
+    if ( t_next.x < t_next.y )
+    {
+      cell.x += step_dir.x;
+      t_next.x += t_delta.x;
+    }
+    else
+    {
+      cell.y += step_dir.y;
+      t_next.y += t_delta.y;
+    }
+    if ( is_wall_cell( cell ) ) return true;
+  }
+  return false;
+}
+
 // Returns the strongest cone contribution at frag_coord, and writes that cone's color to light_color.
 float npc_light_pixel( vec2 frag_coord, out vec4 light_color )
 {
   // NPC cones: apex at NPC, spreads outward in facing direction
   float in_npc_light = 0.0;
   light_color = vec4( 0.0 );
+  if ( npc_count == 0 || on_wall_cap( frag_coord ) ) return 0.0;
   for ( int i = 0; i < npc_count; i++ )
   {
     vec2 to_pixel = frag_coord - npc_positions[i];
@@ -117,7 +188,8 @@ float npc_light_pixel( vec2 frag_coord, out vec4 light_color )
       float angular_fade = smoothstep( cos( npc_torch_angle ), cos( npc_torch_angle * 0.5 ), cos_angle );
       float dist_fade = smoothstep( npc_torch_length, npc_torch_length * 0.2, dist );
       float contribution = angular_fade * dist_fade;
-      if ( contribution > in_npc_light )
+      // the wall test last: it is the expensive part
+      if ( contribution > in_npc_light && !beam_blocked( npc_positions[i], frag_coord ) )
       {
         in_npc_light = contribution;
         light_color = npc_color[i];

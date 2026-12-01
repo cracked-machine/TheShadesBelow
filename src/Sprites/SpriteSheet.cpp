@@ -164,6 +164,23 @@ bool SpriteSheet::add_sprite( const std::vector<uint32_t> &tilemap_picks )
   return true;
 }
 
+unsigned int SpriteSheet::top_gap( std::size_t index ) const
+{
+  const sf::VertexArray &va = get_vertex_array( index );
+  const sf::Vector2u origin( va[0].texCoords );
+  const sf::Vector2u size( va[5].texCoords - va[0].texCoords );
+  const sf::Image image = texture().copyToImage();
+
+  for ( unsigned int y = 0; y < size.y; ++y )
+  {
+    for ( unsigned int x = 0; x < size.x; ++x )
+    {
+      if ( image.getPixel( { origin.x + x, origin.y + y } ).a > 0 ) return y;
+    }
+  }
+  return size.y;
+}
+
 std::size_t SpriteSheet::get_random_texture_index() const
 {
   return static_cast<std::size_t>( Cmp::RandomInt( 0, static_cast<int>( sheet_size() ) - 1 ).gen() );

@@ -24,8 +24,6 @@
 #include <Components/Random.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/UUID.hpp>
-#include <Components/Village/Building.hpp>
-#include <Components/Wall.hpp>
 #include <Components/WeaponDamage.hpp>
 #include <Events/CreateNpcEvent.hpp>
 #include <Events/WeaponHitEvent.hpp>
@@ -43,6 +41,7 @@
 #include <Utils/Maths.hpp>
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
+#include <Utils/Sight.hpp>
 #include <Utils/Utils.hpp>
 #include <algorithm>
 #include <cmath>
@@ -75,7 +74,7 @@ void WatchmanSystem::update( sf::Time dt )
   }
 
   // walls block the beam, for spotting both the player and their footprints
-  const std::vector<sf::FloatRect> sight_blockers = collect_sight_blockers();
+  const std::vector<sf::FloatRect> sight_blockers = Utils::Sight::collect_blockers( reg() );
   update_searchlights( dt, sight_blockers );
   // after update_searchlights: uses this tick's cone direction and lock-on state
   update_footstep_tracking( sight_blockers );
@@ -314,26 +313,6 @@ void WatchmanSystem::update_gunfire( sf::Time dt )
       searchlight_cmp.gunfire_timer = sf::Time::Zero;
     }
   }
-}
-
-std::vector<sf::FloatRect> WatchmanSystem::collect_sight_blockers()
-{
-  std::vector<sf::FloatRect> blockers;
-  // scene walls, e.g. the village boundary wall
-  for ( auto [wall_entt, wall_cmp, wall_pos_cmp] : reg().view<Cmp::Wall, Cmp::Position>().each() )
-  {
-    blockers.push_back( wall_pos_cmp );
-  }
-  // village building walls (obstacles made from world tiles, so not Cmp::Wall)
-  for ( auto [building_entt, building_cmp] : reg().view<Cmp::Village::Building>().each() )
-  {
-    for ( auto wall_entt : building_cmp.m_wall_entities )
-    {
-      if ( not reg().valid( wall_entt ) ) continue;
-      if ( const auto *wall_pos_cmp = reg().try_get<Cmp::Position>( wall_entt ) ) blockers.push_back( *wall_pos_cmp );
-    }
-  }
-  return blockers;
 }
 
 bool WatchmanSystem::is_sight_blocked( const std::vector<sf::FloatRect> &sight_blockers, sf::Vector2f from, sf::Vector2f to )

@@ -13,13 +13,21 @@
 #include <Components/ZOrderValue.hpp>
 #include <Factory/AltarFactory.hpp>
 #include <Shaders/UniformBuilder.hpp>
+#include <Sprites/SpriteSheet.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderSystem.hpp>
+#include <Systems/Stores/SpriteStore.hpp>
+#include <Utils/Constants.hpp>
+#include <Utils/Grid.hpp>
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
+#include <Utils/Sight.hpp>
 
 #include <Shaders/NightStaticShader.hpp>
+
+#include <algorithm>
+#include <cmath>
 
 namespace Game::Sprites
 {
@@ -128,6 +136,9 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
     npc_cone_colors.push_back( COOL_WHITE );
   }
 
+  const float cone_length = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeLength>( reg ).get_value();
+  if ( not npc_cone_positions.empty() ) update_blocker_texture( reg, { view_top_left, view_size }, cone_length );
+
   // float fear_amount = static_cast<float>( Utils::Player::get_stats( reg ).fear() ) / 100.f;
   float fear_amount = 0.f;
 
@@ -144,7 +155,7 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
       .set( "npc_positions", npc_cone_positions )
       .set( "npc_directions", npc_cone_directions )
       .set( "npc_color", npc_cone_colors )
-      .set( "npc_torch_length", Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeLength>( reg ).get_value() )
+      .set( "npc_torch_length", cone_length )
       .set( "npc_torch_angle", Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeHalfAngle>( reg ).get_value() )
       .set( "fear", fear_amount )
       .apply( &get_shader() );
@@ -152,6 +163,54 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
   // shader positioned off top-left of the world so the (now doubled) render texture extends
   // further left/up and further right/down, avoiding gaps at the map edges
   set_position( { -200, -100 } );
+}
+
+void NightStaticShader::update_blocker_texture( entt::registry &reg, const sf::FloatRect &view_bounds, float cone_length )
+{
+  const sf::Vector2f padding{ cone_length, cone_length };
+  const sf::Vector2f padded_size = view_bounds.size + ( padding * 2.f );
+  const sf::Vector2i origin = Utils::Grid::px_to_cell( view_bounds.position - padding ) - sf::Vector2i{ 1, 1 };
+  // sized from the view alone, not its position, so the texture isn't resized as the camera scrolls across cells
+  const sf::Vector2i size{ static_cast<int>( std::ceil( padded_size.x / Constants::kGridSizePxF.x ) ) + 3,
+                           static_cast<int>( std::ceil( padded_size.y / Constants::kGridSizePxF.y ) ) + 3 };
+  const sf::IntRect cells{ origin, size };
+
+  const sf::Vector2u texture_size( size );
+  if ( m_blocker_texture.getSize() != texture_size and not m_blocker_texture.resize( texture_size ) )
+  {
+    SPDLOG_ERROR( "Failed to resize the searchlight blocker texture to {}x{}", size.x, size.y );
+    // blocker_size of zero: the shader treats every cell as open
+    m_shader.setUniform( "blocker_size", sf::Glsl::Ivec2{ 0, 0 } );
+    return;
+  }
+
+  m_blocker_pixels.assign( static_cast<std::size_t>( size.x ) * static_cast<std::size_t>( size.y ) * 4, 0 );
+  // red marks walls, green marks wall caps; a cell can hold both
+  auto mark_cells = [&]( const std::vector<sf::FloatRect> &rects, std::size_t channel )
+  {
+    for ( const auto &rect : rects )
+    {
+      const sf::Vector2i cell = Utils::Grid::px_to_cell( rect.getCenter() );
+      if ( not cells.contains( cell ) ) continue;
+      const sf::Vector2i texel = cell - origin;
+      m_blocker_pixels.at( ( static_cast<std::size_t>( ( texel.y * size.x ) + texel.x ) * 4 ) + channel ) = 255;
+    }
+  };
+  const std::vector<sf::FloatRect> caps = Utils::Sight::collect_caps( reg );
+  mark_cells( Utils::Sight::collect_blockers( reg ), 0 );
+  mark_cells( caps, 1 );
+  if ( not caps.empty() and not m_cap_gap )
+  {
+    m_cap_gap = static_cast<float>( Sys::SpriteStore::instance().get( "sprite.village.building.wall.cap" ).top_gap( 0 ) );
+  }
+  m_blocker_texture.update( m_blocker_pixels.data() );
+
+  // set directly rather than with UniformBuilder, which copies its values: the shader keeps a pointer to the texture
+  m_shader.setUniform( "blocker_cells", m_blocker_texture );
+  m_shader.setUniform( "blocker_origin", sf::Glsl::Ivec2{ origin } );
+  m_shader.setUniform( "blocker_size", sf::Glsl::Ivec2{ size } );
+  m_shader.setUniform( "cap_gap_px", m_cap_gap.value_or( 0.f ) );
+  m_shader.setUniform( "blocker_cell_px", Constants::kGridSizePxF );
 }
 
 } // namespace Game::Sprites
