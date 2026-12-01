@@ -21,7 +21,7 @@ namespace Game::Events { class UpdateNpcPositionEvent; class NpcKnockbackEvent; 
 namespace Game::Cmp { class Position; class BaseAction; class AnimData; }
 namespace Game::Cmp { class Direction; class LerpPosition; } 
 namespace Game::Cmp::Player { class Mortality; } 
-namespace Game::Cmp::Npc { class NPC; class Shockwave; struct Crow; }
+namespace Game::Cmp::Npc { class NPC; class Shockwave; struct Crow; struct WatchmanSearchlight; }
 namespace Game::PathFinding { class SpatialHashGrid; }
 namespace Game::Utils::Collision { struct LightSources; }
 // clang-format on
@@ -261,6 +261,16 @@ private:
   //! @brief Update pathfinding for all NPCs.
   //! @param dt
   void update_pathfinding( sf::Time dt );
+
+  //! @brief Take the next step of a Watchman's idle walk: straight ahead in its idle direction, without pathfinding.
+  //! The walk ends early at a cell that is unwalkable, lit, or occupied by another NPC.
+  //! @param navmesh the Watchman's navmesh
+  //! @param npc_entity the Watchman
+  //! @param searchlight_cmp holds the direction and remaining steps of the walk
+  //! @param lights light snapshot for this tick
+  //! @return true while the Watchman is mid-step or has just started one
+  bool update_watchman_idle_walk( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity,
+                                  Cmp::Npc::WatchmanSearchlight &searchlight_cmp, const Utils::Collision::LightSources &lights );
 
   //! @brief Update pathfinding for specific NPC entities and navmesh.
   //! @param navmesh

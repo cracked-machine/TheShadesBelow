@@ -100,7 +100,8 @@
 #include <Components/Persistent/NpcWatchmanConeLength.hpp>
 #include <Components/Persistent/NpcWatchmanGunFireRate.hpp>
 #include <Components/Persistent/NpcWatchmanGunReloadRate.hpp>
-#include <Components/Persistent/NpcWatchmanIdleDirectionChangeInterval.hpp>
+#include <Components/Persistent/NpcWatchmanIdlePause.hpp>
+#include <Components/Persistent/NpcWatchmanIdleWalkMax.hpp>
 #include <Components/Persistent/NpcWatchmanSpottedMemory.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnCooldown.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnInfamy.hpp>
@@ -302,7 +303,8 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::NpcWatchmanConeLength>();
   add_component<Cmp::Persist::NpcWatchmanSweepSpeed>();
   add_component<Cmp::Persist::NpcWatchmanSweepAmplitude>();
-  add_component<Cmp::Persist::NpcWatchmanIdleDirectionChangeInterval>();
+  add_component<Cmp::Persist::NpcWatchmanIdlePause>();
+  add_component<Cmp::Persist::NpcWatchmanIdleWalkMax>();
   add_component<Cmp::Persist::NpcWatchmanSpottedMemory>();
   add_component<Cmp::Persist::PlayerAnimStrideLength>();
   add_component<Cmp::Persist::PlayerDiagonalLerpSpeedModifier>();

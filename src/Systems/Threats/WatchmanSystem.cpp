@@ -9,7 +9,8 @@
 #include <Components/Persistent/NpcWatchmanConeLength.hpp>
 #include <Components/Persistent/NpcWatchmanGunFireRate.hpp>
 #include <Components/Persistent/NpcWatchmanGunReloadRate.hpp>
-#include <Components/Persistent/NpcWatchmanIdleDirectionChangeInterval.hpp>
+#include <Components/Persistent/NpcWatchmanIdlePause.hpp>
+#include <Components/Persistent/NpcWatchmanIdleWalkMax.hpp>
 #include <Components/Persistent/NpcWatchmanSpottedMemory.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnCooldown.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnInfamy.hpp>
@@ -48,6 +49,7 @@
 #include <limits>
 #include <optional>
 #include <ranges>
+#include <utility>
 #include <vector>
 
 #include <spdlog/spdlog.h>
@@ -96,7 +98,8 @@ void WatchmanSystem::update_searchlights( sf::Time dt, const std::vector<sf::Flo
   const auto sweep_amplitude = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSweepAmplitude>( reg() ).get_value();
   const auto cone_half_angle = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeHalfAngle>( reg() ).get_value();
   const auto cone_length = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeLength>( reg() ).get_value();
-  const auto idle_direction_change_interval = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanIdleDirectionChangeInterval>( reg() ).get_value();
+  const auto idle_pause = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanIdlePause>( reg() ).get_value();
+  const int idle_walk_max = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanIdleWalkMax>( reg() ).get_value();
   const sf::Time spotted_memory = sf::seconds( Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSpottedMemory>( reg() ).get_value() );
   const sf::Vector2f player_center = Utils::Player::get_position( reg() ).getCenter();
 
@@ -119,13 +122,14 @@ void WatchmanSystem::update_searchlights( sf::Time dt, const std::vector<sf::Flo
     if ( const auto player_angle = Utils::Maths::angle( player_center - npc_center );
          not searchlight_cmp.locked_on_player and player_close and player_angle.has_value() )
     {
+      searchlight_cmp.cancel_idle_walk();
       searchlight_cmp.last_facing_angle = player_angle->asRadians();
       searchlight_cmp.idle_direction_timer = sf::Time::Zero;
     }
     else if ( auto facing_angle = Utils::Maths::angle( dir_cmp ); facing_angle.has_value() )
     {
-      // actively moving (chasing) — face the direction of travel, and reset the idle patrol timer
-      // so a fresh interval starts once it stops again
+      // actively moving (chasing or on an idle walk) — face the direction of travel, and reset the idle patrol timer
+      // so a fresh pause starts once it stops again
       searchlight_cmp.last_facing_angle = facing_angle->asRadians();
       searchlight_cmp.idle_direction_timer = sf::Time::Zero;
     }
@@ -134,20 +138,30 @@ void WatchmanSystem::update_searchlights( sf::Time dt, const std::vector<sf::Flo
       // lost the player — keep watching where they were last spotted for a while (Cmp::Persist::NpcWatchmanSpottedMemory)
       searchlight_cmp.last_facing_angle = searchlight_cmp.last_spotted_angle;
       searchlight_cmp.spotted_memory_timer -= dt;
-      // memory gone: straight back to the idle direction changes, rather than waiting out another full interval
+      // memory gone: straight back to the idle direction changes, rather than waiting out another full pause
       searchlight_cmp.idle_direction_timer = searchlight_cmp.spotted_memory_timer > sf::Time::Zero ? sf::Time::Zero
-                                                                                                    : sf::seconds( idle_direction_change_interval );
+                                                                                                    : sf::seconds( idle_pause );
     }
     else if ( not searchlight_cmp.locked_on_player )
     {
-      // standing sentry — rotate through cardinal directions on a timer so the sweep patrols the area
+      // standing sentry — patrol the area: turn to the next cardinal direction, pause, walk that way, pause, repeat
       searchlight_cmp.idle_direction_timer += dt;
-      if ( not searchlight_cmp.idle_direction_initialized or searchlight_cmp.idle_direction_timer.asSeconds() >= idle_direction_change_interval )
+      if ( not searchlight_cmp.idle_direction_initialized or searchlight_cmp.idle_direction_timer.asSeconds() >= idle_pause )
       {
-        if ( searchlight_cmp.idle_direction_initialized ) { ++searchlight_cmp.idle_direction; }
-        searchlight_cmp.idle_direction_initialized = true;
+        if ( searchlight_cmp.idle_steps_planned > 0 )
+        {
+          searchlight_cmp.idle_steps_remaining = std::exchange( searchlight_cmp.idle_steps_planned, 0 );
+        }
+        else
+        {
+          if ( searchlight_cmp.idle_direction_initialized ) { ++searchlight_cmp.idle_direction; }
+          searchlight_cmp.idle_direction_initialized = true;
+          // drop what is left of a walk that never got going, e.g. pathfinding is blinded by the dowsing rod
+          searchlight_cmp.idle_steps_remaining = 0;
+          searchlight_cmp.idle_steps_planned = idle_walk_max > 0 ? Cmp::RandomInt( 1, idle_walk_max ).gen() : 0;
 
-        searchlight_cmp.last_facing_angle = Utils::Maths::angle( searchlight_cmp.idle_direction.vector() ).value_or( sf::Angle::Zero ).asRadians();
+          searchlight_cmp.last_facing_angle = Utils::Maths::angle( searchlight_cmp.idle_direction.vector() ).value_or( sf::Angle::Zero ).asRadians();
+        }
         searchlight_cmp.idle_direction_timer = sf::Time::Zero;
       }
     }
@@ -186,6 +200,7 @@ void WatchmanSystem::update_searchlights( sf::Time dt, const std::vector<sf::Flo
            not is_sight_blocked( sight_blockers, npc_center, player_center ) )
       {
         searchlight_cmp.locked_on_player = true;
+        searchlight_cmp.cancel_idle_walk();
         searchlight_cmp.cone_direction = *to_player;
         remember_spotted( searchlight_cmp, *to_player, spotted_memory );
       }
@@ -241,6 +256,7 @@ void WatchmanSystem::update_footstep_tracking( const std::vector<sf::FloatRect> 
       searchlight_cmp.footstep_target = freshest;
       searchlight_cmp.footstep_trail_time = freshest_time;
     }
+    if ( searchlight_cmp.footstep_target != entt::null ) { searchlight_cmp.cancel_idle_walk(); }
   }
 }
 

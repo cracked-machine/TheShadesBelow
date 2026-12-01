@@ -867,13 +867,21 @@
     "detail": "NPC Watchman Gun Reload Rate (fire to next cock, sec)",
     "format": "%.1f"
   },
-  "NpcWatchmanIdleDirectionChangeInterval": {
+  "NpcWatchmanIdlePause": {
     "type": "float",
-    "value": 10.0,
-    "min_value": 1.0,
+    "value": 2.0,
+    "min_value": 0.5,
     "max_value": 120.0,
-    "detail": "NPC Watchman Idle Direction Change Interval (sec)",
+    "detail": "NPC Watchman Idle Pause before/after walking (sec)",
     "format": "%.1f"
+  },
+  "NpcWatchmanIdleWalkMax": {
+    "type": "int",
+    "value": 5,
+    "min_value": 0,
+    "max_value": 20,
+    "detail": "NPC Watchman Idle Walk Max (cells)",
+    "format": "%d"
   },
   "NpcWatchmanSpottedMemory": {
     "type": "float",

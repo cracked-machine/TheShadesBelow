@@ -25,6 +25,7 @@
 #include <Components/Npc/Footprint.hpp>
 #include <Components/Npc/Friendly.hpp>
 #include <Components/Npc/Ghost.hpp>
+#include <Components/Npc/LerpSpeed.hpp>
 #include <Components/Npc/Mimic.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Npc/Skeleton.hpp>
@@ -1131,7 +1132,8 @@ void NpcSystem::update_pathfinding( sf::Time dt )
       // crows never chase: they pace their grave, then fly straight off screen, see update_crows
       if ( reg().any_of<Cmp::Npc::Crow>( npc_entt ) ) continue;
 
-      // Watchmen stand sentry, sweeping their searchlight, until they actually catch the player
+      // Watchmen patrol in short idle walks (paced by WatchmanSystem), sweeping their searchlight, until they
+      // actually catch the player
       // in the beam — only then do they give chase. A beam that lights the player's footprints instead
       // sends the Watchman along the trail (see WatchmanSystem::update_footstep_tracking).
       auto *searchlight_cmp = reg().try_get<Cmp::Npc::WatchmanSearchlight>( npc_entt );
@@ -1140,9 +1142,12 @@ void NpcSystem::update_pathfinding( sf::Time dt )
         const auto *footstep_pos_cmp = reg().valid( searchlight_cmp->footstep_target )
                                            ? reg().try_get<Cmp::Position>( searchlight_cmp->footstep_target )
                                            : nullptr;
-        auto navmesh = footstep_pos_cmp ? navmesh_for( npc_entt ) : nullptr;
-        if ( navmesh ) { update_pathfinding_for( *navmesh, *footstep_pos_cmp, npc_entt, false, lights ); }
-        else { reg().emplace_or_replace<Cmp::Direction>( npc_entt, Cmp::Direction( { 0.0f, 0.0f } ) ); }
+        auto navmesh = navmesh_for( npc_entt );
+        if ( navmesh and footstep_pos_cmp ) { update_pathfinding_for( *navmesh, *footstep_pos_cmp, npc_entt, false, lights ); }
+        else if ( not navmesh or not update_watchman_idle_walk( *navmesh, npc_entt, *searchlight_cmp, lights ) )
+        {
+          reg().emplace_or_replace<Cmp::Direction>( npc_entt, Cmp::Direction( { 0.0f, 0.0f } ) );
+        }
         continue;
       }
 
@@ -1196,6 +1201,35 @@ void NpcSystem::update_pathfinding( sf::Time dt )
     m_pathfinding_timer = sf::Time::Zero;
   }
 }
+
+bool NpcSystem::update_watchman_idle_walk( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity,
+                                           Cmp::Npc::WatchmanSearchlight &searchlight_cmp, const Utils::Collision::LightSources &lights )
+{
+  // let the step in progress finish, still facing the way it is going
+  if ( reg().all_of<Cmp::LerpPosition>( npc_entity ) ) return true;
+  if ( searchlight_cmp.idle_steps_remaining <= 0 ) return false;
+
+  const auto *pos_cmp = reg().try_get<Cmp::Position>( npc_entity );
+  const auto *footprint_cmp = reg().try_get<Cmp::Npc::Footprint>( npc_entity );
+  const auto *lerp_speed_cmp = reg().try_get<Cmp::Npc::LerpSpeed>( npc_entity );
+  if ( not pos_cmp or not footprint_cmp or not lerp_speed_cmp ) return false;
+
+  const sf::Vector2f direction = searchlight_cmp.idle_direction.vector();
+  const sf::Vector2f target = Utils::snap_to_grid( pos_cmp->position ) + direction.componentWiseMul( Constants::kGridSizePxF );
+  const bool cells_free = std::ranges::all_of( footprint_cmp->world_cells( target ), [&]( const Cmp::Position &cell )
+  { return PathFinding::is_walkable( reg(), navmesh, cell ) and not lights.blocks( cell, {} ); } );
+  if ( not cells_free or Utils::Npc::next_cells_occupied( reg(), npc_entity, *footprint_cmp, target ) )
+  {
+    searchlight_cmp.idle_steps_remaining = 0;
+    return false;
+  }
+
+  --searchlight_cmp.idle_steps_remaining;
+  reg().emplace_or_replace<Cmp::Direction>( npc_entity, Cmp::Direction( direction ) );
+  reg().emplace_or_replace<Cmp::LerpPosition>( npc_entity, Cmp::LerpPosition( target, lerp_speed_cmp->speed ) );
+  return true;
+}
+
 void NpcSystem::update_pathfinding_for( PathFinding::SpatialHashGrid &navmesh, const Cmp::Position &target_pos, entt::entity npc_entity,
                                         bool target_illuminated, const Utils::Collision::LightSources &lights )
 {

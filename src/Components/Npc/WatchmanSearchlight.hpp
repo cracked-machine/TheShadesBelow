@@ -35,7 +35,7 @@ struct WatchmanSearchlight
   //! changes. Set to Cmp::Persist::NpcWatchmanSpottedMemory on every tick the player is seen.
   sf::Time spotted_memory_timer{ sf::Time::Zero };
 
-  //! @brief Seconds since the last idle cardinal-direction change; only advances while the
+  //! @brief Time spent in the current idle pause (Cmp::Persist::NpcWatchmanIdlePause); only advances while the
   //! Watchman is standing sentry (not locked onto and not physically moving toward the player).
   sf::Time idle_direction_timer{ sf::Time::Zero };
 
@@ -44,6 +44,19 @@ struct WatchmanSearchlight
 
   //! @brief False until the idle cardinal direction has been picked at least once.
   bool idle_direction_initialized{ false };
+
+  //! @brief Cells to walk in idle_direction once the pause after the idle turn is over.
+  int idle_steps_planned{ 0 };
+
+  //! @brief Cells left of the idle walk under way, taken by NpcSystem::update_watchman_idle_walk.
+  int idle_steps_remaining{ 0 };
+
+  //! @brief Abandon the idle walk, planned or under way. A step in progress still finishes.
+  void cancel_idle_walk()
+  {
+    idle_steps_planned = 0;
+    idle_steps_remaining = 0;
+  }
 
   //! @brief Per-entity timer, reused for both the cock->fire delay (NpcWatchmanGunFireRate) and
   //! the fire->cock reload delay (NpcWatchmanGunReloadRate) — only one phase is ever active.
