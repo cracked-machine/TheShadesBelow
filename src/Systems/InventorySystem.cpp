@@ -386,7 +386,7 @@ void InventorySystem::swap_inventory( bool whole_stack )
   }
 
   // if player is standing next to a Cmp::Crypt::ObjectiveMultiblock let them activate it without dropping the inventory item.
-  // Once activated it has nothing left to give, so E picks up the preserved cat it dropped beside it
+  // Once activated it has nothing left to give, so E picks up the preserved jar it dropped beside it
   for ( auto [objective_entt, objective_mb_cmp] : reg().view<Cmp::Crypt::ObjectiveMultiBlock>().each() )
   {
     if ( objective_mb_cmp.get_activation_count() >= objective_mb_cmp.get_activation_threshold() ) continue;

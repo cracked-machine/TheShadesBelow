@@ -84,7 +84,7 @@ public:
   //! @param event
   void on_room_event( Events::CryptRoomEvent &event );
 
-  //! @brief Picking up the crypt objective's preserved cat opens every room so the player can get back to the exit.
+  //! @brief Picking up the crypt objective's preserved jar opens every room so the player can get back to the exit.
   //! @param event
   void on_item_picked_up_event( const Events::ItemPickedUpEvent &event );
 

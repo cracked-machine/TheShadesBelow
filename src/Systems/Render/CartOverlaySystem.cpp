@@ -108,7 +108,7 @@ void CartOverlaySystem::update( [[maybe_unused]] sf::Time dt )
 
 void CartOverlaySystem::render_level_tally( sf::Time dt, std::span<const Cmp::Cart::Barrel> barrels, std::optional<BarrelProgress> barrel_progress,
                                             std::span<const IconRow> icon_rows, bool show_continue, const VictoryTally &tally,
-                                            const std::optional<Sys::SpriteKey> &table_item, sf::Color table_highlight )
+                                            const std::optional<Icon> &table_item, sf::Color table_highlight )
 {
   const float scale = Render::UiLayout::ui_scale( m_window.getSize() );
   m_level_complete_ui_layout->sync_to( m_window.getSize() );
@@ -126,7 +126,7 @@ void CartOverlaySystem::render_level_tally( sf::Time dt, std::span<const Cmp::Ca
   if ( not barrels.empty() )
   {
     sf::Vector2f section_top_left = find_element( layout.m_icons, "cart_icon" ).rect.position;
-    section_top_left.y += render_caption( "Cart", section_top_left, scale );
+    section_top_left.y += render_caption( "Barrels", section_top_left, scale );
     const sf::Vector2f panel_size = barrel_row_panel_size( barrels.size(), scale );
     std::ignore = render_barrel_row( barrels, section_top_left + ( panel_size / 2.f ), barrel_progress );
   }
@@ -135,7 +135,7 @@ void CartOverlaySystem::render_level_tally( sf::Time dt, std::span<const Cmp::Ca
   {
     sf::Vector2f section_top_left = find_element( layout.m_icons, "inventory_icon" ).rect.position;
     section_top_left.y += render_caption( "Inventory", section_top_left, scale );
-    const bool any_icons = std::ranges::any_of( icon_rows, []( const IconRow &row ) { return not row.sprites.empty(); } );
+    const bool any_icons = std::ranges::any_of( icon_rows, []( const IconRow &row ) { return not row.icons.empty(); } );
     if ( any_icons ) { std::ignore = render_icon_rows( icon_rows, section_top_left ); }
     else { std::ignore = render_empty_slots( Utils::Player::get_inventory_slot_count( reg() ), section_top_left ); }
   }
@@ -195,15 +195,15 @@ void CartOverlaySystem::render_tally_table( const VictoryTally &tally )
   ImGui::PopID();
 }
 
-void CartOverlaySystem::render_table_item( const Sys::SpriteKey &item, sf::Color highlight )
+void CartOverlaySystem::render_table_item( const Icon &item, sf::Color highlight )
 {
   const auto &icon = find_element( m_level_complete_ui_layout->m_icons, "table_icon" );
   // fit the sprite inside the rect, centred
-  const sf::Vector2f sprite_size = icon_size( item, 1.f );
+  const sf::Vector2f sprite_size = icon_size( item.sprite, 1.f );
   const float scale = std::min( icon.rect.size.x / sprite_size.x, icon.rect.size.y / sprite_size.y );
   const sf::Vector2f size = sprite_size * scale;
   const sf::Vector2f pos = icon.rect.getCenter() - ( size / 2.f );
-  render_icon( item, 0, pos, scale );
+  render_icon( item.sprite, item.sprite_index, pos, scale );
   highlight_rect( sf::FloatRect( pos, size ), m_level_complete_ui_layout->scale(), highlight );
 }
 
@@ -212,7 +212,7 @@ std::optional<int> CartOverlaySystem::tally_value( const VictoryTally &tally, st
   if ( key == "score_wealth" ) { return tally.score_wealth; }
   if ( key == "parts" ) { return tally.parts; }
   if ( key == "full_barrels" ) { return tally.full_barrels; }
-  if ( key == "cats" ) { return tally.cats; }
+  if ( key == "jars" ) { return tally.jars; }
   if ( key == "spare_parts" ) { return tally.spare_parts; }
   return std::nullopt;
 }
@@ -238,16 +238,16 @@ float CartOverlaySystem::render_icon_rows( std::span<const IconRow> icon_rows, s
   for ( const IconRow &row : icon_rows )
   {
     RowSize row_size;
-    for ( const Sys::SpriteKey &sprite : row.sprites )
+    for ( const Icon &icon : row.icons )
     {
-      const sf::Vector2f size = icon_size( sprite, icon_scale );
+      const sf::Vector2f size = icon_size( icon.sprite, icon_scale );
       row_size.gap = std::max( row_size.gap, size.x / 4.f );
       row_size.width += size.x;
       row_size.height = std::max( row_size.height, size.y );
     }
-    if ( not row.sprites.empty() )
+    if ( not row.icons.empty() )
     {
-      row_size.width += static_cast<float>( row.sprites.size() - 1 ) * row_size.gap;
+      row_size.width += static_cast<float>( row.icons.size() - 1 ) * row_size.gap;
       content_width = std::max( content_width, row_size.width );
       content_height += row_size.height + ( content_height > 0.f ? kRowGap * scale : 0.f );
     }
@@ -262,15 +262,15 @@ float CartOverlaySystem::render_icon_rows( std::span<const IconRow> icon_rows, s
   {
     const IconRow &row = icon_rows[row_idx];
     const RowSize &row_size = row_sizes.at( row_idx );
-    if ( row.sprites.empty() ) { continue; }
+    if ( row.icons.empty() ) { continue; }
 
     float icon_x = top_left.x + panel_pad.x;
-    for ( std::size_t idx = 0; idx < row.sprites.size(); ++idx )
+    for ( std::size_t idx = 0; idx < row.icons.size(); ++idx )
     {
-      const Sys::SpriteKey &sprite = row.sprites[idx];
-      const sf::Vector2f size = icon_size( sprite, icon_scale );
+      const Icon &icon = row.icons[idx];
+      const sf::Vector2f size = icon_size( icon.sprite, icon_scale );
       const sf::Vector2f icon_pos( icon_x, row_top + ( ( row_size.height - size.y ) / 2.f ) );
-      render_icon( sprite, 0, icon_pos, icon_scale );
+      render_icon( icon.sprite, icon.sprite_index, icon_pos, icon_scale );
       if ( row.progress )
       {
         const sf::FloatRect rect( icon_pos, size );

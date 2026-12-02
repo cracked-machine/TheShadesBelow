@@ -70,7 +70,7 @@
                         {
                          "name":"rows",
                          "type":"string",
-                         "value":"parts=Cadaver parts,full_barrels=Full barrels,cats=Preserved cats,spare_parts=Spare parts,score_wealth=Wealth earned"
+                         "value":"parts=Barrel Cadaver Parts,full_barrels=Full Barrel Bonus,jars=Preserved Jars,spare_parts=Inventory Cadaver Parts,score_wealth=Wealth Earned"
                         }],
                  "rotation":0,
                  "type":"ui_table",

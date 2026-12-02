@@ -67,12 +67,19 @@
 #include <SFML/Audio/Sound.hpp>
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
+#include <Systems/Stores/ItemStore.hpp>
 #include <entt/entity/fwd.hpp>
 #include <algorithm>
 #include <stdexcept>
 
 namespace Game::Sys
 {
+
+namespace
+{
+//! @brief The items the crypt objective can drop: one is picked at random (see ItemStore::pick_item).
+constexpr const char *kObjectiveItems = "item.preservedjar*";
+} // namespace
 
 void CryptSystem::update( sf::Time dt )
 {
@@ -141,8 +148,8 @@ void CryptSystem::on_room_event( Events::CryptRoomEvent &event )
 
 void CryptSystem::on_item_picked_up_event( const Events::ItemPickedUpEvent &event )
 {
-  // only the crypt objective's cat unlocks the exit; a cat carried into the graveyard does nothing
-  if ( not m_variant or event.m_item != "item.preservedcat" ) return;
+  // only the crypt objective's jar unlocks the exit; a jar carried into the graveyard does nothing
+  if ( not m_variant or not std::ranges::contains( Sys::ItemStore::instance().get_item_matches( kObjectiveItems ), event.m_item ) ) return;
   if ( not Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::CRYPT ) ) return;
 
   m_sound_bank.get_effect( "secret" ).play();
@@ -326,14 +333,14 @@ void CryptSystem::check_objective_activation( Events::PlayerActionEvent::GameAct
 
   for ( auto [objective_entity, objective_cmp] : reg().view<Cmp::Crypt::ObjectiveMultiBlock>().each() )
   {
-    // did we already get the cat from this objective?
+    // did we already get the jar from this objective?
     if ( objective_cmp.get_activation_count() >= objective_cmp.get_activation_threshold() ) continue;
 
     if ( player_hitbox.findIntersection( objective_cmp ) )
     {
-      // drop the cat on a free cell beside the objective, at most once per objective
+      // drop a random preserved jar on a free cell beside the objective, at most once per objective
       const Cmp::Position objective_bounds( objective_cmp.position, objective_cmp.size );
-      get_systems_event_queue().trigger( Events::CreateItemEvent( objective_bounds, "item.preservedcat", "drop_loot", 0.f, /*spawn_nearby=*/true,
+      get_systems_event_queue().trigger( Events::CreateItemEvent( objective_bounds, Sys::ItemStore::instance().pick_item( kObjectiveItems ), "drop_loot", 0.f, /*spawn_nearby=*/true,
                                                                   /*max_instances=*/1, objective_entity, {}, /*sting=*/false ) );
       objective_cmp.increment_activation_count();
       SPDLOG_DEBUG( "Player activated crypt objective." );

@@ -2286,11 +2286,37 @@
         "walking_collision_mask": [false, true]
       }
     },
-    "sprite.item.preservedcat": {
+    "sprite.item.preservedjar.heart": {
       "spritesheet": {
-        "displayname": "Preserved Cat",
+        "displayname": "Heart in a jar",
         "texture_path": "res/textures/inventoryitems.png",
-        "sprite_indices": [260, 261, 262, 263, 264],
+        "sprite_indices": [260],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.item.preservedjar.brain": {
+      "spritesheet": {
+        "displayname": "Brain in a jar",
+        "texture_path": "res/textures/inventoryitems.png",
+        "sprite_indices": [261],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.item.preservedjar.lungs": {
+      "spritesheet": {
+        "displayname": "Lungs in a jar",
+        "texture_path": "res/textures/inventoryitems.png",
+        "sprite_indices": [262],
         "indices_per_sequence": 1,
         "framerate": 0,
         "grid_size": {

@@ -37,23 +37,32 @@ public:
     bool whole_barrel{ false };
   };
 
-  //! @brief How far the level complete tally has got through a row of icons (e.g. preserved cats).
+  //! @brief How far the level complete tally has got through a row of icons (e.g. preserved jars).
   struct IconProgress
   {
     //! @brief The icon being counted. Icons before it are counted; the icon count means every icon is counted.
     std::size_t current{ 0 };
   };
 
-  //! @brief Highlight colour of the element being counted (barrels, preserved cats).
+  //! @brief Highlight colour of the element being counted (barrels, preserved jars).
   static constexpr sf::Color kTallyHighlight{ 255, 215, 80 };
   //! @brief Highlight colour of a spare cadaver part being counted, setting it apart from the barrelled parts.
   static constexpr sf::Color kSpareHighlight{ 255, 110, 60 };
 
+  //! @brief One sprite frame drawn as an icon.
+  struct Icon
+  {
+    //! @brief The sprite.
+    Sys::SpriteKey sprite;
+    //! @brief The frame of `sprite` to draw.
+    std::size_t sprite_index{ 0 };
+  };
+
   //! @brief One row of icons in the level complete tally's inventory section.
   struct IconRow
   {
-    //! @brief The icon sprites, left to right.
-    std::span<const Sys::SpriteKey> sprites;
+    //! @brief The icons, left to right.
+    std::span<const Icon> icons;
     //! @brief Tally position in the row, or std::nullopt before counting reaches it.
     std::optional<IconProgress> progress;
     //! @brief Colour of the highlight on the icon being counted.
@@ -70,8 +79,8 @@ public:
     int parts{ 0 };
     //! @brief Full barrels counted.
     int full_barrels{ 0 };
-    //! @brief Preserved cats counted.
-    int cats{ 0 };
+    //! @brief Preserved jars counted.
+    int jars{ 0 };
     //! @brief Spare cadaver parts (in the inventory, not a barrel) counted.
     int spare_parts{ 0 };
   };
@@ -104,7 +113,7 @@ public:
   //! @param table_highlight Highlight colour of `table_item`.
   void render_level_tally( sf::Time dt, std::span<const Cmp::Cart::Barrel> barrels, std::optional<BarrelProgress> barrel_progress,
                            std::span<const IconRow> icon_rows, bool show_continue, const VictoryTally &tally,
-                           const std::optional<Sys::SpriteKey> &table_item, sf::Color table_highlight );
+                           const std::optional<Icon> &table_item, sf::Color table_highlight );
 
 private:
   //! @brief Draw a row of barrel slots, with the filled part sprites. Must be called inside an ImGui window.
@@ -142,7 +151,7 @@ private:
   //! ImGui window.
   //! @param item The item.
   //! @param highlight Highlight colour.
-  void render_table_item( const Sys::SpriteKey &item, sf::Color highlight );
+  void render_table_item( const Icon &item, sf::Color highlight );
 
   //! @brief The VictoryTally field named by a "tally_table" row key.
   //! @param tally The tally.
