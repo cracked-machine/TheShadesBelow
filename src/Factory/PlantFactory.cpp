@@ -1,6 +1,9 @@
 #include <Components/Grave/PlantMultiBlock.hpp>
 #include <Components/Grave/PlantSegment.hpp>
+#include <Components/Inventory/WorldItem.hpp>
+#include <Components/Plant/ActiveProximity.hpp>
 #include <Components/Plant/Grass.hpp>
+#include <Components/Stats/ProximityAction.hpp>
 // #include <Components/PlantObstacle.hpp>
 #include <Components/UUID.hpp>
 #include <Events/DestroyPlantEvent.hpp>
@@ -50,6 +53,15 @@ void destroy_grass_in( entt::registry &reg, const sf::FloatRect &area )
   {
     Sys::BaseSystem::get_systems_event_queue().trigger( Events::DestroyPlantEvent( grass_entt ) );
   }
+}
+
+void tag_active_proximity( entt::registry &reg, entt::entity plant_entt )
+{
+  const auto *item_cmp = reg.try_get<Cmp::WorldItem>( plant_entt );
+  if ( not item_cmp ) return;
+  const auto &proximity_action = item_cmp->get_action<Cmp::ProximityAction>();
+  if ( proximity_action.is_zero() and not proximity_action.wear() ) { reg.remove<Cmp::Plant::ActiveProximity>( plant_entt ); }
+  else { reg.emplace_or_replace<Cmp::Plant::ActiveProximity>( plant_entt ); }
 }
 
 } // namespace Game::Factory::Plant

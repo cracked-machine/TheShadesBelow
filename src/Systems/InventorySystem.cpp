@@ -560,6 +560,7 @@ void InventorySystem::drop_inventory_item( sf::Vector2f pos, entt::entity invent
     // on_player_action_event) can hand it back via the normal pickup_world_item path instead of
     // having to re-derive an item id from the multiblock's sprite.
     reg().emplace_or_replace<Cmp::WorldItem>( mb_entt, *inventory_slot_cmp->m_item );
+    Factory::Plant::tag_active_proximity( reg(), mb_entt );
     // a carried plant keeps its health as the slot's wear level, so it is replanted with the health it was dug up with
     const auto *plant_wearlevel_cmp = reg().try_get<Cmp::Inventory::WearLevel>( inventory_slot_entt );
     reg().emplace_or_replace<Cmp::Health>( mb_entt, plant_wearlevel_cmp ? plant_wearlevel_cmp->m_level : 100.f );

@@ -7,6 +7,8 @@
 #include <Components/Crypt/RoomLavaPitCell.hpp>
 #include <Components/Direction.hpp>
 #include <Components/Grave/PlantMultiBlock.hpp>
+#include <Components/Plant/ActiveProximity.hpp>
+#include <Components/Hazard/SinkholeCell.hpp>
 #include <Components/Inventory/PlayerInventorySlot.hpp>
 #include <Components/Inventory/StingDamage.hpp>
 #include <Components/Inventory/WorldItem.hpp>
@@ -30,6 +32,8 @@
 #include <Components/Persistent/EmberDamage.hpp>
 #include <Components/Persistent/FearHealthDmgPerSec.hpp>
 #include <Components/Persistent/HallucinogenHealthDmgPerSec.hpp>
+#include <Components/Persistent/HazardBalanceOverlap.hpp>
+#include <Components/Persistent/HazardBalanceTimeout.hpp>
 #include <Components/Persistent/HypoxiaHealthDmgPerSec.hpp>
 #include <Components/Persistent/LavaFireballDamage.hpp>
 #include <Components/Persistent/LightningRodDebrisDamage.hpp>
@@ -47,9 +51,6 @@
 #include <Components/Persistent/VertigoHealthDmgPerSec.hpp>
 #include <Components/Player/ArrowCompass.hpp>
 #include <Components/Player/Character.hpp>
-#include <Components/Hazard/SinkholeCell.hpp>
-#include <Components/Persistent/HazardBalanceOverlap.hpp>
-#include <Components/Persistent/HazardBalanceTimeout.hpp>
 #include <Components/Player/ExtraLife.hpp>
 #include <Components/Player/HazardBalance.hpp>
 #include <Components/Player/HeartBeat.hpp>
@@ -108,6 +109,7 @@
 #include <Utils/Constants.hpp>
 #include <Utils/Crypt.hpp>
 #include <Utils/Player.hpp>
+#include <Utils/Profiling.hpp>
 #include <Utils/Utils.hpp>
 
 #include <SFML/Graphics/Rect.hpp>
@@ -120,7 +122,6 @@
 #include <spdlog/spdlog.h>
 #include <string>
 #include <string_view>
-#include <typeindex>
 
 namespace Game::Sys
 {
@@ -188,7 +189,7 @@ void PlayerSystem::sync_player_navmesh( sf::Vector2f old_position )
 
 void PlayerSystem::update( sf::Time dt )
 {
-  promote_pending_no_path();
+  PROFILED( promote_pending_no_path() );
 
   // The navmeshes hold the player at the last position written by on_update_player_position_event. If the
   // component has moved since then, something wrote it directly and left the navmeshes behind: report it and resync.
@@ -198,10 +199,10 @@ void PlayerSystem::update( sf::Time dt )
   {
     SPDLOG_ERROR( "Player Cmp::Position was modified directly ({},{} -> {},{}): trigger Events::UpdatePlayerPositionEvent instead",
                   m_last_written_pos->x, m_last_written_pos->y, current_player_pos.x, current_player_pos.y );
-    sync_player_navmesh( *m_last_written_pos );
+    PROFILED( sync_player_navmesh( *m_last_written_pos ) );
   }
 
-  Factory::Particle::delete_expired_particle_sprites( reg(), "graveyard.skele.particle.bones" );
+  PROFILED( Factory::Particle::delete_expired_particle_sprites( reg(), "graveyard.skele.particle.bones" ) );
 
   for ( auto [player_entt, player_cmp] : reg().view<Cmp::Player::Character>().each() )
   {
@@ -222,19 +223,19 @@ void PlayerSystem::update( sf::Time dt )
   if ( post_death_timer ) { *post_death_timer += dt; }
   else
   {
-    set_player_on_fire();
-    check_burning_particle_collision( Cmp::Particle::LavaFireballParticleSprite::kTagSuffix,
-                                      Sys::PersistSystem::get<Cmp::Persist::LavaFireballDamage>( reg() ).get_value() );
-    check_burning_particle_collision( Cmp::Particle::LavaFireballParticleSprite::kAzazelTagSuffix,
-                                      Sys::PersistSystem::get<Cmp::Persist::AzazelFireballDamage>( reg() ).get_value() );
-    check_burning_particle_collision( Cmp::Particle::EmberParticleSprite::kTagSuffix,
-                                      Sys::PersistSystem::get<Cmp::Persist::EmberDamage>( reg() ).get_value() );
-    check_burning_particle_collision( Cmp::Particle::LightningRodParticleSprite::kTagSuffix,
-                                      Sys::PersistSystem::get<Cmp::Persist::LightningRodDebrisDamage>( reg() ).get_value(),
-                                      Cmp::Player::Mortality::State::SHOCKED );
-    update_luck_drop( dt );
-    check_player_can_push( dt );
-    check_player_can_pull( dt );
+    PROFILED( set_player_on_fire() );
+    PROFILED( check_burning_particle_collision( Cmp::Particle::LavaFireballParticleSprite::kTagSuffix,
+                                                Sys::PersistSystem::get<Cmp::Persist::LavaFireballDamage>( reg() ).get_value() ) );
+    PROFILED( check_burning_particle_collision( Cmp::Particle::LavaFireballParticleSprite::kAzazelTagSuffix,
+                                                Sys::PersistSystem::get<Cmp::Persist::AzazelFireballDamage>( reg() ).get_value() ) );
+    PROFILED( check_burning_particle_collision( Cmp::Particle::EmberParticleSprite::kTagSuffix,
+                                                Sys::PersistSystem::get<Cmp::Persist::EmberDamage>( reg() ).get_value() ) );
+    PROFILED( check_burning_particle_collision( Cmp::Particle::LightningRodParticleSprite::kTagSuffix,
+                                                Sys::PersistSystem::get<Cmp::Persist::LightningRodDebrisDamage>( reg() ).get_value(),
+                                                Cmp::Player::Mortality::State::SHOCKED ) );
+    PROFILED( update_luck_drop( dt ) );
+    PROFILED( check_player_can_push( dt ) );
+    PROFILED( check_player_can_pull( dt ) );
     // FlyingSystem owns the player position while descending to the landing cell, and a taking-off player
     // can't move until they have risen above the obstacle (1x1 cell) height
     const bool grounded_by_flight = Utils::Player::is_landing( reg() ) or
@@ -247,8 +248,8 @@ void PlayerSystem::update( sf::Time dt )
         movement_delta->m_distance = 0.f; // no footsteps while frozen
       }
     }
-    else if ( not grounded_by_flight ) { update_player_position( dt ); }
-    update_player_animation();
+    else if ( not grounded_by_flight ) { PROFILED( update_player_position( dt ) ); }
+    PROFILED( update_player_animation() );
 
     // once the flying player's sprite clears the obstacle height it is drawn in front of obstacles, except
     // walls and sprites with an explicit spritesheets.json zorder (see FlyingSystem::elevated_zorder)
@@ -268,13 +269,13 @@ void PlayerSystem::update( sf::Time dt )
     Utils::Player::get_zorder( reg() ).set( player_zorder );
   }
 
-  check_player_mortality();
-  apply_timed_action_side_effects( dt );
-  update_repel_npc( dt );
-  update_toxic_immunity( dt );
-  update_note_particles();
+  PROFILED( check_player_mortality() );
+  PROFILED( apply_timed_action_side_effects( dt ) );
+  PROFILED( update_repel_npc( dt ) );
+  PROFILED( update_toxic_immunity( dt ) );
+  PROFILED( update_note_particles() );
 
-  update_heartbeat( dt );
+  PROFILED( update_heartbeat( dt ) );
 
   if ( auto *compass_cmp = reg().try_get<Cmp::Player::ArrowCompass>( Utils::Player::get_entity( reg() ) ) )
   {
@@ -543,9 +544,8 @@ void PlayerSystem::update_player_position( sf::Time dt )
     const float offset = horizontal ? snapped.y - player_pos.position.y : snapped.x - player_pos.position.x;
     if ( offset == 0.f or std::abs( offset ) > corner_assist_tolerance ) return false;
 
-    const sf::FloatRect aligned_move = horizontal
-                                           ? sf::FloatRect( { player_pos.position.x + direction.x, snapped.y }, player_pos.size )
-                                           : sf::FloatRect( { snapped.x, player_pos.position.y + direction.y }, player_pos.size );
+    const sf::FloatRect aligned_move = horizontal ? sf::FloatRect( { player_pos.position.x + direction.x, snapped.y }, player_pos.size )
+                                                  : sf::FloatRect( { snapped.x, player_pos.position.y + direction.y }, player_pos.size );
     if ( not is_valid_move( aligned_move ) ) return false;
 
     const float nudge = std::copysign( std::min( std::abs( offset ), step ), offset );
@@ -571,7 +571,8 @@ void PlayerSystem::update_player_position( sf::Time dt )
       can_move = true;
       resolved_dir_vector.x = direction.x;
     }
-    else if ( const auto hazard_entt = Utils::Collision::find_lethal_hazard( reg(), Utils::Collision::lethal_hazard_probe( reg(), next_horizontal_move ) );
+    else if ( const auto hazard_entt = Utils::Collision::find_lethal_hazard( reg(),
+                                                                             Utils::Collision::lethal_hazard_probe( reg(), next_horizontal_move ) );
               hazard_entt != entt::null )
     {
       // blocked by a lethal hazard: balance half over its edge
@@ -580,8 +581,7 @@ void PlayerSystem::update_player_position( sf::Time dt )
     else if ( not try_corner_assist( true ) and resolved_dir_vector.x == 0.0f )
     {
       // ensure player moves fully against obstacle edge (skipped if x already carries a corner-assist nudge)
-      on_update_player_position_event(
-          Events::UpdatePlayerPositionEvent( { Utils::snap_to_grid( player_pos ).position.x, player_pos.position.y } ) );
+      on_update_player_position_event( Events::UpdatePlayerPositionEvent( { Utils::snap_to_grid( player_pos ).position.x, player_pos.position.y } ) );
     }
   };
 
@@ -596,7 +596,8 @@ void PlayerSystem::update_player_position( sf::Time dt )
       can_move = true;
       resolved_dir_vector.y = direction.y;
     }
-    else if ( const auto hazard_entt = Utils::Collision::find_lethal_hazard( reg(), Utils::Collision::lethal_hazard_probe( reg(), next_vertical_move ) );
+    else if ( const auto hazard_entt = Utils::Collision::find_lethal_hazard( reg(),
+                                                                             Utils::Collision::lethal_hazard_probe( reg(), next_vertical_move ) );
               hazard_entt != entt::null )
     {
       // blocked by a lethal hazard: balance half over its edge
@@ -605,8 +606,7 @@ void PlayerSystem::update_player_position( sf::Time dt )
     else if ( not try_corner_assist( false ) and resolved_dir_vector.y == 0.0f )
     {
       // ensure player moves fully against obstacle edge (skipped if y already carries a corner-assist nudge)
-      on_update_player_position_event(
-          Events::UpdatePlayerPositionEvent( { player_pos.position.x, Utils::snap_to_grid( player_pos ).position.y } ) );
+      on_update_player_position_event( Events::UpdatePlayerPositionEvent( { player_pos.position.x, Utils::snap_to_grid( player_pos ).position.y } ) );
     }
   };
 
@@ -646,9 +646,8 @@ void PlayerSystem::update_player_position( sf::Time dt )
       const float next_line = slide > 0.f ? ( std::floor( pos / grid ) + 1.f ) * grid : ( std::ceil( pos / grid ) - 1.f ) * grid;
       if ( std::abs( next_line - pos ) > std::abs( slide ) ) return;
 
-      const sf::FloatRect opening_probe = slide_horizontal
-                                              ? sf::FloatRect( { next_line, player_pos.position.y + direction.y }, player_pos.size )
-                                              : sf::FloatRect( { player_pos.position.x + direction.x, next_line }, player_pos.size );
+      const sf::FloatRect opening_probe = slide_horizontal ? sf::FloatRect( { next_line, player_pos.position.y + direction.y }, player_pos.size )
+                                                           : sf::FloatRect( { player_pos.position.x + direction.x, next_line }, player_pos.size );
       if ( not is_valid_move( opening_probe ) ) return;
 
       if ( slide_horizontal ) { resolved_dir_vector.x = next_line - pos; }
@@ -715,8 +714,8 @@ void PlayerSystem::update_player_animation()
   if ( const auto *balance_cmp = reg().try_get<Cmp::Player::HazardBalance>( Utils::Player::get_entity( reg() ) ) )
   {
     // indexed by Utils::Cardinal::Value: East, South, West, North
-    static constexpr std::array<std::string_view, Utils::Cardinal::Count> kWobbleSprites{
-        "sprite.player.wobble.east", "sprite.player.wobble.south", "sprite.player.wobble.west", "sprite.player.wobble.north" };
+    static constexpr std::array<std::string_view, Utils::Cardinal::Count> kWobbleSprites{ "sprite.player.wobble.east", "sprite.player.wobble.south",
+                                                                                          "sprite.player.wobble.west", "sprite.player.wobble.north" };
     anim_cmp.m_sprite_type = Sys::SpriteKey( std::string( kWobbleSprites[balance_cmp->hazard_cell_dir.value()] ) );
     anim_cmp.m_enabled = true;
     anim_cmp.clear_framerate_override();
@@ -883,8 +882,8 @@ void PlayerSystem::apply_timed_action_side_effects( sf::Time dt )
 
   // inventory modifiers keep their own per-action timers, so they are updated every frame.
   // NPC proximity modifiers are applied by NpcSystem
-  apply_inventory_modifiers( dt );
-  apply_plant_proximity_modifiers( dt );
+  PROFILED( apply_inventory_modifiers( dt ) );
+  PROFILED( apply_plant_proximity_modifiers( dt ) );
 
   // Now apply the various stat modifiers if their conditions are met
   static constexpr float kTimedActionSyncClockMax = 1.0;
@@ -944,7 +943,7 @@ void PlayerSystem::apply_timed_action_side_effects( sf::Time dt )
 
     m_timed_action_sync_clock = sf::Time::Zero;
 
-    kill_player_if_stats_are_max();
+    PROFILED( kill_player_if_stats_are_max() );
   }
 }
 
@@ -997,16 +996,17 @@ void PlayerSystem::apply_inventory_modifiers( sf::Time dt )
 void PlayerSystem::apply_plant_proximity_modifiers( sf::Time dt )
 {
   std::vector<entt::entity> worn_out_plants;
-  for ( auto [plant_entt, plant_mb_cmp, plant_worlditem_cmp] : reg().view<Cmp::PlantMultiBlock, Cmp::WorldItem>().each() )
+  // a copy: spawning NPCs below adds Cmp::Position components, which can reallocate the storage a reference points into
+  const Cmp::Position player_pos = Utils::Player::get_position( reg() );
+  for ( auto [plant_entt, plant_mb_cmp, plant_worlditem_cmp] : reg().view<Cmp::PlantMultiBlock, Cmp::WorldItem, Cmp::Plant::ActiveProximity>().each() )
   {
-
+    // only plants whose proximity_action does something are tagged: grass and most others are skipped by the view
     auto &[proximity_action, proximity_timer] = plant_worlditem_cmp.at<Cmp::ProximityAction>();
 
     proximity_timer += dt;
     if ( proximity_timer.asSeconds() < proximity_action.interval() ) continue;
 
     const Cmp::Position plant_bounds( plant_mb_cmp.position, plant_mb_cmp.size );
-    const auto &player_pos = Utils::Player::get_position( reg() );
     auto in_range = [&]( int trigger_range )
     { return Cmp::RectBounds::expanded( plant_mb_cmp, trigger_range ).findIntersection( player_pos ).has_value(); };
     bool triggered = false;
@@ -1030,7 +1030,8 @@ void PlayerSystem::apply_plant_proximity_modifiers( sf::Time dt )
     if ( triggered )
     {
       play_action_sfx( proximity_action );
-      get_systems_event_queue().trigger( Events::GrimoireItemUpdateEvent( plant_worlditem_cmp.item_type, Cmp::ProximityAction::kKey, proximity_action ) );
+      get_systems_event_queue().trigger(
+          Events::GrimoireItemUpdateEvent( plant_worlditem_cmp.item_type, Cmp::ProximityAction::kKey, proximity_action ) );
       // reset now, otherwise side effects and rewards re-trigger every frame while the player is outside the closer range check below
       proximity_timer = sf::Time::Zero;
     }

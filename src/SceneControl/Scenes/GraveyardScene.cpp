@@ -73,9 +73,9 @@
 
 #include <array>
 #include <cmath>
+#include <optional>
 #include <string_view>
 #include <utility>
-#include <optional>
 #include <vector>
 
 namespace Game::Scene
@@ -177,6 +177,7 @@ void GraveyardScene::on_init()
 
   // the round map leaves less room near the edge: warn if a marker has been moved where its building no longer fits
   std::vector<std::pair<sf::Vector2f, std::string_view>> poi_footprints;
+  poi_footprints.reserve( crypt_positions.size() );
   for ( const auto &pos : crypt_positions )
   {
     poi_footprints.emplace_back( pos, "sprite.graveyard.crypt.closed" );
@@ -401,7 +402,8 @@ void GraveyardScene::do_update( sf::Time dt )
   }
 
   PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt ) );
-  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt ) );
+  // pass the static render grid, otherwise ZOrderQueue::queue_positioned() scans every positioned entity each frame
+  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt, m_render_position_sm ) );
   // HUD, shop, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
   PROFILED( m_sys.find<Sys::Store::Type::OverlayArbitrationSystem>().update( dt, world_dt ) );
 }
@@ -417,7 +419,8 @@ void GraveyardScene::reinit_system_spatial_maps()
                                                     m_ghost_navmesh, m_loot_sm );
   m_sys.find<Sys::Store::Type::LootSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm, m_loot_sm, m_item_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, m_ghost_navmesh, m_loot_sm );
-  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
+  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
+                                                        m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
   m_sys.find<Sys::Store::Type::WormholeSystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_world_tile_sm, m_item_sm, m_hazard_sm );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, m_hazard_sm );

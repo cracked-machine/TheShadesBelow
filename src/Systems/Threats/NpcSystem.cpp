@@ -1,7 +1,6 @@
 #include <Audio/SoundBank.hpp>
 #include <Components/AbsoluteAlpha.hpp>
 #include <Components/AbsoluteRenderOffset.hpp>
-#include <Components/Health.hpp>
 #include <Components/AbsoluteTint.hpp>
 #include <Components/Altar/Segment.hpp>
 #include <Components/AnimData.hpp>
@@ -13,6 +12,7 @@
 #include <Components/Grave/PlantMultiBlock.hpp>
 #include <Components/Grave/PlantSegment.hpp>
 #include <Components/Grave/Segment.hpp>
+#include <Components/Health.hpp>
 #include <Components/Inventory/WearLevel.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/LerpPosition.hpp>
@@ -29,7 +29,6 @@
 #include <Components/Npc/Mimic.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Npc/Skeleton.hpp>
-#include <Components/WeaponDamage.hpp>
 #include <Components/Npc/SpawnMeleeGrace.hpp>
 #include <Components/Npc/SpawnedBy.hpp>
 #include <Components/Npc/SummonOffering.hpp>
@@ -53,6 +52,7 @@
 #include <Components/Persistent/NpcCrowPerchSpeed.hpp>
 #include <Components/Persistent/NpcMimicTint.hpp>
 #include <Components/Persistent/NpcRenderOffset.hpp>
+#include <Components/Plant/ActiveProximity.hpp>
 #include <Components/Plant/DamageNpcTimers.hpp>
 #include <Components/Plant/KillNpcTimer.hpp>
 #include <Components/Player/ArrowCompass.hpp>
@@ -75,6 +75,7 @@
 #include <Components/Stats/SpawnAction.hpp>
 #include <Components/UUID.hpp>
 #include <Components/Wall.hpp>
+#include <Components/WeaponDamage.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/CreateNpcEvent.hpp>
 #include <Events/CrowDeliveryEvent.hpp>
@@ -84,12 +85,12 @@
 #include <Events/GrimoireItemUpdateEvent.hpp>
 #include <Events/GrimoireNpcUpdateEvent.hpp>
 #include <Events/NpcCollisionEvent.hpp>
+#include <Events/NpcKnockbackEvent.hpp>
 #include <Events/NpcProjectileEvent.hpp>
 #include <Events/NpcProximityEvent.hpp>
 #include <Events/PlayerMortalityEvent.hpp>
 #include <Events/TeleportEntityEvent.hpp>
 #include <Events/UpdateDmgEvent.hpp>
-#include <Events/NpcKnockbackEvent.hpp>
 #include <Events/UpdateNpcPositionEvent.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
 #include <Events/WeaponHitEvent.hpp>
@@ -111,6 +112,7 @@
 #include <Utils/Npc.hpp>
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
+#include <Utils/Profiling.hpp>
 #include <Utils/Utils.hpp>
 
 #include <SFML/Audio/Sound.hpp>
@@ -356,7 +358,8 @@ void NpcSystem::launch_guide_leg( entt::entity crow_entt, Cmp::Npc::Crow &crow_c
   std::optional<sf::Vector2f> edge;
   if ( not Utils::is_visible_in_view( Utils::calculate_view_bounds( world_view ), *grave_pos_cmp ) )
   {
-    const auto edge_point = Cmp::Player::ArrowCompass::edge_point( *grave_pos_cmp, player_centre, world_view, Sys::RenderSystem::get_hud_left_inset() );
+    const auto edge_point = Cmp::Player::ArrowCompass::edge_point( *grave_pos_cmp, player_centre, world_view,
+                                                                   Sys::RenderSystem::get_hud_left_inset() );
     if ( edge_point ) edge = edge_point->first;
   }
 
@@ -598,18 +601,18 @@ void NpcSystem::update( sf::Time dt )
   // remove any finished death animations
   for ( auto [death_entt, death_cmp, anim_cmp] : reg().view<Cmp::DeathPosition, Cmp::AnimData>().each() )
   {
-    if ( not anim_cmp.m_enabled ) { Factory::Npc::remove_npc_death_anim( reg(), death_entt ); }
+    if ( not anim_cmp.m_enabled ) { PROFILED( Factory::Npc::remove_npc_death_anim( reg(), death_entt ) ); }
   }
 
   static constexpr float kContainerInterval = 0.20f;
   m_container_timer += dt;
   if ( m_container_timer.asSeconds() >= kContainerInterval )
   {
-    check_npc_container_collision();
+    PROFILED( check_npc_container_collision() );
     m_container_timer = sf::Time::Zero;
   }
 
-  update_pathfinding( dt );
+  PROFILED( update_pathfinding( dt ) );
 
   // resting render offset, refreshed every frame so tuning applies immediately
   const sf::Vector2f npc_render_offset{ 0.f, Sys::PersistSystem::get<Cmp::Persist::NpcRenderOffset>( reg() ).get_value() };
@@ -622,25 +625,25 @@ void NpcSystem::update( sf::Time dt )
   m_anim_timer += dt;
   if ( m_anim_timer.asSeconds() >= kAnimInterval )
   {
-    update_animation();
+    PROFILED( update_animation() );
     m_anim_timer = sf::Time::Zero;
   }
-  update_sfx( dt );
-  update_crows( dt );
-  update_movement( dt );
-  update_burryman_pickup( dt );
+  PROFILED( update_sfx( dt ) );
+  PROFILED( update_crows( dt ) );
+  PROFILED( update_movement( dt ) );
+  PROFILED( update_burryman_pickup( dt ) );
 
   // before the collision checks, so the ElderMother can't hurt the player on the frame she is banished
-  check_elderflute_banish();
-  check_plant_kill_npc( dt );
-  check_plant_damage_npc( dt );
-  check_npc_proximity( dt );
+  PROFILED( check_elderflute_banish() );
+  PROFILED( check_plant_kill_npc( dt ) );
+  PROFILED( check_plant_damage_npc( dt ) );
+  PROFILED( check_npc_proximity( dt ) );
 
   if ( Utils::scene_setting<Cmp::SceneSettings::CollisionDetection>( reg() ).enabled )
   {
-    check_once_collision();
-    check_timed_collision( dt );
-    check_burning_particle_collision();
+    PROFILED( check_once_collision() );
+    PROFILED( check_timed_collision( dt ) );
+    PROFILED( check_burning_particle_collision() );
   }
 
   // kill any expired mimics
@@ -674,7 +677,7 @@ void NpcSystem::update( sf::Time dt )
     }
   }
 
-  update_azazel( dt );
+  PROFILED( update_azazel( dt ) );
 }
 
 void NpcSystem::update_azazel( sf::Time dt )
@@ -767,7 +770,7 @@ void NpcSystem::on_npc_knockback_event( const Events::NpcKnockbackEvent &event )
 
   // the cardinal nearest the hit, then the two perpendicular to it: never back towards the attacker
   const sf::Vector2f primary = std::abs( hit.x ) >= std::abs( hit.y ) ? sf::Vector2f( hit.x > 0.f ? 1.f : -1.f, 0.f )
-                                                                       : sf::Vector2f( 0.f, hit.y > 0.f ? 1.f : -1.f );
+                                                                      : sf::Vector2f( 0.f, hit.y > 0.f ? 1.f : -1.f );
   const sf::Vector2f perpendicular( primary.y, primary.x );
   const std::array<sf::Vector2f, 3> candidate_directions{ primary, perpendicular, -perpendicular };
 
@@ -779,13 +782,11 @@ void NpcSystem::on_npc_knockback_event( const Events::NpcKnockbackEvent &event )
   for ( const auto &direction : candidate_directions )
   {
     const sf::Vector2f target = start + direction.componentWiseMul( Constants::kGridSizePxF );
-    const bool cells_free = std::ranges::all_of( footprint.world_cells( target ),
-                                                 [&]( const Cmp::Position &cell )
-                                                 {
-                                                   return PathFinding::is_walkable( reg(), *navmesh, cell ) and
-                                                          not Utils::Player::is_in_spawn( reg(), cell ) and
-                                                          not player_pos.findIntersection( cell );
-                                                 } );
+    const bool cells_free = std::ranges::all_of( footprint.world_cells( target ), [&]( const Cmp::Position &cell )
+    {
+      return PathFinding::is_walkable( reg(), *navmesh, cell ) and not Utils::Player::is_in_spawn( reg(), cell ) and
+             not player_pos.findIntersection( cell );
+    } );
     if ( not cells_free ) continue;
     if ( Utils::Npc::next_cells_occupied( reg(), npc_entity, footprint, target ) ) continue;
 
@@ -947,7 +948,8 @@ void NpcSystem::update_crows( sf::Time dt )
   const float perch_speed = Sys::PersistSystem::get<Cmp::Persist::NpcCrowPerchSpeed>( reg() ).get_value();
   const float perch_range = Sys::PersistSystem::get<Cmp::Persist::NpcCrowPerchRange>( reg() ).get_value();
   const float max_perch_wait = Sys::PersistSystem::get<Cmp::Persist::NpcCrowMaxPerchWait>( reg() ).get_value();
-  const float guide_approach_px = Constants::kGridSizePxF.x * Sys::PersistSystem::get<Cmp::Persist::NpcCrowGuideApproachDistance>( reg() ).get_value();
+  const float guide_approach_px = Constants::kGridSizePxF.x *
+                                  Sys::PersistSystem::get<Cmp::Persist::NpcCrowGuideApproachDistance>( reg() ).get_value();
   const sf::FloatRect view_bounds = Utils::calculate_view_bounds( Sys::RenderSystem::get_world_view() );
   const Cmp::Position player_pos = Utils::Player::get_position( reg() );
 
@@ -1582,7 +1584,7 @@ void NpcSystem::check_plant_kill_npc( sf::Time dt )
   const int player_luck = Utils::Player::get_stats( reg() ).luck();
   // destroyed after the loop: the event handler modifies this storage
   std::vector<entt::entity> worn_out_plants;
-  for ( auto [plant_entt, plant_mb_cmp, plant_worlditem_cmp, plant_uuid] : reg().view<Cmp::PlantMultiBlock, Cmp::WorldItem, Cmp::UUID>().each() )
+  for ( auto [plant_entt, plant_mb_cmp, plant_worlditem_cmp, plant_uuid] : reg().view<Cmp::PlantMultiBlock, Cmp::WorldItem, Cmp::UUID, Cmp::Plant::ActiveProximity>().each() )
   {
     const auto &proximity_action = plant_worlditem_cmp.get_action<Cmp::ProximityAction>();
     const auto &kill_npc = proximity_action.side_effects().kill_npc;
@@ -1640,7 +1642,7 @@ void NpcSystem::check_plant_damage_npc( sf::Time dt )
 {
   // destroyed after the loop: the event handler modifies this storage
   std::vector<entt::entity> drained_plants;
-  for ( auto [plant_entt, plant_mb_cmp, plant_worlditem_cmp, plant_uuid] : reg().view<Cmp::PlantMultiBlock, Cmp::WorldItem, Cmp::UUID>().each() )
+  for ( auto [plant_entt, plant_mb_cmp, plant_worlditem_cmp, plant_uuid] : reg().view<Cmp::PlantMultiBlock, Cmp::WorldItem, Cmp::UUID, Cmp::Plant::ActiveProximity>().each() )
   {
     const auto &proximity_action = plant_worlditem_cmp.get_action<Cmp::ProximityAction>();
     const auto &damage_npc = proximity_action.side_effects().damage_npc;

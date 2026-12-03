@@ -195,6 +195,7 @@ entt::entity PlantSystem::gen_plant( const Sys::ItemKey &plant_type, const Cmp::
     // Add the worlditem now so we don't have to look it up later when digging up the plant
     const auto &plant_item = Sys::ItemStore::instance().get( plant_type );
     reg().emplace_or_replace<Cmp::WorldItem>( mb_entt, plant_item );
+    Factory::Plant::tag_active_proximity( reg(), mb_entt );
     // weapon hits, foraging, decay and kills all drain the plant's health
     reg().emplace_or_replace<Cmp::Health>( mb_entt, 100.f );
     if ( plant_item.stings() ) { reg().emplace_or_replace<Cmp::Inventory::StingDamage>( mb_entt ); }

@@ -24,6 +24,12 @@ void remove_plant_mb( entt::registry &reg, entt::entity plant_entt );
 //! @param area The area being taken over, in pixels.
 void destroy_grass_in( entt::registry &reg, const sf::FloatRect &area );
 
+//! @brief Tag `plant_entt` with Cmp::Plant::ActiveProximity if its Cmp::WorldItem proximity_action does anything, so the
+//! per-frame proximity loops can skip the no-op plants (e.g. grass). Call after the plant's Cmp::WorldItem is set.
+//! @param reg
+//! @param plant_entt A Cmp::PlantMultiBlock root with a Cmp::WorldItem.
+void tag_active_proximity( entt::registry &reg, entt::entity plant_entt );
+
 } // namespace Game::Factory::Plant
 
 #endif // SRC_FACTORY_PLANTFACTORY_HPP__
