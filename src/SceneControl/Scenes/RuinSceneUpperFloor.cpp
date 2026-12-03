@@ -21,7 +21,7 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <SceneControl/SceneData.hpp>
 #include <SceneControl/Scenes/RuinSceneUpperFloor.hpp>
-#include <Sprites/VertexFloor.hpp>
+#include <Sprites/FloorMesh.hpp>
 #include <Systems/AnimSystem.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/FootstepSystem.hpp>
@@ -96,11 +96,9 @@ void RuinSceneUpperFloor::on_init()
   sf::Vector2f flooraccess_size( ( 2 * gridsize.x ), gridsize.y );
   m_sys.find<Store::Type::RuinSystem>().spawn_floor_access( flooraccess_position, flooraccess_size, Cmp::Ruin::FloorAccess::Direction::TO_LOWER );
 
-  Sprites::Containers::VertexFloor floortiles;
-  floortiles.create( random_level_sys.get_void_sm(), m_scene_data );
   auto floor_entity = m_reg.create();
-  m_reg.emplace<Sprites::Containers::VertexFloor>( floor_entity, floortiles );
-  m_reg.emplace<Cmp::ZOrderValue>( floor_entity, -16.f );
+  m_reg.emplace<Sprites::FloorMesh>( floor_entity, random_level_sys.get_void_sm(), m_scene_data, "sprite.ruin.floor" );
+  m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
 
   Factory::Shader::add_red_vignette( m_sys.find<Sys::Store::Type::ShaderSystem>(),
                                      Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );

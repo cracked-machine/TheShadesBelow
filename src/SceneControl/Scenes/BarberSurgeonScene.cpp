@@ -16,7 +16,7 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <SceneControl/SceneData.hpp>
 #include <SceneControl/Scenes/BarberSurgeonScene.hpp>
-#include <Sprites/VertexFloor.hpp>
+#include <Sprites/FloorMesh.hpp>
 #include <Systems/AnimSystem.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/FootstepSystem.hpp>
@@ -78,11 +78,9 @@ void BarberSurgeonScene::on_init()
   random_level_sys.init( m_reserved_sm, m_item_sm );
   random_level_sys.build_scene_from_data( *m_scene_data );
 
-  Sprites::Containers::VertexFloor floortiles;
-  floortiles.create( random_level_sys.get_void_sm(), m_scene_data );
   auto floor_entity = m_reg.create();
-  m_reg.emplace<Sprites::Containers::VertexFloor>( floor_entity, floortiles );
-  m_reg.emplace<Cmp::ZOrderValue>( floor_entity, -16.f );
+  m_reg.emplace<Sprites::FloorMesh>( floor_entity, random_level_sys.get_void_sm(), m_scene_data, "sprite.well.floor" );
+  m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
 
   // create navmeshes for pathfinding
   m_generic_npc_navmesh = Factory::Pathfinding::create_npc_navmesh( m_reg );

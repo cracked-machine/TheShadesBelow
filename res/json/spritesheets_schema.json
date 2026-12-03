@@ -156,6 +156,15 @@
               },
               "minItems": 1,
               "uniqueItems": true
+            },
+            "weights": {
+              "type": "array",
+              "description": "Relative pick weight per 'sprite_indices' entry, used by SpriteSheet::get_random_texture_index(). Must have the same length as 'sprite_indices'. If omitted, every sprite is equally likely.",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 1
             }
           },
           "required": ["displayname", "texture_path", "sprite_indices", "grid_size", "indices_per_sequence", "framerate"],

@@ -8,7 +8,7 @@
 #include <Components/Village/VisibilityMask.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
-#include <Sprites/VertexFloor.hpp>
+#include <Sprites/FloorMesh.hpp>
 #include <Systems/Render/RenderPassTypes.hpp>
 #include <Systems/Render/ZOrderQueue.hpp>
 #include <Utils/Optimizations.hpp>
@@ -25,7 +25,7 @@ void ZOrderQueue::refresh( entt::registry &reg, sf::FloatRect view_bounds, const
   m_entries.clear();
 
   PROFILED( queue_multiblocks( reg, view_bounds, RenderPass::MultiBlockRoots{} ) );
-  PROFILED( queue_all<Sprites::Containers::VertexFloor>( reg ) );
+  PROFILED( queue_all<Sprites::FloorMesh>( reg ) );
   PROFILED( queue_particles( reg, view_bounds ) );
   PROFILED( queue_all<Cmp::Shader::SpriteOwner>( reg ) );
   PROFILED( queue_all<Cmp::Village::VisibilityMask>( reg ) );

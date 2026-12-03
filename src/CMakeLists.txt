@@ -45,7 +45,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Shaders/DollyZoomShader.cpp
     ${CMAKE_SOURCE_DIR}/src/Shaders/ScreenShudderShader.cpp
     ${CMAKE_SOURCE_DIR}/src/Sprites/SpriteSheet.cpp
-    ${CMAKE_SOURCE_DIR}/src/Sprites/VertexFloor.cpp
+    ${CMAKE_SOURCE_DIR}/src/Sprites/FloorMesh.cpp
     ${CMAKE_SOURCE_DIR}/src/Sprites/Shockwave.cpp
     ${CMAKE_SOURCE_DIR}/src/Sprites/CircleSegment.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ArrowSystem.cpp

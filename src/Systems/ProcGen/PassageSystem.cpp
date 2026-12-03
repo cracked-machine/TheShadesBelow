@@ -62,8 +62,8 @@ void PassageSystem::set_config( const PassageConfig &config )
 
 sf::Vector2f PassageSystem::map_size_pixel()
 {
-  Scene::SceneMapSharedPtr crypt_scene_data = m_crypt_scene_data.lock();
-  if ( not crypt_scene_data ) throw std::runtime_error( "Unable to lock Scene::SceneConfigSharedPtr" );
+  Scene::SceneDataSharedPtr crypt_scene_data = m_crypt_scene_data.lock();
+  if ( not crypt_scene_data ) throw std::runtime_error( "Unable to lock Scene::SceneDataWeakPtr" );
   return crypt_scene_data->map_size().second;
 }
 
@@ -110,8 +110,8 @@ void PassageSystem::connect_start_to_open_rooms( entt::entity start_room_entt )
     return;
   }
 
-  Scene::SceneMapSharedPtr crypt_scene_data = m_crypt_scene_data.lock();
-  if ( not crypt_scene_data ) throw std::runtime_error( "Unable to lock Scene::SceneConfigSharedPtr" );
+  Scene::SceneDataSharedPtr crypt_scene_data = m_crypt_scene_data.lock();
+  if ( not crypt_scene_data ) throw std::runtime_error( "Unable to lock Scene::SceneDataWeakPtr" );
   auto [map_size_grid, map_size_pixel] = crypt_scene_data->map_size();
 
   const auto start_room_right_pos_x = start_room_cmp->position.x + start_room_cmp->size.x;
@@ -140,8 +140,8 @@ void PassageSystem::connect_start_to_open_rooms( entt::entity start_room_entt )
 
 void PassageSystem::connect_occupied_to_open_rooms()
 {
-  Scene::SceneMapSharedPtr crypt_scene_data = m_crypt_scene_data.lock();
-  if ( not crypt_scene_data ) throw std::runtime_error( "Unable to lock Scene::SceneConfigSharedPtr" );
+  Scene::SceneDataSharedPtr crypt_scene_data = m_crypt_scene_data.lock();
+  if ( not crypt_scene_data ) throw std::runtime_error( "Unable to lock Scene::SceneDataWeakPtr" );
 
   auto [map_size_grid, map_size_pixel] = crypt_scene_data->map_size();
 
@@ -217,8 +217,8 @@ void PassageSystem::cache_all_room_connections()
 {
   m_region_idx = 0;
 
-  Scene::SceneMapSharedPtr crypt_scene_data = m_crypt_scene_data.lock();
-  if ( not crypt_scene_data ) throw std::runtime_error( "Unable to lock Scene::SceneConfigSharedPtr" );
+  Scene::SceneDataSharedPtr crypt_scene_data = m_crypt_scene_data.lock();
+  if ( not crypt_scene_data ) throw std::runtime_error( "Unable to lock Scene::SceneDataWeakPtr" );
 
   auto [map_size_grid, map_size_pixel] = crypt_scene_data->map_size();
   const auto world_area = sf::FloatRect( { 0, 0 }, map_size_pixel );
@@ -416,7 +416,7 @@ void PassageSystem::connect_end_room_to_nearest_closed_room()
   auto end_room_entt = *end_room_view.begin();
   auto &end_room_cmp = end_room_view.get<Cmp::Crypt::RoomEnd>( end_room_entt );
 
-  Scene::SceneMapSharedPtr crypt_scene_data = m_crypt_scene_data.lock();
+  Scene::SceneDataSharedPtr crypt_scene_data = m_crypt_scene_data.lock();
   if ( not crypt_scene_data )
   {
     SPDLOG_ERROR( "crypt_scene_data is null" );

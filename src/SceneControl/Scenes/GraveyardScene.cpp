@@ -29,7 +29,7 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <SceneControl/SceneData.hpp>
 #include <SceneControl/Scenes/GraveyardScene.hpp>
-#include <Sprites/VertexFloor.hpp>
+#include <Sprites/FloorMesh.hpp>
 #include <Systems/ActionSystem.hpp>
 #include <Systems/AltarSystem.hpp>
 #include <Systems/AnimSystem.hpp>
@@ -223,8 +223,9 @@ void GraveyardScene::on_init()
   reinit_system_spatial_maps();
 
   // create floor background
-  Sprites::Containers::VertexFloor floortiles;
-  floortiles.create( level_gen.get_void_sm(), m_scene_data );
+  auto floor_entity = m_reg.create();
+  auto &floor_mesh = m_reg.emplace<Sprites::FloorMesh>( floor_entity, level_gen.get_void_sm(), m_scene_data, "sprite.graveyard.floor" );
+  m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
 
   m_sys.find<Sys::Store::Type::RenderGameSystem>().init_world_view();
 
@@ -247,12 +248,8 @@ void GraveyardScene::on_init()
 
   for ( const auto &new_sinkhole_pos : m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().init_hazard_field( sinkhole_sets ) )
   {
-    floortiles.remove( new_sinkhole_pos );
+    floor_mesh.remove_tile( new_sinkhole_pos );
   }
-
-  auto floor_entity = m_reg.create();
-  m_reg.emplace<Sprites::Containers::VertexFloor>( floor_entity, floortiles );
-  m_reg.emplace<Cmp::ZOrderValue>( floor_entity, -16.f );
 
   m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().init_hazard_field( corruption_sets );
   m_sys.find<Sys::Store::Type::WormholeSystem>().spawn_wormhole( Sys::WormholeSystem::SpawnPhase::InitialSpawn );
@@ -319,11 +316,6 @@ void GraveyardScene::on_exit()
 
   m_sys.find<Sys::Store::Type::FootstepSystem>().stop_footsteps_sound();
 
-  for ( auto [floor_entt, floor_cmp] : m_reg.view<Sprites::Containers::VertexFloor>().each() )
-  {
-    floor_cmp.clear();
-  }
-
   m_sound_bank.get_music( "graveyard_music" ).stop();
   m_sound_bank.get_effect( "skeleton_moving" ).stop();
 }
@@ -360,9 +352,9 @@ void GraveyardScene::do_update( sf::Time dt )
       ZoneScopedN( "SinkHoleHazardSystem::update" );
       if ( auto pos = m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().update( dt ); pos != sf::Vector2f{ 0, 0 } )
       {
-        for ( auto [floor_entt, floortiles] : m_reg.view<Sprites::Containers::VertexFloor>().each() )
+        for ( auto [floor_entt, floor_mesh] : m_reg.view<Sprites::FloorMesh>().each() )
         {
-          floortiles.remove( pos );
+          floor_mesh.remove_tile( pos );
         }
       }
     }

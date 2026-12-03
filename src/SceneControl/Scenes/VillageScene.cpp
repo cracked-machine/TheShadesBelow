@@ -26,7 +26,7 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <SceneControl/SceneData.hpp>
 #include <SceneControl/Scenes/VillageScene.hpp>
-#include <Sprites/VertexFloor.hpp>
+#include <Sprites/FloorMesh.hpp>
 #include <Systems/AnimSystem.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/FlyingSystem.hpp>
@@ -141,11 +141,9 @@ void VillageScene::on_init()
   reinit_system_spatial_maps();
 
   // create floor background
-  Sprites::Containers::VertexFloor floortiles;
-  floortiles.create( level_gen.get_void_sm(), m_scene_data );
   auto floor_entity = m_reg.create();
-  m_reg.emplace<Sprites::Containers::VertexFloor>( floor_entity, floortiles );
-  m_reg.emplace<Cmp::ZOrderValue>( floor_entity, -16.f );
+  m_reg.emplace<Sprites::FloorMesh>( floor_entity, level_gen.get_void_sm(), m_scene_data, "sprite.graveyard.floor" );
+  m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
 
   m_sys.find<Sys::Store::Type::RenderGameSystem>().init_world_view();
 }
@@ -201,11 +199,6 @@ void VillageScene::on_exit()
   SPDLOG_DEBUG( "Exiting {}", get_name() );
   // never leave the scene paused, e.g. with its sound effects still paused. Before the registry is cleared.
   m_sys.find<Sys::Store::Type::PauseOverlaySystem>().force_resume();
-
-  for ( auto [floor_entt, floor_cmp] : m_reg.view<Sprites::Containers::VertexFloor>().each() )
-  {
-    floor_cmp.clear();
-  }
   m_reg.clear();
 
   m_sound_bank.get_music( "graveyard_music" ).stop();

@@ -4,7 +4,6 @@
 #include <Components/Cart/Barrel.hpp>
 #include <SceneControl/Events/ProcessLevelCompleteSceneInputEvent.hpp>
 #include <SceneControl/Scene.hpp>
-#include <Sprites/VertexFloor.hpp>
 #include <Systems/Render/CartOverlaySystem.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 
@@ -129,9 +128,6 @@ private:
 
   //! @brief Hold the player still at the start position, facing the table.
   void hold_player();
-
-  //! @brief Vertex-based floor tile mesh for the room
-  Sprites::Containers::VertexFloor m_floormap;
 
   //! @brief The centre of the room, where the camera is held
   sf::Vector2f m_room_centre;

@@ -1024,6 +1024,60 @@
         }
       }
     },
+    "sprite.graveyard.floor": {
+      "spritesheet": {
+        "displayname": "sprite.graveyard.floor",
+        "texture_path": "res/textures/graveyardfloor.png",
+        "sprite_indices": [0, 1, 2],
+        "framerate": 0,
+        "indices_per_sequence": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.crypt.floor": {
+      "spritesheet": {
+        "displayname": "sprite.crypt.floor",
+        "texture_path": "res/textures/cryptfloor.png",
+        "sprite_indices": [0, 1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        "weights":        [1, 1, 33, 1, 1, 1, 1, 1, 1,  1,  1,  1,  1,  1],
+        "framerate": 0,
+        "indices_per_sequence": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.ruin.floor": {
+      "spritesheet": {
+        "displayname": "sprite.ruin.floor",
+        "texture_path": "res/textures/ruinfloor_lower.png",
+        "sprite_indices": [0, 1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        "weights":        [1, 1, 32, 1, 1, 1, 1, 1, 1,  1,  1,  1,  1,  1],
+        "framerate": 0,
+        "indices_per_sequence": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.well.floor": {
+      "spritesheet": {
+        "displayname": "sprite.well.floor",
+        "texture_path": "res/textures/wellfloor.png",
+        "sprite_indices": [0, 1, 2, 3],
+        "framerate": 0,
+        "indices_per_sequence": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
     "sprite.graveyard.detonated": {
       "spritesheet": {
         "displayname": "sprite.graveyard.detonated",

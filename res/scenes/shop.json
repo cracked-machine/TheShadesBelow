@@ -198,41 +198,6 @@
          "tilecount":8,
          "tileheight":16,
          "tilewidth":16
-        }, 
-        {
-         "columns":4,
-         "firstgid":25,
-         "image":"..\/textures\/wellfloor.png",
-         "imageheight":16,
-         "imagewidth":64,
-         "margin":0,
-         "name":"floor",
-         "properties":[
-                {
-                 "name":"pool",
-                 "type":"list",
-                 "value":[
-                        {
-                         "type":"int",
-                         "value":0
-                        }, 
-                        {
-                         "type":"int",
-                         "value":1
-                        }, 
-                        {
-                         "type":"int",
-                         "value":2
-                        }, 
-                        {
-                         "type":"int",
-                         "value":3
-                        }]
-                }],
-         "spacing":0,
-         "tilecount":4,
-         "tileheight":16,
-         "tilewidth":16
         }],
  "tilewidth":16,
  "type":"map",

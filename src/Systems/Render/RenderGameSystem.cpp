@@ -44,7 +44,7 @@
 #include <SFML/Graphics/CircleShape.hpp>
 #include <Shaders/IShaderSprite.hpp>
 #include <Sprites/SpriteSheet.hpp>
-#include <Sprites/VertexFloor.hpp>
+#include <Sprites/FloorMesh.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/FlyingSystem.hpp>
 #include <Systems/PersistSystem.hpp>
@@ -156,7 +156,7 @@ void RenderGameSystem::render_zorder_queue()
       render_armed_indicator( reg().get<Cmp::Armed>( entity ), reg().get<Cmp::Position>( entity ) );
     }
 
-    else if ( auto *floor_tiles = reg().try_get<Sprites::Containers::VertexFloor>( entity ) ) { draw_vertex_floor( *floor_tiles ); }
+    else if ( const auto *floor_mesh = reg().try_get<Sprites::FloorMesh>( entity ) ) { draw_floor_mesh( *floor_mesh ); }
     else if ( const auto *mask_cmp = reg().try_get<Cmp::Village::VisibilityMask>( entity ) )
     {
       m_sys.find<Store::Type::VisibilityMaskRenderSystem>().draw( *mask_cmp );
@@ -361,12 +361,7 @@ void RenderGameSystem::draw_particle_sprite( Cmp::Particle::SpriteOwner &particl
   draw_screen( *particle_owner.sprite );
 }
 
-void RenderGameSystem::draw_vertex_floor( Sprites::Containers::VertexFloor &floor_tiles )
-{
-  floor_tiles.setPosition( { static_cast<float>( floor_tiles.world_grid_offset.x ) * Constants::kGridSizePxF.x,
-                             static_cast<float>( floor_tiles.world_grid_offset.y ) * Constants::kGridSizePxF.y } );
-  draw_world( floor_tiles );
-}
+void RenderGameSystem::draw_floor_mesh( const Sprites::FloorMesh &floor_mesh ) { draw_world( floor_mesh ); }
 
 void RenderGameSystem::render_shockwaves()
 {

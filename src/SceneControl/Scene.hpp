@@ -78,7 +78,7 @@ protected:
   PathFinding::SpatialHashGridSharedPtr m_hazard_sm;
 
   //! @brief Deserialised JSON scene data. See res/scenes
-  SceneMapSharedPtr m_scene_data;
+  SceneDataSharedPtr m_scene_data;
 
   //! @brief Flag when player has just spawned in the scene.
   bool m_just_spawned{ true };

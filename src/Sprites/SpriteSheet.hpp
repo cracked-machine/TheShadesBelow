@@ -1,6 +1,7 @@
 #ifndef SRC_SPRITES_SPRITESHEET_HPP__
 #define SRC_SPRITES_SPRITESHEET_HPP__
 
+#include <Components/Random.hpp>
 #include <SFML/System/Vector2.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 
@@ -8,6 +9,8 @@
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
+#include <random>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -47,11 +50,14 @@ public:
   //! @param particle_offsets Particle spawn points, as pixel offsets from the sprite's top-left corner.
   //! @param framerate Animation framerate in frames per second. Forced to 0 for single-frame sheets.
   //! @param talisman_offsets Talisman draw points, as pixel offsets from the sprite's top-left corner.
+  //! @param weights Relative pick weight per sprite for get_random_texture_index(). Empty = equally likely.
+  //! @throws std::runtime_error if weights is non-empty and its size differs from spritesheet_selections.
   explicit SpriteSheet( Sys::SpriteKey type, std::string display_name, ZOrderMode zorder_mode, std::vector<float> zorder_list,
                         const std::filesystem::path &spritesheet_png, const std::vector<uint32_t> &spritesheet_selections,
                         sf::Vector2i grid_size = { 1, 1 }, unsigned int indices_per_sequence = 1, std::vector<bool> walking_collision_mask = {},
                         std::vector<bool> flying_collision_mask = {}, sf::Vector2i door_position = {},
-                        std::vector<sf::Vector2f> particle_offsets = {}, float framerate = 0.f, std::vector<sf::Vector2f> talisman_offsets = {} );
+                        std::vector<sf::Vector2f> particle_offsets = {}, float framerate = 0.f, std::vector<sf::Vector2f> talisman_offsets = {},
+                        const std::vector<float> &weights = {} );
 
   //! @brief Construct a new Multi Sprite object using texture object
   //! @param type
@@ -99,9 +105,15 @@ public:
   //! @throws std::out_of_range if index is not less than the sprite count.
   [[nodiscard]] const sf::VertexArray &get_vertex_array( std::size_t index ) const { return m_va_list.at( index ); }
 
-  //! @brief Pick a random texture index within this sprite sheet.
+  //! @brief Pick a random texture index within this sprite sheet, honouring `weights` from spritesheets.json.
   //! @return A texture index in the range [0, sprite count)
   [[nodiscard]] std::size_t get_random_texture_index() const;
+
+  //! @brief As get_random_texture_index(), but draws from the caller's generator. Use when picking many times,
+  //! e.g. once per map cell, to avoid seeding a new generator for every pick.
+  //! @param rng Generator to draw from.
+  //! @return A texture index in the range [0, sprite count)
+  [[nodiscard]] std::size_t get_random_texture_index( Cmp::RandomInt &rng ) const;
 
   //! @brief Get a list of unique random texture indices
   //! @param count
@@ -188,6 +200,10 @@ private:
   //! @brief Texture backing every sprite's vertex array in m_va_list. Shared so cheap copies of SpriteSheet
   //! don't duplicate GPU texture data.
   std::shared_ptr<sf::Texture> m_spritesheet_texture;
+
+  //! @brief Pick weights from `weights` in spritesheets.json, indexed the same way as m_va_list.
+  //! Empty when not specified, meaning every sprite is equally likely.
+  std::optional<std::discrete_distribution<std::size_t>::param_type> m_pick_weights;
 
   //! @brief Build the vertex array(s) for the tile indices picked from the tilemap texture.
   //! @param spritesheet_selections

@@ -14,7 +14,6 @@ void SceneData::deserialize( const std::filesystem::path &json_scene_file_path )
 {
   nlohmann::json scene_tilemap_json = load_json_file( json_scene_file_path );
 
-  bool found_floor_tileset = false;
   bool found_wall_tileset = false;
   bool found_path_tileset = false;
   bool found_main_tileset = false;
@@ -23,34 +22,16 @@ void SceneData::deserialize( const std::filesystem::path &json_scene_file_path )
   for ( const auto &tileset : scene_tilemap_json.at( "tilesets" ) )
   {
     // embedded tilesets
-    if ( not found_floor_tileset ) { found_floor_tileset = deserialize_int_floor_tileset( tileset ); }
     if ( not found_wall_tileset ) { found_wall_tileset = deserialize_int_wall_tileset( tileset ); }
     if ( not found_path_tileset ) { found_path_tileset = deserialize_int_path_tileset( tileset ); }
 
     // external 'main' tileset metadata
     if ( not found_main_tileset ) { found_main_tileset = deserialize_ext_main_tileset( json_scene_file_path, tileset ); }
   }
-  if ( not found_floor_tileset ) { throw std::runtime_error( "JSON Error: missing floor tileset: " + json_scene_file_path.string() ); }
   if ( not found_main_tileset ) { throw std::runtime_error( "JSON Error: missing main tileset: " + json_scene_file_path.string() ); }
   if ( not found_wall_tileset ) { throw std::runtime_error( "JSON Error: missing wall tileset: " + json_scene_file_path.string() ); }
 
   retrieve_player_start_pos();
-}
-
-bool SceneData::deserialize_int_floor_tileset( const nlohmann::json &json )
-{
-  if ( not json.contains( "name" ) or json.at( "name" ).get<std::string>() != "floor" ) return false;
-  if ( not json.contains( "image" ) ) return false;
-
-  std::string image = get_string( json, "image" );
-  m_map_data.floor_tileset.tileset_image = get_abs_path( image );
-
-  m_map_data.floor_tileset.tileset_pool.clear();
-  m_map_data.floor_tileset.tileset_pool = get_int_list_property( json, "pool" );
-  if ( m_map_data.floor_tileset.tileset_pool.empty() ) throw std::runtime_error( "Floor tileset 'pool' property is missing or empty" );
-  m_map_data.floor_tileset.tile_size = sf::Vector2u( get_int( json, "tilewidth" ), get_int( json, "tileheight" ) );
-
-  return true;
 }
 
 bool SceneData::deserialize_int_wall_tileset( const nlohmann::json &json )

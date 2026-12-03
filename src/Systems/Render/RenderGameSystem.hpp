@@ -36,7 +36,7 @@ class DrippingBloodShader;
 class IShaderSprite;
 } // namespace Game::Sprites
 
-namespace Game::Sprites::Containers { class VertexFloor; }
+namespace Game::Sprites { class FloorMesh; }
 namespace Game::PathFinding { class SpatialHashGrid; }
 namespace Game::Cmp 
 {
@@ -124,8 +124,8 @@ private:
   //! @brief Draws a world-space particle sprite. Screen-space particles are drawn by HudOverlaySystem and ShopOverlaySystem.
   void draw_particle_sprite( Cmp::Particle::SpriteOwner &particle_owner );
 
-  //! @brief Draws a floor tile set at its world grid offset
-  void draw_vertex_floor( Sprites::Containers::VertexFloor &floor_tiles );
+  //! @brief Draws the scene's floor mesh
+  void draw_floor_mesh( const Sprites::FloorMesh &floor_mesh );
 
   //! @brief Used by CryptScene for Priest NPC weapon
   //! @param floormap

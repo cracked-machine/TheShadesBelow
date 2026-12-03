@@ -18,7 +18,7 @@ SpriteSheet::SpriteSheet( Sys::SpriteKey type, std::string display_name, ZOrderM
                           const std::filesystem::path &spritesheet_png, const std::vector<uint32_t> &spritesheet_selections, sf::Vector2i grid_size,
                           unsigned int indices_per_sequence, std::vector<bool> walking_collision_mask, std::vector<bool> flying_collision_mask,
                           sf::Vector2i door_position, std::vector<sf::Vector2f> particle_offsets, float framerate,
-                          std::vector<sf::Vector2f> talisman_offsets )
+                          std::vector<sf::Vector2f> talisman_offsets, const std::vector<float> &weights )
     : m_sprite_type{ std::move( type ) },
       m_display_name( std::move( display_name ) ),
       m_zorder_mode( zorder_mode ),
@@ -44,6 +44,15 @@ SpriteSheet::SpriteSheet( Sys::SpriteKey type, std::string display_name, ZOrderM
   {
     SPDLOG_CRITICAL( "Failed to add sprite: {}", spritesheet_png.string() );
     throw std::runtime_error( "Failed to add sprite: " + spritesheet_png.string() );
+  }
+  if ( not weights.empty() )
+  {
+    if ( weights.size() != m_va_list.size() )
+    {
+      throw std::runtime_error( "Sprite '" + m_sprite_type.str() + "': 'weights' has " + std::to_string( weights.size() ) +
+                                " entries but 'sprite_indices' has " + std::to_string( m_va_list.size() ) );
+    }
+    m_pick_weights.emplace( weights.begin(), weights.end() );
   }
 }
 
@@ -183,7 +192,16 @@ unsigned int SpriteSheet::top_gap( std::size_t index ) const
 
 std::size_t SpriteSheet::get_random_texture_index() const
 {
-  return static_cast<std::size_t>( Cmp::RandomInt( 0, static_cast<int>( sheet_size() ) - 1 ).gen() );
+  Cmp::RandomInt rng( 0, static_cast<int>( sheet_size() ) - 1 );
+  if ( m_pick_weights ) return get_random_texture_index( rng );
+  // unweighted: keep drawing through rng.gen() so seeded sequences are unchanged
+  return static_cast<std::size_t>( rng.gen() );
+}
+
+std::size_t SpriteSheet::get_random_texture_index( Cmp::RandomInt &rng ) const
+{
+  if ( m_pick_weights ) return std::discrete_distribution<std::size_t>{}( rng, *m_pick_weights );
+  return std::uniform_int_distribution<std::size_t>{ 0, sheet_size() - 1 }( rng );
 }
 
 std::vector<std::size_t> SpriteSheet::get_random_texture_indices( std::size_t count ) const

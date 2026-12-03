@@ -41,7 +41,7 @@ public:
 
   //! @brief Store the crypt scene data used to look up map size for passage carving.
   //! @param crypt_scene_data Weak-owning pointer to the crypt scene's deserialized scene data
-  void init_scene_data( const Scene::SceneMapSharedPtr &crypt_scene_data ) { m_crypt_scene_data = crypt_scene_data; }
+  void init_scene_data( const Scene::SceneDataSharedPtr &crypt_scene_data ) { m_crypt_scene_data = crypt_scene_data; }
 
   //! @brief init the weak pointer for the reserved-positions grid, ahead of passage carving.
   //! @param reserved_sm Positions excluded from passage carving/decoration.
@@ -150,7 +150,7 @@ private:
   PathFinding::SpatialHashGridWeakPtr m_reserved_sm;
 
   //! @brief Holds data about the Crypt scene levelgen and static multiblock objects
-  Scene::SceneMapWeakPtr m_crypt_scene_data;
+  Scene::SceneDataWeakPtr m_crypt_scene_data;
 
   //! @brief index for keeping track of the current `m_cached_passage_list` position.
   size_t m_region_idx{ 0 };

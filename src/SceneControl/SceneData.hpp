@@ -43,19 +43,6 @@ public:
     sf::Vector2u tile_size;
   };
 
-  //! @brief The floor tileset
-  struct FloorTileSet
-  {
-    //! @brief The png image file for the tileset.
-    //! @note We have a specialised TileMap class for loading floor tilesets. i.e. not SpriteSheet.
-    std::filesystem::path tileset_image;
-    //! @brief List of selections to randomly choose from the tileset.
-    //! @note  Duplicates will increase the odds of that index being picked.
-    std::vector<int> tileset_pool;
-    //! @brief Should be 16x16 pixels
-    sf::Vector2u tile_size;
-  };
-
   //! @brief The wall tileset
   struct WallTileSet
   {
@@ -108,8 +95,6 @@ public:
 
     //! @brief levelgen tileset
     MainTileSet main_tileset;
-    //! @brief floor tileset
-    FloorTileSet floor_tileset;
     //! @brief wall tileset
     WallTileSet wall_tileset;
     //! @brief path tileset
@@ -161,12 +146,6 @@ public:
   //! @brief Get the path tile layer's tile index list.
   //! @return std::vector<int>
   [[nodiscard]] std::vector<int> path_tilelayer() const { return m_map_data.path_tilelayer; }
-  //! @brief Get the file path of the floor tileset's image.
-  //! @return std::filesystem::path
-  [[nodiscard]] std::filesystem::path floor_tileset_image() const { return m_map_data.floor_tileset.tileset_image; }
-  //! @brief Get the pool of tileset indexes to randomly choose the floor tile from.
-  //! @return std::vector<int>
-  [[nodiscard]] std::vector<int> floor_tileset_pool() const { return m_map_data.floor_tileset.tileset_pool; }
   //! @brief Get the player start position as grid position and pixel position.
   //! @return std::pair<sf::Vector2u, sf::Vector2f>
   [[nodiscard]] std::pair<sf::Vector2u, sf::Vector2f> get_player_start_position() const;
@@ -216,12 +195,6 @@ private:
   //! @param json_scene_file_path Path to the Tiled JSON scene file to load
   void deserialize( const std::filesystem::path &json_scene_file_path );
 
-  //! @brief Get the embedded floor tileset from the JSON object
-  //! @param json The JSON input
-  //! @return true if a floor tileset was found and deserialized
-  //! @return false otherwise
-  bool deserialize_int_floor_tileset( const nlohmann::json &json );
-
   //! @brief Get the embedded wall tileset from the JSON object
   //! @param json The JSON input
   //! @return true if a wall tileset was found and deserialized
@@ -241,7 +214,7 @@ private:
   //! @return false otherwise
   bool deserialize_ext_main_tileset( const std::filesystem::path &scene_tilemap_path, const nlohmann::json &tileset );
 
-  //! @brief Deserialize the scene tilemap json and copy in 'floor_tileset' and 'main_tileset'
+  //! @brief Deserialize the scene tilemap json's tile layers
   //! @param scene_tilemap_json The JSON input
   void deserialize_tilelayers( const nlohmann::json &scene_tilemap_json );
 

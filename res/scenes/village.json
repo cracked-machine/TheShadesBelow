@@ -548,37 +548,6 @@
  "tileheight":16,
  "tilesets":[
         {
-         "columns":5,
-         "firstgid":1,
-         "image":"..\/textures\/graveyardfloor.png",
-         "imageheight":16,
-         "imagewidth":80,
-         "margin":0,
-         "name":"floor",
-         "properties":[
-                {
-                 "name":"pool",
-                 "type":"list",
-                 "value":[
-                        {
-                         "type":"int",
-                         "value":0
-                        }, 
-                        {
-                         "type":"int",
-                         "value":1
-                        }, 
-                        {
-                         "type":"int",
-                         "value":2
-                        }]
-                }],
-         "spacing":0,
-         "tilecount":5,
-         "tileheight":16,
-         "tilewidth":16
-        }, 
-        {
          "firstgid":6,
          "source":"Tilesets\/main.json"
         }, 

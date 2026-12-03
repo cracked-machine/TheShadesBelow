@@ -25,7 +25,7 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <SceneControl/SceneData.hpp>
 #include <SceneControl/Scenes/CryptScene.hpp>
-#include <Sprites/VertexFloor.hpp>
+#include <Sprites/FloorMesh.hpp>
 #include <Systems/AnimSystem.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/Crypt/Variants/CryptVariant.hpp>
@@ -72,7 +72,6 @@ void CryptScene::on_init()
   m_persistent_sys.load_state();
 
   m_scene_data = std::make_shared<SceneData>( "res/scenes/crypt.json" );
-  SPDLOG_DEBUG( "get_floor_image: {}", m_scene_data->floor_tileset_image().string() );
   SPDLOG_DEBUG( "levelgen_tilelayer size: {}", m_scene_data->levelgen_tilelayer().size() );
 
   auto scene_settings_entt = m_reg.create();
@@ -134,11 +133,9 @@ void CryptScene::on_init()
   m_player_navmesh = Factory::Pathfinding::create_player_navmesh( m_reg );
   reinit_navmesh();
 
-  Sprites::Containers::VertexFloor floortiles;
-  floortiles.create( random_level_sys.get_void_sm(), m_scene_data );
   auto floor_entity = m_reg.create();
-  m_reg.emplace<Sprites::Containers::VertexFloor>( floor_entity, floortiles );
-  m_reg.emplace<Cmp::ZOrderValue>( floor_entity, -16.f );
+  m_reg.emplace<Sprites::FloorMesh>( floor_entity, random_level_sys.get_void_sm(), m_scene_data, "sprite.crypt.floor" );
+  m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
 
   // The player has not been moved to the start position yet, so take the flame zorder from the torch (not the player).
   for ( auto [worlditem_entt, worlditem_cmp, worlditem_pos_cmp, worlditem_uuid_cmp, worlditem_zorder_cmp] :

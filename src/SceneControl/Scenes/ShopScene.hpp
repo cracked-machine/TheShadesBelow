@@ -3,7 +3,6 @@
 
 #include <SceneControl/Events/ProcessShopSceneInputEvent.hpp>
 #include <SceneControl/Scene.hpp>
-#include <Sprites/VertexFloor.hpp>
 
 #include <SFML/System/Vector2.hpp>
 
@@ -68,9 +67,6 @@ private:
 
   //! @brief Store of game systems the scene drives each update
   Sys::Store &m_sys;
-
-  //! @brief Vertex-based floor tile mesh for the shop level
-  Sprites::Containers::VertexFloor m_floormap;
 
   //! @brief Whether the shop inventory overlay is currently open
   bool m_overlay_open{ false };
