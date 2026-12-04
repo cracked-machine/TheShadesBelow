@@ -1137,7 +1137,8 @@ void NpcSystem::update_pathfinding( sf::Time dt )
       // Watchmen patrol in short idle walks (paced by WatchmanSystem), sweeping their searchlight, until they
       // actually catch the player
       // in the beam — only then do they give chase. A beam that lights the player's footprints instead
-      // sends the Watchman along the trail (see WatchmanSystem::update_footstep_tracking).
+      // sends the Watchman along the trail (see WatchmanSystem::update_footstep_tracking), even off-screen, so it
+      // doesn't give up the trail just because the player has outpaced the view.
       auto *searchlight_cmp = reg().try_get<Cmp::Npc::WatchmanSearchlight>( npc_entt );
       if ( searchlight_cmp and not searchlight_cmp->locked_on_player )
       {
@@ -1145,7 +1146,7 @@ void NpcSystem::update_pathfinding( sf::Time dt )
                                            ? reg().try_get<Cmp::Position>( searchlight_cmp->footstep_target )
                                            : nullptr;
         auto navmesh = navmesh_for( npc_entt );
-        if ( navmesh and footstep_pos_cmp ) { update_pathfinding_for( *navmesh, *footstep_pos_cmp, npc_entt, false, lights ); }
+        if ( navmesh and footstep_pos_cmp ) { update_pathfinding_for( *navmesh, *footstep_pos_cmp, npc_entt, false, lights, true ); }
         else if ( not navmesh or not update_watchman_idle_walk( *navmesh, npc_entt, *searchlight_cmp, lights ) )
         {
           reg().emplace_or_replace<Cmp::Direction>( npc_entt, Cmp::Direction( { 0.0f, 0.0f } ) );
@@ -1233,11 +1234,11 @@ bool NpcSystem::update_watchman_idle_walk( PathFinding::SpatialHashGrid &navmesh
 }
 
 void NpcSystem::update_pathfinding_for( PathFinding::SpatialHashGrid &navmesh, const Cmp::Position &target_pos, entt::entity npc_entity,
-                                        bool target_illuminated, const Utils::Collision::LightSources &lights )
+                                        bool target_illuminated, const Utils::Collision::LightSources &lights, bool always_pathfind )
 {
   // No spawn-boundary stop for player-chasing NPCs: light sources now provide the player's protection.
   // An unreachable player (e.g. flying over an obstacle) is approached as closely as possible rather than given up on.
-  auto result = Utils::Npc::pathfind_toward( reg(), navmesh, target_pos, npc_entity, false, target_illuminated, false, &lights, true );
+  auto result = Utils::Npc::pathfind_toward( reg(), navmesh, target_pos, npc_entity, false, target_illuminated, always_pathfind, &lights, true );
   if ( result == Utils::Npc::PathfindResult::NoPath ) { reg().emplace_or_replace<Cmp::Direction>( npc_entity, Cmp::Direction( { 0.0, 0.0 } ) ); }
 }
 

@@ -278,8 +278,9 @@ private:
   //! @param npc_entity
   //! @param target_illuminated
   //! @param lights light snapshot for this tick; lights not covering the target or NPC block the path
+  //! @param always_pathfind pathfind even while the NPC is off-screen, see Utils::Npc::pathfind_toward
   void update_pathfinding_for( PathFinding::SpatialHashGrid &navmesh, const Cmp::Position &target_pos, entt::entity npc_entity,
-                               bool target_illuminated, const Utils::Collision::LightSources &lights );
+                               bool target_illuminated, const Utils::Collision::LightSources &lights, bool always_pathfind = false );
 
   //! @brief Get the flee target for an NPC while the player has Cmp::Player::RepelNpc: the point one cell outside
   //!        `view_bounds` on the ray from the player through the NPC. Once the NPC leaves the view, pathfind_toward

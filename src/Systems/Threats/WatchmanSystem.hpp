@@ -74,6 +74,7 @@ private:
   //! @brief Footprint tracking for Watchmen not locked onto the player: a beam (see update_searchlights) that lights a
   //! player footprint fresher than any followed so far sends the Watchman to it (Cmp::Npc::WatchmanSearchlight::
   //! footstep_target, walked to by NpcSystem). The target is dropped once reached, once it fades, or on lock-on.
+  //! Tracking and following carry on while the Watchman is off-screen.
   //! @param sight_blockers Walls the beam can't see through, see Utils::Sight::collect_blockers().
   void update_footstep_tracking( const std::vector<sf::FloatRect> &sight_blockers );
 
