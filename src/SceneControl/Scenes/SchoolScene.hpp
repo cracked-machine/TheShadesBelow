@@ -14,7 +14,8 @@ namespace Game::Audio { class SoundBank; }
 namespace Game::Scene
 {
 
-//! @brief The school scene, built from the hand-authored res/scenes/school.json layout.
+//! @brief The school scene: the hand-authored res/scenes/school.json boundary, containing a procedurally generated
+//! building of rooms linked by corridors (see Sys::ProcGen::SchoolBuildingGenerator).
 class SchoolScene : public Scene<Events::ProcessSchoolSceneInputEvent>
 {
 public:
@@ -29,7 +30,7 @@ public:
   {
   }
 
-  //! @brief Builds the school from its scene data (walls, floor tiles), builds the navmeshes and initializes persistent state
+  //! @brief Builds the school from its scene data (walls, floor tiles), generates the building, builds the navmeshes and initializes persistent state
   void on_init() override;
 
   //! @brief Places the player at the start position on first spawn, starts the music and lights the player's torch if carried

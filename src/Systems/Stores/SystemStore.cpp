@@ -22,6 +22,7 @@
 #include <Systems/ProcGen/DLASystem.hpp>
 #include <Systems/ProcGen/DowsingGuideSystem.hpp>
 #include <Systems/ProcGen/LevelGenerator.hpp>
+#include <Systems/ProcGen/SchoolBuildingGenerator.hpp>
 #include <Systems/ProcGen/VillageBuildingGenerator.hpp>
 #include <Systems/ProcGen/VillagePathwayGenerator.hpp>
 #include <Systems/ProcGen/PassageSystem.hpp>
@@ -101,6 +102,7 @@ Store::Store( sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::disp
   emplace<Type::LevelGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::VillageBuildingGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::VillagePathwayGenerator>( m_initial_reg, window, sound_bank );
+  emplace<Type::SchoolBuildingGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::DebugOverlaySystem>( m_initial_reg, window, sound_bank );
   emplace<Type::RenderGameSystem>( m_initial_reg, window, sound_bank, *this );
   emplace<Type::VisibilityMaskRenderSystem>( m_initial_reg, window, sound_bank, *this );

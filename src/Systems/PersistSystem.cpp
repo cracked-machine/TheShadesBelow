@@ -161,6 +161,12 @@
 #include <Components/Persistent/ToxicImmunityMeterTint.hpp>
 #include <Components/Persistent/VenomHealthDmgPerSec.hpp>
 #include <Components/Persistent/VertigoHealthDmgPerSec.hpp>
+#include <Components/Persistent/SchoolRoomMaxCount.hpp>
+#include <Components/Persistent/SchoolRoomMinArea.hpp>
+#include <Components/Persistent/SchoolRoomMaxArea.hpp>
+#include <Components/Persistent/SchoolRoomClearance.hpp>
+#include <Components/Persistent/SchoolCorridorWidth.hpp>
+#include <Components/Persistent/SchoolCorridorExtraLinks.hpp>
 #include <Components/Persistent/VillageBuildingClearance.hpp>
 #include <Components/Persistent/VillagePathMaxWidth.hpp>
 #include <Components/Persistent/VillagePathMinWidth.hpp>
@@ -263,6 +269,12 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::VillageBuildingClearance>();
   add_component<Cmp::Persist::VillagePathMinWidth>();
   add_component<Cmp::Persist::VillagePathMaxWidth>();
+  add_component<Cmp::Persist::SchoolRoomMaxCount>();
+  add_component<Cmp::Persist::SchoolRoomMinArea>();
+  add_component<Cmp::Persist::SchoolRoomMaxArea>();
+  add_component<Cmp::Persist::SchoolRoomClearance>();
+  add_component<Cmp::Persist::SchoolCorridorWidth>();
+  add_component<Cmp::Persist::SchoolCorridorExtraLinks>();
   add_component<Cmp::Persist::GraveyardProcGenInitChance>();
   add_component<Cmp::Persist::GraveyardProcGenMaxIterations>();
   add_component<Cmp::Persist::GraveyardProcGenBirthThreshold>();

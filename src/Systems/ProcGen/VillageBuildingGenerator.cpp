@@ -5,7 +5,6 @@
 #include <Components/Persistent/VillageBuildingMinArea.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
-#include <Components/UUID.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Wall.hpp>
 #include <Components/WorldTile.hpp>
@@ -226,26 +225,8 @@ void VillageBuildingGenerator::build( const sf::IntRect &outline )
       const sf::Vector2i cell{ cx, cy };
       if ( not is_wall( cell ) ) continue;
 
-      // blocking wall, same scheme as CryptSystem::decorate_interior_wall()
-      const auto main_entt = world_tile_at( cell );
-      const Cmp::Position main_pos_cmp = reg().get<Cmp::Position>( main_entt );
-      const auto uuid = Cmp::UUID::generate();
-      Factory::Obstacle::add_obstacle( reg(), main_entt );
-      Factory::Obstacle::decorate_obstacle( reg(), main_entt, main_pos_cmp, ss_main, 0, ss_main.zorder( 0, main_pos_cmp.y() ) );
-      reg().emplace_or_replace<Cmp::UUID>( main_entt, uuid );
-      if ( reserved_sm ) reserved_sm->insert( main_entt, main_pos_cmp );
+      const auto [main_entt, cap_entt] = Factory::Obstacle::add_building_wall( reg(), reserved_sm.get(), world_tile_at( cell ), ss_main, ss_cap );
       building_cmp.m_wall_entities.push_back( main_entt );
-
-      // every wall cell (horizontal and vertical) gets a cap in the cell above, drawn over any wall there
-      auto cap_entt = reg().create();
-      const Cmp::Position cap_pos_cmp( { main_pos_cmp.x(), main_pos_cmp.y() - main_pos_cmp.size.y }, main_pos_cmp.size );
-      reg().emplace_or_replace<Cmp::Position>( cap_entt, cap_pos_cmp );
-      const float cap_zorder = Factory::Obstacle::cap_zorder_over_walls( reg(), reserved_sm.get(), main_pos_cmp, cap_pos_cmp,
-                                                                         ss_cap.zorder( 0, main_pos_cmp.y() ) );
-      Factory::Obstacle::decorate_obstacle( reg(), cap_entt, cap_pos_cmp, ss_cap, 0, cap_zorder, false );
-      reg().emplace_or_replace<Cmp::UUID>( cap_entt, uuid );
-      Factory::Obstacle::add_obstacle_cap( reg(), cap_entt );
-      if ( reserved_sm ) reserved_sm->insert( cap_entt, cap_pos_cmp );
       building_cmp.m_cap_entities.push_back( cap_entt );
     }
   }

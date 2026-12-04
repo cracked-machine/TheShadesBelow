@@ -626,6 +626,54 @@
     "detail": "Village: max path width (cells)",
     "format": "%d"
   },
+  "SchoolRoomMaxCount": {
+    "type": "int",
+    "value": 20,
+    "min_value": 1,
+    "max_value": 60,
+    "detail": "School: max room count",
+    "format": "%d"
+  },
+  "SchoolRoomMinArea": {
+    "type": "int",
+    "value": 16,
+    "min_value": 9,
+    "max_value": 50,
+    "detail": "School: min room interior area (cells)",
+    "format": "%d"
+  },
+  "SchoolRoomMaxArea": {
+    "type": "int",
+    "value": 120,
+    "min_value": 50,
+    "max_value": 400,
+    "detail": "School: max room interior area (cells)",
+    "format": "%d"
+  },
+  "SchoolRoomClearance": {
+    "type": "int",
+    "value": 4,
+    "min_value": 2,
+    "max_value": 10,
+    "detail": "School: min clearance between rooms (cells)",
+    "format": "%d"
+  },
+  "SchoolCorridorWidth": {
+    "type": "int",
+    "value": 2,
+    "min_value": 1,
+    "max_value": 4,
+    "detail": "School: corridor width (cells)",
+    "format": "%d"
+  },
+  "SchoolCorridorExtraLinks": {
+    "type": "int",
+    "value": 15,
+    "min_value": 0,
+    "max_value": 100,
+    "detail": "School: extra corridor links (% of rooms)",
+    "format": "%d"
+  },
   "GraveClusterExternalPadding": {
     "type": "int",
     "value": 4,

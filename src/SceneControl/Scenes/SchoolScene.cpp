@@ -26,6 +26,7 @@
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/PlayerSystem.hpp>
 #include <Systems/ProcGen/LevelGenerator.hpp>
+#include <Systems/ProcGen/SchoolBuildingGenerator.hpp>
 #include <Systems/Render/DebugOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
@@ -34,6 +35,7 @@
 #include <Systems/Stores/SystemStore.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Utils/Constants.hpp>
+#include <Utils/Grid.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
 
@@ -70,6 +72,17 @@ void SchoolScene::on_init()
   auto &random_level_sys = m_sys.find<Sys::Store::Type::LevelGenerator>();
   random_level_sys.init( m_reserved_sm, m_item_sm );
   random_level_sys.build_scene_from_data( *m_scene_data );
+  m_world_tile_sm = Factory::Pathfinding::create_world_tile_grid( m_reg );
+  random_level_sys.set_world_tile_sm( m_world_tile_sm );
+
+  // the procedurally generated building: rooms (the spawn area is one of them), then the corridors linking them.
+  // Before the navmeshes, so they pick up the blocking walls.
+  [[maybe_unused]] const auto [map_size_grid, map_size_px] = m_scene_data->map_size();
+  const sf::FloatRect spawn_px = m_scene_data->get_spawn_area_bounds();
+  const sf::IntRect spawn_cells{ Utils::Grid::px_to_cell( spawn_px.position ), Utils::Grid::px_to_cell( spawn_px.size ) };
+  auto &building_gen = m_sys.find<Sys::Store::Type::SchoolBuildingGenerator>();
+  building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm );
+  building_gen.generate( map_size_grid, spawn_cells );
 
   auto floor_entity = m_reg.create();
   m_reg.emplace<Sprites::FloorMesh>( floor_entity, random_level_sys.get_void_sm(), m_scene_data, "sprite.school.floor" );

@@ -6,6 +6,7 @@
 #include <PathFinding/SmartPointers.hpp>
 #include <entt/fwd.hpp>
 #include <unordered_map>
+#include <utility>
 
 // clang-format off
 namespace Game::Sprites { class SpriteSheet; }
@@ -44,6 +45,18 @@ void add_obstacle_cap( entt::registry &registry, entt::entity entity );
 //! @return The zorder to give the cap.
 float cap_zorder_over_walls( const entt::registry &registry, const PathFinding::SpatialHashGrid *reserved_sm, const Cmp::Position &main_pos,
                              const Cmp::Position &cap_pos, float default_zorder );
+
+//! @brief Turn a world tile into a blocking building wall ("main" sprite) and create its cap entity in the cell above,
+//!        drawn over any wall there. Wall and cap share a Cmp::UUID and are both inserted into reserved_sm.
+//! @note Shared by the village and school building generators.
+//! @param registry
+//! @param reserved_sm Scene reserved grid; may be null.
+//! @param main_entt The world tile entity (with a Cmp::Position) that becomes the wall.
+//! @param ss_main The wall sprite (index 0 is used).
+//! @param ss_cap The cap sprite (index 0 is used).
+//! @return The wall entity (main_entt) and the new cap entity.
+std::pair<entt::entity, entt::entity> add_building_wall( entt::registry &registry, PathFinding::SpatialHashGrid *reserved_sm, entt::entity main_entt,
+                                                         const Sprites::SpriteSheet &ss_main, const Sprites::SpriteSheet &ss_cap );
 
 //! @brief Create an obstacle WITH sprite for final level gen pass
 //! @param registry

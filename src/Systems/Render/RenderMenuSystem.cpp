@@ -156,6 +156,12 @@
 #include <Components/Persistent/ToxicImmunityMeterTint.hpp>
 #include <Components/Persistent/VenomHealthDmgPerSec.hpp>
 #include <Components/Persistent/VertigoHealthDmgPerSec.hpp>
+#include <Components/Persistent/SchoolRoomMaxCount.hpp>
+#include <Components/Persistent/SchoolRoomMinArea.hpp>
+#include <Components/Persistent/SchoolRoomMaxArea.hpp>
+#include <Components/Persistent/SchoolRoomClearance.hpp>
+#include <Components/Persistent/SchoolCorridorWidth.hpp>
+#include <Components/Persistent/SchoolCorridorExtraLinks.hpp>
 #include <Components/Persistent/VillageBuildingClearance.hpp>
 #include <Components/Persistent/VillagePathMaxWidth.hpp>
 #include <Components/Persistent/VillagePathMinWidth.hpp>
@@ -504,6 +510,12 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     Sys::PersistSystem::get<Cmp::Persist::VillageBuildingClearance>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::VillagePathMinWidth>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::VillagePathMaxWidth>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMaxCount>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMinArea>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMaxArea>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::SchoolRoomClearance>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::SchoolCorridorWidth>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::SchoolCorridorExtraLinks>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::PaidHealAmount>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::RuinProcGenInitChance>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::RuinProcGenMaxIterations>( reg() ).render_widget();
