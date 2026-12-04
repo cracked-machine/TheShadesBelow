@@ -73,9 +73,8 @@ SceneInputRouter::SceneInputRouter( entt::registry &reg, sf::RenderWindow &m_win
   m_nav_event_dispatcher.sink<Events::ProcessTitleSceneInputEvent>().connect<&SceneInputRouter::title_scene_input_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessSettingsMenuSceneInputEvent>().connect<&SceneInputRouter::settings_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessGraveyardSceneInputEvent>().connect<&SceneInputRouter::graveyard_scene_state_handler>(this );
-  // the village and school play like the graveyard: its graveyard-only overlays (grimoire, leave prompt) are gated on the scene id
-  m_nav_event_dispatcher.sink<Events::ProcessVillageSceneInputEvent>().connect<&SceneInputRouter::graveyard_scene_state_handler>( this );
-  m_nav_event_dispatcher.sink<Events::ProcessSchoolSceneInputEvent>().connect<&SceneInputRouter::graveyard_scene_state_handler>( this );
+  m_nav_event_dispatcher.sink<Events::ProcessVillageSceneInputEvent>().connect<&SceneInputRouter::village_scene_state_handler>( this );
+  m_nav_event_dispatcher.sink<Events::ProcessSchoolSceneInputEvent>().connect<&SceneInputRouter::school_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessGameoverSceneInputEvent>().connect<&SceneInputRouter::game_over_scene_state_handler>(this );
   m_nav_event_dispatcher.sink<Events::ProcessLevelCompleteSceneInputEvent>().connect<&SceneInputRouter::level_complete_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessCryptSceneInputEvent>().connect<&SceneInputRouter::crypt_scene_state_handler>( this );
@@ -204,6 +203,115 @@ void SceneInputRouter::graveyard_scene_state_handler()
     get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::BURN ) );
     get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::ATTACK ) );
     get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::DIG ) );
+  }
+}
+
+void SceneInputRouter::village_scene_state_handler()
+{
+  if ( is_paused() )
+  {
+    pause_overlay_input_handler();
+    return;
+  }
+  if ( is_yes_no_prompt_open() )
+  {
+    yes_no_prompt_input_handler();
+    return;
+  }
+  m_confirm_key = ConfirmKey::UNKNOWN;
+  if ( is_tooltip_paused() )
+  {
+    tooltip_pause_input_handler();
+    return;
+  }
+
+  using namespace sf::Keyboard;
+  while ( const std::optional event = m_window.pollEvent() )
+  {
+    forward_to_imgui( *event );
+    if ( dispatch_common_window_event( *event ) ) continue;
+    if ( is_mouse_event( *event ) and imgui_wants_mouse() ) continue;
+    process_inventory_slot_input( *event, /*number_keys=*/true );
+    if ( process_inventory_drag( *event ) ) continue;
+    if ( const auto *keyReleased = event->getIf<sf::Event::KeyReleased>() )
+    {
+      try_handle_debug_key( keyReleased->scancode );
+      if ( keyReleased->scancode == sf::Keyboard::Scancode::Enter ) { get_systems_event_queue().trigger( Events::DismissTooltipEvent() ); }
+      else if ( keyReleased->scancode == sf::Keyboard::Scancode::Escape ) { request_quit_prompt(); }
+    }
+    else if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
+    {
+      if ( keyPressed->scancode == sf::Keyboard::Scancode::P ) { toggle_pause(); }
+    }
+  }
+
+  process_move_keys();
+
+  // the village runs FlyingSystem: flight needs item.witchesbroom in the inventory slot
+  if ( sf::Keyboard::isKeyPressed( sf::Keyboard::Key::Space ) )
+  {
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::FLY ) );
+  }
+  if ( sf::Keyboard::isKeyPressed( sf::Keyboard::Key::E ) )
+  {
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::ACTIVATE ) );
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( swap_inventory_action() ) );
+  }
+  if ( not imgui_wants_mouse() and not mouse_on_inventory() and sf::Mouse::isButtonPressed( sf::Mouse::Button::Left ) )
+  {
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::ATTACK ) );
+  }
+}
+
+void SceneInputRouter::school_scene_state_handler()
+{
+  if ( is_paused() )
+  {
+    pause_overlay_input_handler();
+    return;
+  }
+  if ( is_yes_no_prompt_open() )
+  {
+    yes_no_prompt_input_handler();
+    return;
+  }
+  m_confirm_key = ConfirmKey::UNKNOWN;
+  if ( is_tooltip_paused() )
+  {
+    tooltip_pause_input_handler();
+    return;
+  }
+
+  using namespace sf::Keyboard;
+  while ( const std::optional event = m_window.pollEvent() )
+  {
+    forward_to_imgui( *event );
+    if ( dispatch_common_window_event( *event ) ) continue;
+    if ( is_mouse_event( *event ) and imgui_wants_mouse() ) continue;
+    process_inventory_slot_input( *event, /*number_keys=*/true );
+    if ( process_inventory_drag( *event ) ) continue;
+    if ( const auto *keyReleased = event->getIf<sf::Event::KeyReleased>() )
+    {
+      try_handle_debug_key( keyReleased->scancode );
+      if ( keyReleased->scancode == sf::Keyboard::Scancode::Enter ) { get_systems_event_queue().trigger( Events::DismissTooltipEvent() ); }
+      else if ( keyReleased->scancode == sf::Keyboard::Scancode::Escape ) { request_quit_prompt(); }
+    }
+    else if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
+    {
+      if ( keyPressed->scancode == sf::Keyboard::Scancode::P ) { toggle_pause(); }
+    }
+  }
+
+  process_move_keys();
+
+  if ( sf::Keyboard::isKeyPressed( sf::Keyboard::Key::E ) )
+  {
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::ACTIVATE ) );
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( swap_inventory_action() ) );
+  }
+  if ( not imgui_wants_mouse() and not mouse_on_inventory() and sf::Mouse::isButtonPressed( sf::Mouse::Button::Left ) )
+  {
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::ATTACK ) );
   }
 }
 

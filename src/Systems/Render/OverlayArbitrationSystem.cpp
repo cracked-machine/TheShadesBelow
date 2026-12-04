@@ -223,6 +223,7 @@ bool OverlayArbitrationSystem::has_quit_prompt()
 {
   return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ) or
          Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::VILLAGE ) or
+         Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::SCHOOL ) or
          Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::SHOP );
 }
 

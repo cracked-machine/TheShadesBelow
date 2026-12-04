@@ -58,6 +58,10 @@ public:
   void settings_scene_state_handler();
   //! @brief Process input while the graveyard scene is active.
   void graveyard_scene_state_handler();
+  //! @brief Process input while the village scene is active. Escape opens the "quit to the title screen?" prompt.
+  void village_scene_state_handler();
+  //! @brief Process input while the school scene is active. Escape opens the "quit to the title screen?" prompt.
+  void school_scene_state_handler();
   //! @brief Process input while the crypt scene is active.
   void crypt_scene_state_handler();
   //! @brief Process input while the barber surgeon scene is active.
