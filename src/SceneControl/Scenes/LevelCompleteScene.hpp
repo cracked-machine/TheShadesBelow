@@ -4,7 +4,7 @@
 #include <Components/Cart/Barrel.hpp>
 #include <SceneControl/Events/ProcessLevelCompleteSceneInputEvent.hpp>
 #include <SceneControl/Scene.hpp>
-#include <Systems/Render/CartOverlaySystem.hpp>
+#include <Systems/Render/LevelCompleteOverlaySystem.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 
 #include <SFML/Graphics/Color.hpp>
@@ -76,21 +76,20 @@ private:
   //! @brief One scored element of the tally.
   struct TallyEntry
   {
-    enum class Type
-    {
+    enum class Type {
       //! @brief One cadaver part in a barrel.
-      PART,
+      BARREL_PART,
       //! @brief The bonus for a full barrel, after its last part.
       FULL_BARREL,
       //! @brief One preserved jar in the inventory.
-      JAR,
+      INVENTORY_JAR,
       //! @brief One spare cadaver part in the inventory.
-      SPARE_PART
+      INVENTORY_PART
     };
     Type type;
     //! @brief PART/FULL_BARREL: index into m_barrels.
     std::size_t barrel{ 0 };
-    //! @brief PART: index into Cmp::Cart::Barrel::kParts.
+    //! @brief PART: slot position in Cmp::Cart::Barrel.
     std::size_t part{ 0 };
     //! @brief JAR/SPARE_PART: the inventory item, consumed when the entry is counted.
     Sys::ItemKey item{};
@@ -98,7 +97,7 @@ private:
     std::size_t sprite_index{ 0 };
 
     //! @brief JAR/SPARE_PART: the item's icon, its sprite from the item store.
-    [[nodiscard]] Sys::CartOverlaySystem::Icon icon() const;
+    [[nodiscard]] Sys::LevelCompleteOverlaySystem::Icon icon() const;
   };
 
   //! @brief Build m_barrels and m_tally_entries from the transferred barrels and the
@@ -121,7 +120,7 @@ private:
   //! part), or nothing for a full-barrel bonus or once the last item has been handed over.
   //! @param all_counted Whether every entry has been counted.
   //! @return The item, or std::nullopt for an empty table, and its highlight colour.
-  [[nodiscard]] std::pair<std::optional<Sys::CartOverlaySystem::Icon>, sf::Color> table_item( bool all_counted ) const;
+  [[nodiscard]] std::pair<std::optional<Sys::LevelCompleteOverlaySystem::Icon>, sf::Color> table_item( bool all_counted ) const;
 
   //! @brief Re-wires the freshly (re)created navmeshes into the systems that depend on them
   void reinit_navmesh();
@@ -146,7 +145,6 @@ private:
 
   //! @brief Wealth added so far by the tally, shown on the victory screen
   int m_score_wealth{ 0 };
-
 };
 
 } // namespace Game::Scene

@@ -177,13 +177,6 @@ constexpr ImGuiWindowFlags kHudWindowFlags = ImGuiWindowFlags_NoDecoration | ImG
                                              ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus |
                                              ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoScrollbar;
 
-//! @brief Convert an SFML colour to an ImGui colour.
-ImVec4 to_imvec4( sf::Color colour )
-{
-  return { static_cast<float>( colour.r ) / 255.f, static_cast<float>( colour.g ) / 255.f, static_cast<float>( colour.b ) / 255.f,
-           static_cast<float>( colour.a ) / 255.f };
-}
-
 //! @brief Find a layout element by name in one of a UiLayout's element lists.
 template <typename ElementT>
 const ElementT *find_element( const std::vector<ElementT> &elements, std::string_view name )
@@ -306,7 +299,7 @@ void HudOverlaySystem::place_imgui_text( const Render::UiLayout::Label &label, s
   const float text_w = ImGui::CalcTextSize( text.c_str() ).x;
   if ( label.align == "center" ) { pos.x -= text_w / 2.f; }
   else if ( label.align == "right" ) { pos.x -= text_w; }
-  ImGui::SetCursorScreenPos( ImVec2( pos.x, pos.y ) );
+  ImGui::SetCursorScreenPos( pos );
   ImGui::TextUnformatted( text.c_str() );
 }
 
@@ -376,8 +369,8 @@ void HudOverlaySystem::render_inventory_slot( uint8_t idx, bool selected, bool f
 
   // size the cell to the whole slot, whatever was drawn: ImGui only grows a cell (and the row) from submitted items
   const sf::Vector2f slot_size = inventory_slot_size();
-  ImGui::SetCursorScreenPos( ImVec2( slot_origin.x, slot_origin.y ) );
-  ImGui::Dummy( ImVec2( slot_size.x, slot_size.y ) );
+  ImGui::SetCursorScreenPos( slot_origin );
+  ImGui::Dummy( slot_size );
 }
 
 void HudOverlaySystem::render_ui_meters( sf::Time dt )
@@ -513,9 +506,9 @@ void HudOverlaySystem::render_ui_meters( sf::Time dt )
     const sf::Vector2f outline( kMeterOutlineThickness, kMeterOutlineThickness );
     const sf::FloatRect frame_rect( meter.rect.position - outline, meter.rect.size + ( outline * 2.f ) );
     ImGui::PushStyleVar( ImGuiStyleVar_FrameBorderSize, kMeterOutlineThickness );
-    ImGui::PushStyleColor( ImGuiCol_Border, to_imvec4( meter_outer_color ) );
+    ImGui::PushStyleColor( ImGuiCol_Border, meter_outer_color );
     ImGui::PushStyleColor( ImGuiCol_BorderShadow, ImVec4( 0.f, 0.f, 0.f, 0.f ) );
-    ImGui::PushStyleColor( ImGuiCol_PlotHistogram, to_imvec4( meter_inner_color ) );
+    ImGui::PushStyleColor( ImGuiCol_PlotHistogram, meter_inner_color );
     // the meters have no background
     ImGui::PushStyleColor( ImGuiCol_FrameBg, ImVec4( 0.f, 0.f, 0.f, 0.f ) );
     ImGui::SetCursorScreenPos( ImVec2( frame_rect.position.x, frame_rect.position.y ) );
@@ -536,7 +529,7 @@ void HudOverlaySystem::render_ui_meters( sf::Time dt )
         // no shader support: fall back to a flat frost wash
         ImGui::GetWindowDrawList()->AddRectFilled( ImVec2( frame_rect.position.x, frame_rect.position.y ),
                                                    ImVec2( frame_rect.position.x + frame_rect.size.x, frame_rect.position.y + frame_rect.size.y ),
-                                                   ImGui::GetColorU32( to_imvec4( toxidrome_overlay ) ) );
+                                                   ImGui::GetColorU32( toxidrome_overlay ) );
       }
       ++toxidrome_index;
     }
@@ -761,14 +754,12 @@ void HudOverlaySystem::render_altar_blood_meters()
     const sf::Vector2f bottom_right( m_window.mapCoordsToPixel( world_top_left + kMeterWorldSize, world_view ) );
     const float fill_top = bottom_right.y - ( ( bottom_right.y - top_left.y ) * blood_cmp.fraction( quota ) );
 
-    draw_list->AddRectFilled( ImVec2( top_left.x, top_left.y ), ImVec2( bottom_right.x, bottom_right.y ),
-                              ImGui::GetColorU32( to_imvec4( kMeterBackground ) ) );
+    draw_list->AddRectFilled( top_left, bottom_right, ImGui::GetColorU32( kMeterBackground ) );
     if ( fill_top < bottom_right.y )
     {
-      draw_list->AddRectFilled( ImVec2( top_left.x, fill_top ), ImVec2( bottom_right.x, bottom_right.y ),
-                                ImGui::GetColorU32( to_imvec4( kMeterFill ) ) );
+      draw_list->AddRectFilled( ImVec2( top_left.x, fill_top ), bottom_right, ImGui::GetColorU32( kMeterFill ) );
     }
-    draw_list->AddRect( ImVec2( top_left.x, top_left.y ), ImVec2( bottom_right.x, bottom_right.y ), ImGui::GetColorU32( to_imvec4( kMeterOutline ) ),
+    draw_list->AddRect( top_left, bottom_right, ImGui::GetColorU32( kMeterOutline ),
                         0.f, 0, kMeterWorldOutline * px_per_world_unit );
   }
 }
@@ -780,8 +771,8 @@ void HudOverlaySystem::render_world_health_bars()
   // the bar's inset and height in world pixels
   constexpr float kWorldPadding = 1.f;
   constexpr float kWorldHeight = 2.f;
-  const ImVec4 kFill = to_imvec4( sf::Color( 255, 0, 0, 224 ) );
-  const ImVec4 kBackground = to_imvec4( sf::Color( 0, 0, 0, 128 ) );
+  const ImVec4 kFill = sf::Color( 255, 0, 0, 224 );
+  const ImVec4 kBackground = sf::Color( 0, 0, 0, 128 );
 
   const sf::View &world_view = Sys::RenderSystem::get_world_view();
   ImGui::PushStyleVar( ImGuiStyleVar_FrameBorderSize, 0.f );
@@ -810,7 +801,7 @@ void HudOverlaySystem::render_world_health_bars()
     const sf::Vector2f bottom_right( m_window.mapCoordsToPixel( world_top_left + world_size, world_view ) );
 
     ImGui::PushID( static_cast<int>( entity ) );
-    ImGui::SetCursorScreenPos( ImVec2( top_left.x, top_left.y ) );
+    ImGui::SetCursorScreenPos( top_left );
     ImGui::ProgressBar( std::clamp( health_cmp.m_level / 100.f, 0.f, 1.f ), ImVec2( bottom_right.x - top_left.x, bottom_right.y - top_left.y ), "" );
     ImGui::PopID();
   }

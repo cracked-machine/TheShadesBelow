@@ -796,12 +796,12 @@ void SceneInputRouter::try_handle_debug_key( [[maybe_unused]] sf::Keyboard::Scan
     for ( auto [barrel_entt, barrel_cmp] : reg().view<Cmp::Cart::Barrel>().each() )
     {
       if ( barrel_cmp.is_full() ) continue;
-      std::vector<bool Cmp::Cart::Barrel::*> empty_parts;
-      for ( const auto &[name, member] : Cmp::Cart::Barrel::kParts )
+      std::vector<std::string_view> empty_parts;
+      for ( const auto &[name, filled] : barrel_cmp )
       {
-        if ( not( barrel_cmp.*member ) ) empty_parts.push_back( member );
+        if ( not filled ) empty_parts.push_back( name );
       }
-      barrel_cmp.*empty_parts.at( Cmp::RandomInt( 0, static_cast<int>( empty_parts.size() ) - 1 ).gen() ) = true;
+      barrel_cmp.fill( Sys::SpriteKey( std::string( empty_parts.at( Cmp::RandomInt( 0, static_cast<int>( empty_parts.size() ) - 1 ).gen() ) ) ) );
       break;
     }
   }

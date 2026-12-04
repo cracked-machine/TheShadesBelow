@@ -30,25 +30,13 @@ PauseOverlaySystem::PauseOverlaySystem( entt::registry &reg, sf::RenderWindow &w
 {
 }
 
-Cmp::SceneSettings::Paused *PauseOverlaySystem::find_paused()
-{
-  auto paused_view = reg().view<Cmp::SceneSettings::Paused>();
-  if ( paused_view.empty() ) { return nullptr; }
-  return &paused_view.get<Cmp::SceneSettings::Paused>( paused_view.front() );
-}
-
-bool PauseOverlaySystem::is_open()
-{
-  const auto *paused = find_paused();
-  return paused and paused->reason == Cmp::SceneSettings::Paused::Reason::PAUSEMENU;
-}
+bool PauseOverlaySystem::is_open() { return get_pause_reason( reg() ) == Cmp::SceneSettings::Paused::Reason::PAUSEMENU; }
 
 void PauseOverlaySystem::open()
 {
-  auto *paused = find_paused();
   // refused while paused for any reason, e.g. a pausing tooltip: the pause menu never opens on top of it
-  if ( not paused or paused->reason != Cmp::SceneSettings::Paused::Reason::NONE ) { return; }
-  paused->reason = Cmp::SceneSettings::Paused::Reason::PAUSEMENU;
+  if ( get_pause_reason( reg() ) != Cmp::SceneSettings::Paused::Reason::NONE ) { return; }
+  set_pause_reason( Cmp::SceneSettings::Paused::Reason::PAUSEMENU );
   on_modal_open();
   SPDLOG_DEBUG( "Game paused" );
 }
@@ -64,9 +52,8 @@ void PauseOverlaySystem::close()
 
 void PauseOverlaySystem::force_resume()
 {
-  auto *paused = find_paused();
-  if ( not paused or paused->reason != Cmp::SceneSettings::Paused::Reason::PAUSEMENU ) { return; }
-  paused->reason = Cmp::SceneSettings::Paused::Reason::NONE;
+  if ( not is_open() ) { return; }
+  set_pause_reason( Cmp::SceneSettings::Paused::Reason::NONE );
   on_modal_close();
 }
 

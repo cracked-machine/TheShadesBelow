@@ -1,6 +1,7 @@
 #ifndef SRC_SYSTEMS_RENDER_BASEOVERLAYSYSTEM_HPP__
 #define SRC_SYSTEMS_RENDER_BASEOVERLAYSYSTEM_HPP__
 
+#include <Components/SceneSettings/Paused.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Render/UiLayout.hpp>
 
@@ -32,7 +33,16 @@ public:
   //! @param dt
   virtual void update( sf::Time dt ) = 0;
 
+  //! @brief Why the scene is paused (Cmp::SceneSettings::Paused).
+  //! @param reg
+  //! @return the pause reason, or NONE if the scene has no pause setting
+  [[nodiscard]] static Cmp::SceneSettings::Paused::Reason get_pause_reason( entt::registry &reg );
+
 protected:
+  //! @brief Set why the scene is paused (Cmp::SceneSettings::Paused). No-op if the scene has no pause setting.
+  //! @param reason
+  void set_pause_reason( Cmp::SceneSettings::Paused::Reason reason );
+
   //! @brief Construct a new Base Overlay System object
   //! @param reg
   //! @param window
@@ -65,6 +75,9 @@ protected:
   //! @param ui_layout The layout, or nullptr.
   //! @return The scale, or 1 if `ui_layout` is nullptr.
   [[nodiscard]] static float ui_scale( const Render::UiLayout *ui_layout ) { return ui_layout ? ui_layout->scale() : 1.f; }
+
+  //! @brief Pack an SFML colour into an ImGui draw-list colour (ImGui-SFML only converts sf::Color to ImVec4).
+  [[nodiscard]] static ImU32 to_imu32( sf::Color colour ) { return IM_COL32( colour.r, colour.g, colour.b, colour.a ); }
 
   //! @brief Scale a design-space character size to the layout's current UI scale.
   //! @param design_size character size in pixels at the layout's design resolution

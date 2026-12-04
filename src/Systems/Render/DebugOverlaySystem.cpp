@@ -100,13 +100,10 @@ constexpr sf::Color kHalfViewColour = sf::Color::Red;
 constexpr sf::Color kGraveNpcTrapColour = sf::Color::Blue;
 constexpr sf::Color kKeyGraveColour = sf::Color::Yellow;
 
-//! @brief Convert an sf::Color to an ImGui colour.
-ImVec4 to_imvec4( sf::Color c ) { return { c.r / 255.f, c.g / 255.f, c.b / 255.f, c.a / 255.f }; }
-
 //! @brief Draw one line of unformatted text in the given colour (TextUnformatted, so a '%' in a name is never treated as a format).
 void text_line( const std::string &str, sf::Color colour = sf::Color::White )
 {
-  ImGui::PushStyleColor( ImGuiCol_Text, to_imvec4( colour ) );
+  ImGui::PushStyleColor( ImGuiCol_Text, colour );
   ImGui::TextUnformatted( str.c_str() );
   ImGui::PopStyleColor();
 }
@@ -278,8 +275,8 @@ bool DebugOverlaySystem::begin_debug_window( const char *title, std::string_view
   // fit the initial size inside the window from that position, so the panel's scrollbar is reachable at any resolution
   const sf::Vector2f size{ std::min( initial_size.x, window_size.x - pos.x ), std::min( initial_size.y, window_size.y - pos.y ) };
 
-  ImGui::SetNextWindowPos( ImVec2( pos.x, pos.y ), ImGuiCond_FirstUseEver );
-  ImGui::SetNextWindowSize( ImVec2( size.x, size.y ), ImGuiCond_FirstUseEver );
+  ImGui::SetNextWindowPos( pos, ImGuiCond_FirstUseEver );
+  ImGui::SetNextWindowSize( size, ImGuiCond_FirstUseEver );
   ImGui::SetNextWindowCollapsed( start_collapsed, ImGuiCond_FirstUseEver );
   ImGui::SetNextWindowBgAlpha( kDebugBgAlpha );
   return ImGui::Begin( title, nullptr, ImGuiWindowFlags_NoFocusOnAppearing );
@@ -292,7 +289,7 @@ void DebugOverlaySystem::render_ui_highlight_options()
     auto row = []( const char *label, bool &toggle, sf::Color colour )
     {
       ImGui::PushID( label );
-      ImGui::ColorButton( "##swatch", to_imvec4( colour ), ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoPicker,
+      ImGui::ColorButton( "##swatch", colour, ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoPicker,
                           ImVec2( ImGui::GetFrameHeight(), ImGui::GetFrameHeight() ) );
       ImGui::PopID();
       ImGui::SameLine();

@@ -5,10 +5,6 @@
 
 #include <SFML/System/Time.hpp>
 
-// clang-format off
-namespace Game::Cmp::SceneSettings { struct Paused; }
-// clang-format on
-
 namespace Game::Sys
 {
 
@@ -42,11 +38,6 @@ public:
   //! @brief Draw the pause overlay and its volume sliders, if paused, and apply the slider values.
   //! @param dt
   void update( sf::Time dt ) override;
-
-private:
-  //! @brief The scene's pause setting.
-  //! @return Pointer to the component, or nullptr if the scene has none.
-  Cmp::SceneSettings::Paused *find_paused();
 };
 
 } // namespace Game::Sys

@@ -283,6 +283,13 @@ bool is_illuminated( entt::registry &reg );
 //! @return bool true if the player is near `bounds`.
 bool is_player_near( entt::registry &reg, const sf::FloatRect &bounds, float player_hitbox_scale = 1.5f );
 
+//! @brief True if the player is near `bounds` (see is_player_near()) and the cell in front of them (see
+//! get_projected_position()) intersects it.
+//! @param reg reference to the entt registry
+//! @param bounds The bounds to test, e.g. a multiblock's rect.
+//! @return bool true if the player is facing `bounds`.
+bool is_player_facing( entt::registry &reg, const sf::FloatRect &bounds );
+
 //! @brief True if the player's last dig action is still within its cooldown window (Cmp::Persist::DiggingCooldownThreshold)
 //! @param reg reference to the entt registry
 //! @return bool true if the player must wait before digging again.

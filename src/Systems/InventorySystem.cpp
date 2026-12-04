@@ -397,25 +397,19 @@ void InventorySystem::swap_inventory( bool whole_stack )
   // if player is facing a Cmp::Altar::MultiBlock let them make an offering (blood or item) without dropping the inventory item
   for ( auto [altar_entt, altar_cmp] : reg().view<Cmp::Altar::MultiBlock>().each() )
   {
-    if ( not Utils::Player::is_player_near( reg(), altar_cmp ) ) continue;
-    if ( not Utils::Player::get_projected_position( reg() ).findIntersection( altar_cmp ) ) continue;
-    return;
+    if ( Utils::Player::is_player_facing( reg(), altar_cmp ) ) return;
   }
 
   // if player is facing a Cmp::Cart::MultiBlock, E transfers to its barrels (see CartHorseSystem) without dropping the inventory item
   for ( auto [cart_entt, cart_cmp] : reg().view<Cmp::Cart::MultiBlock>().each() )
   {
-    if ( not Utils::Player::is_player_near( reg(), cart_cmp ) ) continue;
-    if ( not Utils::Player::get_projected_position( reg() ).findIntersection( cart_cmp ) ) continue;
-    return;
+    if ( Utils::Player::is_player_facing( reg(), cart_cmp ) ) return;
   }
 
   // if player is facing a Cmp::Horse::MultiBlock, E opens the leave prompt (see CartHorseSystem) without dropping the inventory item
   for ( auto [horse_entt, horse_cmp] : reg().view<Cmp::Horse::MultiBlock>().each() )
   {
-    if ( not Utils::Player::is_player_near( reg(), horse_cmp ) ) continue;
-    if ( not Utils::Player::get_projected_position( reg() ).findIntersection( horse_cmp ) ) continue;
-    return;
+    if ( Utils::Player::is_player_facing( reg(), horse_cmp ) ) return;
   }
 
   // still chewing?

@@ -38,14 +38,6 @@ bool setting_enabled( entt::registry &reg )
   return view.template get<SceneSetting>( view.front() ).enabled;
 }
 
-//! @brief Why the scene is paused (Cmp::SceneSettings::Paused), or NONE if the scene has no pause setting.
-Cmp::SceneSettings::Paused::Reason pause_reason( entt::registry &reg )
-{
-  auto view = reg.view<Cmp::SceneSettings::Paused>();
-  if ( view.empty() ) { return Cmp::SceneSettings::Paused::Reason::NONE; }
-  return view.get<Cmp::SceneSettings::Paused>( view.front() ).reason;
-}
-
 //! @brief True if the player's grimoire is open.
 bool grimoire_open( entt::registry &reg )
 {
@@ -92,7 +84,7 @@ void OverlayArbitrationSystem::update( sf::Time dt, sf::Time world_dt )
 
 OverlayArbitrationSystem::Modal OverlayArbitrationSystem::active_modal( entt::registry &reg )
 {
-  const auto reason = pause_reason( reg );
+  const auto reason = BaseOverlaySystem::get_pause_reason( reg );
   if ( reason == Cmp::SceneSettings::Paused::Reason::PAUSEMENU ) { return Modal::PAUSEMENU; }
   if ( grimoire_open( reg ) ) { return Modal::GRIMOIRE; }
   if ( reason == Cmp::SceneSettings::Paused::Reason::LEAVE_PROMPT ) { return Modal::LEAVE_PROMPT; }
@@ -194,7 +186,7 @@ void OverlayArbitrationSystem::begin_frame( sf::Time dt )
 
 void OverlayArbitrationSystem::end_frame() { ImGui::SFML::Render( m_window ); }
 
-bool OverlayArbitrationSystem::is_paused() { return pause_reason( reg() ) == Cmp::SceneSettings::Paused::Reason::PAUSEMENU; }
+bool OverlayArbitrationSystem::is_paused() { return BaseOverlaySystem::get_pause_reason( reg() ) == Cmp::SceneSettings::Paused::Reason::PAUSEMENU; }
 
 bool OverlayArbitrationSystem::has_shop() { return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::SHOP ); }
 
@@ -209,7 +201,11 @@ bool OverlayArbitrationSystem::has_level_depth()
          Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::VILLAGE );
 }
 
-bool OverlayArbitrationSystem::has_cart_overlay() { return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ); }
+bool OverlayArbitrationSystem::has_cart_overlay()
+{
+  // CartHorseSystem only refreshes Cmp::Cart::BarrelOverlayOpen while gameplay runs, so hide the row under any modal
+  return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ) and active_modal( reg() ) == Modal::NONE;
+}
 
 bool OverlayArbitrationSystem::has_leave_prompt() { return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ); }
 

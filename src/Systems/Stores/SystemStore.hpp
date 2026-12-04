@@ -39,6 +39,7 @@ class InventorySystem;
 class ItemStore;
 class ItemSystem;
 class LeaveGraveyardOverlaySystem;
+class LevelCompleteOverlaySystem;
 class LightningSystem;
 class LootSystem;
 class PauseOverlaySystem;
@@ -121,6 +122,8 @@ public:
     RuinSystem,
     //! @brief Key for LeaveGraveyardOverlaySystem.
     LeaveGraveyardOverlaySystem,
+    //! @brief Key for LevelCompleteOverlaySystem.
+    LevelCompleteOverlaySystem,
     //! @brief Key for LightningSystem.
     LightningSystem,
     //! @brief Key for LootSystem.
@@ -275,6 +278,7 @@ template<> struct Store::SystemTraits<Store::Type::InventorySystem>          { u
 template<> struct Store::SystemTraits<Store::Type::ItemSystem>               { using type = ItemSystem; };
 template<> struct Store::SystemTraits<Store::Type::RuinSystem>               { using type = RuinSystem; };
 template<> struct Store::SystemTraits<Store::Type::LeaveGraveyardOverlaySystem> { using type = LeaveGraveyardOverlaySystem; };
+template<> struct Store::SystemTraits<Store::Type::LevelCompleteOverlaySystem>  { using type = LevelCompleteOverlaySystem; };
 template<> struct Store::SystemTraits<Store::Type::LootSystem>               { using type = LootSystem; };
 template<> struct Store::SystemTraits<Store::Type::LightningSystem>          { using type = LightningSystem; };
 template<> struct Store::SystemTraits<Store::Type::NpcSystem>                { using type = NpcSystem; };

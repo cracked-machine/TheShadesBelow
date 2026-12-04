@@ -31,8 +31,6 @@ constexpr ImGuiWindowFlags kOverlayWindowFlags = ImGuiWindowFlags_NoDecoration |
                                                  ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoMove |
                                                  ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoFocusOnAppearing |
                                                  ImGuiWindowFlags_NoScrollbar;
-
-ImU32 to_imu32( sf::Color colour ) { return IM_COL32( colour.r, colour.g, colour.b, colour.a ); }
 } // namespace
 
 BaseOverlaySystem::BaseOverlaySystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
@@ -93,7 +91,7 @@ void BaseOverlaySystem::draw_text( std::string_view text, float size, sf::Vector
                          end );
     }
   }
-  draw_list.AddText( font, size, ImVec2( pos.x, pos.y ), to_imu32( fill ), begin, end );
+  draw_list.AddText( font, size, pos, to_imu32( fill ), begin, end );
 }
 
 void BaseOverlaySystem::render_outlines( const Render::UiLayout &ui_layout )
@@ -153,7 +151,7 @@ void BaseOverlaySystem::render_icon( const Sys::SpriteKey &sprite_key, std::size
   auto fallback_square = [&]( sf::Color colour )
   {
     const sf::Vector2f size = Constants::kGridSizePxF * scale;
-    ImGui::GetWindowDrawList()->AddRectFilled( ImVec2( screen_pos.x, screen_pos.y ), ImVec2( screen_pos.x + size.x, screen_pos.y + size.y ),
+    ImGui::GetWindowDrawList()->AddRectFilled( screen_pos, ImVec2( screen_pos.x + size.x, screen_pos.y + size.y ),
                                                to_imu32( colour ) );
   };
 
@@ -179,7 +177,7 @@ void BaseOverlaySystem::render_icon( const Sys::SpriteKey &sprite_key, std::size
   const sf::Vector2i tex_bottom_right( frame[5].texCoords );
   const sf::Sprite sprite( sheet->texture(), sf::IntRect( tex_top_left, tex_bottom_right - tex_top_left ) );
 
-  ImGui::SetCursorScreenPos( ImVec2( screen_pos.x, screen_pos.y ) );
+  ImGui::SetCursorScreenPos( screen_pos );
   ImGui::Image( sprite, sheet->sprite_size() * scale );
 }
 
@@ -240,6 +238,20 @@ std::size_t BaseOverlaySystem::step_selection( std::size_t selected, std::size_t
 {
   if ( next ) return selected + 1 < row_count ? selected + 1 : selected;
   return selected > 0 ? selected - 1 : selected;
+}
+
+Cmp::SceneSettings::Paused::Reason BaseOverlaySystem::get_pause_reason( entt::registry &reg )
+{
+  auto paused_view = reg.view<Cmp::SceneSettings::Paused>();
+  if ( paused_view.empty() ) { return Cmp::SceneSettings::Paused::Reason::NONE; }
+  return paused_view.get<Cmp::SceneSettings::Paused>( paused_view.front() ).reason;
+}
+
+void BaseOverlaySystem::set_pause_reason( Cmp::SceneSettings::Paused::Reason reason )
+{
+  auto paused_view = reg().view<Cmp::SceneSettings::Paused>();
+  if ( paused_view.empty() ) { return; }
+  paused_view.get<Cmp::SceneSettings::Paused>( paused_view.front() ).reason = reason;
 }
 
 void BaseOverlaySystem::cancel_bow_draw()

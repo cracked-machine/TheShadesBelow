@@ -261,22 +261,19 @@ void TooltipOverlaySystem::on_dismiss_tooltip_event( [[maybe_unused]] const Even
 void TooltipOverlaySystem::sync_pause_setting()
 {
   using Reason = Cmp::SceneSettings::Paused::Reason;
-  auto paused_view = reg().view<Cmp::SceneSettings::Paused>();
-  if ( paused_view.empty() ) { return; }
-  Reason &reason = paused_view.get<Cmp::SceneSettings::Paused>( paused_view.front() ).reason;
-
+  const Reason reason = get_pause_reason( reg() );
   const bool want_pause = m_active and m_active->pause;
   // only ever NONE <-> TOOLTIP: a tooltip pause never starts while the pause menu is open, nor closes it
   if ( want_pause and reason == Reason::NONE )
   {
-    reason = Reason::TOOLTIP;
+    set_pause_reason( Reason::TOOLTIP );
     // sound effects keep playing in the background, but looping ones must not play on for the whole pause
     cancel_bow_draw();
     m_sound_bank.suspend_effect_loops();
   }
   else if ( not want_pause and reason == Reason::TOOLTIP )
   {
-    reason = Reason::NONE;
+    set_pause_reason( Reason::NONE );
     m_sound_bank.resume_effect_loops();
   }
 }
@@ -381,8 +378,7 @@ void TooltipOverlaySystem::render()
 
   begin_overlay_window( "##tooltip" );
   auto &draw_list = *ImGui::GetWindowDrawList();
-  const auto to_imu32 = []( sf::Color colour ) { return IM_COL32( colour.r, colour.g, colour.b, colour.a ); };
-  draw_list.AddRectFilled( ImVec2( panel_min.x, panel_min.y ), ImVec2( panel_max.x, panel_max.y ), to_imu32( m_style.fill_colour ) );
+  draw_list.AddRectFilled( panel_min, panel_max, to_imu32( m_style.fill_colour ) );
   // the SFML outline was drawn outside the panel, so grow the stroke outwards by half its thickness
   const float half = kPanelOutlineThickness * 0.5f;
   draw_list.AddRect( ImVec2( panel_min.x - half, panel_min.y - half ), ImVec2( panel_max.x + half, panel_max.y + half ),

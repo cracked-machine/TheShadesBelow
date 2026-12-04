@@ -479,6 +479,11 @@ bool is_player_near( entt::registry &reg, const sf::FloatRect &bounds, float pla
   return false;
 }
 
+bool is_player_facing( entt::registry &reg, const sf::FloatRect &bounds )
+{
+  return is_player_near( reg, bounds ) and get_projected_position( reg ).findIntersection( bounds ).has_value();
+}
+
 bool is_digging_on_cooldown( entt::registry &reg )
 {
   auto digging_cooldown_amount = Sys::PersistSystem::get<Cmp::Persist::DiggingCooldownThreshold>( reg ).get_value();

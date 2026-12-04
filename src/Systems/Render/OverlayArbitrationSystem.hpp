@@ -108,7 +108,7 @@ private:
   //! @brief True if the current scene shows the level depth banner. Only GraveyardScene and VillageScene advance its display timer.
   [[nodiscard]] bool has_level_depth();
 
-  //! @brief True if the current scene has the cart barrel overlay.
+  //! @brief True if the current scene has the cart barrel overlay and no modal overlay is open.
   [[nodiscard]] bool has_cart_overlay();
 
   //! @brief True if the current scene has the "leave the graveyard?" prompt.
