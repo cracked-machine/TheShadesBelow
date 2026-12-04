@@ -5,6 +5,9 @@
 #include <SceneControl/Scene.hpp>
 
 #include <SFML/System/Time.hpp>
+#include <SFML/System/Vector2.hpp>
+
+#include <vector>
 
 // clang-format off
 namespace Game::Sys { class Store; }
@@ -56,6 +59,10 @@ protected:
 private:
   //! @brief Re-wires the scene's navmeshes into the systems that depend on them
   void reinit_navmesh();
+
+  //! @brief Cells (pixels) Watchmen may spawn on: corridor, antechamber and room floor away from the spawn antechamber.
+  //! Set by on_init().
+  std::vector<sf::Vector2f> m_watchman_spawn_positions;
 
   //! @brief Shared sound bank used to play/stop school-related audio
   Audio::SoundBank &m_sound_bank;

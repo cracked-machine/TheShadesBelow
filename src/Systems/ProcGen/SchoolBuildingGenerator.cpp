@@ -11,6 +11,7 @@
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/School/RoomLayout.hpp>
+#include <Components/School/Wall.hpp>
 #include <Components/Wall.hpp>
 #include <Components/WorldTile.hpp>
 #include <Factory/ObstacleFactory.hpp>
@@ -604,7 +605,10 @@ void SchoolBuildingGenerator::build_wall_entities()
     {
       const sf::Vector2i cell{ cx, cy };
       if ( get_cell( cell ) != CellKind::WALL ) continue;
-      Factory::Obstacle::add_building_wall( reg(), reserved_sm.get(), world_tile_at( cell ), ss_main, ss_cap );
+      const auto [wall_entt, cap_entt] = Factory::Obstacle::add_building_wall( reg(), reserved_sm.get(), world_tile_at( cell ), ss_main, ss_cap );
+      // so Watchman searchlights can't see through them, see Utils::Sight
+      reg().emplace_or_replace<Cmp::School::Wall>( wall_entt );
+      reg().emplace_or_replace<Cmp::School::WallCap>( cap_entt );
       ++wall_count;
     }
   }

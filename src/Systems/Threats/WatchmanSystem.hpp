@@ -31,7 +31,8 @@ public:
   WatchmanSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank );
 
   //! @brief Set the cells Watchmen may spawn on and the grids that veto a spawn cell.
-  //! @param path_positions Levelgen 'path' cells (pixels), see SceneData::path_tile_id().
+  //! @param path_positions Cells (pixels) Watchmen may spawn on, e.g. levelgen 'path' cells (see SceneData::path_tile_id()),
+  //! village paths or school floor.
   //! @param item_sm Ground world items (see Scene::m_item_sm).
   //! @param hazard_sm Sinkhole/corruption cells (see Scene::m_hazard_sm).
   void init( std::vector<sf::Vector2f> path_positions, const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr,
@@ -103,7 +104,7 @@ private:
   //! @brief Hit (Events::WeaponHitEvent) any NPC the gun can hurt (damage_from_weapon.gun in npc.json) touched by an active gunfire particle
   void check_gunfire_npc_collision();
 
-  //! @brief Levelgen 'path' cells (pixels), the only cells a Watchman spawns on.
+  //! @brief The only cells (pixels) a Watchman spawns on, see init().
   std::vector<sf::Vector2f> m_path_positions;
 
   //! @brief Ground world items (see Scene::m_item_sm).

@@ -59,6 +59,8 @@ private:
   std::vector<std::uint8_t> m_blocker_pixels;
   //! @brief Height in pixels of the transparent strip at the top of the village wall cap sprite; unset until first use.
   std::optional<float> m_cap_gap;
+  //! @brief As m_cap_gap, for the school wall cap sprite (used while the scene has school wall caps).
+  std::optional<float> m_school_cap_gap;
 
   //! @brief Time the player has held a usable ElderFlute, capped at the fade-in duration. Drives the ghost grave light fade-in.
   sf::Time m_ghost_grave_fade{ sf::Time::Zero };

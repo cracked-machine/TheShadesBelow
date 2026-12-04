@@ -10,6 +10,7 @@
 #include <Components/Persistent/NpcWatchmanConeLength.hpp>
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/Position.hpp>
+#include <Components/School/Wall.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Factory/AltarFactory.hpp>
 #include <Shaders/UniformBuilder.hpp>
@@ -199,9 +200,14 @@ void NightStaticShader::update_blocker_texture( entt::registry &reg, const sf::F
   const std::vector<sf::FloatRect> caps = Utils::Sight::collect_caps( reg );
   mark_cells( Utils::Sight::collect_blockers( reg ), 0 );
   mark_cells( caps, 1 );
-  if ( not caps.empty() and not m_cap_gap )
+  // the school's caps use their own sprite; a scene has either village or school caps, never both
+  const bool school_caps = not reg.view<Cmp::School::WallCap>().empty();
+  std::optional<float> &cap_gap = school_caps ? m_school_cap_gap : m_cap_gap;
+  if ( not caps.empty() and not cap_gap )
   {
-    m_cap_gap = static_cast<float>( Sys::SpriteStore::instance().get( "sprite.village.building.wall.cap" ).top_gap( 0 ) );
+    const Sprites::SpriteSheet &cap_ss = school_caps ? Sys::SpriteStore::instance().get( "sprite.school.building.wall.cap" )
+                                                     : Sys::SpriteStore::instance().get( "sprite.village.building.wall.cap" );
+    cap_gap = static_cast<float>( cap_ss.top_gap( 0 ) );
   }
   m_blocker_texture.update( m_blocker_pixels.data() );
 
@@ -209,7 +215,7 @@ void NightStaticShader::update_blocker_texture( entt::registry &reg, const sf::F
   m_shader.setUniform( "blocker_cells", m_blocker_texture );
   m_shader.setUniform( "blocker_origin", sf::Glsl::Ivec2{ origin } );
   m_shader.setUniform( "blocker_size", sf::Glsl::Ivec2{ size } );
-  m_shader.setUniform( "cap_gap_px", m_cap_gap.value_or( 0.f ) );
+  m_shader.setUniform( "cap_gap_px", cap_gap.value_or( 0.f ) );
   m_shader.setUniform( "blocker_cell_px", Constants::kGridSizePxF );
 }
 

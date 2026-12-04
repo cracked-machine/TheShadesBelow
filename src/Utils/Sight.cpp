@@ -1,5 +1,6 @@
 #include <Components/AnimData.hpp>
 #include <Components/Position.hpp>
+#include <Components/School/Wall.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Wall.hpp>
 #include <Utils/Sight.hpp>
@@ -26,6 +27,11 @@ std::vector<sf::FloatRect> collect_blockers( entt::registry &reg )
       if ( const auto *wall_pos_cmp = reg.try_get<Cmp::Position>( wall_entt ) ) blockers.push_back( *wall_pos_cmp );
     }
   }
+  // school building walls (obstacles made from world tiles, so not Cmp::Wall)
+  for ( auto [wall_entt, wall_pos_cmp] : reg.view<Cmp::School::Wall, Cmp::Position>().each() )
+  {
+    blockers.push_back( wall_pos_cmp );
+  }
   return blockers;
 }
 
@@ -40,6 +46,11 @@ std::vector<sf::FloatRect> collect_caps( entt::registry &reg )
       if ( not reg.valid( cap_entt ) or not reg.all_of<Cmp::Position, Cmp::AnimData>( cap_entt ) ) continue;
       caps.push_back( reg.get<Cmp::Position>( cap_entt ) );
     }
+  }
+  // school wall caps, likewise only those still drawn
+  for ( auto [cap_entt, cap_pos_cmp] : reg.view<Cmp::School::WallCap, Cmp::Position>().each() )
+  {
+    if ( reg.all_of<Cmp::AnimData>( cap_entt ) ) caps.push_back( cap_pos_cmp );
   }
   return caps;
 }
