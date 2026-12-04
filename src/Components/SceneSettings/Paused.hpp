@@ -16,8 +16,10 @@ struct Paused
     PAUSEMENU,
     //! @brief A tooltip with "pause": true is shown, see Sys::TooltipOverlaySystem
     TOOLTIP,
-    //! @brief The "leave the graveyard?" prompt is open (activating the horse), see Sys::LeaveGraveyardOverlaySystem
-    LEAVE_PROMPT
+    //! @brief The "leave the graveyard?" prompt is open (activating the horse), see Sys::CompleteGraveyardPromptOverlaySystem
+    COMPLETE_GRAVEYARD_PROMPT,
+    //! @brief The "quit to the title screen?" prompt is open (Escape), see Sys::QuitGamePromptOverlaySystem
+    QUIT_GAME_PROMPT
   };
 
   //! @brief Why the scene is paused, NONE if it is not.

@@ -30,7 +30,8 @@
 #include <Systems/Render/DebugOverlaySystem.hpp>
 #include <Systems/Render/GrimoireOverlaySystem.hpp>
 #include <Systems/Render/HudOverlaySystem.hpp>
-#include <Systems/Render/LeaveGraveyardOverlaySystem.hpp>
+#include <Systems/Render/CompleteGraveyardPromptOverlaySystem.hpp>
+#include <Systems/Render/QuitGamePromptOverlaySystem.hpp>
 #include <Systems/Render/LevelCompleteOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
@@ -107,7 +108,8 @@ Store::Store( sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::disp
   emplace<Type::HudOverlaySystem>( m_initial_reg, window, sound_bank );
   emplace<Type::ShopOverlaySystem>( m_initial_reg, window, sound_bank );
   emplace<Type::BarberOverlaySystem>( m_initial_reg, window, sound_bank, *this );
-  emplace<Type::LeaveGraveyardOverlaySystem>( m_initial_reg, window, sound_bank );
+  emplace<Type::CompleteGraveyardPromptOverlaySystem>( m_initial_reg, window, sound_bank );
+  emplace<Type::QuitGamePromptOverlaySystem>( m_initial_reg, window, sound_bank, scenemanager_event_dispatcher );
   emplace<Type::LevelCompleteOverlaySystem>( m_initial_reg, window, sound_bank );
   emplace<Type::OverlayArbitrationSystem>( m_initial_reg, window, sound_bank, *this );
   emplace<Type::ShaderSystem>( m_initial_reg, window, sound_bank );

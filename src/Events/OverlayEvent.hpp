@@ -31,17 +31,21 @@ struct OverlayEvent
     HEAL_PURCHASE,
     //! @brief Open the "leave the graveyard?" prompt. Ignored while another modal overlay or the debug panels are open,
     //! see Sys::OverlayArbitrationSystem::can_open_modal().
-    LEAVE_PROMPT_OPEN,
-    //! @brief Move the leave prompt selection up a row. Handled by Sys::LeaveGraveyardOverlaySystem.
-    LEAVE_PREV,
-    //! @brief Move the leave prompt selection down a row. Handled by Sys::LeaveGraveyardOverlaySystem.
-    LEAVE_NEXT,
-    //! @brief Accept the selected leave prompt row. Handled by Sys::LeaveGraveyardOverlaySystem.
-    LEAVE_CONFIRM,
-    //! @brief Answer Yes to the leave prompt: leave the level. Handled by Sys::LeaveGraveyardOverlaySystem.
-    LEAVE_YES,
-    //! @brief Answer No to the leave prompt: close it. Handled by Sys::LeaveGraveyardOverlaySystem.
-    LEAVE_NO
+    COMPLETE_GRAVEYARD_PROMPT_OPEN,
+    //! @brief Open the "quit to the title screen?" prompt. Ignored while another modal overlay or the debug panels are
+    //! open, see Sys::OverlayArbitrationSystem::can_open_modal().
+    QUIT_GAME_PROMPT_OPEN,
+    //! @brief Move the open Yes/No prompt's selection up a row. Handled by the open Sys::YesNoModalOverlaySystem (only one
+    //! modal overlay can be open at a time).
+    PROMPT_PREV,
+    //! @brief Move the open Yes/No prompt's selection down a row. Handled by the open Sys::YesNoModalOverlaySystem.
+    PROMPT_NEXT,
+    //! @brief Accept the open Yes/No prompt's selected row. Handled by the open Sys::YesNoModalOverlaySystem.
+    PROMPT_CONFIRM,
+    //! @brief Answer Yes to the open prompt. Handled by the open Sys::YesNoModalOverlaySystem.
+    PROMPT_YES,
+    //! @brief Answer No to the open prompt: close it. Handled by the open Sys::YesNoModalOverlaySystem.
+    PROMPT_NO
   };
 
   //! @brief Construct a new OverlayEvent object

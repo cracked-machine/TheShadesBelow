@@ -5,11 +5,14 @@
 #include <Components/Inventory/InventoryDrag.hpp>
 #include <Components/Inventory/PlayerInventorySlot.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
+#include <Components/Persistent/MaxLevelDepth.hpp>
 #include <Components/Player/Character.hpp>
+#include <Components/Player/LevelDepth.hpp>
 #include <Components/Player/Wealth.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
+#include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
@@ -30,10 +33,10 @@
 #include <Factory/PlayerFactory.hpp>
 #include <Factory/ToxicityFactory.hpp>
 #include <SFML/Window/Mouse.hpp>
+#include <SceneControl/Events/ProcessBarberSurgeonSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessCryptSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessGameoverSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessGraveyardSceneInputEvent.hpp>
-#include <SceneControl/Events/ProcessBarberSurgeonSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessLevelCompleteSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessRuinSceneLowerInputEvent.hpp>
 #include <SceneControl/Events/ProcessRuinSceneUpperInputEvent.hpp>
@@ -43,22 +46,19 @@
 #include <SceneControl/Events/ProcessVillageSceneInputEvent.hpp>
 #include <SceneControl/Events/SceneManagerEvent.hpp>
 #include <SceneControl/SceneInputRouter.hpp>
+#include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/ShopSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
-#include <Components/Persistent/MaxLevelDepth.hpp>
-#include <Components/Player/LevelDepth.hpp>
-#include <Components/SceneSettings/CurrentScene.hpp>
-#include <Systems/PersistSystem.hpp>
-#include <Systems/PersistSystemImpl.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
 
 #include <algorithm>
 #include <array>
-#include <vector>
 #include <imgui-SFML.h>
 #include <imgui.h>
+#include <vector>
 
 namespace Game::Sys
 {
@@ -131,12 +131,12 @@ void SceneInputRouter::graveyard_scene_state_handler()
     grimoire_overlay_input_handler();
     return;
   }
-  if ( is_leave_prompt_open() )
+  if ( is_yes_no_prompt_open() )
   {
-    leave_prompt_input_handler();
+    yes_no_prompt_input_handler();
     return;
   }
-  m_leave_confirm_key = LeaveConfirmKey::UNKNOWN;
+  m_confirm_key = ConfirmKey::UNKNOWN;
   if ( is_tooltip_paused() )
   {
     tooltip_pause_input_handler();
@@ -157,7 +157,7 @@ void SceneInputRouter::graveyard_scene_state_handler()
       if ( keyReleased->scancode == sf::Keyboard::Scancode::Enter ) { get_systems_event_queue().trigger( Events::DismissTooltipEvent() ); }
       else if ( keyReleased->scancode == sf::Keyboard::Scancode::Home ) { toggle_particle_test( true ); }
       else if ( keyReleased->scancode == sf::Keyboard::Scancode::End ) { toggle_particle_test( false ); }
-      else if ( keyReleased->scancode == sf::Keyboard::Scancode::Escape ) { queue_quit_game_event(); }
+      else if ( keyReleased->scancode == sf::Keyboard::Scancode::Escape ) { request_quit_prompt(); }
     }
     else if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
     {
@@ -231,12 +231,15 @@ void SceneInputRouter::crypt_scene_state_handler()
     {
       try_handle_debug_key( keyReleased->scancode );
       if ( keyReleased->scancode == sf::Keyboard::Scancode::Enter ) { get_systems_event_queue().trigger( Events::DismissTooltipEvent() ); }
+#ifndef NDEBUG
+      // debug builds only: Escape leaves the crypt straight back to the graveyard
       else if ( keyReleased->scancode == sf::Keyboard::Scancode::Escape )
       {
         // Prevent skipping the death animation and leaving the game in a bad state
         if ( Utils::Player::get_mortality( reg() ).state != Cmp::Player::Mortality::State::ALIVE ) continue;
         enqueue( Events::SceneManagerEvent::Type::EXIT_CRYPT );
       }
+#endif // NDEBUG
       else if ( keyReleased->scancode == sf::Keyboard::Scancode::R )
       {
         get_systems_event_queue().trigger( Events::CryptRoomEvent( Events::CryptRoomEvent::Type::SHUFFLE_PASSAGES ) );
@@ -297,7 +300,10 @@ void SceneInputRouter::barber_surgeon_scene_state_handler()
     {
       try_handle_debug_key( keyReleased->scancode );
       if ( keyReleased->scancode == sf::Keyboard::Scancode::Enter ) { get_systems_event_queue().trigger( Events::DismissTooltipEvent() ); }
-      else if ( keyReleased->scancode == sf::Keyboard::Scancode::Escape ) { queue_quit_game_event(); }
+#ifndef NDEBUG
+      // debug builds only: Escape pops straight back out to the graveyard
+      else if ( keyReleased->scancode == sf::Keyboard::Scancode::Escape ) { debug_quit_scene(); }
+#endif // NDEBUG
     }
     else if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
     {
@@ -330,6 +336,12 @@ void SceneInputRouter::shop_scene_state_handler()
     pause_overlay_input_handler();
     return;
   }
+  if ( is_yes_no_prompt_open() )
+  {
+    yes_no_prompt_input_handler();
+    return;
+  }
+  m_confirm_key = ConfirmKey::UNKNOWN;
   if ( is_tooltip_paused() )
   {
     tooltip_pause_input_handler();
@@ -348,7 +360,7 @@ void SceneInputRouter::shop_scene_state_handler()
     {
       try_handle_debug_key( keyReleased->scancode );
       if ( keyReleased->scancode == sf::Keyboard::Scancode::Enter ) { get_systems_event_queue().trigger( Events::DismissTooltipEvent() ); }
-      else if ( keyReleased->scancode == sf::Keyboard::Scancode::Escape ) { queue_quit_game_event(); }
+      else if ( keyReleased->scancode == sf::Keyboard::Scancode::Escape ) { request_quit_prompt(); }
       else if ( keyReleased->scancode == sf::Keyboard::Scancode::Num1 ) { queue_buy_item_event( 1 ); }
       else if ( keyReleased->scancode == sf::Keyboard::Scancode::Num2 ) { queue_buy_item_event( 2 ); }
       else if ( keyReleased->scancode == sf::Keyboard::Scancode::Num3 ) { queue_buy_item_event( 3 ); }
@@ -399,7 +411,10 @@ void SceneInputRouter::ruin_scene_state_handler()
     {
       try_handle_debug_key( keyReleased->scancode );
       if ( keyReleased->scancode == sf::Keyboard::Scancode::Enter ) { get_systems_event_queue().trigger( Events::DismissTooltipEvent() ); }
-      else if ( keyReleased->scancode == sf::Keyboard::Scancode::Escape ) { queue_quit_game_event(); }
+#ifndef NDEBUG
+      // debug builds only: Escape pops straight back out to the graveyard
+      else if ( keyReleased->scancode == sf::Keyboard::Scancode::Escape ) { debug_quit_scene(); }
+#endif // NDEBUG
       else if ( keyReleased->scancode == sf::Keyboard::Scancode::Space )
       {
         get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::DESELECT_POSITION ) );
@@ -518,16 +533,16 @@ void SceneInputRouter::tooltip_pause_input_handler()
   }
 }
 
-void SceneInputRouter::leave_prompt_input_handler()
+void SceneInputRouter::yes_no_prompt_input_handler()
 {
-  // gameplay is paused while the prompt is open, so only its own controls get through. P (pause), the grimoire and the
+  // gameplay is paused while a prompt is open, so only its own controls get through. P (pause), the grimoire and the
   // F3 debug keys are blocked (see OverlayArbitrationSystem).
   using Action = Events::OverlayEvent::OverlayActions;
-  auto trigger = [this]( Action action ) { get_systems_event_queue().trigger( Events::OverlayEvent( action ) ); };
-  // first frame open: is the E that opened the prompt still held? (its release may already have been consumed)
-  if ( m_leave_confirm_key == LeaveConfirmKey::UNKNOWN )
+  auto trigger = []( Action action ) { get_systems_event_queue().trigger( Events::OverlayEvent( action ) ); };
+  // first frame open: is an E (e.g. the one that opened the leave prompt) still held? (its release may already have been consumed)
+  if ( m_confirm_key == ConfirmKey::UNKNOWN )
   {
-    m_leave_confirm_key = sf::Keyboard::isKeyPressed( sf::Keyboard::Scancode::E ) ? LeaveConfirmKey::HELD_FROM_OPEN : LeaveConfirmKey::READY;
+    m_confirm_key = sf::Keyboard::isKeyPressed( sf::Keyboard::Scancode::E ) ? ConfirmKey::HELD_FROM_OPEN : ConfirmKey::READY;
   }
   while ( const std::optional event = m_window.pollEvent() )
   {
@@ -536,38 +551,39 @@ void SceneInputRouter::leave_prompt_input_handler()
     if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
     {
       const auto scancode = keyPressed->scancode;
-      if ( scancode == sf::Keyboard::Scancode::Up or scancode == sf::Keyboard::Scancode::W ) { trigger( Action::LEAVE_PREV ); }
-      else if ( scancode == sf::Keyboard::Scancode::Down or scancode == sf::Keyboard::Scancode::S ) { trigger( Action::LEAVE_NEXT ); }
-      // key-repeats of the E that opened the prompt are ignored, see LeaveConfirmKey
-      else if ( scancode == sf::Keyboard::Scancode::E and m_leave_confirm_key == LeaveConfirmKey::READY ) { m_leave_confirm_key = LeaveConfirmKey::ARMED; }
+      if ( scancode == sf::Keyboard::Scancode::Up or scancode == sf::Keyboard::Scancode::W ) { trigger( Action::PROMPT_PREV ); }
+      else if ( scancode == sf::Keyboard::Scancode::Down or scancode == sf::Keyboard::Scancode::S ) { trigger( Action::PROMPT_NEXT ); }
+      // key-repeats of the E that opened the prompt are ignored, see ConfirmKey
+      else if ( scancode == sf::Keyboard::Scancode::E and m_confirm_key == ConfirmKey::READY ) { m_confirm_key = ConfirmKey::ARMED; }
     }
-    // answer on release: the gameplay handler must never see a stray Escape release (it quits the game), and a held E
+    // answer on release: the gameplay handler must never see a stray Escape release (it opens the quit prompt), and a held E
     // (which opened the prompt, and key-repeats) is never an answer: E only confirms once pressed afresh
     else if ( const auto *keyReleased = event->getIf<sf::Event::KeyReleased>() )
     {
       const auto scancode = keyReleased->scancode;
       if ( scancode == sf::Keyboard::Scancode::E )
       {
-        if ( m_leave_confirm_key == LeaveConfirmKey::ARMED ) { trigger( Action::LEAVE_CONFIRM ); }
-        m_leave_confirm_key = LeaveConfirmKey::READY;
+        if ( m_confirm_key == ConfirmKey::ARMED ) { trigger( Action::PROMPT_CONFIRM ); }
+        m_confirm_key = ConfirmKey::READY;
       }
-      else if ( scancode == sf::Keyboard::Scancode::Y ) { trigger( Action::LEAVE_YES ); }
-      else if ( scancode == sf::Keyboard::Scancode::N or scancode == sf::Keyboard::Scancode::Escape ) { trigger( Action::LEAVE_NO ); }
+      else if ( scancode == sf::Keyboard::Scancode::Y ) { trigger( Action::PROMPT_YES ); }
+      else if ( scancode == sf::Keyboard::Scancode::N or scancode == sf::Keyboard::Scancode::Escape ) { trigger( Action::PROMPT_NO ); }
     }
     else if ( const auto *wheelScrolled = event->getIf<sf::Event::MouseWheelScrolled>() )
     {
       // scroll up/away for the previous row, down/towards for the next, like the inventory slots
       if ( wheelScrolled->wheel == sf::Mouse::Wheel::Vertical and wheelScrolled->delta != 0.f )
       {
-        trigger( wheelScrolled->delta > 0.f ? Action::LEAVE_PREV : Action::LEAVE_NEXT );
+        trigger( wheelScrolled->delta > 0.f ? Action::PROMPT_PREV : Action::PROMPT_NEXT );
       }
     }
   }
 }
 
-bool SceneInputRouter::is_leave_prompt_open()
+bool SceneInputRouter::is_yes_no_prompt_open()
 {
-  return Sys::OverlayArbitrationSystem::active_modal( reg() ) == Sys::OverlayArbitrationSystem::Modal::LEAVE_PROMPT;
+  const auto modal = Sys::OverlayArbitrationSystem::active_modal( reg() );
+  return modal == Sys::OverlayArbitrationSystem::Modal::COMPLETE_GRAVEYARD_PROMPT or modal == Sys::OverlayArbitrationSystem::Modal::QUIT_GAME_PROMPT;
 }
 
 bool SceneInputRouter::is_tooltip_paused()
@@ -637,7 +653,7 @@ void SceneInputRouter::process_inventory_slot_input( const sf::Event &event, boo
     using sf::Keyboard::Scancode;
     static constexpr std::array<Scancode, Cmp::kMaxInventorySlots> kSlotKeys{ Scancode::Num1, Scancode::Num2, Scancode::Num3, Scancode::Num4,
                                                                               Scancode::Num5 };
-    const auto it = std::ranges::find( kSlotKeys, keyPressed->scancode );
+    const auto *const it = std::ranges::find( kSlotKeys, keyPressed->scancode );
     if ( it == kSlotKeys.end() ) return;
     const auto idx = static_cast<uint8_t>( std::distance( kSlotKeys.begin(), it ) );
     get_systems_event_queue().trigger( Events::SelectInventorySlotEvent( Mode::INDEX, idx ) );
@@ -846,13 +862,22 @@ void SceneInputRouter::queue_suicide_event()
 
 void SceneInputRouter::queue_buy_item_event( uint8_t item_idx ) { get_systems_event_queue().enqueue( Events::BuyShopItemEvent( item_idx ) ); }
 
-void SceneInputRouter::queue_quit_game_event()
+void SceneInputRouter::request_quit_prompt()
+{
+  // Prevent skipping the death animation and leaving the game in a bad state
+  if ( Utils::Player::get_mortality( reg() ).state != Cmp::Player::Mortality::State::ALIVE ) return;
+  get_systems_event_queue().trigger( Events::OverlayEvent( Events::OverlayEvent::OverlayActions::QUIT_GAME_PROMPT_OPEN ) );
+}
+
+#ifndef NDEBUG
+void SceneInputRouter::debug_quit_scene()
 {
   // Prevent skipping the death animation and leaving the game in a bad state
   if ( Utils::Player::get_mortality( reg() ).state != Cmp::Player::Mortality::State::ALIVE ) return;
   m_sound_bank.stop_all();
   enqueue( Events::SceneManagerEvent::Type::QUIT_GAME );
 }
+#endif // NDEBUG
 
 void SceneInputRouter::enqueue( Events::SceneManagerEvent::Type type )
 {

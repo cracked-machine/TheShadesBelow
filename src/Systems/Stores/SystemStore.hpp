@@ -38,7 +38,8 @@ class HealingSpringSystem;
 class InventorySystem;
 class ItemStore;
 class ItemSystem;
-class LeaveGraveyardOverlaySystem;
+class CompleteGraveyardPromptOverlaySystem;
+class QuitGamePromptOverlaySystem;
 class LevelCompleteOverlaySystem;
 class LightningSystem;
 class LootSystem;
@@ -120,8 +121,10 @@ public:
     ItemSystem,
     //! @brief Key for RuinSystem.
     RuinSystem,
-    //! @brief Key for LeaveGraveyardOverlaySystem.
-    LeaveGraveyardOverlaySystem,
+    //! @brief Key for CompleteGraveyardPromptOverlaySystem.
+    CompleteGraveyardPromptOverlaySystem,
+    //! @brief Key for QuitGamePromptOverlaySystem.
+    QuitGamePromptOverlaySystem,
     //! @brief Key for LevelCompleteOverlaySystem.
     LevelCompleteOverlaySystem,
     //! @brief Key for LightningSystem.
@@ -277,7 +280,8 @@ template<> struct Store::SystemTraits<Store::Type::HealingSpringSystem>      { u
 template<> struct Store::SystemTraits<Store::Type::InventorySystem>          { using type = InventorySystem; };
 template<> struct Store::SystemTraits<Store::Type::ItemSystem>               { using type = ItemSystem; };
 template<> struct Store::SystemTraits<Store::Type::RuinSystem>               { using type = RuinSystem; };
-template<> struct Store::SystemTraits<Store::Type::LeaveGraveyardOverlaySystem> { using type = LeaveGraveyardOverlaySystem; };
+template<> struct Store::SystemTraits<Store::Type::CompleteGraveyardPromptOverlaySystem> { using type = CompleteGraveyardPromptOverlaySystem; };
+template<> struct Store::SystemTraits<Store::Type::QuitGamePromptOverlaySystem> { using type = QuitGamePromptOverlaySystem; };
 template<> struct Store::SystemTraits<Store::Type::LevelCompleteOverlaySystem>  { using type = LevelCompleteOverlaySystem; };
 template<> struct Store::SystemTraits<Store::Type::LootSystem>               { using type = LootSystem; };
 template<> struct Store::SystemTraits<Store::Type::LightningSystem>          { using type = LightningSystem; };

@@ -18,7 +18,7 @@ class Store;
 //! @brief Decides which overlays (see BaseOverlaySystem) are open and which run each frame, and gives them one shared ImGui
 //! frame.
 //!
-//! - Opens and closes the modal overlays (pause, grimoire, leave prompt) and toggles the F3 debug panels on Events::OverlayEvent,
+//! - Opens and closes the modal overlays (pause, grimoire, leave and quit prompts) and toggles the F3 debug panels on Events::OverlayEvent,
 //!   applying the modal policy (see can_open_modal()).
 //! - Each gameplay frame, update() begins the ImGui frame, runs every overlay the current scene has, in draw order, and
 //!   renders the ImGui frame. Running an ImGui frame every frame keeps ImGui's input queue from piling up, so overlays
@@ -37,8 +37,10 @@ public:
     //! @brief A pausing tooltip (Cmp::SceneSettings::Paused::Reason::TOOLTIP) is shown. Only Enter, which dismisses it,
     //! gets through; it resumes by itself when the tooltip expires.
     TOOLTIP,
-    //! @brief The "leave the graveyard?" prompt (Cmp::SceneSettings::Paused::Reason::LEAVE_PROMPT) is open.
-    LEAVE_PROMPT
+    //! @brief The "leave the graveyard?" prompt (Cmp::SceneSettings::Paused::Reason::COMPLETE_GRAVEYARD_PROMPT) is open.
+    COMPLETE_GRAVEYARD_PROMPT,
+    //! @brief The "quit to the title screen?" prompt (Cmp::SceneSettings::Paused::Reason::QUIT_GAME_PROMPT) is open.
+    QUIT_GAME_PROMPT
   };
 
   //! @brief Construct a new Overlay Arbitration System object
@@ -49,12 +51,12 @@ public:
   OverlayArbitrationSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank, Store &sys );
 
   //! @brief Run the current scene's overlays in draw order inside one shared ImGui frame: HUD, shop, heal menus, level depth,
-  //! cart barrels, leave prompt, tooltip, grimoire, pause and debug. Call from each gameplay scene's do_update() after RenderGameSystem::render_game().
+  //! cart barrels, leave and quit prompts, tooltip, grimoire, pause and debug. Call from each gameplay scene's do_update() after RenderGameSystem::render_game().
   //! @param dt Real frame time, for ImGui and the overlays that run while paused.
   //! @param world_dt World frame time (zero while paused), for the HUD.
   void update( sf::Time dt, sf::Time world_dt );
 
-  //! @brief The open modal overlay. The pause menu wins over the grimoire, which wins over the leave prompt and a
+  //! @brief The open modal overlay. The pause menu wins over the grimoire, which wins over the leave/quit prompts and a
   //! pausing tooltip (these two share the pause reason, so they are never open together).
   //! @param reg
   [[nodiscard]] static Modal active_modal( entt::registry &reg );
@@ -116,6 +118,13 @@ private:
 
   //! @brief Open the "leave the graveyard?" prompt. Refused unless can_open_modal() and the scene has the prompt.
   void open_leave_prompt();
+
+  //! @brief True if the current scene has the "quit to the title screen?" prompt: the scenes Escape quits to the title
+  //! from (graveyard, village, shop).
+  [[nodiscard]] bool has_quit_prompt();
+
+  //! @brief Open the "quit to the title screen?" prompt. Refused unless can_open_modal() and the scene has the prompt.
+  void open_quit_prompt();
 
   //! @brief The system store, to look up the overlay systems. They all exist once the store is constructed.
   Store &m_sys;

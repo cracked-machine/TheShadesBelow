@@ -8,9 +8,10 @@
 #include <Systems/Render/DebugOverlaySystem.hpp>
 #include <Systems/Render/GrimoireOverlaySystem.hpp>
 #include <Systems/Render/HudOverlaySystem.hpp>
-#include <Systems/Render/LeaveGraveyardOverlaySystem.hpp>
+#include <Systems/Render/CompleteGraveyardPromptOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
+#include <Systems/Render/QuitGamePromptOverlaySystem.hpp>
 #include <Systems/Render/ShopOverlaySystem.hpp>
 #include <Systems/Render/TooltipOverlaySystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
@@ -67,7 +68,8 @@ void OverlayArbitrationSystem::update( sf::Time dt, sf::Time world_dt )
   if ( has_barber() ) { PROFILED( m_sys.find<Store::Type::BarberOverlaySystem>().update( dt ) ); }
   if ( has_level_depth() ) { PROFILED( m_sys.find<Store::Type::HudOverlaySystem>().render_level_depth() ); }
   if ( has_cart_overlay() ) { PROFILED( m_sys.find<Store::Type::CartOverlaySystem>().update( dt ) ); }
-  if ( has_leave_prompt() ) { PROFILED( m_sys.find<Store::Type::LeaveGraveyardOverlaySystem>().update( dt ) ); }
+  if ( has_leave_prompt() ) { PROFILED( m_sys.find<Store::Type::CompleteGraveyardPromptOverlaySystem>().update( dt ) ); }
+  if ( has_quit_prompt() ) { PROFILED( m_sys.find<Store::Type::QuitGamePromptOverlaySystem>().update( dt ) ); }
   // the tooltip countdown stops while the pause menu or grimoire is open, but not during its own (tooltip) pause
   if ( const Modal modal = active_modal( reg() ); modal == Modal::NONE or modal == Modal::TOOLTIP )
   {
@@ -87,7 +89,8 @@ OverlayArbitrationSystem::Modal OverlayArbitrationSystem::active_modal( entt::re
   const auto reason = BaseOverlaySystem::get_pause_reason( reg );
   if ( reason == Cmp::SceneSettings::Paused::Reason::PAUSEMENU ) { return Modal::PAUSEMENU; }
   if ( grimoire_open( reg ) ) { return Modal::GRIMOIRE; }
-  if ( reason == Cmp::SceneSettings::Paused::Reason::LEAVE_PROMPT ) { return Modal::LEAVE_PROMPT; }
+  if ( reason == Cmp::SceneSettings::Paused::Reason::COMPLETE_GRAVEYARD_PROMPT ) { return Modal::COMPLETE_GRAVEYARD_PROMPT; }
+  if ( reason == Cmp::SceneSettings::Paused::Reason::QUIT_GAME_PROMPT ) { return Modal::QUIT_GAME_PROMPT; }
   if ( reason == Cmp::SceneSettings::Paused::Reason::TOOLTIP ) { return Modal::TOOLTIP; }
   return Modal::NONE;
 }
@@ -130,15 +133,18 @@ void OverlayArbitrationSystem::on_overlay_event( const Events::OverlayEvent &ev 
     case Action::HEAL_PURCHASE:
       // the heal menu is handled by BarberOverlaySystem
       break;
-    case Action::LEAVE_PROMPT_OPEN:
+    case Action::COMPLETE_GRAVEYARD_PROMPT_OPEN:
       open_leave_prompt();
       break;
-    case Action::LEAVE_PREV:
-    case Action::LEAVE_NEXT:
-    case Action::LEAVE_CONFIRM:
-    case Action::LEAVE_YES:
-    case Action::LEAVE_NO:
-      // the prompt's own controls are handled by LeaveGraveyardOverlaySystem
+    case Action::QUIT_GAME_PROMPT_OPEN:
+      open_quit_prompt();
+      break;
+    case Action::PROMPT_PREV:
+    case Action::PROMPT_NEXT:
+    case Action::PROMPT_CONFIRM:
+    case Action::PROMPT_YES:
+    case Action::PROMPT_NO:
+      // the open prompt's own controls are handled by YesNoModalOverlaySystem
       break;
   }
 }
@@ -165,7 +171,7 @@ void OverlayArbitrationSystem::toggle_grimoire()
 void OverlayArbitrationSystem::open_leave_prompt()
 {
   if ( not can_open_modal( reg() ) or not has_leave_prompt() ) { return; }
-  m_sys.find<Store::Type::LeaveGraveyardOverlaySystem>().open();
+  m_sys.find<Store::Type::CompleteGraveyardPromptOverlaySystem>().open();
 }
 
 void OverlayArbitrationSystem::toggle_debug()
@@ -205,6 +211,19 @@ bool OverlayArbitrationSystem::has_cart_overlay()
 {
   // CartHorseSystem only refreshes Cmp::Cart::BarrelOverlayOpen while gameplay runs, so hide the row under any modal
   return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ) and active_modal( reg() ) == Modal::NONE;
+}
+
+void OverlayArbitrationSystem::open_quit_prompt()
+{
+  if ( not can_open_modal( reg() ) or not has_quit_prompt() ) { return; }
+  m_sys.find<Store::Type::QuitGamePromptOverlaySystem>().open();
+}
+
+bool OverlayArbitrationSystem::has_quit_prompt()
+{
+  return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ) or
+         Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::VILLAGE ) or
+         Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::SHOP );
 }
 
 bool OverlayArbitrationSystem::has_leave_prompt() { return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ); }

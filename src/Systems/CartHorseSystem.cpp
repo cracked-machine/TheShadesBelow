@@ -77,7 +77,7 @@ bool CartHorseSystem::try_activate_horse()
     // nothing to take away: the player must put at least one cadaver part in the cart first
     if ( all_barrels_empty() ) { get_systems_event_queue().trigger( Events::LeaveRefusedEvent{ horse_cmp } ); }
     // OverlayArbitrationSystem decides whether the prompt may open
-    else { get_systems_event_queue().trigger( Events::OverlayEvent( Events::OverlayEvent::OverlayActions::LEAVE_PROMPT_OPEN ) ); }
+    else { get_systems_event_queue().trigger( Events::OverlayEvent( Events::OverlayEvent::OverlayActions::COMPLETE_GRAVEYARD_PROMPT_OPEN ) ); }
     return true;
   }
   return false;

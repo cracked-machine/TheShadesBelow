@@ -70,7 +70,9 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/PauseOverlaySystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/BarrelOverlayBase.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/CartOverlaySystem.cpp
-    ${CMAKE_SOURCE_DIR}/src/Systems/Render/LeaveGraveyardOverlaySystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/Render/YesNoModalOverlaySystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/Render/CompleteGraveyardPromptOverlaySystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/Render/QuitGamePromptOverlaySystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/LevelCompleteOverlaySystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/ShopOverlaySystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/BarberOverlaySystem.cpp
