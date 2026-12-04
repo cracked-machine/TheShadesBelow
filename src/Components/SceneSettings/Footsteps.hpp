@@ -4,7 +4,7 @@
 namespace Game::Cmp::SceneSettings
 {
 
-//! @brief Scene-level setting toggling footstep effects (e.g. sound/visuals), e.g. via the F10 debug/cheat key.
+//! @brief Scene-level setting toggling footstep effects (e.g. sound/visuals), e.g. via the F12 debug/cheat key.
 struct Footsteps
 {
   //! @brief Whether footstep effects are active.

@@ -10,6 +10,7 @@
 #include <SceneControl/Scenes/LevelCompleteScene.hpp>
 #include <SceneControl/Scenes/RuinSceneLowerFloor.hpp>
 #include <SceneControl/Scenes/RuinSceneUpperFloor.hpp>
+#include <SceneControl/Scenes/SchoolScene.hpp>
 #include <SceneControl/Scenes/SettingsMenuScene.hpp>
 #include <SceneControl/Scenes/ShopScene.hpp>
 #include <SceneControl/Scenes/TitleScene.hpp>
@@ -318,6 +319,12 @@ void SceneManager::handle_events( const Events::SceneManagerEvent &event )
       SPDLOG_DEBUG( "SceneManager: Events::SceneManagerEvent::Type::ENTER_VILLAGE requested" );
       auto village_scene = std::make_unique<VillageScene>( m_sound_bank, m_system_store, m_nav_event_dispatcher );
       replace( std::move( village_scene ), RegCopyMode::ALL );
+      break;
+    }
+    case Events::SceneManagerEvent::Type::ENTER_SCHOOL: {
+      SPDLOG_DEBUG( "SceneManager: Events::SceneManagerEvent::Type::ENTER_SCHOOL requested" );
+      auto school_scene = std::make_unique<SchoolScene>( m_sound_bank, m_system_store, m_nav_event_dispatcher );
+      replace( std::move( school_scene ), RegCopyMode::ALL );
       break;
     }
     case Events::SceneManagerEvent::Type::RETURN_TO_TITLE: {

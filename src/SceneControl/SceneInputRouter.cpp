@@ -23,7 +23,6 @@
 #include <Events/CryptRoomEvent.hpp>
 #include <Events/DismissTooltipEvent.hpp>
 #include <Events/DropInventorySlotEvent.hpp>
-#include <Events/LightningEvent.hpp>
 #include <Events/LoadSettingsEvent.hpp>
 #include <Events/MoveInventorySlotEvent.hpp>
 #include <Events/OverlayEvent.hpp>
@@ -40,6 +39,7 @@
 #include <SceneControl/Events/ProcessLevelCompleteSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessRuinSceneLowerInputEvent.hpp>
 #include <SceneControl/Events/ProcessRuinSceneUpperInputEvent.hpp>
+#include <SceneControl/Events/ProcessSchoolSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessSettingsMenuSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessShopSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessTitleSceneInputEvent.hpp>
@@ -73,8 +73,9 @@ SceneInputRouter::SceneInputRouter( entt::registry &reg, sf::RenderWindow &m_win
   m_nav_event_dispatcher.sink<Events::ProcessTitleSceneInputEvent>().connect<&SceneInputRouter::title_scene_input_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessSettingsMenuSceneInputEvent>().connect<&SceneInputRouter::settings_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessGraveyardSceneInputEvent>().connect<&SceneInputRouter::graveyard_scene_state_handler>(this );
-  // the village plays like the graveyard: its graveyard-only overlays (grimoire, leave prompt) are gated on the scene id
+  // the village and school play like the graveyard: its graveyard-only overlays (grimoire, leave prompt) are gated on the scene id
   m_nav_event_dispatcher.sink<Events::ProcessVillageSceneInputEvent>().connect<&SceneInputRouter::graveyard_scene_state_handler>( this );
+  m_nav_event_dispatcher.sink<Events::ProcessSchoolSceneInputEvent>().connect<&SceneInputRouter::graveyard_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessGameoverSceneInputEvent>().connect<&SceneInputRouter::game_over_scene_state_handler>(this );
   m_nav_event_dispatcher.sink<Events::ProcessLevelCompleteSceneInputEvent>().connect<&SceneInputRouter::level_complete_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessCryptSceneInputEvent>().connect<&SceneInputRouter::crypt_scene_state_handler>( this );
@@ -784,7 +785,11 @@ void SceneInputRouter::try_handle_debug_key( [[maybe_unused]] sf::Keyboard::Scan
     Factory::Player::remove_player_last_graveyard_pos( reg() );
     enqueue( Events::SceneManagerEvent::Type::ENTER_VILLAGE );
   }
-  else if ( scancode == Scancode::F10 ) { toggle_setting<Cmp::SceneSettings::Footsteps>( "Footsteps are" ); }
+  else if ( scancode == Scancode::F10 and Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ) )
+  {
+    Factory::Player::remove_player_last_graveyard_pos( reg() );
+    enqueue( Events::SceneManagerEvent::Type::ENTER_SCHOOL );
+  }
   else if ( scancode == Scancode::F11 ) { queue_suicide_event(); }
   else if ( scancode == Scancode::Numpad3 ) { Utils::Player::get_stats( reg() ).apply( { {}, {}, {}, Cmp::Stats::Infamy{ 10 }, {}, {} } ); }
   else if ( scancode == Scancode::Numpad2 ) { Utils::Player::get_stats( reg() ).apply( { {}, {}, Cmp::Stats::Despair{ 10 }, {}, {}, {} } ); }
@@ -845,7 +850,7 @@ void SceneInputRouter::try_handle_debug_key( [[maybe_unused]] sf::Keyboard::Scan
     enqueue( Events::SceneManagerEvent::Type::LEVEL_COMPLETE );
     Factory::Player::remove_player_last_graveyard_pos( reg() );
   }
-  else if ( scancode == Scancode::F12 ) { get_systems_event_queue().trigger( Events::LightningEvent( Utils::Player::get_entity( reg() ) ) ); }
+  else if ( scancode == Scancode::F12 ) { toggle_setting<Cmp::SceneSettings::Footsteps>( "Footsteps are" ); }
 #endif // NDEBUG
 }
 

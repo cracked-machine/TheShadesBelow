@@ -6,7 +6,7 @@
 namespace Game::Events
 {
 
-//! @brief Triggers a lightning strike on `target_entt` (the player or a lightning rod), e.g. via the debug F12 key, causing the lightning
+//! @brief Triggers a lightning strike on `target_entt` (the player or a lightning rod), causing the lightning
 //! system to fire on its next update.
 struct LightningEvent
 {

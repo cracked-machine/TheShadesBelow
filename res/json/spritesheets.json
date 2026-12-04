@@ -503,6 +503,28 @@
         }
       }
     },
+    "sprite.school.boundary.ext": {
+      "spritesheet": {
+        "displayname": "sprite.school.boundary.ext",
+        "RelativeZOrder": [
+          0, 0, 0,
+          0, 0, 0,
+          0, 0, 0
+        ],
+        "texture_path": "res/textures/schoolboundary.png",
+        "sprite_indices": [
+          0, 1, 2,
+          3, 4, 5,
+          6, 7, 8
+        ],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
     "sprite.village.path.center": {
       "spritesheet": {
         "displayname": "sprite.village.path.center",
@@ -1069,6 +1091,19 @@
       "spritesheet": {
         "displayname": "sprite.well.floor",
         "texture_path": "res/textures/wellfloor.png",
+        "sprite_indices": [0, 1, 2, 3],
+        "framerate": 0,
+        "indices_per_sequence": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.school.floor": {
+      "spritesheet": {
+        "displayname": "sprite.school.floor",
+        "texture_path": "res/textures/schoolfloor.png",
         "sprite_indices": [0, 1, 2, 3],
         "framerate": 0,
         "indices_per_sequence": 1,
@@ -3412,6 +3447,34 @@
           0, 1, 2, 3, 
           4, 5, 6, 7
         ],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.school.building.wall.cap": {
+      "spritesheet": {
+        "displayname": "sprite.school.building.wall.cap",
+        "RelativeZOrder": [5],
+        "texture_path": "res/textures/school.png",
+        "sprite_indices": [0],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.school.building.wall.main": {
+      "spritesheet": {
+        "displayname": "sprite.school.building.wall.main",
+        "RelativeZOrder": [-5],
+        "texture_path": "res/textures/school.png",
+        "sprite_indices": [10],
         "indices_per_sequence": 1,
         "framerate": 0,
         "grid_size": {

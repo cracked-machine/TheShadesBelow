@@ -46,7 +46,9 @@ struct SceneManagerEvent
     //! @brief Return to the title scene.
     RETURN_TO_TITLE,
     //! @brief Jump to the village scene (final level). Debug shortcut.
-    ENTER_VILLAGE
+    ENTER_VILLAGE,
+    //! @brief Jump to the school scene. Debug shortcut.
+    ENTER_SCHOOL
   };
 
   //! @brief The scene transition requested by this event.
