@@ -5,7 +5,7 @@
 namespace Game::Cmp::Persist
 {
 
-//! @brief Minimum school room interior area, in grid cells (inside the wall ring). See ProcGen::SchoolBuildingGenerator::generate().
+//! @brief Minimum school room area, in grid cells. Leftover pieces of space smaller than this are walled in instead of becoming a room. See ProcGen::SchoolBuildingGenerator::generate().
 class SchoolRoomMinArea : public BasePersistent<int>
 {
 public:

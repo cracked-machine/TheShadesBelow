@@ -15,7 +15,8 @@ namespace Game::Scene
 {
 
 //! @brief The school scene: the hand-authored res/scenes/school.json boundary, containing a procedurally generated
-//! building of rooms linked by corridors (see Sys::ProcGen::SchoolBuildingGenerator).
+//! building of antechambers linked by corridors, with rooms filling the space around them (see
+//! Sys::ProcGen::SchoolBuildingGenerator).
 class SchoolScene : public Scene<Events::ProcessSchoolSceneInputEvent>
 {
 public:

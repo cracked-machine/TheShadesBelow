@@ -5,7 +5,7 @@
 namespace Game::Cmp::Persist
 {
 
-//! @brief Extra corridors added on top of the school's spanning tree to make loops, as a percentage of the room count. See ProcGen::SchoolBuildingGenerator::generate().
+//! @brief Extra corridors added on top of the school's spanning tree to make loops, as a percentage of the antechamber count. See ProcGen::SchoolBuildingGenerator::generate().
 class SchoolCorridorExtraLinks : public BasePersistent<int>
 {
 public:

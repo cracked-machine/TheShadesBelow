@@ -1,10 +1,13 @@
 #include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Persistent/SchoolCorridorExtraLinks.hpp>
 #include <Components/Persistent/SchoolCorridorWidth.hpp>
-#include <Components/Persistent/SchoolRoomClearance.hpp>
 #include <Components/Persistent/SchoolRoomMaxArea.hpp>
-#include <Components/Persistent/SchoolRoomMaxCount.hpp>
+#include <Components/Persistent/SchoolRoomMaxDoorways.hpp>
 #include <Components/Persistent/SchoolRoomMinArea.hpp>
+#include <Components/Persistent/SchoolAntechamberClearance.hpp>
+#include <Components/Persistent/SchoolAntechamberMaxArea.hpp>
+#include <Components/Persistent/SchoolAntechamberMaxCount.hpp>
+#include <Components/Persistent/SchoolAntechamberMinArea.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/Wall.hpp>
@@ -26,6 +29,7 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <iterator>
 #include <limits>
 #include <optional>
 
@@ -38,10 +42,17 @@ namespace
 //! @brief Manhattan distance between two cells.
 int manhattan( sf::Vector2i a, sf::Vector2i b ) { return std::abs( a.x - b.x ) + std::abs( a.y - b.y ); }
 
-//! @brief Centre cell of a room's interior.
+//! @brief The four orthogonal neighbour offsets.
+constexpr std::array<sf::Vector2i, 4> kNeighbours4{ sf::Vector2i{ 0, -1 }, sf::Vector2i{ 1, 0 }, sf::Vector2i{ 0, 1 }, sf::Vector2i{ -1, 0 } };
+
+//! @brief The eight neighbour offsets, orthogonal and diagonal.
+constexpr std::array<sf::Vector2i, 8> kNeighbours8{ sf::Vector2i{ -1, -1 }, sf::Vector2i{ 0, -1 }, sf::Vector2i{ 1, -1 }, sf::Vector2i{ -1, 0 },
+                                                   sf::Vector2i{ 1, 0 },   sf::Vector2i{ -1, 1 }, sf::Vector2i{ 0, 1 },  sf::Vector2i{ 1, 1 } };
+
+//! @brief Centre cell of an antechamber's interior.
 sf::Vector2i interior_centre( const sf::IntRect &outline ) { return outline.position + outline.size / 2; }
 
-//! @brief A spawn room side a corridor leaves from.
+//! @brief A spawn antechamber side a corridor leaves from.
 enum class Exit : int { NORTH, EAST, SOUTH };
 
 } // namespace
@@ -58,12 +69,12 @@ void SchoolBuildingGenerator::generate( sf::Vector2u map_grid_size, const sf::In
 {
   m_map_size = sf::Vector2i( map_grid_size );
   m_mask.assign( static_cast<std::size_t>( m_map_size.x ) * static_cast<std::size_t>( m_map_size.y ), CellKind::EMPTY );
-  m_rooms.clear();
-  m_clearance = Sys::PersistSystem::get<Cmp::Persist::SchoolRoomClearance>( reg() ).get_value();
+  m_antechambers.clear();
+  m_clearance = Sys::PersistSystem::get<Cmp::Persist::SchoolAntechamberClearance>( reg() ).get_value();
   m_corridor_width = Sys::PersistSystem::get<Cmp::Persist::SchoolCorridorWidth>( reg() ).get_value();
 
-  // 1. rooms: the spawn area is the first room, then the random ones
-  m_rooms.push_back( sf::IntRect{ spawn_cells.position - sf::Vector2i{ 1, 1 }, spawn_cells.size + sf::Vector2i{ 2, 2 } } );
+  // 1. antechambers: the spawn area is the first one, then the random ones
+  m_antechambers.push_back( sf::IntRect{ spawn_cells.position - sf::Vector2i{ 1, 1 }, spawn_cells.size + sf::Vector2i{ 2, 2 } } );
   for ( int cy = spawn_cells.position.y; cy < spawn_cells.position.y + spawn_cells.size.y; ++cy )
   {
     for ( int cx = spawn_cells.position.x; cx < spawn_cells.position.x + spawn_cells.size.x; ++cx )
@@ -72,32 +83,38 @@ void SchoolBuildingGenerator::generate( sf::Vector2u map_grid_size, const sf::In
     }
   }
   const sf::Vector2f start_px = Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( reg() );
-  place_rooms( Utils::Grid::px_to_cell( start_px ) );
+  place_antechambers( Utils::Grid::px_to_cell( start_px ) );
 
   // 2. corridors
-  connect_spawn_room();
-  connect_rooms();
+  connect_spawn_antechamber();
+  connect_antechambers();
 
-  // 3. walls and caps around every room and corridor
-  build_walls();
+  // 3. walls around every antechamber and corridor
+  mark_walls();
 
-  SPDLOG_INFO( "Generated school building: {} rooms (plus the spawn room)", m_rooms.size() - 1 );
+  // 4. rooms in the space left over
+  const std::size_t room_count = carve_rooms();
+
+  // 5. wall and cap entities, including the rooms' partition walls
+  build_wall_entities();
+
+  SPDLOG_INFO( "Generated school building: {} antechambers (plus the spawn antechamber), {} rooms", m_antechambers.size() - 1, room_count );
 }
 
-void SchoolBuildingGenerator::place_rooms( sf::Vector2i start_cell )
+void SchoolBuildingGenerator::place_antechambers( sf::Vector2i start_cell )
 {
-  const int max_count = Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMaxCount>( reg() ).get_value();
-  const int min_area = Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMinArea>( reg() ).get_value();
-  const int max_area = Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMaxArea>( reg() ).get_value();
+  const int max_count = Sys::PersistSystem::get<Cmp::Persist::SchoolAntechamberMaxCount>( reg() ).get_value();
+  const int min_area = Sys::PersistSystem::get<Cmp::Persist::SchoolAntechamberMinArea>( reg() ).get_value();
+  const int max_area = Sys::PersistSystem::get<Cmp::Persist::SchoolAntechamberMaxArea>( reg() ).get_value();
   const int map_w = m_map_size.x;
   const int map_h = m_map_size.y;
 
   int attempts = 0;
-  while ( static_cast<int>( m_rooms.size() ) - 1 < max_count )
+  while ( static_cast<int>( m_antechambers.size() ) - 1 < max_count )
   {
     if ( attempts++ >= kMaxAttempts )
     {
-      SPDLOG_WARN( "Max attempts reached when generating school rooms, placed {}/{}.", m_rooms.size() - 1, max_count );
+      SPDLOG_WARN( "Max attempts reached when generating school antechambers, placed {}/{}.", m_antechambers.size() - 1, max_count );
       break;
     }
 
@@ -131,28 +148,28 @@ void SchoolBuildingGenerator::place_rooms( sf::Vector2i start_cell )
     if ( not fits ) continue;
 
     const sf::IntRect outline = outline_of( interior );
-    SPDLOG_DEBUG( "School room at ({}, {}) interior {}x{} ({} cells, rolled {}x{})", origin.x, origin.y, interior.x, interior.y,
+    SPDLOG_DEBUG( "School antechamber at ({}, {}) interior {}x{} ({} cells, rolled {}x{})", origin.x, origin.y, interior.x, interior.y,
                   interior.x * interior.y, iw, ih );
-    m_rooms.push_back( outline );
+    m_antechambers.push_back( outline );
     carve( sf::IntRect{ outline.position + sf::Vector2i{ 1, 1 }, interior } );
   }
 }
 
-void SchoolBuildingGenerator::connect_spawn_room()
+void SchoolBuildingGenerator::connect_spawn_antechamber()
 {
-  if ( m_rooms.size() < 2 )
+  if ( m_antechambers.size() < 2 )
   {
-    SPDLOG_WARN( "No school rooms to connect the spawn room to" );
+    SPDLOG_WARN( "No school antechambers to connect the spawn antechamber to" );
     return;
   }
 
-  const sf::IntRect &spawn = m_rooms.front();
+  const sf::IntRect &spawn = m_antechambers.front();
   const int left = spawn.position.x + 1;
   const int top = spawn.position.y + 1;
   const int right = spawn.position.x + spawn.size.x - 2;
   const int bottom = spawn.position.y + spawn.size.y - 2;
   const int w = m_corridor_width;
-  // the stub runs past the spawn room's clearance, so it ends beyond any room's wall
+  // the stub runs past the spawn antechamber's clearance, so it ends beyond any antechamber's wall
   const int stub = m_clearance + 1;
   const int mid_x = left + std::max( 0, ( right - left + 1 - w ) / 2 );
   const int mid_y = top + std::max( 0, ( bottom - top + 1 - w ) / 2 );
@@ -179,7 +196,7 @@ void SchoolBuildingGenerator::connect_spawn_room()
     }
     carve( stub_cells );
 
-    // nearest room whose centre lies beyond the stub in the exit direction; else the nearest room overall
+    // nearest antechamber whose centre lies beyond the stub in the exit direction; else the nearest one overall
     auto beyond = [&]( sf::Vector2i c )
     {
       switch ( exit )
@@ -192,39 +209,39 @@ void SchoolBuildingGenerator::connect_spawn_room()
     };
     std::optional<std::size_t> best;
     std::optional<std::size_t> best_any;
-    for ( std::size_t i = 1; i < m_rooms.size(); ++i )
+    for ( std::size_t i = 1; i < m_antechambers.size(); ++i )
     {
-      const sf::Vector2i anchor = corridor_anchor( m_rooms.at( i ) );
+      const sf::Vector2i anchor = corridor_anchor( m_antechambers.at( i ) );
       const int d = manhattan( stub_end, anchor );
-      if ( not best_any or d < manhattan( stub_end, corridor_anchor( m_rooms.at( *best_any ) ) ) ) best_any = i;
-      if ( beyond( anchor ) and ( not best or d < manhattan( stub_end, corridor_anchor( m_rooms.at( *best ) ) ) ) ) best = i;
+      if ( not best_any or d < manhattan( stub_end, corridor_anchor( m_antechambers.at( *best_any ) ) ) ) best_any = i;
+      if ( beyond( anchor ) and ( not best or d < manhattan( stub_end, corridor_anchor( m_antechambers.at( *best ) ) ) ) ) best = i;
     }
     if ( not best )
     {
-      SPDLOG_WARN( "No school room beyond spawn exit {}, linking the nearest room instead", static_cast<int>( exit ) );
+      SPDLOG_WARN( "No school antechamber beyond spawn exit {}, linking the nearest one instead", static_cast<int>( exit ) );
       best = best_any;
     }
 
-    // leave along the exit axis first, so the corridor never doubles back into the spawn room
-    carve_corridor( stub_end, corridor_anchor( m_rooms.at( *best ) ), exit == Exit::EAST );
+    // leave along the exit axis first, so the corridor never doubles back into the spawn antechamber
+    carve_corridor( stub_end, corridor_anchor( m_antechambers.at( *best ) ), exit == Exit::EAST );
   }
 }
 
-void SchoolBuildingGenerator::connect_rooms()
+void SchoolBuildingGenerator::connect_antechambers()
 {
-  // the random rooms only; the spawn room (index 0) is linked by connect_spawn_room()
+  // the random antechambers only; the spawn antechamber (index 0) is linked by connect_spawn_antechamber()
   const std::size_t first = 1;
-  const std::size_t count = m_rooms.size();
+  const std::size_t count = m_antechambers.size();
   if ( count <= first + 1 ) return;
 
   std::vector<sf::Vector2i> anchors;
   anchors.reserve( count );
-  for ( const auto &room : m_rooms )
+  for ( const auto &antechamber : m_antechambers )
   {
-    anchors.push_back( corridor_anchor( room ) );
+    anchors.push_back( corridor_anchor( antechamber ) );
   }
 
-  // Prim's minimum spanning tree over the room centres
+  // Prim's minimum spanning tree over the antechamber centres
   std::vector<std::pair<std::size_t, std::size_t>> links;
   std::vector<bool> in_tree( count, false );
   std::vector<int> best_dist( count, std::numeric_limits<int>::max() );
@@ -253,7 +270,7 @@ void SchoolBuildingGenerator::connect_rooms()
   auto is_linked = [&]( std::size_t a, std::size_t b )
   { return std::ranges::any_of( links, [&]( const auto &l ) { return ( l.first == a and l.second == b ) or ( l.first == b and l.second == a ); } ); };
 
-  // loops: each room's nearest room it isn't linked to yet, shortest first
+  // loops: each antechamber's nearest one it isn't linked to yet, shortest first
   const int extra_pct = Sys::PersistSystem::get<Cmp::Persist::SchoolCorridorExtraLinks>( reg() ).get_value();
   const auto extra_count = static_cast<std::size_t>( std::lround( static_cast<double>( ( count - first ) * extra_pct ) / 100.0 ) );
   std::vector<std::pair<std::size_t, std::size_t>> candidates;
@@ -280,25 +297,301 @@ void SchoolBuildingGenerator::connect_rooms()
   SPDLOG_DEBUG( "School corridors: {} tree links, {} extra links", count - first - 1, extras );
 }
 
-void SchoolBuildingGenerator::build_walls()
+void SchoolBuildingGenerator::mark_walls()
 {
-  constexpr std::array<sf::Vector2i, 8> kNeighbours{ sf::Vector2i{ -1, -1 }, sf::Vector2i{ 0, -1 }, sf::Vector2i{ 1, -1 }, sf::Vector2i{ -1, 0 },
-                                                    sf::Vector2i{ 1, 0 },   sf::Vector2i{ -1, 1 }, sf::Vector2i{ 0, 1 },  sf::Vector2i{ 1, 1 } };
+  // the scene's own walls (the boundary) close off whatever they border, so they never get a building wall
+  for ( int cy = 0; cy < m_map_size.y; ++cy )
+  {
+    for ( int cx = 0; cx < m_map_size.x; ++cx )
+    {
+      const sf::Vector2i cell{ cx, cy };
+      if ( get_cell( cell ) == CellKind::EMPTY and is_wall_within( sf::IntRect{ cell, { 1, 1 } } ) ) set_cell( cell, CellKind::SCENE_WALL );
+    }
+  }
 
-  // mark first, so the wall entities created below don't affect which cells become walls
   for ( int cy = 0; cy < m_map_size.y; ++cy )
   {
     for ( int cx = 0; cx < m_map_size.x; ++cx )
     {
       const sf::Vector2i cell{ cx, cy };
       if ( get_cell( cell ) != CellKind::EMPTY ) continue;
-      const bool borders_floor = std::ranges::any_of( kNeighbours, [&]( sf::Vector2i d )
+      const bool borders_floor = std::ranges::any_of( kNeighbours8, [&]( sf::Vector2i d )
                                                       { return in_bounds( cell + d ) and get_cell( cell + d ) == CellKind::FLOOR; } );
-      // the boundary wall already closes off this side (e.g. the spawn room's west side)
-      if ( borders_floor and not is_wall_within( sf::IntRect{ cell, { 1, 1 } } ) ) set_cell( cell, CellKind::WALL );
+      if ( borders_floor ) set_cell( cell, CellKind::WALL );
+    }
+  }
+}
+
+std::size_t SchoolBuildingGenerator::carve_rooms()
+{
+  const auto min_area = static_cast<std::size_t>( Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMinArea>( reg() ).get_value() );
+  const auto max_area = static_cast<std::size_t>( Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMaxArea>( reg() ).get_value() );
+
+  // the antechambers and corridors so far form the network every room must connect to
+  m_region.assign( m_mask.size(), kNoRegion );
+  for ( std::size_t i = 0; i < m_mask.size(); ++i )
+  {
+    if ( m_mask.at( i ) == CellKind::FLOOR ) m_region.at( i ) = kNetworkRegion;
+  }
+
+  remove_slivers();
+  std::vector<sf::Vector2i> all_empty;
+  for ( int cy = 0; cy < m_map_size.y; ++cy )
+  {
+    for ( int cx = 0; cx < m_map_size.x; ++cx )
+    {
+      if ( get_cell( { cx, cy } ) == CellKind::EMPTY ) all_empty.emplace_back( cx, cy );
+    }
+  }
+  std::vector<std::vector<sf::Vector2i>> pending = empty_components( all_empty );
+
+  // split the leftover space until every piece fits a room, dropping the pieces too small to be one
+  std::size_t room_count = 0;
+  int partitions = 0;
+  int dropped = 0;
+  while ( not pending.empty() )
+  {
+    std::vector<sf::Vector2i> cells = std::move( pending.back() );
+    pending.pop_back();
+    // a later split or sliver pass may have walled some of these in
+    std::erase_if( cells, [&]( sf::Vector2i cell ) { return get_cell( cell ) != CellKind::EMPTY; } );
+    if ( cells.empty() ) continue;
+
+    if ( cells.size() > max_area and split_region( cells ) )
+    {
+      ++partitions;
+      remove_slivers();
+      auto pieces = empty_components( cells );
+      pending.insert( pending.end(), std::make_move_iterator( pieces.begin() ), std::make_move_iterator( pieces.end() ) );
+      continue;
+    }
+
+    const sf::IntRect box = bounding_box( cells );
+    if ( cells.size() < min_area or box.size.x < kMinInteriorSide or box.size.y < kMinInteriorSide )
+    {
+      // walled in, so it reads as solid rather than as a hole in the floor
+      for ( const auto &cell : cells )
+      {
+        set_cell( cell, CellKind::WALL );
+      }
+      ++dropped;
+      continue;
+    }
+
+    ++room_count;
+    for ( const auto &cell : cells )
+    {
+      set_cell( cell, CellKind::FLOOR );
+      m_region.at( cell_index( cell ) ) = static_cast<int>( room_count );
     }
   }
 
+  const std::size_t sealed = add_doorways( room_count );
+  SPDLOG_DEBUG( "School rooms: {} rooms, {} partition walls, {} pieces too small, {} rooms walled in (no doorway)", room_count, partitions, dropped,
+                sealed );
+  return room_count - sealed;
+}
+
+void SchoolBuildingGenerator::remove_slivers()
+{
+  auto is_empty = [&]( sf::Vector2i cell ) { return in_bounds( cell ) and get_cell( cell ) == CellKind::EMPTY; };
+  bool changed = true;
+  while ( changed )
+  {
+    changed = false;
+    for ( int cy = 0; cy < m_map_size.y; ++cy )
+    {
+      for ( int cx = 0; cx < m_map_size.x; ++cx )
+      {
+        const sf::Vector2i cell{ cx, cy };
+        if ( not is_empty( cell ) ) continue;
+        // one cell wide, across either axis
+        const bool thin_x = not is_empty( cell + sf::Vector2i{ -1, 0 } ) and not is_empty( cell + sf::Vector2i{ 1, 0 } );
+        const bool thin_y = not is_empty( cell + sf::Vector2i{ 0, -1 } ) and not is_empty( cell + sf::Vector2i{ 0, 1 } );
+        // only touches another empty cell diagonally, through a gap the player could squeeze through
+        const bool pinched = std::ranges::any_of( std::array{ sf::Vector2i{ -1, -1 }, sf::Vector2i{ 1, -1 }, sf::Vector2i{ -1, 1 }, sf::Vector2i{ 1, 1 } },
+                                                  [&]( sf::Vector2i d )
+                                                  {
+                                                    return is_empty( cell + d ) and not is_empty( cell + sf::Vector2i{ d.x, 0 } ) and
+                                                           not is_empty( cell + sf::Vector2i{ 0, d.y } );
+                                                  } );
+        if ( thin_x or thin_y or pinched )
+        {
+          set_cell( cell, CellKind::WALL );
+          changed = true;
+        }
+      }
+    }
+  }
+}
+
+std::vector<std::vector<sf::Vector2i>> SchoolBuildingGenerator::empty_components( const std::vector<sf::Vector2i> &seeds ) const
+{
+  std::vector<std::vector<sf::Vector2i>> components;
+  std::vector<bool> visited( m_mask.size(), false );
+  std::vector<sf::Vector2i> stack;
+  for ( const auto &seed : seeds )
+  {
+    if ( get_cell( seed ) != CellKind::EMPTY or visited.at( cell_index( seed ) ) ) continue;
+    std::vector<sf::Vector2i> component;
+    visited.at( cell_index( seed ) ) = true;
+    stack.push_back( seed );
+    while ( not stack.empty() )
+    {
+      const sf::Vector2i cell = stack.back();
+      stack.pop_back();
+      component.push_back( cell );
+      for ( const auto &d : kNeighbours4 )
+      {
+        const sf::Vector2i next = cell + d;
+        if ( not in_bounds( next ) or get_cell( next ) != CellKind::EMPTY or visited.at( cell_index( next ) ) ) continue;
+        visited.at( cell_index( next ) ) = true;
+        stack.push_back( next );
+      }
+    }
+    components.push_back( std::move( component ) );
+  }
+  return components;
+}
+
+bool SchoolBuildingGenerator::split_region( const std::vector<sf::Vector2i> &cells )
+{
+  const sf::IntRect box = bounding_box( cells );
+  // each side of the partition keeps at least a minimum room side
+  const int min_span = 2 * kMinInteriorSide + 1;
+  const bool can_split_x = box.size.x >= min_span;
+  const bool can_split_y = box.size.y >= min_span;
+  if ( not can_split_x and not can_split_y ) return false;
+
+  // a vertical partition across the longer x side, else a horizontal one
+  const bool vertical = can_split_x and ( box.size.x >= box.size.y or not can_split_y );
+  const int lo = ( vertical ? box.position.x : box.position.y ) + kMinInteriorSide;
+  const int hi = ( vertical ? box.position.x + box.size.x : box.position.y + box.size.y ) - 1 - kMinInteriorSide;
+  const int line = Cmp::RandomInt{ lo, hi }.gen();
+
+  bool split = false;
+  for ( const auto &cell : cells )
+  {
+    if ( ( vertical ? cell.x : cell.y ) != line ) continue;
+    set_cell( cell, CellKind::WALL );
+    split = true;
+  }
+  return split;
+}
+
+std::size_t SchoolBuildingGenerator::add_doorways( std::size_t room_count )
+{
+  const int max_doorways = Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMaxDoorways>( reg() ).get_value();
+  auto region_at = [&]( sf::Vector2i cell ) { return in_bounds( cell ) ? m_region.at( cell_index( cell ) ) : kNoRegion; };
+
+  // a wall cell between two different regions, in a straight wall run (not a corner, not next to another doorway)
+  struct Doorway
+  {
+    sf::Vector2i cell;
+    int a;
+    int b;
+  };
+  auto still_valid = [&]( const Doorway &door )
+  {
+    if ( get_cell( door.cell ) != CellKind::WALL ) return false;
+    for ( const auto &d : kNeighbours4 )
+    {
+      const bool across = region_at( door.cell - d ) == door.a and region_at( door.cell + d ) == door.b;
+      if ( not across ) continue;
+      const sf::Vector2i side{ d.y, d.x };
+      return get_cell( door.cell + side ) != CellKind::FLOOR and get_cell( door.cell - side ) != CellKind::FLOOR;
+    }
+    return false;
+  };
+
+  std::vector<Doorway> candidates;
+  for ( int cy = 1; cy < m_map_size.y - 1; ++cy )
+  {
+    for ( int cx = 1; cx < m_map_size.x - 1; ++cx )
+    {
+      const sf::Vector2i cell{ cx, cy };
+      if ( get_cell( cell ) != CellKind::WALL ) continue;
+      for ( const auto &d : std::array{ sf::Vector2i{ 1, 0 }, sf::Vector2i{ 0, 1 } } )
+      {
+        const int a = region_at( cell - d );
+        const int b = region_at( cell + d );
+        if ( a == kNoRegion or b == kNoRegion or a == b or ( a == kNetworkRegion and b == kNetworkRegion ) ) continue;
+        if ( still_valid( Doorway{ cell, a, b } ) ) candidates.push_back( Doorway{ cell, a, b } );
+      }
+    }
+  }
+
+  std::vector<bool> connected( room_count + 1, false );
+  connected.at( static_cast<std::size_t>( kNetworkRegion ) ) = true;
+  std::vector<int> doorway_count( room_count + 1, 0 );
+  auto open = [&]( const Doorway &door )
+  {
+    set_cell( door.cell, CellKind::FLOOR );
+    ++doorway_count.at( static_cast<std::size_t>( door.a ) );
+    ++doorway_count.at( static_cast<std::size_t>( door.b ) );
+  };
+  // a random still-valid doorway out of `room` that passes `accept`
+  auto pick = [&]( int room, auto accept ) -> std::optional<Doorway>
+  {
+    std::vector<Doorway> options;
+    for ( const auto &door : candidates )
+    {
+      if ( door.a != room and door.b != room ) continue;
+      const int other = door.a == room ? door.b : door.a;
+      if ( accept( other ) and still_valid( door ) ) options.push_back( door );
+    }
+    if ( options.empty() ) return std::nullopt;
+    return options.at( static_cast<std::size_t>( Cmp::RandomInt{ 0, static_cast<int>( options.size() ) - 1 }.gen() ) );
+  };
+
+  // connect every room: straight into the network if it can, else into a room that is already connected
+  bool progress = true;
+  while ( progress )
+  {
+    progress = false;
+    for ( int room = 1; room <= static_cast<int>( room_count ); ++room )
+    {
+      if ( connected.at( static_cast<std::size_t>( room ) ) ) continue;
+      auto door = pick( room, []( int other ) { return other == kNetworkRegion; } );
+      if ( not door ) door = pick( room, [&]( int other ) { return connected.at( static_cast<std::size_t>( other ) ); } );
+      if ( not door ) continue;
+      open( *door );
+      connected.at( static_cast<std::size_t>( room ) ) = true;
+      progress = true;
+    }
+  }
+
+  // no way in: wall the room in rather than leave it sealed off
+  std::size_t sealed = 0;
+  for ( std::size_t i = 0; i < m_mask.size(); ++i )
+  {
+    const int region = m_region.at( i );
+    if ( region <= kNetworkRegion or connected.at( static_cast<std::size_t>( region ) ) ) continue;
+    m_mask.at( i ) = CellKind::WALL;
+    m_region.at( i ) = kNoRegion;
+  }
+  for ( std::size_t room = 1; room <= room_count; ++room )
+  {
+    if ( not connected.at( room ) ) ++sealed;
+  }
+
+  // extra doorways, up to a random count per room, to any connected neighbour
+  for ( int room = 1; room <= static_cast<int>( room_count ); ++room )
+  {
+    if ( not connected.at( static_cast<std::size_t>( room ) ) ) continue;
+    const int wanted = Cmp::RandomInt{ 1, max_doorways }.gen();
+    while ( doorway_count.at( static_cast<std::size_t>( room ) ) < wanted )
+    {
+      const auto door = pick( room, [&]( int other ) { return connected.at( static_cast<std::size_t>( other ) ); } );
+      if ( not door ) break;
+      open( *door );
+    }
+  }
+  return sealed;
+}
+
+void SchoolBuildingGenerator::build_wall_entities()
+{
   const Sprites::SpriteSheet &ss_main = Sys::SpriteStore::instance().get( "sprite.school.building.wall.main" );
   const Sprites::SpriteSheet &ss_cap = Sys::SpriteStore::instance().get( "sprite.school.building.wall.cap" );
   const auto reserved_sm = m_reserved_sm.lock();
@@ -314,6 +607,19 @@ void SchoolBuildingGenerator::build_walls()
     }
   }
   SPDLOG_DEBUG( "School building: {} wall cells", wall_count );
+}
+
+sf::IntRect SchoolBuildingGenerator::bounding_box( const std::vector<sf::Vector2i> &cells )
+{
+  if ( cells.empty() ) return {};
+  sf::Vector2i lo = cells.front();
+  sf::Vector2i hi = cells.front();
+  for ( const auto &cell : cells )
+  {
+    lo = { std::min( lo.x, cell.x ), std::min( lo.y, cell.y ) };
+    hi = { std::max( hi.x, cell.x ), std::max( hi.y, cell.y ) };
+  }
+  return { lo, hi - lo + sf::Vector2i{ 1, 1 } };
 }
 
 sf::IntRect SchoolBuildingGenerator::footprint_cells( const sf::IntRect &outline )
@@ -332,9 +638,9 @@ bool SchoolBuildingGenerator::can_place( const sf::IntRect &footprint, sf::Vecto
   const sf::IntRect spaced{ footprint.position - sf::Vector2i{ m_clearance, m_clearance },
                             footprint.size + sf::Vector2i{ 2 * m_clearance, 2 * m_clearance } };
   if ( spaced.contains( start_cell ) ) return false;
-  for ( const auto &room : m_rooms )
+  for ( const auto &antechamber : m_antechambers )
   {
-    if ( spaced.findIntersection( footprint_cells( room ) ).has_value() ) return false;
+    if ( spaced.findIntersection( footprint_cells( antechamber ) ).has_value() ) return false;
   }
   if ( is_wall_within( spaced ) ) return false;
   return not is_area_blocked( footprint );
@@ -417,15 +723,14 @@ bool SchoolBuildingGenerator::in_bounds( sf::Vector2i cell ) const
   return cell.x >= 0 and cell.y >= 0 and cell.x < m_map_size.x and cell.y < m_map_size.y;
 }
 
-SchoolBuildingGenerator::CellKind SchoolBuildingGenerator::get_cell( sf::Vector2i cell ) const
+std::size_t SchoolBuildingGenerator::cell_index( sf::Vector2i cell ) const
 {
-  return m_mask.at( static_cast<std::size_t>( cell.y ) * static_cast<std::size_t>( m_map_size.x ) + static_cast<std::size_t>( cell.x ) );
+  return static_cast<std::size_t>( cell.y ) * static_cast<std::size_t>( m_map_size.x ) + static_cast<std::size_t>( cell.x );
 }
 
-void SchoolBuildingGenerator::set_cell( sf::Vector2i cell, CellKind kind )
-{
-  m_mask.at( static_cast<std::size_t>( cell.y ) * static_cast<std::size_t>( m_map_size.x ) + static_cast<std::size_t>( cell.x ) ) = kind;
-}
+SchoolBuildingGenerator::CellKind SchoolBuildingGenerator::get_cell( sf::Vector2i cell ) const { return m_mask.at( cell_index( cell ) ); }
+
+void SchoolBuildingGenerator::set_cell( sf::Vector2i cell, CellKind kind ) { m_mask.at( cell_index( cell ) ) = kind; }
 
 entt::entity SchoolBuildingGenerator::world_tile_at( sf::Vector2i cell )
 {

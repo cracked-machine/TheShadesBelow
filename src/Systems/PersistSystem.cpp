@@ -161,10 +161,13 @@
 #include <Components/Persistent/ToxicImmunityMeterTint.hpp>
 #include <Components/Persistent/VenomHealthDmgPerSec.hpp>
 #include <Components/Persistent/VertigoHealthDmgPerSec.hpp>
-#include <Components/Persistent/SchoolRoomMaxCount.hpp>
+#include <Components/Persistent/SchoolAntechamberMaxCount.hpp>
+#include <Components/Persistent/SchoolAntechamberMinArea.hpp>
+#include <Components/Persistent/SchoolAntechamberMaxArea.hpp>
+#include <Components/Persistent/SchoolAntechamberClearance.hpp>
 #include <Components/Persistent/SchoolRoomMinArea.hpp>
 #include <Components/Persistent/SchoolRoomMaxArea.hpp>
-#include <Components/Persistent/SchoolRoomClearance.hpp>
+#include <Components/Persistent/SchoolRoomMaxDoorways.hpp>
 #include <Components/Persistent/SchoolCorridorWidth.hpp>
 #include <Components/Persistent/SchoolCorridorExtraLinks.hpp>
 #include <Components/Persistent/VillageBuildingClearance.hpp>
@@ -269,12 +272,15 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::VillageBuildingClearance>();
   add_component<Cmp::Persist::VillagePathMinWidth>();
   add_component<Cmp::Persist::VillagePathMaxWidth>();
-  add_component<Cmp::Persist::SchoolRoomMaxCount>();
-  add_component<Cmp::Persist::SchoolRoomMinArea>();
-  add_component<Cmp::Persist::SchoolRoomMaxArea>();
-  add_component<Cmp::Persist::SchoolRoomClearance>();
+  add_component<Cmp::Persist::SchoolAntechamberMaxCount>();
+  add_component<Cmp::Persist::SchoolAntechamberMinArea>();
+  add_component<Cmp::Persist::SchoolAntechamberMaxArea>();
+  add_component<Cmp::Persist::SchoolAntechamberClearance>();
   add_component<Cmp::Persist::SchoolCorridorWidth>();
   add_component<Cmp::Persist::SchoolCorridorExtraLinks>();
+  add_component<Cmp::Persist::SchoolRoomMinArea>();
+  add_component<Cmp::Persist::SchoolRoomMaxArea>();
+  add_component<Cmp::Persist::SchoolRoomMaxDoorways>();
   add_component<Cmp::Persist::GraveyardProcGenInitChance>();
   add_component<Cmp::Persist::GraveyardProcGenMaxIterations>();
   add_component<Cmp::Persist::GraveyardProcGenBirthThreshold>();

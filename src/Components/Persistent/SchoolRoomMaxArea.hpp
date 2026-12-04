@@ -5,7 +5,7 @@
 namespace Game::Cmp::Persist
 {
 
-//! @brief Maximum school room interior area, in grid cells (inside the wall ring). See ProcGen::SchoolBuildingGenerator::generate().
+//! @brief Maximum school room area, in grid cells. Larger leftover spaces are split by partition walls until every piece fits. See ProcGen::SchoolBuildingGenerator::generate().
 class SchoolRoomMaxArea : public BasePersistent<int>
 {
 public:
