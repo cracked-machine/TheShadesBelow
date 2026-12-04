@@ -34,6 +34,7 @@ namespace Game::Sys::ProcGen
 //!          5. Every wall cell becomes a blocking "sprite.school.building.wall.main" wall, with a
 //!             "sprite.school.building.wall.cap" in the cell above (same scheme as VillageBuildingGenerator). Walls
 //!             and caps are added to the scene's reserved grid.
+//!          The finished rooms are published as a Cmp::School::RoomLayout on a new entity.
 class SchoolBuildingGenerator : public BaseSystem
 {
 public:
@@ -108,6 +109,9 @@ private:
 
   //! @brief Create the wall and cap entities of every building wall cell.
   void build_wall_entities();
+
+  //! @brief Create the scene's Cmp::School::RoomLayout from the finished mask, for the visibility mask.
+  void publish_room_layout();
 
   //! @brief The smallest rect, in grid cells, holding every cell of `cells`.
   static sf::IntRect bounding_box( const std::vector<sf::Vector2i> &cells );

@@ -1,9 +1,15 @@
 #include <Components/AnimData.hpp>
 #include <Components/NoRender.hpp>
+#include <Components/Persistent/SchoolMaskHidesWalls.hpp>
+#include <Components/Persistent/VillageMaskHidesWalls.hpp>
 #include <Components/Position.hpp>
+#include <Components/School/RoomLayout.hpp>
+#include <Components/School/VisibilityMask.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/VisibilityMask.hpp>
 #include <Sprites/SpriteSheet.hpp>
+#include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/Render/VisibilityMaskRenderSystem.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
@@ -36,10 +42,14 @@ void VisibilityMaskRenderSystem::update( sf::Time dt )
   {
     const bool inside = find_player_building( mask_cmp );
     update_fade( mask_cmp, inside, dt );
-    reset_heights();
-    fill_outside_heights();
-    fill_inside_heights( mask_cmp );
+    reset_spans();
+    fill_outside_spans();
+    fill_inside_spans( mask_cmp );
     rebuild_vertices( mask_cmp );
+  }
+  for ( auto [mask_entt, mask_cmp] : reg().view<Cmp::School::VisibilityMask>().each() )
+  {
+    update_school_mask( mask_cmp, dt );
   }
 }
 
@@ -51,7 +61,97 @@ void VisibilityMaskRenderSystem::draw( const Cmp::Village::VisibilityMask &mask_
   {
     m_sys.find<Store::Type::RenderGameSystem>().draw_animated_sprite( Utils::Player::get_entity( reg() ) );
   }
-  else { draw_player_outside_building( mask_cmp ); }
+  else
+  {
+    draw_player_outside_building( mask_cmp );
+    draw_player_over_hidden_walls( mask_cmp );
+  }
+}
+
+void VisibilityMaskRenderSystem::draw( const Cmp::School::VisibilityMask &mask_cmp )
+{
+  draw_world( mask_cmp.vertices );
+  if ( Utils::Player::is_flying_elevated( reg() ) )
+  {
+    m_sys.find<Store::Type::RenderGameSystem>().draw_animated_sprite( Utils::Player::get_entity( reg() ) );
+  }
+}
+
+void VisibilityMaskRenderSystem::update_school_mask( Cmp::School::VisibilityMask &mask_cmp, sf::Time dt )
+{
+  mask_cmp.vertices.clear();
+  auto layout_view = reg().view<Cmp::School::RoomLayout>();
+  if ( layout_view.empty() ) return;
+  const auto &layout = layout_view.get<Cmp::School::RoomLayout>( layout_view.front() );
+  mask_cmp.room_visibility.resize( static_cast<std::size_t>( layout.get_room_count() ) + 1, 0.f );
+
+  // every region the player's bounds overlap is shown, so stepping through a doorway never hides part of them
+  constexpr sf::Vector2f kInset{ 0.01f, 0.01f };
+  const Cmp::Position &player_pos = Utils::Player::get_position( reg() );
+  const sf::Vector2f tl = player_pos.position + kInset;
+  const sf::Vector2f br = player_pos.position + player_pos.size - kInset;
+  const std::array<sf::Vector2i, 4> corners{ Utils::Grid::px_to_cell( tl ), Utils::Grid::px_to_cell( { br.x, tl.y } ),
+                                             Utils::Grid::px_to_cell( { tl.x, br.y } ), Utils::Grid::px_to_cell( br ) };
+
+  auto overlaps = [&]( int region ) { return std::ranges::any_of( corners, [&]( sf::Vector2i c ) { return layout.room_at( c ) == region; } ); };
+  // standing squarely in a doorway (in no region): show the corridors and antechambers
+  const bool in_doorway = overlaps( Cmp::School::RoomLayout::kNoRoom ) and
+                          std::ranges::all_of( corners, [&]( sf::Vector2i c ) { return layout.room_at( c ) == Cmp::School::RoomLayout::kNoRoom; } );
+
+  const float step = dt.asSeconds() / Cmp::School::VisibilityMask::kFadeSeconds;
+  for ( std::size_t region = 0; region < mask_cmp.room_visibility.size(); ++region )
+  {
+    const int region_id = static_cast<int>( region );
+    const bool shown = overlaps( region_id ) or ( region_id == Cmp::School::RoomLayout::kNetwork and in_doorway );
+    float &visibility = mask_cmp.room_visibility.at( region );
+    if ( not mask_cmp.initialised ) { visibility = shown ? 1.f : 0.f; }
+    else { visibility = std::clamp( visibility + ( shown ? step : -step ), 0.f, 1.f ); }
+  }
+  mask_cmp.initialised = true;
+
+  set_view_cells();
+  const bool hide_walls = Sys::PersistSystem::get<Cmp::Persist::SchoolMaskHidesWalls>( reg() ).get_value();
+  auto region_visibility = [&]( sf::Vector2i cell )
+  {
+    const int region = layout.room_at( cell );
+    return region == Cmp::School::RoomLayout::kNoRoom ? 0.f : mask_cmp.room_visibility.at( static_cast<std::size_t>( region ) );
+  };
+  // a wall or doorway cell is as visible as the most visible region it borders, so the walls of the shown regions stay
+  // shown. Without hide_walls, walls are never masked; the scene's own walls (the map's outer wall) never are.
+  auto wall_alpha = [&]( sf::Vector2i cell )
+  {
+    if ( not hide_walls or layout.is_scene_wall_at( cell ) ) return 0.f;
+    float visibility = 0.f;
+    for ( int dy = -1; dy <= 1; ++dy )
+    {
+      for ( int dx = -1; dx <= 1; ++dx )
+      {
+        visibility = std::max( visibility, region_visibility( cell + sf::Vector2i{ dx, dy } ) );
+      }
+    }
+    return 1.f - visibility;
+  };
+
+  const float gap = school_cap_gap();
+  const float full = Constants::kGridSizePxF.y;
+  for ( int cy = m_view_cells.position.y; cy < m_view_cells.position.y + m_view_cells.size.y; ++cy )
+  {
+    for ( int cx = m_view_cells.position.x; cx < m_view_cells.position.x + m_view_cells.size.x; ++cx )
+    {
+      const sf::Vector2i cell{ cx, cy };
+      // what the cell itself holds: a region's floor, or a wall/doorway
+      const float content_alpha = layout.room_at( cell ) == Cmp::School::RoomLayout::kNoRoom ? wall_alpha( cell ) : 1.f - region_visibility( cell );
+      const sf::Vector2f cell_px = Utils::Grid::cell_to_px( cell );
+      const float right = cell_px.x + Constants::kGridSizePxF.x;
+      if ( layout.has_cap_at( cell ) )
+      {
+        // the cap of the wall below covers all but the top strip, and is as visible as that wall
+        add_quad( mask_cmp.vertices, cell_px, { right, cell_px.y + gap }, content_alpha );
+        add_quad( mask_cmp.vertices, { cell_px.x, cell_px.y + gap }, { right, cell_px.y + full }, wall_alpha( cell + sf::Vector2i{ 0, 1 } ) );
+      }
+      else { add_quad( mask_cmp.vertices, cell_px, { right, cell_px.y + full }, content_alpha ); }
+    }
+  }
 }
 
 bool VisibilityMaskRenderSystem::find_player_building( Cmp::Village::VisibilityMask &mask_cmp )
@@ -77,39 +177,53 @@ void VisibilityMaskRenderSystem::update_fade( Cmp::Village::VisibilityMask &mask
   mask_cmp.initialised = true;
 }
 
-void VisibilityMaskRenderSystem::reset_heights()
+void VisibilityMaskRenderSystem::set_view_cells()
 {
   const sf::FloatRect view_bounds = Utils::calculate_view_bounds( s_world_view );
   const sf::Vector2i first = Utils::Grid::px_to_cell( view_bounds.position ) - sf::Vector2i{ 1, 1 };
   const sf::Vector2i last = Utils::Grid::px_to_cell( view_bounds.position + view_bounds.size ) + sf::Vector2i{ 1, 1 };
   m_view_cells = { first, last - first + sf::Vector2i{ 1, 1 } };
-
-  const std::size_t cell_count = static_cast<std::size_t>( m_view_cells.size.x ) * static_cast<std::size_t>( m_view_cells.size.y );
-  m_outside_heights.assign( cell_count, 0.f );
-  m_inside_heights.assign( cell_count, Constants::kGridSizePxF.y );
 }
 
-void VisibilityMaskRenderSystem::fill_outside_heights()
+void VisibilityMaskRenderSystem::reset_spans()
 {
+  set_view_cells();
+  const std::size_t cell_count = static_cast<std::size_t>( m_view_cells.size.x ) * static_cast<std::size_t>( m_view_cells.size.y );
+  m_outside_spans.assign( cell_count, Span{} );
+  m_inside_spans.assign( cell_count, Span{ 0.f, Constants::kGridSizePxF.y } );
+}
+
+void VisibilityMaskRenderSystem::fill_outside_spans()
+{
+  const bool hide_walls = Sys::PersistSystem::get<Cmp::Persist::VillageMaskHidesWalls>( reg() ).get_value();
+  const float full = Constants::kGridSizePxF.y;
   for ( auto [building_entt, building_cmp] : reg().view<Cmp::Village::Building>().each() )
   {
+    if ( hide_walls )
+    {
+      // the whole wall ring, and the north wall's caps in the row above (not the transparent strip above them)
+      set_cells( m_outside_spans, building_cmp.exterior_cells(), Span{ 0.f, full } );
+      const sf::IntRect footprint = building_cmp.footprint_cells();
+      set_cap_gaps( m_outside_spans, building_cmp, { footprint.position, { footprint.size.x, 1 } }, Span{ cap_gap(), full } );
+      continue;
+    }
     const sf::IntRect interior = building_cmp.interior_cells();
-    set_cells( m_outside_heights, interior, Constants::kGridSizePxF.y );
-    set_cap_gaps( m_outside_heights, building_cmp, interior );
+    set_cells( m_outside_spans, interior, Span{ 0.f, full } );
+    set_cap_gaps( m_outside_spans, building_cmp, interior, Span{ 0.f, cap_gap() } );
   }
 }
 
-void VisibilityMaskRenderSystem::fill_inside_heights( const Cmp::Village::VisibilityMask &mask_cmp )
+void VisibilityMaskRenderSystem::fill_inside_spans( const Cmp::Village::VisibilityMask &mask_cmp )
 {
   const auto *building_cmp = find_building( mask_cmp );
   if ( building_cmp == nullptr ) return;
 
-  set_cells( m_inside_heights, building_cmp->exterior_cells(), 0.f );
+  set_cells( m_inside_spans, building_cmp->exterior_cells(), Span{} );
   const sf::IntRect footprint = building_cmp->footprint_cells();
-  set_cap_gaps( m_inside_heights, *building_cmp, { footprint.position, { footprint.size.x, 1 } } );
+  set_cap_gaps( m_inside_spans, *building_cmp, { footprint.position, { footprint.size.x, 1 } }, Span{ 0.f, cap_gap() } );
 }
 
-void VisibilityMaskRenderSystem::set_cells( std::vector<float> &heights, const sf::IntRect &cells, float height ) const
+void VisibilityMaskRenderSystem::set_cells( std::vector<Span> &spans, const sf::IntRect &cells, Span span ) const
 {
   const auto visible = cells.findIntersection( m_view_cells );
   if ( not visible ) return;
@@ -117,42 +231,53 @@ void VisibilityMaskRenderSystem::set_cells( std::vector<float> &heights, const s
   {
     for ( int cx = visible->position.x; cx < visible->position.x + visible->size.x; ++cx )
     {
-      heights[cell_index( { cx, cy } )] = height;
+      spans[cell_index( { cx, cy } )] = span;
     }
   }
 }
 
-void VisibilityMaskRenderSystem::set_cap_gaps( std::vector<float> &heights, const Cmp::Village::Building &building_cmp, const sf::IntRect &cells )
+void VisibilityMaskRenderSystem::set_cap_gaps( std::vector<Span> &spans, const Cmp::Village::Building &building_cmp, const sf::IntRect &cells,
+                                               Span span )
 {
   if ( not cells.findIntersection( m_view_cells ) ) return;
-  const float gap = cap_gap();
   for ( auto cap_entt : building_cmp.m_cap_entities )
   {
     if ( not reg().valid( cap_entt ) or not reg().all_of<Cmp::Position, Cmp::AnimData>( cap_entt ) ) continue;
     const sf::Vector2i cap_cell = Utils::Grid::px_to_cell( reg().get<Cmp::Position>( cap_entt ).position );
-    if ( cells.contains( cap_cell ) and m_view_cells.contains( cap_cell ) ) heights[cell_index( cap_cell )] = gap;
+    if ( cells.contains( cap_cell ) and m_view_cells.contains( cap_cell ) ) spans[cell_index( cap_cell )] = span;
   }
 }
 
 void VisibilityMaskRenderSystem::rebuild_vertices( Cmp::Village::VisibilityMask &mask_cmp ) const
 {
   mask_cmp.vertices.clear();
+  const float outside_alpha = 1.f - mask_cmp.inside_fraction;
+  const float inside_alpha = mask_cmp.inside_fraction;
   for ( int cy = m_view_cells.position.y; cy < m_view_cells.position.y + m_view_cells.size.y; ++cy )
   {
     for ( int cx = m_view_cells.position.x; cx < m_view_cells.position.x + m_view_cells.size.x; ++cx )
     {
       const std::size_t idx = cell_index( { cx, cy } );
-      const float outside_height = m_outside_heights[idx];
-      const float inside_height = m_inside_heights[idx];
+      const Span outside = m_outside_spans[idx];
+      const Span inside = m_inside_spans[idx];
       const sf::Vector2f cell_px = Utils::Grid::cell_to_px( sf::Vector2i{ cx, cy } );
       const float right = cell_px.x + Constants::kGridSizePxF.x;
 
-      // the part both masks cover is always black; below it, only the taller mask's share of the fade
-      const float shared_bottom = cell_px.y + std::min( outside_height, inside_height );
-      const float taller_bottom = cell_px.y + std::max( outside_height, inside_height );
-      const float taller_alpha = inside_height > outside_height ? mask_cmp.inside_fraction : 1.f - mask_cmp.inside_fraction;
-      add_quad( mask_cmp.vertices, cell_px, { right, shared_bottom }, 1.f );
-      add_quad( mask_cmp.vertices, { cell_px.x, shared_bottom }, { right, taller_bottom }, taller_alpha );
+      // split the cell at every span edge: each slice is black where both masks cover it, else the covering mask's
+      // share of the fade
+      std::array<float, 6> edges{ 0.f, Constants::kGridSizePxF.y, outside.top, outside.bottom, inside.top, inside.bottom };
+      std::ranges::sort( edges );
+      for ( std::size_t i = 0; i + 1 < edges.size(); ++i )
+      {
+        const float top = edges.at( i );
+        const float bottom = edges.at( i + 1 );
+        if ( bottom <= top ) continue;
+        const float mid = ( top + bottom ) * 0.5f;
+        const bool in_outside = mid > outside.top and mid < outside.bottom;
+        const bool in_inside = mid > inside.top and mid < inside.bottom;
+        const float alpha = ( in_outside ? outside_alpha : 0.f ) + ( in_inside ? inside_alpha : 0.f );
+        add_quad( mask_cmp.vertices, { cell_px.x, cell_px.y + top }, { right, cell_px.y + bottom }, alpha );
+      }
     }
   }
 }
@@ -200,6 +325,31 @@ void VisibilityMaskRenderSystem::draw_player_outside_building( const Cmp::Villag
   s_world_view.setScissor( previous_scissor );
 }
 
+void VisibilityMaskRenderSystem::draw_player_over_hidden_walls( const Cmp::Village::VisibilityMask &mask_cmp )
+{
+  // only the outside mask hides walls, and only with the setting on
+  if ( mask_cmp.inside_fraction >= 1.f or not Sys::PersistSystem::get<Cmp::Persist::VillageMaskHidesWalls>( reg() ).get_value() ) return;
+  const entt::entity player_entt = Utils::Player::get_entity( reg() );
+  if ( reg().all_of<Cmp::NoRender>( player_entt ) or not reg().all_of<Cmp::Position, Cmp::AnimData>( player_entt ) ) return;
+
+  // a player standing beside a building overlaps its masked walls or caps: redraw the overlapping part over the mask
+  const sf::FloatRect view_bounds = Utils::calculate_view_bounds( s_world_view );
+  const sf::FloatRect player_bounds = reg().get<Cmp::Position>( player_entt );
+  auto &render_game_sys = m_sys.find<Store::Type::RenderGameSystem>();
+  const sf::FloatRect previous_scissor = s_world_view.getScissor();
+  for ( auto [building_entt, building_cmp] : reg().view<Cmp::Village::Building>().each() )
+  {
+    const sf::FloatRect footprint = Utils::Grid::cell_to_px( building_cmp.footprint_cells() );
+    if ( not footprint.findIntersection( player_bounds ) ) continue;
+    const sf::Vector2f tl = view_fraction( view_bounds, footprint.position );
+    const sf::Vector2f br = view_fraction( view_bounds, footprint.position + footprint.size );
+    if ( br.x <= tl.x or br.y <= tl.y ) continue;
+    s_world_view.setScissor( { tl, br - tl } );
+    render_game_sys.draw_animated_sprite( player_entt );
+  }
+  s_world_view.setScissor( previous_scissor );
+}
+
 const Cmp::Village::Building *VisibilityMaskRenderSystem::find_building( const Cmp::Village::VisibilityMask &mask_cmp ) const
 {
   return reg().valid( mask_cmp.building ) ? reg().try_get<Cmp::Village::Building>( mask_cmp.building ) : nullptr;
@@ -221,6 +371,15 @@ float VisibilityMaskRenderSystem::cap_gap()
 {
   if ( not m_cap_gap ) m_cap_gap = static_cast<float>( Sys::SpriteStore::instance().get( "sprite.village.building.wall.cap" ).top_gap( 0 ) );
   return *m_cap_gap;
+}
+
+float VisibilityMaskRenderSystem::school_cap_gap()
+{
+  if ( not m_school_cap_gap )
+  {
+    m_school_cap_gap = static_cast<float>( Sys::SpriteStore::instance().get( "sprite.school.building.wall.cap" ).top_gap( 0 ) );
+  }
+  return *m_school_cap_gap;
 }
 
 } // namespace Game::Sys

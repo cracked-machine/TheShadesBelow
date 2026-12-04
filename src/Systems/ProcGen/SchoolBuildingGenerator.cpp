@@ -10,6 +10,7 @@
 #include <Components/Persistent/SchoolAntechamberMinArea.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
+#include <Components/School/RoomLayout.hpp>
 #include <Components/Wall.hpp>
 #include <Components/WorldTile.hpp>
 #include <Factory/ObstacleFactory.hpp>
@@ -97,6 +98,7 @@ void SchoolBuildingGenerator::generate( sf::Vector2u map_grid_size, const sf::In
 
   // 5. wall and cap entities, including the rooms' partition walls
   build_wall_entities();
+  publish_room_layout();
 
   SPDLOG_INFO( "Generated school building: {} antechambers (plus the spawn antechamber), {} rooms", m_antechambers.size() - 1, room_count );
 }
@@ -607,6 +609,31 @@ void SchoolBuildingGenerator::build_wall_entities()
     }
   }
   SPDLOG_DEBUG( "School building: {} wall cells", wall_count );
+}
+
+void SchoolBuildingGenerator::publish_room_layout()
+{
+  std::vector<int> rooms( m_mask.size(), Cmp::School::RoomLayout::kNoRoom );
+  std::vector<bool> caps( m_mask.size(), false );
+  std::vector<bool> scene_walls( m_mask.size(), false );
+  int room_count = 0;
+  for ( int cy = 0; cy < m_map_size.y; ++cy )
+  {
+    for ( int cx = 0; cx < m_map_size.x; ++cx )
+    {
+      const sf::Vector2i cell{ cx, cy };
+      const std::size_t idx = cell_index( cell );
+      // doorways and rooms walled in by add_doorways() are kNoRegion
+      if ( get_cell( cell ) == CellKind::FLOOR and m_region.at( idx ) == kNetworkRegion ) rooms.at( idx ) = Cmp::School::RoomLayout::kNetwork;
+      else if ( get_cell( cell ) == CellKind::FLOOR and m_region.at( idx ) > kNetworkRegion ) rooms.at( idx ) = m_region.at( idx );
+      room_count = std::max( room_count, rooms.at( idx ) );
+      // every building wall draws its cap over the cell above it
+      const sf::Vector2i below = cell + sf::Vector2i{ 0, 1 };
+      caps.at( idx ) = in_bounds( below ) and get_cell( below ) == CellKind::WALL;
+      scene_walls.at( idx ) = get_cell( cell ) == CellKind::SCENE_WALL;
+    }
+  }
+  reg().emplace<Cmp::School::RoomLayout>( reg().create(), m_map_size, std::move( rooms ), std::move( caps ), std::move( scene_walls ), room_count );
 }
 
 sf::IntRect SchoolBuildingGenerator::bounding_box( const std::vector<sf::Vector2i> &cells )

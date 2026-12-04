@@ -284,6 +284,16 @@
     "value": false,
     "detail": "Torch stays lit when its slot is not selected"
   },
+  "VillageMaskHidesWalls": {
+    "type": "bool",
+    "value": false,
+    "detail": "Village: visibility mask hides building walls"
+  },
+  "SchoolMaskHidesWalls": {
+    "type": "bool",
+    "value": true,
+    "detail": "School: visibility mask hides walls of hidden rooms"
+  },
   "InventorySlotRollover": {
     "type": "bool",
     "value": false,

@@ -2,6 +2,8 @@
 #include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Player/FootstepType.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
+#include <Components/School/VisibilityMask.hpp>
+#include <Components/ZOrderValue.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/SceneSettings/Paused.hpp>
@@ -31,6 +33,7 @@
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
 #include <Systems/Render/RenderGameSystem.hpp>
+#include <Systems/Render/VisibilityMaskRenderSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
@@ -83,6 +86,11 @@ void SchoolScene::on_init()
   auto &building_gen = m_sys.find<Sys::Store::Type::SchoolBuildingGenerator>();
   building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm );
   building_gen.generate( map_size_grid, spawn_cells );
+
+  // hides every region the player is not in: other rooms, and the corridors/antechambers while in a room
+  const auto mask_entt = m_reg.create();
+  m_reg.emplace<Cmp::School::VisibilityMask>( mask_entt );
+  m_reg.emplace<Cmp::ZOrderValue>( mask_entt, Cmp::School::VisibilityMask::kZOrder );
 
   auto floor_entity = m_reg.create();
   m_reg.emplace<Sprites::FloorMesh>( floor_entity, random_level_sys.get_void_sm(), m_scene_data, "sprite.school.floor" );
@@ -162,6 +170,7 @@ void SchoolScene::do_update( sf::Time dt )
   }
 
   m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt );
+  m_sys.find<Sys::Store::Type::VisibilityMaskRenderSystem>().update( world_dt );
   m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt );
   // HUD, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
   m_sys.find<Sys::Store::Type::OverlayArbitrationSystem>().update( dt, world_dt );

@@ -38,6 +38,7 @@
 #include <Components/Player/Doglegs.hpp>
 #include <Components/Position.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
+#include <Components/School/VisibilityMask.hpp>
 #include <Components/Village/VisibilityMask.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
@@ -160,6 +161,10 @@ void RenderGameSystem::render_zorder_queue()
     else if ( const auto *mask_cmp = reg().try_get<Cmp::Village::VisibilityMask>( entity ) )
     {
       m_sys.find<Store::Type::VisibilityMaskRenderSystem>().draw( *mask_cmp );
+    }
+    else if ( const auto *school_mask_cmp = reg().try_get<Cmp::School::VisibilityMask>( entity ) )
+    {
+      m_sys.find<Store::Type::VisibilityMaskRenderSystem>().draw( *school_mask_cmp );
     }
     // the inventory slot holding the dowsing rod: draws the chevrons above the floor and below sprites, only while it is in hand
     else if ( reg().all_of<Cmp::Inventory::DowsingTarget>( entity ) )

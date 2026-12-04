@@ -15,6 +15,7 @@
 // clang-format off
 namespace sf { class VertexArray; }
 namespace Game::Cmp::Village { class Building; struct VisibilityMask; }
+namespace Game::Cmp::School { struct VisibilityMask; }
 // clang-format on
 
 namespace Game::Sys
@@ -22,8 +23,9 @@ namespace Game::Sys
 
 class Store;
 
-//! @brief Builds and draws Cmp::Village::VisibilityMask: black cells hiding village building interiors while the player is
-//! outside, and everything else while they are inside.
+//! @brief Builds and draws the visibility masks: Cmp::Village::VisibilityMask (black cells hiding village building
+//! interiors while the player is outside, and everything else while they are inside) and Cmp::School::VisibilityMask
+//! (black cells hiding every school region the player is not in).
 //! @details The mask entity is sorted by the z-order queue like any other. RenderGameSystem calls draw() when it reaches it.
 class VisibilityMaskRenderSystem : public RenderSystem
 {
@@ -35,7 +37,7 @@ public:
   //! @param sys The system store, to look up RenderGameSystem.
   VisibilityMaskRenderSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank, Store &sys );
 
-  //! @brief Choose the building the player is in, advance the fade and rebuild the visible cells of each mask.
+  //! @brief Choose the building/rooms the player is in, advance the fades and rebuild the visible cells of each mask.
   //! Call after RenderGameSystem::update_camera() and before RenderGameSystem::render_game().
   //! @param dt
   void update( sf::Time dt );
@@ -43,6 +45,10 @@ public:
   //! @brief Draw the mask, then redraw whatever part of the player it must not hide.
   //! @param mask_cmp
   void draw( const Cmp::Village::VisibilityMask &mask_cmp );
+
+  //! @brief Draw the school mask. A player flying over it is redrawn on top.
+  //! @param mask_cmp
+  void draw( const Cmp::School::VisibilityMask &mask_cmp );
 
 private:
   //! @brief Find the building the player is in, and store it in the mask. The mask keeps its last building if there is none.
@@ -52,23 +58,43 @@ private:
   //! @brief Step the mask's fade towards the inside or outside mask.
   static void update_fade( Cmp::Village::VisibilityMask &mask_cmp, bool inside, sf::Time dt );
 
-  //! @brief Set m_view_cells from the world view, and reset both height buffers to match.
-  void reset_heights();
+  //! @brief Fade each school region (the corridor/antechamber network and each room) in while the player's bounds
+  //! overlap it, and out otherwise; the network also stays in while the player stands squarely in a doorway. Then
+  //! rebuild the mask's vertices over the regions' cells (only the strip above a wall cap in a capped cell). With
+  //! Cmp::Persist::SchoolMaskHidesWalls, also mask walls, caps and doorways as much as the most visible region they
+  //! border, except the scene's own walls (the map's outer wall). No-op without a Cmp::School::RoomLayout.
+  void update_school_mask( Cmp::School::VisibilityMask &mask_cmp, sf::Time dt );
 
-  //! @brief Mask every building interior, down to the top of the south wall's caps in its bottom row.
-  void fill_outside_heights();
+  //! @brief Set m_view_cells from the world view: the cells in view, padded by one.
+  void set_view_cells();
+
+  //! @brief The masked part of a cell, in pixels down from its top edge; empty when bottom <= top.
+  struct Span
+  {
+    //! @brief Top of the masked part.
+    float top{ 0.f };
+    //! @brief Bottom of the masked part.
+    float bottom{ 0.f };
+  };
+
+  //! @brief Set m_view_cells, and reset both span buffers to match.
+  void reset_spans();
+
+  //! @brief Mask every building interior, down to the top of the south wall's caps in its bottom row. With
+  //! Cmp::Persist::VillageMaskHidesWalls, mask the whole wall ring and the north wall's caps instead.
+  void fill_outside_spans();
 
   //! @brief Mask everything but the mask's building, down to the top of the north wall's caps.
-  void fill_inside_heights( const Cmp::Village::VisibilityMask &mask_cmp );
+  void fill_inside_spans( const Cmp::Village::VisibilityMask &mask_cmp );
 
-  //! @brief Set the masked height of every visible cell in `cells`.
-  void set_cells( std::vector<float> &heights, const sf::IntRect &cells, float height ) const;
+  //! @brief Set the masked span of every visible cell in `cells`.
+  void set_cells( std::vector<Span> &spans, const sf::IntRect &cells, Span span ) const;
 
-  //! @brief Mask only the strip above each of the building's caps in `cells`. Caps of destroyed walls are gone, so their
-  //! cells are left alone.
-  void set_cap_gaps( std::vector<float> &heights, const Cmp::Village::Building &building_cmp, const sf::IntRect &cells );
+  //! @brief Set the masked span of each of the building's cap cells in `cells`. Caps of destroyed walls are gone, so
+  //! their cells are left alone.
+  void set_cap_gaps( std::vector<Span> &spans, const Cmp::Village::Building &building_cmp, const sf::IntRect &cells, Span span );
 
-  //! @brief Rebuild the mask's vertices from the height buffers and its fade.
+  //! @brief Rebuild the mask's vertices from the span buffers and its fade.
   void rebuild_vertices( Cmp::Village::VisibilityMask &mask_cmp ) const;
 
   //! @brief Append a black quad, unless it is empty or fully transparent.
@@ -77,6 +103,10 @@ private:
   //! @brief Redraw, over the mask, the part of the player outside the building they are in or leaving, so the inside
   //! mask doesn't clip them in a doorway.
   void draw_player_outside_building( const Cmp::Village::VisibilityMask &mask_cmp );
+
+  //! @brief With Cmp::Persist::VillageMaskHidesWalls, redraw over the outside mask the part of the player overlapping a
+  //! building's footprint, so its masked walls and caps don't clip them.
+  void draw_player_over_hidden_walls( const Cmp::Village::VisibilityMask &mask_cmp );
 
   //! @brief The mask's building, or nullptr if it has none or it no longer exists.
   [[nodiscard]] const Cmp::Village::Building *find_building( const Cmp::Village::VisibilityMask &mask_cmp ) const;
@@ -91,21 +121,27 @@ private:
   //! on first use.
   float cap_gap();
 
+  //! @brief As cap_gap(), for the school wall cap sprite.
+  float school_cap_gap();
+
   //! @brief The system store, to look up RenderGameSystem.
   Store &m_sys;
 
-  //! @brief The cells in view, padded by one. Set by reset_heights().
+  //! @brief The cells in view, padded by one. Set by reset_spans().
   sf::IntRect m_view_cells;
 
-  //! @brief Pixels of each cell in m_view_cells masked while outside, measured down from its top edge: none, the whole
-  //! cell, or (under a wall cap) only the transparent strip above the cap's pixels.
-  std::vector<float> m_outside_heights;
+  //! @brief The masked span of each cell in m_view_cells while outside: none, the whole cell, the transparent strip
+  //! above a wall cap's pixels, or (hiding walls) only the cap's pixels.
+  std::vector<Span> m_outside_spans;
 
-  //! @brief As m_outside_heights, while inside.
-  std::vector<float> m_inside_heights;
+  //! @brief As m_outside_spans, while inside.
+  std::vector<Span> m_inside_spans;
 
   //! @brief Cached result of cap_gap(); unset until first use
   std::optional<float> m_cap_gap;
+
+  //! @brief Cached result of school_cap_gap(); unset until first use
+  std::optional<float> m_school_cap_gap;
 };
 
 } // namespace Game::Sys

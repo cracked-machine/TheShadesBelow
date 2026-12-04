@@ -4,6 +4,7 @@
 #include <Components/NoRender.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
 #include <Components/Position.hpp>
+#include <Components/School/VisibilityMask.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
 #include <Components/Village/VisibilityMask.hpp>
 #include <Components/ZOrderValue.hpp>
@@ -29,6 +30,7 @@ void ZOrderQueue::refresh( entt::registry &reg, sf::FloatRect view_bounds, const
   PROFILED( queue_particles( reg, view_bounds ) );
   PROFILED( queue_all<Cmp::Shader::SpriteOwner>( reg ) );
   PROFILED( queue_all<Cmp::Village::VisibilityMask>( reg ) );
+  PROFILED( queue_all<Cmp::School::VisibilityMask>( reg ) );
   // inventory slots only have a zorder when they draw something in the world, e.g. dowsing rod guide lines
   PROFILED( queue_all<Cmp::PlayerInventorySlot>( reg ) );
   PROFILED( queue_positioned( reg, view_bounds, render_position_grid ) );

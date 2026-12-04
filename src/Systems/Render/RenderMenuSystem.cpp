@@ -149,6 +149,8 @@
 #include <Components/Persistent/StartingLuck.hpp>
 #include <Components/Persistent/StatChangeDisplayDuration.hpp>
 #include <Components/Persistent/StowedTorchLit.hpp>
+#include <Components/Persistent/VillageMaskHidesWalls.hpp>
+#include <Components/Persistent/SchoolMaskHidesWalls.hpp>
 #include <Components/Persistent/TachycardiaHealthDmgPerSec.hpp>
 #include <Components/Persistent/TachycardiaMovementSpeed.hpp>
 #include <Components/Persistent/ToxicImmunityMeterFill.hpp>
@@ -513,6 +515,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     Sys::PersistSystem::get<Cmp::Persist::VillageBuildingClearance>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::VillagePathMinWidth>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::VillagePathMaxWidth>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::VillageMaskHidesWalls>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::SchoolAntechamberMaxCount>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::SchoolAntechamberMinArea>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::SchoolAntechamberMaxArea>( reg() ).render_widget();
@@ -522,6 +525,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMinArea>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMaxArea>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMaxDoorways>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::SchoolMaskHidesWalls>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::PaidHealAmount>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::RuinProcGenInitChance>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::RuinProcGenMaxIterations>( reg() ).render_widget();
