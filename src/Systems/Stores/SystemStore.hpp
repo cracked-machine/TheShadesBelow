@@ -69,6 +69,7 @@ class ShopSystem;
 class TeleportSystem;
 class TooltipOverlaySystem;
 class DrKnoxSystem;
+class VillageSignpostSystem;
 class WatchmanSystem;
 class WispSystem;
 class WormholeSystem;
@@ -184,6 +185,8 @@ public:
     WatchmanSystem,
     //! @brief Key for DrKnoxSystem.
     DrKnoxSystem,
+    //! @brief Key for VillageSignpostSystem.
+    VillageSignpostSystem,
     //! @brief Key for TeleportSystem.
     TeleportSystem,
     //! @brief Key for TooltipOverlaySystem.
@@ -316,6 +319,7 @@ template<> struct Store::SystemTraits<Store::Type::ShopSystem>               { u
 template<> struct Store::SystemTraits<Store::Type::SinkHoleHazardSystem>     { using type = SinkHoleHazardSystem; };
 template<> struct Store::SystemTraits<Store::Type::WatchmanSystem>           { using type = WatchmanSystem; };
 template<> struct Store::SystemTraits<Store::Type::DrKnoxSystem>             { using type = DrKnoxSystem; };
+template<> struct Store::SystemTraits<Store::Type::VillageSignpostSystem>    { using type = VillageSignpostSystem; };
 template<> struct Store::SystemTraits<Store::Type::TeleportSystem>           { using type = TeleportSystem; };
 template<> struct Store::SystemTraits<Store::Type::TooltipOverlaySystem>     { using type = TooltipOverlaySystem; };
 template<> struct Store::SystemTraits<Store::Type::WispSystem>               { using type = WispSystem; };

@@ -467,6 +467,34 @@
         }
       }
     },
+    "sprite.village.school.sign.west": {
+      "spritesheet": {
+        "displayname": "sprite.village.school.sign.west",
+        "RelativeZOrder": [5],
+        "texture_path": "res/textures/village.png",
+        "sprite_indices": [2],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.village.school.sign.east": {
+      "spritesheet": {
+        "displayname": "sprite.village.school.sign.east",
+        "RelativeZOrder": [5],
+        "texture_path": "res/textures/village.png",
+        "sprite_indices": [3],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
     "sprite.village.building.wall.cap": {
       "spritesheet": {
         "displayname": "sprite.village.building.wall.cap",

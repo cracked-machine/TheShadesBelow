@@ -51,6 +51,7 @@
 #include <Systems/Threats/DrKnoxSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/WatchmanSystem.hpp>
+#include <Systems/VillageSignpostSystem.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Profiling.hpp>
 
@@ -151,6 +152,9 @@ void VillageScene::on_init()
 
   reinit_system_spatial_maps();
 
+  // signposts pointing to the school, placed once Dr Knox has gone in. After the navmeshes, which rule out blocked cells.
+  m_sys.find<Sys::Store::Type::VillageSignpostSystem>().plan( map_size_grid );
+
   // create floor background
   auto floor_entity = m_reg.create();
   m_reg.emplace<Sprites::FloorMesh>( floor_entity, level_gen.get_void_sm(), m_scene_data, "sprite.graveyard.floor" );
@@ -236,6 +240,7 @@ void VillageScene::do_update( sf::Time dt )
     PROFILED( m_sys.find<Sys::Store::Type::NpcSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::WatchmanSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::DrKnoxSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::VillageSignpostSystem>().update() );
     PROFILED( m_sys.find<Sys::Store::Type::FootstepSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt ) );
@@ -264,6 +269,7 @@ void VillageScene::reinit_system_spatial_maps()
   }
   m_sys.find<Sys::Store::Type::WatchmanSystem>().init( std::move( path_positions ), m_item_sm, m_hazard_sm );
   m_sys.find<Sys::Store::Type::DrKnoxSystem>().init( m_generic_npc_navmesh );
+  m_sys.find<Sys::Store::Type::VillageSignpostSystem>().init( m_generic_npc_navmesh, m_ghost_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, m_ghost_navmesh, m_loot_sm );
   m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
                                                         m_ghost_navmesh );

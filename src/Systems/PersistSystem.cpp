@@ -176,6 +176,7 @@
 #include <Components/Persistent/SchoolCorridorWidth.hpp>
 #include <Components/Persistent/SchoolCorridorExtraLinks.hpp>
 #include <Components/Persistent/VillageBuildingClearance.hpp>
+#include <Components/Persistent/VillageSignpostGridDivisions.hpp>
 #include <Components/Persistent/VillagePathMaxWidth.hpp>
 #include <Components/Persistent/VillagePathMinWidth.hpp>
 #include <Components/Persistent/VillageBuildingMaxArea.hpp>
@@ -275,6 +276,7 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::VillageBuildingMinArea>();
   add_component<Cmp::Persist::VillageBuildingMaxArea>();
   add_component<Cmp::Persist::VillageBuildingClearance>();
+  add_component<Cmp::Persist::VillageSignpostGridDivisions>();
   add_component<Cmp::Persist::VillagePathMinWidth>();
   add_component<Cmp::Persist::VillagePathMaxWidth>();
   add_component<Cmp::Persist::SchoolAntechamberMaxCount>();

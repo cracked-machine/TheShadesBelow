@@ -171,6 +171,7 @@
 #include <Components/Persistent/SchoolCorridorWidth.hpp>
 #include <Components/Persistent/SchoolCorridorExtraLinks.hpp>
 #include <Components/Persistent/VillageBuildingClearance.hpp>
+#include <Components/Persistent/VillageSignpostGridDivisions.hpp>
 #include <Components/Persistent/VillagePathMaxWidth.hpp>
 #include <Components/Persistent/VillagePathMinWidth.hpp>
 #include <Components/Persistent/VillageBuildingMaxArea.hpp>
@@ -519,6 +520,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMinArea>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMaxArea>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::VillageBuildingClearance>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::VillageSignpostGridDivisions>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::VillagePathMinWidth>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::VillagePathMaxWidth>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::VillageMaskHidesWalls>( reg() ).render_widget();
