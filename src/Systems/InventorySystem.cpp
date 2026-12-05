@@ -6,9 +6,9 @@
 #include <Components/Crypt/Chest.hpp>
 #include <Components/Crypt/ObjectiveMultiBlock.hpp>
 #include <Components/Grave/CurseTablet.hpp>
-#include <Components/Health.hpp>
 #include <Components/Grave/PlantMultiBlock.hpp>
 #include <Components/Grave/PlantSegment.hpp>
+#include <Components/Health.hpp>
 #include <Components/Horse/MultiBlock.hpp>
 #include <Components/Inventory/DowsingTarget.hpp>
 #include <Components/Inventory/FlashUIHealth.hpp>
@@ -19,13 +19,13 @@
 #include <Components/Inventory/WearLevel.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/LastDirection.hpp>
+#include <Components/Npc/NoPathFinding.hpp>
+#include <Components/Npc/SummonOffering.hpp>
 #include <Components/Particle/SpriteBase.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
 #include <Components/Persistent/InventorySlotRollover.hpp>
 #include <Components/Persistent/InventoryStackSize.hpp>
 #include <Components/Persistent/InventorySwapCooldown.hpp>
-#include <Components/Npc/NoPathFinding.hpp>
-#include <Components/Npc/SummonOffering.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/ConsumeTimer.hpp>
 #include <Components/Player/NoPath.hpp>
@@ -40,12 +40,13 @@
 #include <Events/AddInventoryEvent.hpp>
 #include <Events/ConsumeRefusedEvent.hpp>
 #include <Events/DestroyPlantEvent.hpp>
+#include <Events/DestroyitemEvent.hpp>
 #include <Events/DropInventoryEvent.hpp>
+#include <Events/DropInventorySlotEvent.hpp>
 #include <Events/ItemPickedUpEvent.hpp>
+#include <Events/MoveInventorySlotEvent.hpp>
 #include <Events/PickupWorldItemEvent.hpp>
 #include <Events/PlayerActionEvent.hpp>
-#include <Events/DropInventorySlotEvent.hpp>
-#include <Events/MoveInventorySlotEvent.hpp>
 #include <Events/SelectInventorySlotEvent.hpp>
 #include <Events/UpdateDmgEvent.hpp>
 #include <Factory/ItemFactory.hpp>
@@ -345,7 +346,7 @@ void InventorySystem::update_dmg( entt::entity entt, float amount, Events::Updat
       }
       else
       {
-        // dead tools remain in inventory for altar offering
+        get_systems_event_queue().trigger( Events::DestroyItemEvent( entt ) );
         m_sound_bank.get_effect( "tool_break" ).play();
       }
     }
@@ -764,7 +765,8 @@ void InventorySystem::pickup_world_item( entt::registry &reg, entt::entity world
   {
     reg.emplace_or_replace<Cmp::Inventory::WearLevel>( inventory_entity, wear_level_cmp->m_level );
   }
-  else if ( const auto *health_cmp = reg.try_get<Cmp::Health>( world_item_entt ); health_cmp and reg.get<Cmp::WorldItem>( world_item_entt ).has_wear() )
+  else if ( const auto *health_cmp = reg.try_get<Cmp::Health>( world_item_entt );
+            health_cmp and reg.get<Cmp::WorldItem>( world_item_entt ).has_wear() )
   {
     reg.emplace_or_replace<Cmp::Inventory::WearLevel>( inventory_entity, health_cmp->m_level );
   }
