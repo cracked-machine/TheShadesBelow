@@ -1,6 +1,7 @@
 #ifndef SRC_SYSTEMS_THREATS_NPCSYSTEM_HPP__
 #define SRC_SYSTEMS_THREATS_NPCSYSTEM_HPP__
 
+#include <PathFinding/SmartPointers.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 
@@ -47,9 +48,8 @@ public:
   //! @param loot_sm loot drops, so NPCs don't spawn on them
   //! @param item_sm Ground world items (see Scene::m_item_sm).
   void init( const PathFinding::SpatialHashGridSharedPtr &npc_navmesh, const PathFinding::SpatialHashGridSharedPtr &open_navmesh,
-             const PathFinding::SpatialHashGridSharedPtr &ghost_navmesh = nullptr,
-             const PathFinding::SpatialHashGridSharedPtr &reserved_sm = nullptr, const PathFinding::SpatialHashGridSharedPtr &loot_sm = nullptr,
-             const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr,
+             const PathFinding::SpatialHashGridSharedPtr &ghost_navmesh = nullptr, const PathFinding::SpatialHashGridSharedPtr &reserved_sm = nullptr,
+             const PathFinding::SpatialHashGridSharedPtr &loot_sm = nullptr, const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr,
              const PathFinding::SpatialHashGridSharedPtr &watchman_navmesh = nullptr )
   {
     m_watchman_navmesh = watchman_navmesh;
@@ -269,8 +269,8 @@ private:
   //! @param searchlight_cmp holds the direction and remaining steps of the walk
   //! @param lights light snapshot for this tick
   //! @return true while the Watchman is mid-step or has just started one
-  bool update_watchman_idle_walk( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity,
-                                  Cmp::Npc::WatchmanSearchlight &searchlight_cmp, const Utils::Collision::LightSources &lights );
+  bool update_watchman_idle_walk( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Cmp::Npc::WatchmanSearchlight &searchlight_cmp,
+                                  const Utils::Collision::LightSources &lights );
 
   //! @brief Update pathfinding for specific NPC entities and navmesh.
   //! @param navmesh

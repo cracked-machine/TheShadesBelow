@@ -5,10 +5,12 @@
 #include <Components/Npc/LerpSpeed.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Npc/SpawnedBy.hpp>
+#include <Components/Persistent/NpcGhostDiagonalMovement.hpp>
 #include <Components/Position.hpp>
 #include <Components/UUID.hpp>
 #include <PathFinding/AStar.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
+#include <Systems/PersistSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 #include <Utils/Collision.hpp>
@@ -111,10 +113,14 @@ PathfindResult pathfind_toward( entt::registry &reg, PathFinding::SpatialHashGri
   auto *npc_lerp_pos_cmp = reg.try_get<Cmp::LerpPosition>( npc_entity );
   if ( npc_lerp_pos_cmp and npc_lerp_pos_cmp->m_lerp_factor < 1.0f ) return PathfindResult::Blocked;
 
-  // allow ghosts to sneak through corners
+  // allow ghosts (if enabled) and the eldermother to sneak through corners
   auto query_compass = PathFinding::QueryCompass::CARDINAL;
 
-  if ( npc_type.contains( "sprite.ghost" ) or npc_type.contains( "sprite.eldermother" ) ) query_compass = PathFinding::QueryCompass::BOTH;
+  const bool ghost_diagonal = Sys::PersistSystem::get<Cmp::Persist::NpcGhostDiagonalMovement>( reg ).get_value();
+  if ( ( ghost_diagonal and npc_type.contains( "sprite.ghost" ) ) or npc_type.contains( "sprite.eldermother" ) )
+  {
+    query_compass = PathFinding::QueryCompass::BOTH;
+  }
 
   // Snap goal to cell top-left: player moves sub-grid so can appear up to 31px into an
   // adjacent cell, exceeding the 24px too_far threshold when NPC approaches from left/above.

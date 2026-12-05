@@ -84,6 +84,7 @@
 #include <Components/Persistent/MusicVolume.hpp>
 #include <Components/Persistent/NpcActivateScale.hpp>
 #include <Components/Persistent/NpcCrowFlightSpeed.hpp>
+#include <Components/Persistent/NpcGhostDiagonalMovement.hpp>
 #include <Components/Persistent/NpcCrowGuideApproachDistance.hpp>
 #include <Components/Persistent/NpcCrowMaxPerchWait.hpp>
 #include <Components/Persistent/NpcCrowPerchRange.hpp>
@@ -303,6 +304,7 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::MusicVolume>();
   add_component<Cmp::Persist::NpcActivateScale>();
   add_component<Cmp::Persist::NpcCrowFlightSpeed>();
+  add_component<Cmp::Persist::NpcGhostDiagonalMovement>();
   add_component<Cmp::Persist::NpcCrowPerchSpeed>();
   add_component<Cmp::Persist::NpcCrowPerchRange>();
   add_component<Cmp::Persist::NpcCrowMaxPerchWait>();
