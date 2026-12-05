@@ -940,7 +940,7 @@
   },
   "NpcWatchmanConeLength": {
     "type": "float",
-    "value": 100.0,
+    "value": 150.0,
     "min_value": 32.0,
     "max_value": 2000.0,
     "detail": "NPC Watchman Cone Length (px)",
@@ -948,7 +948,7 @@
   },
   "NpcWatchmanGunFireRate": {
     "type": "float",
-    "value": 3.0,
+    "value": 1.5,
     "min_value": 1.0,
     "max_value": 200.0,
     "detail": "NPC Watchman Gun Fire Rate",
