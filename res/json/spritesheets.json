@@ -694,10 +694,10 @@
       "spritesheet": {
         "displayname": "Dr Knox, MD",
         "texture_path": "res/textures/npcdrknox.png",
-        "sprite_indices": [0],
+        "sprite_indices": [0,1,2,3],
         "walking_collision_mask": [true],
-        "indices_per_sequence": 1,
-        "framerate": 0,
+        "indices_per_sequence": 4,
+        "framerate": 4,
         "grid_size": {
           "x": 1,
           "y": 1
@@ -967,7 +967,7 @@
     },
     "sprite.graveyard.grass": {
       "spritesheet": {
-        "displayname": "sprite.graveyard.grass",
+        "displayname": "Common Grass",
         "texture_path": "res/textures/graveyard.png",
         "sprite_indices": [0, 1],
         "walking_collision_mask": [false],
