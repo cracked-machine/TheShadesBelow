@@ -93,6 +93,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/BombSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/NpcSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WatchmanSystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/Threats/DrKnoxSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WispSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/HazardFieldSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WormholeSystem.cpp
@@ -144,6 +145,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Factory/CryptFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/AltarFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/WallFactory.cpp
+    ${CMAKE_SOURCE_DIR}/src/Factory/FootstepFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/RuinFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/PlantFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/MultiblockFactoryAltarGrave.cpp

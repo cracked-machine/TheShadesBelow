@@ -1,3 +1,4 @@
+#include <Components/Npc/Drknox.hpp>
 #include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Persistent/VillageBuildingClearance.hpp>
 #include <Components/Persistent/VillageBuildingMaxArea.hpp>
@@ -6,6 +7,7 @@
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/Village/Building.hpp>
+#include <Components/Village/SchoolEntrance.hpp>
 #include <Components/Wall.hpp>
 #include <Components/WorldTile.hpp>
 #include <Factory/ObstacleFactory.hpp>
@@ -24,6 +26,8 @@
 
 #include <algorithm>
 #include <array>
+#include <limits>
+#include <optional>
 #include <utility>
 
 namespace Game::Sys::ProcGen
@@ -245,6 +249,95 @@ void VillageBuildingGenerator::build( const sf::IntRect &outline )
       building_cmp.m_floor_entities.push_back( floor_entt );
     }
   }
+}
+
+void VillageBuildingGenerator::mark_school( sf::Vector2u map_grid_size )
+{
+  // the building reaching furthest to the right
+  entt::entity school_entt = entt::null;
+  float school_right = std::numeric_limits<float>::lowest();
+  for ( const auto &[building_entt, building_cmp] : reg().view<Cmp::Village::Building>().each() )
+  {
+    const float right = building_cmp.position.x + building_cmp.size.x;
+    if ( right <= school_right ) continue;
+    school_right = right;
+    school_entt = building_entt;
+  }
+  if ( school_entt == entt::null )
+  {
+    SPDLOG_WARN( "No village building to mark as the school" );
+    return;
+  }
+  auto &building_cmp = reg().get<Cmp::Village::Building>( school_entt );
+
+  // Dr Knox runs for the doorway nearest him; without him, the leftmost one (facing the rest of the village)
+  std::optional<sf::Vector2f> knox_px;
+  for ( const auto &[knox_entt, knox_cmp, knox_pos_cmp] : reg().view<Cmp::Npc::Drknox, Cmp::Position>().each() )
+  {
+    knox_px = knox_pos_cmp.position;
+  }
+  std::size_t doorway_index = 0;
+  float best_score = std::numeric_limits<float>::max();
+  for ( std::size_t i = 0; i < building_cmp.m_doorways.size(); ++i )
+  {
+    const sf::Vector2f doorway_px = building_cmp.m_doorways.at( i );
+    const float score = knox_px ? ( doorway_px - *knox_px ).length() : doorway_px.x;
+    if ( score >= best_score ) continue;
+    best_score = score;
+    doorway_index = i;
+  }
+
+  // which wall the doorway is in decides the way in, and where the sign goes: outside the wall, beside the doorway.
+  // The cell straight out from the doorway is left clear for the pathway spur.
+  const sf::Vector2i door = Utils::Grid::px_to_cell( building_cmp.m_doorways.at( doorway_index ) );
+  const sf::IntRect outline = building_cmp.exterior_cells();
+  const int left = outline.position.x;
+  const int top = outline.position.y;
+  const int right = left + outline.size.x - 1;
+  const int bottom = top + outline.size.y - 1;
+  sf::Vector2i inward;
+  std::array<sf::Vector2i, 2> sign_cells{};
+  if ( door.x == left )
+  {
+    inward = { 1, 0 };
+    sign_cells = { sf::Vector2i{ left - 1, door.y - 1 }, sf::Vector2i{ left - 1, door.y + 1 } };
+  }
+  else if ( door.x == right )
+  {
+    inward = { -1, 0 };
+    sign_cells = { sf::Vector2i{ right + 1, door.y - 1 }, sf::Vector2i{ right + 1, door.y + 1 } };
+  }
+  else if ( door.y == top )
+  {
+    // beyond the cap row above the top wall
+    inward = { 0, 1 };
+    sign_cells = { sf::Vector2i{ door.x - 1, top - 2 }, sf::Vector2i{ door.x + 1, top - 2 } };
+  }
+  else
+  {
+    inward = { 0, -1 };
+    sign_cells = { sf::Vector2i{ door.x - 1, bottom + 1 }, sf::Vector2i{ door.x + 1, bottom + 1 } };
+  }
+  reg().emplace<Cmp::Village::SchoolEntrance>( school_entt, doorway_index, Utils::Grid::cell_to_px( door + inward ) );
+  SPDLOG_INFO( "School building at ({}, {}), doorway ({}, {})", left, top, door.x, door.y );
+
+  const sf::IntRect map_cells{ { 0, 0 }, { static_cast<int>( map_grid_size.x ), static_cast<int>( map_grid_size.y ) } };
+  const std::optional<sf::Vector2i> knox_cell = knox_px ? std::optional{ Utils::Grid::px_to_cell( *knox_px ) } : std::nullopt;
+  const auto *const sign_cell = std::ranges::find_if( sign_cells, [&]( sf::Vector2i cell )
+  { return map_cells.contains( cell ) and cell != knox_cell and not is_area_blocked( sf::IntRect{ cell, { 1, 1 } } ); } );
+  if ( sign_cell == sign_cells.end() )
+  {
+    SPDLOG_WARN( "No free cell for the school sign beside doorway ({}, {})", door.x, door.y );
+    return;
+  }
+
+  // a blocking obstacle, like the building walls
+  const Sprites::SpriteSheet &ss_sign = Sys::SpriteStore::instance().get( "sprite.village.school.sign" );
+  const auto sign_entt = world_tile_at( *sign_cell );
+  const Cmp::Position sign_pos_cmp = reg().get<Cmp::Position>( sign_entt );
+  Factory::Obstacle::add_obstacle( reg(), sign_entt );
+  Factory::Obstacle::decorate_obstacle( reg(), sign_entt, sign_pos_cmp, ss_sign, 0, ss_sign.zorder( 0, sign_pos_cmp.y() ) );
+  if ( const auto reserved_sm = m_reserved_sm.lock() ) { reserved_sm->insert( sign_entt, sign_pos_cmp ); }
 }
 
 entt::entity VillageBuildingGenerator::world_tile_at( sf::Vector2i cell )

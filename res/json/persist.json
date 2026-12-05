@@ -820,6 +820,11 @@
     "detail": "NPC Activation Bounding Box Scale Factor",
     "format": "%.1f pixels"
     },
+  "NpcGhostDiagonalMovement": {
+    "type": "bool",
+    "value": false,
+    "detail": "Ghosts Move Diagonally"
+  },
   "NpcCrowFlightSpeed": {
     "type": "float",
     "value": 4.0,
@@ -1013,6 +1018,22 @@
     "max_value": 10.0,
     "detail": "NPC Watchman Cone Sweep Speed (rad/s)",
     "format": "%.2f"
+  },
+  "NpcDrKnoxSpeedMultiplier": {
+    "type": "float",
+    "value": 1.15,
+    "min_value": 1.0,
+    "max_value": 2.0,
+    "detail": "NPC Dr Knox Speed (x player speed)",
+    "format": "%.2f"
+  },
+  "NpcFootstepFadeDelay": {
+    "type": "float",
+    "value": 5.0,
+    "min_value": 0.1,
+    "max_value": 10.0,
+    "detail": "NPC Footstep Fade Delay",
+    "format": "%.2f seconds"
   },
   "PlayerAnimStrideLength": {
     "type": "float",

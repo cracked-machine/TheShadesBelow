@@ -453,6 +453,20 @@
         }
       }
     },
+    "sprite.village.school.sign": {
+      "spritesheet": {
+        "displayname": "sprite.village.school.sign",
+        "RelativeZOrder": [5],
+        "texture_path": "res/textures/village.png",
+        "sprite_indices": [1],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
     "sprite.village.building.wall.cap": {
       "spritesheet": {
         "displayname": "sprite.village.building.wall.cap",

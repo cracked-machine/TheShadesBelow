@@ -43,10 +43,12 @@
 #include <Systems/Render/DebugOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
+#include <Systems/Render/TooltipOverlaySystem.hpp>
 #include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/Render/VisibilityMaskRenderSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
+#include <Systems/Threats/DrKnoxSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/WatchmanSystem.hpp>
 #include <Utils/Player.hpp>
@@ -117,6 +119,15 @@ void VillageScene::on_init()
   auto &building_gen = m_sys.find<Sys::Store::Type::VillageBuildingGenerator>();
   building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm );
   building_gen.generate( map_size_grid );
+  // the far-right building is the school: Dr Knox flees there (see DrKnoxSystem). Before the pathways, which route
+  // around its sign.
+  building_gen.mark_school( map_size_grid );
+  auto &drknox_sys = m_sys.find<Sys::Store::Type::DrKnoxSystem>();
+  drknox_sys.reset();
+  // the player's held in place for as long as Dr Knox's tooltip is shown
+  const auto head_start = m_sys.find<Sys::Store::Type::TooltipOverlaySystem>().get_duration( "drknox_flee" );
+  if ( not head_start ) { SPDLOG_WARN( "Tooltip 'drknox_flee' has no \"duration_s\": Dr Knox gets no head start" ); }
+  drknox_sys.set_head_start( head_start.value_or( sf::Time::Zero ) );
 
   // hides building interiors from outside, and the outside from within a building
   const auto mask_entt = m_reg.create();
@@ -224,6 +235,7 @@ void VillageScene::do_update( sf::Time dt )
     PROFILED( m_sys.find<Sys::Store::Type::FlyingSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::NpcSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::WatchmanSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::DrKnoxSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::FootstepSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt ) );
@@ -251,6 +263,7 @@ void VillageScene::reinit_system_spatial_maps()
     path_positions.push_back( pos_cmp.position );
   }
   m_sys.find<Sys::Store::Type::WatchmanSystem>().init( std::move( path_positions ), m_item_sm, m_hazard_sm );
+  m_sys.find<Sys::Store::Type::DrKnoxSystem>().init( m_generic_npc_navmesh );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, m_ghost_navmesh, m_loot_sm );
   m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
                                                         m_ghost_navmesh );

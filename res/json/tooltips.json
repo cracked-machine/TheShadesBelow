@@ -33,7 +33,8 @@
       "text": "Grimoire updated: {item}\nPress <G> to open the grimoire.",
       "position": { "x": 0.5, "y": 0.7 },
       "frequency": "once",
-      "duration_s": 4.0
+      "duration_s": 4.0,
+      "scenes": ["graveyard"]
     },
     {
       "id": "altar_approach",
@@ -84,6 +85,15 @@
       "position": "above_source",
       "frequency": "always",
       "duration_s": 4.0
+    },
+    {
+      "id": "drknox_flee",
+      "trigger": "DrKnoxFleeEvent",
+      "text": "This is for science! You'll never catch me!",
+      "position": "above_source",
+      "frequency": "always",
+      "duration_s": 6.0,
+      "scenes": ["village"]
     }
   ]
 }

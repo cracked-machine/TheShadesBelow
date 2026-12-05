@@ -6,6 +6,7 @@
 #include <Components/WeaponDamage.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 
+#include <optional>
 #include <typeindex>
 #include <typeinfo>
 #include <vector>
@@ -48,6 +49,10 @@ public:
 
   //! @brief Interpolation speed used when smoothing this NPC's movement.
   float m_lerp_speed{ 0 };
+
+  //! @brief Footprint spritesheet this NPC leaves behind as it walks, see "footsteps" in npc.json. Unset (the key is
+  //! optional) for NPCs that leave no footprints. Same frame layout as "sprite.player.footsteps".
+  std::optional<Sys::SpriteKey> footstep_sprite;
 
   //! @brief Health points this NPC loses to a hit from each weapon, see "damage_from_weapon" in npc.json. A weapon doing
   //! zero damage can't hurt the NPC (e.g. arrows pass through ghosts).

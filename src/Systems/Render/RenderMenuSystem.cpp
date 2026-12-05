@@ -109,6 +109,8 @@
 #include <Components/Persistent/NpcWatchmanSpawnMax.hpp>
 #include <Components/Persistent/NpcWatchmanSweepAmplitude.hpp>
 #include <Components/Persistent/NpcWatchmanSweepSpeed.hpp>
+#include <Components/Persistent/NpcDrKnoxSpeedMultiplier.hpp>
+#include <Components/Persistent/NpcFootstepFadeDelay.hpp>
 #include <Components/Persistent/PaidHealAmount.hpp>
 #include <Components/Persistent/PlantBurnTime.hpp>
 #include <Components/Persistent/PlantWearPerForage.hpp>
@@ -450,6 +452,8 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeHalfAngle>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeLength>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSweepSpeed>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::NpcDrKnoxSpeedMultiplier>( reg() ).render_widget();
+    Sys::PersistSystem::get<Cmp::Persist::NpcFootstepFadeDelay>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSweepAmplitude>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanIdlePause>( reg() ).render_widget();
     Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanIdleWalkMax>( reg() ).render_widget();

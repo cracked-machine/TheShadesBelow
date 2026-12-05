@@ -109,6 +109,8 @@
 #include <Components/Persistent/NpcWatchmanSpawnMax.hpp>
 #include <Components/Persistent/NpcWatchmanSweepAmplitude.hpp>
 #include <Components/Persistent/NpcWatchmanSweepSpeed.hpp>
+#include <Components/Persistent/NpcDrKnoxSpeedMultiplier.hpp>
+#include <Components/Persistent/NpcFootstepFadeDelay.hpp>
 #include <Components/Persistent/PaidHealAmount.hpp>
 #include <Components/Persistent/PlantBurnTime.hpp>
 #include <Components/Persistent/PlantWearPerForage.hpp>
@@ -324,6 +326,8 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::NpcWatchmanConeHalfAngle>();
   add_component<Cmp::Persist::NpcWatchmanConeLength>();
   add_component<Cmp::Persist::NpcWatchmanSweepSpeed>();
+  add_component<Cmp::Persist::NpcDrKnoxSpeedMultiplier>();
+  add_component<Cmp::Persist::NpcFootstepFadeDelay>();
   add_component<Cmp::Persist::NpcWatchmanSweepAmplitude>();
   add_component<Cmp::Persist::NpcWatchmanIdlePause>();
   add_component<Cmp::Persist::NpcWatchmanIdleWalkMax>();

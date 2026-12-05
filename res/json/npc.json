@@ -55,6 +55,7 @@
   "npc.drknox": {
     "sprites": ["sprite.drknox"],
     "lerpspeed": 0.0,
+    "footsteps": "sprite.player.footsteps",
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 0, "bow": 0, "gun": 0 },
     "damage_to_weapon": { "pickaxe": 0, "axe": 0, "shovel": 0, "bow": 0, "gun": 0 },
     "actions": [

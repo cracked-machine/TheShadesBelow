@@ -47,7 +47,8 @@ struct SceneManagerEvent
     RETURN_TO_TITLE,
     //! @brief Jump to the village scene (final level). Debug shortcut.
     ENTER_VILLAGE,
-    //! @brief Jump to the school scene. Debug shortcut.
+    //! @brief Enter the school scene: through the village school doorway once Dr Knox has gone in (see
+    //! Sys::DrKnoxSystem), or the debug shortcut.
     ENTER_SCHOOL
   };
 

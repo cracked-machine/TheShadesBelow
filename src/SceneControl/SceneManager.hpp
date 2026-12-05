@@ -88,6 +88,9 @@ private:
   //! @brief Helper function to inject the current scene's registry into the system store
   void inject_current_scene_registry_into_systems();
 
+  //! @brief Call on_exit() on the current scene, then cancel every shown or pending tooltip.
+  void exit_current_scene();
+
   //! @brief Runs `callable` asynchronously while displaying an animated "Loading..." screen and
   //!        pumping window events, so the window doesn't appear to hang during long scene setup.
   //! @tparam Callable Callable type invoked with no arguments; its return value is discarded

@@ -43,6 +43,7 @@
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
          "height":13,
          "id":2,
+         "locked":true,
          "name":"player",
          "opacity":1,
          "type":"tilelayer",

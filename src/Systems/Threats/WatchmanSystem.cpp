@@ -1,6 +1,7 @@
 #include <Audio/SoundBank.hpp>
 #include <Components/Direction.hpp>
 #include <Components/FootStepTimer.hpp>
+#include <Components/Npc/NpcFootstep.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Npc/Watchman.hpp>
 #include <Components/Npc/WatchmanSearchlight.hpp>
@@ -211,7 +212,8 @@ void WatchmanSystem::update_footstep_tracking( const std::vector<sf::FloatRect> 
 {
   const auto cone_half_angle = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeHalfAngle>( reg() ).get_value();
   const auto cone_length = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeLength>( reg() ).get_value();
-  auto footstep_view = reg().view<Cmp::FootStepTimer, Cmp::Position>();
+  // NPC footprints (e.g. Dr Knox fleeing) aren't the player's trail: Watchmen ignore them
+  auto footstep_view = reg().view<Cmp::FootStepTimer, Cmp::Position>( entt::exclude<Cmp::Npc::NpcFootstep> );
 
   for ( auto [npc_entt, npc_cmp, npc_pos_cmp, searchlight_cmp] :
         reg().view<Cmp::Npc::Watchman, Cmp::Position, Cmp::Npc::WatchmanSearchlight>().each() )

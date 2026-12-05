@@ -1,6 +1,7 @@
 #ifndef SRC_SYSTEMS_RENDER_TOOLTIPOVERLAYSYSTEM_HPP__
 #define SRC_SYSTEMS_RENDER_TOOLTIPOVERLAYSYSTEM_HPP__
 
+#include <Components/SceneSettings/CurrentScene.hpp>
 #include <Systems/Render/BaseOverlaySystem.hpp>
 
 #include <SFML/Graphics/Color.hpp>
@@ -16,7 +17,7 @@
 #include <vector>
 
 // clang-format off
-namespace Game::Events { struct AddInventoryEvent; struct AltarApproachedEvent; struct AltarBloodOfferedEvent; struct BloodRefusedEvent; struct ConsumeRefusedEvent; struct DismissTooltipEvent; struct GrimoireDiscoveryEvent; struct ItemPickedUpEvent; struct LeaveRefusedEvent; }
+namespace Game::Events { struct AddInventoryEvent; struct AltarApproachedEvent; struct AltarBloodOfferedEvent; struct BloodRefusedEvent; struct ConsumeRefusedEvent; struct DismissTooltipEvent; struct DrKnoxFleeEvent; struct GrimoireDiscoveryEvent; struct ItemPickedUpEvent; struct LeaveRefusedEvent; }
 // clang-format on
 
 namespace Game::Sys
@@ -51,6 +52,15 @@ public:
   //! @param dt the frame delta time
   void update( sf::Time dt ) override;
 
+  //! @brief Get how long a tooltip is displayed for, see "duration_s" in res/json/tooltips.json.
+  //! @param id The tooltip's "id".
+  //! @return std::optional<sf::Time> The duration, or std::nullopt if there is no such tooltip or it stays until
+  //! dismissed with Enter.
+  [[nodiscard]] std::optional<sf::Time> get_duration( const std::string &id ) const;
+
+  //! @brief Hide the shown tooltip, cancelling its timeout, and drop any not yet shown. Called once a scene exits.
+  void cancel_all();
+
   //! @brief Record a candidate for tooltips triggered by "AddInventoryEvent".
   //! @param event
   void on_add_inventory_event( const Events::AddInventoryEvent &event );
@@ -70,6 +80,10 @@ public:
   //! @brief Record a candidate for tooltips triggered by "LeaveRefusedEvent".
   //! @param event
   void on_leave_refused_event( const Events::LeaveRefusedEvent &event );
+
+  //! @brief Record a candidate for tooltips triggered by "DrKnoxFleeEvent".
+  //! @param event
+  void on_drknox_flee_event( const Events::DrKnoxFleeEvent &event );
 
   //! @brief Record a candidate for tooltips triggered by "AltarApproachedEvent".
   //! @param event
@@ -144,6 +158,8 @@ private:
     TooltipPosition position;
     //! @brief optional "pause": true pauses gameplay while the tooltip is shown
     bool pause{ false };
+    //! @brief optional "scenes": the scenes the tooltip is shown in, empty for every scene
+    std::vector<Cmp::SceneSettings::SceneId> scenes;
   };
 
   //! @brief An event occurrence recorded by an event handler, waiting to be evaluated by update()
@@ -212,7 +228,7 @@ private:
   //! @brief Find the first definition that matches the candidate and is allowed to show.
   //! @param candidate
   //! @return const TooltipDef* the matching definition, or nullptr
-  const TooltipDef *find_match( const Candidate &candidate ) const;
+  const TooltipDef *find_match( const Candidate &candidate );
 
   //! @brief Read a tooltip's "position": an {"x", "y"} screen fraction, "above_source" or "above_player".
   //! @param entry the tooltip's json object

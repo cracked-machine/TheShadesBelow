@@ -4,6 +4,7 @@
 #include <Components/Persistent/TooltipsSeen.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Position.hpp>
+#include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/SceneSettings/Paused.hpp>
 #include <Events/AddInventoryEvent.hpp>
 #include <Events/AltarApproachedEvent.hpp>
@@ -14,20 +15,24 @@
 #include <Events/GrimoireDiscoveryEvent.hpp>
 #include <Events/ItemPickedUpEvent.hpp>
 #include <Events/LeaveRefusedEvent.hpp>
+#include <Events/DrKnoxFleeEvent.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/TooltipOverlaySystem.hpp>
 #include <Systems/Stores/ItemStore.hpp>
 #include <Systems/Stores/NpcStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
+#include <Utils/Utils.hpp>
 
 #include <imgui.h>
 
 #include <algorithm>
+#include <array>
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 #include <string_view>
+#include <utility>
 
 namespace Game::Sys
 {
@@ -52,6 +57,29 @@ sf::Color get_colour( const nlohmann::json &json_data, const sf::Color &fallback
            json_data.value( "a", fallback.a ) };
 }
 
+//! @brief Get the scene named by a tooltip's "scenes" entry, e.g. "village", or std::nullopt for an unknown name.
+std::optional<Cmp::SceneSettings::SceneId> parse_scene_id( std::string_view name )
+{
+  using Cmp::SceneSettings::SceneId;
+  static constexpr std::array<std::pair<std::string_view, SceneId>, 12> kSceneNames{ {
+      { "graveyard", SceneId::GRAVEYARD },
+      { "shop", SceneId::SHOP },
+      { "barber_surgeon", SceneId::BARBER_SURGEON },
+      { "ruin_upper_floor", SceneId::RUIN_UPPER_FLOOR },
+      { "ruin_lower_floor", SceneId::RUIN_LOWER_FLOOR },
+      { "crypt", SceneId::CRYPT },
+      { "title", SceneId::TITLE },
+      { "settings_menu", SceneId::SETTINGS_MENU },
+      { "game_over", SceneId::GAME_OVER },
+      { "level_complete", SceneId::LEVEL_COMPLETE },
+      { "village", SceneId::VILLAGE },
+      { "school", SceneId::SCHOOL },
+  } };
+  const auto *const it = std::ranges::find( kSceneNames, name, &std::pair<std::string_view, SceneId>::first );
+  if ( it == kSceneNames.end() ) return std::nullopt;
+  return it->second;
+}
+
 } // namespace
 
 TooltipOverlaySystem::TooltipOverlaySystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
@@ -63,6 +91,7 @@ TooltipOverlaySystem::TooltipOverlaySystem( entt::registry &reg, sf::RenderWindo
   std::ignore = get_systems_event_queue().sink<Events::GrimoireDiscoveryEvent>().connect<&TooltipOverlaySystem::on_grimoire_discovery_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::BloodRefusedEvent>().connect<&TooltipOverlaySystem::on_blood_refused_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::LeaveRefusedEvent>().connect<&TooltipOverlaySystem::on_leave_refused_event>( this );
+  std::ignore = get_systems_event_queue().sink<Events::DrKnoxFleeEvent>().connect<&TooltipOverlaySystem::on_drknox_flee_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::AltarApproachedEvent>().connect<&TooltipOverlaySystem::on_altar_approached_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::AltarBloodOfferedEvent>().connect<&TooltipOverlaySystem::on_altar_blood_offered_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::ConsumeRefusedEvent>().connect<&TooltipOverlaySystem::on_consume_refused_event>( this );
@@ -114,6 +143,22 @@ void TooltipOverlaySystem::load_definitions( const std::string &path )
     def.trigger = entry.value( "trigger", "" );
     def.text = entry.value( "text", "" );
     def.pause = entry.value( "pause", false );
+    if ( entry.contains( "scenes" ) )
+    {
+      bool scenes_valid = true;
+      for ( const auto &scene_json : entry["scenes"] )
+      {
+        const auto scene_id = parse_scene_id( scene_json.get<std::string>() );
+        if ( not scene_id )
+        {
+          SPDLOG_WARN( "Skipping tooltip '{}' in {}: unknown scene '{}'", def.id, path, scene_json.get<std::string>() );
+          scenes_valid = false;
+          break;
+        }
+        def.scenes.push_back( *scene_id );
+      }
+      if ( not scenes_valid ) { continue; }
+    }
     // a pausing tooltip without a duration waits for Enter; otherwise it times out (by default after 5 seconds)
     if ( entry.contains( "duration_s" ) ) { def.duration = sf::seconds( entry.value( "duration_s", 0.f ) ); }
     else if ( def.pause ) { def.duration = std::nullopt; }
@@ -185,6 +230,12 @@ void TooltipOverlaySystem::on_leave_refused_event( const Events::LeaveRefusedEve
   m_candidates.push_back( { "LeaveRefusedEvent", "", event.horse_bounds } );
 }
 
+void TooltipOverlaySystem::on_drknox_flee_event( const Events::DrKnoxFleeEvent &event )
+{
+  if ( not m_enabled ) { return; }
+  m_candidates.push_back( { "DrKnoxFleeEvent", "", event.knox_bounds } );
+}
+
 void TooltipOverlaySystem::on_blood_refused_event( const Events::BloodRefusedEvent &event )
 {
   if ( not m_enabled ) { return; }
@@ -244,6 +295,19 @@ void TooltipOverlaySystem::update( sf::Time dt )
   render();
 }
 
+std::optional<sf::Time> TooltipOverlaySystem::get_duration( const std::string &id ) const
+{
+  const auto def = std::ranges::find( m_definitions, id, &TooltipDef::id );
+  if ( def == m_definitions.end() ) return std::nullopt;
+  return def->duration;
+}
+
+void TooltipOverlaySystem::cancel_all()
+{
+  m_active.reset();
+  m_candidates.clear();
+}
+
 void TooltipOverlaySystem::activate( ActiveTooltip tooltip )
 {
   // a repeating notification must not hide a one-time tutorial; otherwise the newest tooltip replaces the active one
@@ -300,7 +364,7 @@ void TooltipOverlaySystem::sync_seen()
   scene_seen = m_seen;
 }
 
-const TooltipOverlaySystem::TooltipDef *TooltipOverlaySystem::find_match( const Candidate &candidate ) const
+const TooltipOverlaySystem::TooltipDef *TooltipOverlaySystem::find_match( const Candidate &candidate )
 {
   for ( const auto &def : m_definitions )
   {
@@ -308,6 +372,12 @@ const TooltipOverlaySystem::TooltipDef *TooltipOverlaySystem::find_match( const 
     if ( not item_condition_matches( def.item, candidate.item ) ) { continue; }
     if ( def.frequency == Frequency::DISABLED ) { continue; }
     if ( def.frequency == Frequency::ONCE and m_seen.contains( def.id ) ) { continue; }
+    // not used in this scene: a one-time tooltip stays unseen, for a scene it is used in
+    if ( not def.scenes.empty() and
+         std::ranges::none_of( def.scenes, [this]( Cmp::SceneSettings::SceneId scene_id ) { return Utils::is_current_scene( reg(), scene_id ); } ) )
+    {
+      continue;
+    }
     return &def;
   }
   return nullptr;

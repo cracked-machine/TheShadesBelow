@@ -1,12 +1,11 @@
 #include <Audio/SoundBank.hpp>
-#include <Components/AbsoluteOffset.hpp>
-#include <Components/AbsoluteRotation.hpp>
-#include <Components/AnimData.hpp>
 #include <Components/Direction.hpp>
 #include <Components/FootStepAlpha.hpp>
 #include <Components/FootStepTimer.hpp>
 #include <Components/Npc/NoPathFinding.hpp>
+#include <Components/Npc/NpcFootstep.hpp>
 #include <Components/Persistent/EffectsVolume.hpp>
+#include <Components/Persistent/NpcFootstepFadeDelay.hpp>
 #include <Components/Persistent/PlayerFootstepAddDelay.hpp>
 #include <Components/Persistent/PlayerFootstepFadeDelay.hpp>
 #include <Components/Persistent/PlayerFootstepSfxStrideLength.hpp>
@@ -16,7 +15,7 @@
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/SceneSettings/Footsteps.hpp>
-#include <Components/ZOrderValue.hpp>
+#include <Factory/FootstepFactory.hpp>
 #include <Systems/FootstepSystem.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
@@ -25,33 +24,6 @@
 #include <Utils/Utils.hpp>
 
 #include <SFML/System/Time.hpp>
-#include <optional>
-
-namespace
-{
-
-struct FootstepVariant
-{
-  size_t frame_index_offset;
-  bool diagonal;
-};
-
-// tileset indices: [0: right] [1: left] [2: down] [3: up]
-// diagonal footsteps reuse the cardinal sprite, rotated 45 degrees via AbsoluteRotation
-std::optional<FootstepVariant> footstep_variant_for( const sf::Vector2f &dir )
-{
-  if ( dir == sf::Vector2f( 1.f, 0.f ) ) return FootstepVariant{ .frame_index_offset = 0, .diagonal = false };  // right
-  if ( dir == sf::Vector2f( -1.f, 0.f ) ) return FootstepVariant{ .frame_index_offset = 1, .diagonal = false }; // left
-  if ( dir == sf::Vector2f( 0.f, 1.f ) ) return FootstepVariant{ .frame_index_offset = 2, .diagonal = false };  // down
-  if ( dir == sf::Vector2f( 0.f, -1.f ) ) return FootstepVariant{ .frame_index_offset = 3, .diagonal = false }; // up
-  if ( dir == sf::Vector2f( 1.f, 1.f ) ) return FootstepVariant{ .frame_index_offset = 0, .diagonal = true };   // down/right
-  if ( dir == sf::Vector2f( -1.f, 1.f ) ) return FootstepVariant{ .frame_index_offset = 2, .diagonal = true };  // down/left
-  if ( dir == sf::Vector2f( -1.f, -1.f ) ) return FootstepVariant{ .frame_index_offset = 1, .diagonal = true }; // up/left
-  if ( dir == sf::Vector2f( 1.f, -1.f ) ) return FootstepVariant{ .frame_index_offset = 3, .diagonal = true };  // up/right
-  return std::nullopt;
-}
-
-} // namespace
 
 namespace Game::Sys
 {
@@ -75,11 +47,13 @@ void FootstepSystem::update( sf::Time dt )
 
   // fade is time-based (not per-frame) so footsteps fade at the same rate regardless of framerate
   static const sf::Time kFootstepFadeDuration{ sf::seconds( 4.25f ) };
-  const sf::Time fade_delay = sf::seconds( Sys::PersistSystem::get<Cmp::Persist::PlayerFootstepFadeDelay>( reg() ).get_value() );
+  const sf::Time player_fade_delay = sf::seconds( Sys::PersistSystem::get<Cmp::Persist::PlayerFootstepFadeDelay>( reg() ).get_value() );
+  const sf::Time npc_fade_delay = sf::seconds( Sys::PersistSystem::get<Cmp::Persist::NpcFootstepFadeDelay>( reg() ).get_value() );
   auto view = reg().view<Cmp::FootStepTimer, Cmp::FootStepAlpha>();
   for ( auto [entity, timer, alpha] : view.each() )
   {
     timer.m_elapsed += dt;
+    const sf::Time fade_delay = reg().all_of<Cmp::Npc::NpcFootstep>( entity ) ? npc_fade_delay : player_fade_delay;
     if ( timer.m_elapsed <= fade_delay ) continue;
 
     const float fade_progress = ( timer.m_elapsed - fade_delay ) / kFootstepFadeDuration;
@@ -124,29 +98,7 @@ void FootstepSystem::add_footstep( const Cmp::Position &pos, const Cmp::Directio
       }
     }
 
-    auto variant = footstep_variant_for( dir );
-    if ( not variant ) return;
-
-    auto entity = reg().create();
-    reg().emplace<Cmp::Direction>( entity, dir );
-    reg().emplace<Cmp::FootStepTimer>( entity );
-    reg().emplace<Cmp::FootStepAlpha>( entity );
-    reg().emplace<Cmp::ZOrderValue>( entity, -8.f ); // footsteps render below player
-    // clang-format off
-    reg().emplace<Cmp::AnimData>( entity, Cmp::AnimData::Config{
-          .sprite_type = "sprite.player.footsteps",
-          .frame_index_offset = variant->frame_index_offset,
-          .enabled = true
-    });
-    // clang-format on
-    reg().emplace<Cmp::Position>( entity, pos.position, pos.size );
-
-    // diagonal footsteps reuse the cardinal sprite, rotated via AbsoluteRotation
-    if ( variant->diagonal )
-    {
-      reg().emplace<Cmp::AbsoluteRotation>( entity, 45.f );
-      reg().emplace<Cmp::AbsoluteOffset>( entity, Constants::kGridSizePx.x / 2.f, Constants::kGridSizePx.y / 2.f );
-    }
+    if ( Factory::Footstep::create( reg(), pos, dir, Sys::SpriteKey( "sprite.player.footsteps" ) ) == entt::null ) return;
 
     // Carry over any overshoot so step spacing doesn't drift with frame timing
     update_timer -= add_delay;

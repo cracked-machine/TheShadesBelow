@@ -17,6 +17,10 @@
           "type": "number",
           "description": "Lerp completion speed"
         },
+        "footsteps": {
+          "type": "string",
+          "description": "Optional footprint spritesheet the NPC leaves as it walks, laid out like sprite.player.footsteps"
+        },
         "damage_from_weapon": {
           "type": "object",
           "description": "Health points (out of 100) the NPC loses to each hit from each weapon. A weapon doing 0 damage can't hurt the NPC (arrows pass through, melee ignores it).",

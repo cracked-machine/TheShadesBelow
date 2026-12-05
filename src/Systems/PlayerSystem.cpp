@@ -57,6 +57,7 @@
 #include <Components/Player/Illuminated.hpp>
 #include <Components/Player/Mortality.hpp>
 #include <Components/Player/MovementDelta.hpp>
+#include <Components/Player/MovementLock.hpp>
 #include <Components/Player/MovementSuppressTimer.hpp>
 #include <Components/Player/NoPath.hpp>
 #include <Components/Player/PendingNoPath.hpp>
@@ -316,6 +317,9 @@ void PlayerSystem::force_expire_damage_cooldown()
 
 bool PlayerSystem::movement_suppressed()
 {
+  // held in place until removed, e.g. Dr Knox's head start
+  if ( reg().all_of<Cmp::Player::MovementLock>( Utils::Player::get_entity( reg() ) ) ) return true;
+
   auto *suppress_cmp = reg().try_get<Cmp::Player::MovementSuppressTimer>( Utils::Player::get_entity( reg() ) );
   if ( not suppress_cmp ) return false;
 

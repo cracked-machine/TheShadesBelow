@@ -1,0 +1,124 @@
+#ifndef SRC_SYSTEMS_THREATS_DRKNOXSYSTEM_HPP__
+#define SRC_SYSTEMS_THREATS_DRKNOXSYSTEM_HPP__
+
+#include <PathFinding/SmartPointers.hpp>
+#include <Systems/BaseSystem.hpp>
+
+#include <SFML/System/Time.hpp>
+
+#include <entt/signal/fwd.hpp>
+
+#include <optional>
+
+namespace Game::Sys
+{
+
+//! @brief Dr Knox's flight to the school, in the village scene.
+//! @details On the first update with Dr Knox (Cmp::Npc::Drknox) present, he announces himself with a tooltip
+//!          (Events::DrKnoxFleeEvent) that doesn't pause the game, and immediately flees to the doorway of the building marked as the school
+//!          (Cmp::Village::SchoolEntrance, see ProcGen::VillageBuildingGenerator::mark_school()), slightly faster than
+//!          the player (Cmp::Persist::NpcDrKnoxSpeedMultiplier) and leaving footprints Watchmen ignore. From the
+//!          announcement, the player is held in place for the head start (see set_head_start()). Once he is inside the building he despawns and
+//!          the doorway opens: walking through it takes the player to the school scene.
+class DrKnoxSystem : public BaseSystem
+{
+public:
+  //! @brief Construct a new DrKnoxSystem object
+  //! @param reg
+  //! @param window
+  //! @param sound_bank
+  //! @param scenemanager_event_dispatcher Receives Events::SceneManagerEvent::Type::ENTER_SCHOOL.
+  DrKnoxSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::dispatcher &scenemanager_event_dispatcher )
+      : BaseSystem( reg, window, sound_bank ),
+        m_scenemanager_event_dispatcher( scenemanager_event_dispatcher )
+  {
+  }
+
+  //! @brief Set the navmesh Dr Knox pathfinds on: the same one Sys::NpcSystem moves him on.
+  //! @param npc_navmesh See Scene::m_generic_npc_navmesh.
+  void init( const PathFinding::SpatialHashGridSharedPtr &npc_navmesh ) { m_npc_navmesh = npc_navmesh; }
+
+  //! @brief Start over for a new village: Dr Knox has yet to announce himself.
+  void reset();
+
+  //! @brief Set how long the player is held in place once Dr Knox starts fleeing: as long as his tooltip is shown
+  //! ("duration_s" of "drknox_flee" in res/json/tooltips.json).
+  //! @param head_start
+  void set_head_start( sf::Time head_start ) { m_head_start = head_start; }
+
+  //! @brief Announce, then drive Dr Knox's flight, the player's head start, and the school doorway.
+  //! @param dt Delta time since last update call
+  void update( sf::Time dt );
+
+private:
+  //! @brief Where Dr Knox is in his flight.
+  enum class Phase {
+    //! @brief Not yet seen: announce and set off on the next update.
+    ANNOUNCE,
+    //! @brief Running to the school.
+    FLEE,
+    //! @brief Inside the school, despawned.
+    GONE
+  };
+
+  //! @brief Interval between flight pathfinding steps, as Sys::NpcSystem.
+  static constexpr float kPathfindingInterval{ 0.10f };
+
+  //! @brief Get the Dr Knox entity, or entt::null if there is none.
+  entt::entity find_knox();
+
+  //! @brief Get the building entity marked as the school (Cmp::Village::SchoolEntrance), or entt::null if there is none.
+  entt::entity find_school();
+
+  //! @brief Set Dr Knox running and hold the player in place for the head start.
+  //! @param knox_entt
+  void start_flee( entt::entity knox_entt );
+
+  //! @brief Release the player once the head start has run out.
+  //! @param dt
+  void update_head_start( sf::Time dt );
+
+  //! @brief Pathfind Dr Knox one step at a time through the school doorway, dropping a footprint on every step, then
+  //! despawn him once he is wholly inside the building.
+  //! @param dt
+  void update_flee( sf::Time dt );
+
+  //! @brief Drop a footprint (Cmp::Npc::NpcFootstep) where Dr Knox is standing, facing his direction of travel.
+  //! @param knox_entt
+  void add_footstep( entt::entity knox_entt );
+
+  //! @brief Remove Dr Knox from the world and open the school doorway.
+  //! @param knox_entt
+  //! @param school_entt
+  void despawn( entt::entity knox_entt, entt::entity school_entt );
+
+  //! @brief Enter the school scene when the player walks into the open school doorway.
+  void check_entrance_collision();
+
+  //! @brief Dr Knox's flight speed in grid cells per second (Cmp::Npc::LerpSpeed units): the player's current
+  //! movement speed times Cmp::Persist::NpcDrKnoxSpeedMultiplier.
+  float flee_speed();
+
+  entt::dispatcher &m_scenemanager_event_dispatcher;
+
+  //! @brief See init().
+  PathFinding::SpatialHashGridWeakPtr m_npc_navmesh;
+
+  Phase m_phase{ Phase::ANNOUNCE };
+
+  //! @brief See set_head_start().
+  sf::Time m_head_start{ sf::Time::Zero };
+
+  //! @brief Time left before the player may move again; unset when the player isn't held.
+  std::optional<sf::Time> m_head_start_remaining;
+
+  //! @brief Rate-limits flight pathfinding to kPathfindingInterval.
+  sf::Time m_pathfinding_timer{ sf::Time::Zero };
+
+  //! @brief The player has walked into the school doorway: the scene change is queued.
+  bool m_school_entered{ false };
+};
+
+} // namespace Game::Sys
+
+#endif // SRC_SYSTEMS_THREATS_DRKNOXSYSTEM_HPP__

@@ -1,6 +1,8 @@
 #ifndef SRC_COMPONENTS_NPC_DRKNOX_HPP__
 #define SRC_COMPONENTS_NPC_DRKNOX_HPP__
 
+#include <SFML/System/Time.hpp>
+
 namespace Game::Cmp::Npc
 {
 

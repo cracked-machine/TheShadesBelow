@@ -16,6 +16,7 @@
 #include <SceneControl/Scenes/TitleScene.hpp>
 #include <SceneControl/Scenes/VillageScene.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/Render/TooltipOverlaySystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
 #include <Utils/Player.hpp>
 
@@ -50,6 +51,13 @@ void SceneManager::update( sf::Time dt )
   if ( m_scenemanager_event_dispatcher.size() > 0 ) { m_scenemanager_event_dispatcher.update(); }
 }
 
+void SceneManager::exit_current_scene()
+{
+  loading_screen( [&]() { m_scene_stack.current().on_exit(); }, m_splash_texture );
+  // a tooltip shown just before the transition must not carry over into the next scene, e.g. by blocking its tooltips
+  m_system_store.find<Sys::Store::Type::TooltipOverlaySystem>().cancel_all();
+}
+
 void SceneManager::push( std::unique_ptr<IScene> new_scene, RegCopyMode mode )
 {
   RegistryTransfer::RegCopy reg_copy = nullptr;
@@ -58,7 +66,7 @@ void SceneManager::push( std::unique_ptr<IScene> new_scene, RegCopyMode mode )
   if ( not m_scene_stack.empty() )
   {
     reg_copy = m_reg_xfer.copy_reg( m_scene_stack.current(), mode );
-    loading_screen( [&]() { m_scene_stack.current().on_exit(); }, m_splash_texture );
+    exit_current_scene();
   }
 
   m_scene_stack.push( std::move( new_scene ) );
@@ -105,7 +113,7 @@ void SceneManager::pop( RegCopyMode mode )
   if ( m_scene_stack.size() == 1 ) return;
 
   RegistryTransfer::RegCopy reg_copy = m_reg_xfer.copy_reg( m_scene_stack.current(), mode );
-  loading_screen( [&]() { m_scene_stack.current().on_exit(); }, m_splash_texture );
+  exit_current_scene();
 
   m_scene_stack.pop();
   m_scene_stack.print_stack();
@@ -130,7 +138,7 @@ void SceneManager::pop_no_enter( RegCopyMode mode )
   if ( m_scene_stack.size() == 1 ) return;
 
   RegistryTransfer::RegCopy reg_copy = m_reg_xfer.copy_reg( m_scene_stack.current(), mode );
-  loading_screen( [&]() { m_scene_stack.current().on_exit(); }, m_splash_texture );
+  exit_current_scene();
 
   m_scene_stack.pop();
   m_scene_stack.print_stack();
@@ -153,7 +161,7 @@ void SceneManager::replace( std::unique_ptr<IScene> new_scene, RegCopyMode mode,
   RegistryTransfer::RegCopy reg_copy = m_reg_xfer.copy_reg( m_scene_stack.current(), mode );
 
   // exit the current scene before popping
-  loading_screen( [&]() { m_scene_stack.current().on_exit(); }, m_splash_texture );
+  exit_current_scene();
 
   // replace the current scene
   m_scene_stack.print_stack();
