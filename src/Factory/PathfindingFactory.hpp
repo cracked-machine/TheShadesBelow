@@ -41,6 +41,13 @@ PathFinding::SpatialHashGridSharedPtr create_open_navmesh( entt::registry &reg )
 //! @return The new navmesh.
 PathFinding::SpatialHashGridSharedPtr create_village_watchman_navmesh( entt::registry &reg );
 
+//! @brief Build the school Watchman navmesh: as create_npc_navmesh(), minus every cell of the scene's authored rooms and
+//!        their doorways (Cmp::School::RoomLayout::is_reserved_at()), so Watchmen never walk into them.
+//! @note Call after Sys::ProcGen::SchoolBuildingGenerator::generate(), which creates the RoomLayout.
+//! @param reg
+//! @return The new navmesh.
+PathFinding::SpatialHashGridSharedPtr create_school_watchman_navmesh( entt::registry &reg );
+
 //! @brief Build the world-tile lookup grid: every Cmp::WorldTile entity, one bucket per map cell.
 //! @note Call straight after LevelGenerator::build_scene_from_data(), while only the world tiles exist.
 //! Used only to find "the world tile at this cell" without scanning the registry - see Scene::m_world_tile_sm.

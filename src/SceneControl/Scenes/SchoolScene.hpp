@@ -64,6 +64,9 @@ private:
   //! Set by on_init().
   std::vector<sf::Vector2f> m_watchman_spawn_positions;
 
+  //! @brief Watchman navmesh: the building floor minus the authored rooms, so Watchmen never enter them. Set by on_init().
+  PathFinding::SpatialHashGridSharedPtr m_watchman_navmesh;
+
   //! @brief Shared sound bank used to play/stop school-related audio
   Audio::SoundBank &m_sound_bank;
 

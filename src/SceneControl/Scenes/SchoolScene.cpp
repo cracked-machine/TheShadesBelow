@@ -2,17 +2,17 @@
 #include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Player/FootstepType.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
-#include <Components/School/VisibilityMask.hpp>
-#include <Components/ZOrderValue.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
-#include <Components/School/RoomLayout.hpp>
-#include <Components/Stats/BaseAction.hpp>
 #include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/SceneSettings/Paused.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/SceneSettings/ShowDebugStats.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
 #include <Components/SceneSettings/ShowPathFinding.hpp>
+#include <Components/School/RoomLayout.hpp>
+#include <Components/School/VisibilityMask.hpp>
+#include <Components/Stats/BaseAction.hpp>
+#include <Components/ZOrderValue.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
 #include <Factory/ParticleFactory.hpp>
 #include <Factory/PathfindingFactory.hpp>
@@ -87,12 +87,18 @@ void SchoolScene::on_init()
   const auto [map_size_grid, map_size_px] = m_scene_data->map_size();
   const sf::FloatRect spawn_px = m_scene_data->get_spawn_area_bounds();
   const sf::IntRect spawn_cells{ Utils::Grid::px_to_cell( spawn_px.position ), Utils::Grid::px_to_cell( spawn_px.size ) };
+  // the authored rooms (e.g. the final room): generation keeps out of them and links each of their doorways in
+  std::vector<sf::Vector2i> reserved_cells;
+  for ( const auto &pos : m_scene_data->levelgen_positions( m_scene_data->reserved_tile_id() ) )
+  {
+    reserved_cells.push_back( Utils::Grid::px_to_cell( pos ) );
+  }
   auto &building_gen = m_sys.find<Sys::Store::Type::SchoolBuildingGenerator>();
   building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm );
-  building_gen.generate( map_size_grid, spawn_cells );
+  building_gen.generate( map_size_grid, spawn_cells, reserved_cells );
 
   // Watchmen spawn anywhere in the building (corridors, antechambers, rooms), but not in or right around the spawn
-  // antechamber, so none appears on top of the arriving player
+  // antechamber, so none appears on top of the arriving player, nor in the authored rooms, which they never enter
   const sf::IntRect spawn_clear{ spawn_cells.position - sf::Vector2i{ 1, 1 }, spawn_cells.size + sf::Vector2i{ 2, 2 } };
   m_watchman_spawn_positions.clear();
   for ( auto [layout_entt, layout_cmp] : m_reg.view<Cmp::School::RoomLayout>().each() )
@@ -102,7 +108,10 @@ void SchoolScene::on_init()
       for ( int cx = 0; cx < static_cast<int>( map_size_grid.x ); ++cx )
       {
         const sf::Vector2i cell{ cx, cy };
-        if ( layout_cmp.room_at( cell ) == Cmp::School::RoomLayout::kNoRoom or spawn_clear.contains( cell ) ) continue;
+        if ( layout_cmp.room_at( cell ) == Cmp::School::RoomLayout::kNoRoom or spawn_clear.contains( cell ) or layout_cmp.is_reserved_at( cell ) )
+        {
+          continue;
+        }
         m_watchman_spawn_positions.push_back( Utils::Grid::cell_to_px( cell ) );
       }
     }
@@ -123,6 +132,7 @@ void SchoolScene::on_init()
   // create navmeshes for pathfinding
   m_generic_npc_navmesh = Factory::Pathfinding::create_npc_navmesh( m_reg );
   m_open_navmesh = Factory::Pathfinding::create_open_navmesh( m_reg );
+  m_watchman_navmesh = Factory::Pathfinding::create_school_watchman_navmesh( m_reg );
   m_loot_sm = Factory::Pathfinding::create_loot_grid( m_reg );
   reinit_navmesh();
 
@@ -209,11 +219,13 @@ void SchoolScene::do_update( sf::Time dt )
 
 void SchoolScene::reinit_navmesh()
 {
-  m_sys.find<Sys::Store::Type::NpcSystem>().init( m_generic_npc_navmesh, m_open_navmesh, nullptr, nullptr, m_loot_sm, m_item_sm );
-  // Watchmen spawn anywhere in the building; with no Watchman navmesh they walk the generic one (the building floor)
+  // Watchmen walk the building floor, minus the authored rooms (see create_school_watchman_navmesh)
+  m_sys.find<Sys::Store::Type::NpcSystem>().init( m_generic_npc_navmesh, m_open_navmesh, nullptr, nullptr, m_loot_sm, m_item_sm, m_watchman_navmesh );
+  // Watchmen spawn anywhere in the building except the authored rooms
   m_sys.find<Sys::Store::Type::WatchmanSystem>().init( m_watchman_spawn_positions, m_item_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, nullptr, m_loot_sm );
-  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
+  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
+                                                        m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, nullptr );
 }

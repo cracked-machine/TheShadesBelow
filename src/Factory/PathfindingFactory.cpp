@@ -1,19 +1,21 @@
 #include <Components/AnimData.hpp>
-#include <Components/WorldTile.hpp>
 #include <Components/Grave/PlantMultiBlock.hpp>
 #include <Components/Grave/PlantSegment.hpp>
 #include <Components/Loot.hpp>
 #include <Components/Npc/NoPathFinding.hpp>
 #include <Components/Player/NoPath.hpp>
 #include <Components/Position.hpp>
+#include <Components/School/RoomLayout.hpp>
 #include <Components/UUID.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/Path.hpp>
+#include <Components/WorldTile.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Factory/PathfindingFactory.hpp>
 #include <PathFinding/SmartPointers.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Systems/Render/RenderPassTypes.hpp>
+#include <Utils/Grid.hpp>
 
 #include <unordered_set>
 
@@ -102,6 +104,20 @@ PathFinding::SpatialHashGridSharedPtr create_village_watchman_navmesh( entt::reg
   for ( auto [pos_entt, pos_cmp] : reg.view<Cmp::Position>().each() )
   {
     if ( reg.all_of<Cmp::Npc::NoPathFinding>( pos_entt ) ) { navmesh->remove_all( pos_cmp ); }
+  }
+  return navmesh;
+}
+
+PathFinding::SpatialHashGridSharedPtr create_school_watchman_navmesh( entt::registry &reg )
+{
+  PathFinding::SpatialHashGridSharedPtr navmesh = create_npc_navmesh( reg );
+  // the authored rooms (e.g. the final room) and their doorways are off limits: no patrols, no chases inside
+  for ( auto [layout_entt, layout_cmp] : reg.view<Cmp::School::RoomLayout>().each() )
+  {
+    for ( auto [pos_entt, pos_cmp] : reg.view<Cmp::Position>().each() )
+    {
+      if ( layout_cmp.is_reserved_at( Utils::Grid::px_to_cell( pos_cmp.getCenter() ) ) ) { navmesh->remove_all( pos_cmp ); }
+    }
   }
   return navmesh;
 }
