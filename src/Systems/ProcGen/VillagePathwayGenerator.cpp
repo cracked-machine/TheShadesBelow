@@ -1,3 +1,4 @@
+#include <Components/Npc/Drknox.hpp>
 #include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Persistent/VillagePathMaxWidth.hpp>
 #include <Components/Persistent/VillagePathMinWidth.hpp>
@@ -121,6 +122,22 @@ void VillagePathwayGenerator::generate( sf::Vector2u map_grid_size )
       if ( route.empty() ) { SPDLOG_WARN( "Player start ({}, {}) cannot reach the village path network", start.x, start.y ); }
       add_route( route, false );
     }
+  }
+
+  // Dr Knox flees along the paths only (see Sys::DrKnoxSystem): join where he stands onto the network
+  for ( const auto &[knox_entt, knox_cmp, knox_pos_cmp] : reg().view<Cmp::Npc::Drknox, Cmp::Position>().each() )
+  {
+    const sf::Vector2i knox_cell = Utils::Grid::px_to_cell( knox_pos_cmp.position );
+    if ( not in_bounds( knox_cell ) ) continue;
+    const sf::Vector2i knox_start = nearest_free( knox_cell, blocked );
+    if ( std::ranges::find( network, true ) == network.end() )
+    {
+      network.at( index( knox_start ) ) = true;
+      continue;
+    }
+    const std::vector<sf::Vector2i> route = route_to( { knox_start }, blocked, cost, network );
+    if ( route.empty() ) { SPDLOG_WARN( "Dr Knox ({}, {}) cannot reach the village path network", knox_start.x, knox_start.y ); }
+    add_route( route, false );
   }
 
   // a spur from every doorway with a free cell outside it to the nearest part of the network

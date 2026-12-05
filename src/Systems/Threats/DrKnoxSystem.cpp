@@ -1,6 +1,7 @@
 #include <Components/Direction.hpp>
 #include <Components/LerpPosition.hpp>
 #include <Components/Npc/Drknox.hpp>
+#include <Components/Npc/Footprint.hpp>
 #include <Components/Npc/LerpSpeed.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Npc/NpcFootstep.hpp>
@@ -10,15 +11,18 @@
 #include <Components/RectBounds.hpp>
 #include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/Village/Building.hpp>
+#include <Components/Village/Path.hpp>
 #include <Components/Village/SchoolEntrance.hpp>
 #include <Events/DrKnoxFleeEvent.hpp>
 #include <Factory/FootstepFactory.hpp>
+#include <PathFinding/AStar.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <SceneControl/Events/SceneManagerEvent.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Threats/DrKnoxSystem.hpp>
 #include <Utils/Constants.hpp>
+#include <Utils/Grid.hpp>
 #include <Utils/Npc.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
@@ -27,8 +31,29 @@
 #include <entt/signal/dispatcher.hpp>
 #include <spdlog/spdlog.h>
 
+#include <algorithm>
+#include <array>
+#include <cstdlib>
+#include <cstdint>
+#include <queue>
+#include <unordered_map>
+
 namespace Game::Sys
 {
+
+namespace
+{
+
+//! @brief 4-connected neighbour offsets: Dr Knox walks cardinally, like Utils::Npc::pathfind_toward().
+constexpr std::array<sf::Vector2i, 4> kNeighbours{ sf::Vector2i{ 1, 0 }, sf::Vector2i{ -1, 0 }, sf::Vector2i{ 0, 1 }, sf::Vector2i{ 0, -1 } };
+
+//! @brief A grid cell as a hash key.
+std::int64_t cell_key( sf::Vector2i cell )
+{
+  return ( static_cast<std::int64_t>( cell.x ) << 32 ) | static_cast<std::uint32_t>( cell.y );
+}
+
+} // namespace
 
 void DrKnoxSystem::reset()
 {
@@ -36,6 +61,7 @@ void DrKnoxSystem::reset()
   m_head_start_remaining.reset();
   m_pathfinding_timer = sf::Time::Zero;
   m_school_entered = false;
+  m_route.clear();
 }
 
 void DrKnoxSystem::update( sf::Time dt )
@@ -47,8 +73,7 @@ void DrKnoxSystem::update( sf::Time dt )
       // nowhere to flee to without a school, so Dr Knox stays put
       const auto knox_entt = find_knox();
       if ( knox_entt == entt::null or find_school() == entt::null ) break;
-      // the tooltip doesn't pause the game: Dr Knox sets off straight away, while the player is held for the head start
-      // the tooltip is shown for as long as the head start lasts
+      // the tooltip doesn't pause the game: Dr Knox and the player are both held for as long as it is shown
       get_systems_event_queue().trigger( Events::DrKnoxFleeEvent{ reg().get<Cmp::Position>( knox_entt ) } );
       start_flee( knox_entt );
       m_phase = Phase::FLEE;
@@ -85,13 +110,90 @@ void DrKnoxSystem::start_flee( entt::entity knox_entt )
 {
   SPDLOG_INFO( "Dr Knox is fleeing to the school" );
   reg().emplace_or_replace<Cmp::Npc::LerpSpeed>( knox_entt, flee_speed() );
+  plan_route( knox_entt, find_school() );
 
-  // the head start: hold the player still while Dr Knox gets going
+  // hold both Dr Knox and the player still for as long as his tooltip is shown
+  reg().emplace_or_replace<Cmp::Player::MovementLock>( knox_entt );
   const auto player_entt = Utils::Player::get_entity( reg() );
   reg().emplace_or_replace<Cmp::Player::MovementLock>( player_entt );
   Utils::Player::get_direction( reg() ) = Cmp::Direction{ { 0.f, 0.f } };
   m_head_start_remaining = m_head_start;
   m_pathfinding_timer = sf::seconds( kPathfindingInterval ); // first step straight away
+}
+
+void DrKnoxSystem::plan_route( entt::entity knox_entt, entt::entity school_entt )
+{
+  m_route.clear();
+  const auto navmesh = m_path_navmesh.lock();
+  if ( not navmesh )
+  {
+    SPDLOG_WARN( "No village path navmesh: Dr Knox ignores the paths" );
+    return;
+  }
+
+  const auto &[building_cmp, entrance_cmp] = reg().get<Cmp::Village::Building, Cmp::Village::SchoolEntrance>( school_entt );
+  const sf::IntRect school_interior = building_cmp.interior_cells();
+  const sf::Vector2i start = Utils::Grid::px_to_cell( reg().get<Cmp::Position>( knox_entt ).position );
+  const sf::Vector2i goal = Utils::Grid::px_to_cell( entrance_cmp.get_inside_px() );
+
+  // breadth-first from where he stands (which needn't be a path cell) over the route cells, recording each cell's parent
+  std::unordered_map<std::int64_t, sf::Vector2i> parents;
+  parents.emplace( cell_key( start ), start );
+  std::queue<sf::Vector2i> frontier;
+  frontier.push( start );
+  bool found = start == goal;
+  while ( not found and not frontier.empty() )
+  {
+    const sf::Vector2i cell = frontier.front();
+    frontier.pop();
+    for ( const sf::Vector2i offset : kNeighbours )
+    {
+      const sf::Vector2i next = cell + offset;
+      if ( parents.contains( cell_key( next ) ) or not is_route_cell( *navmesh, school_interior, next ) ) continue;
+      parents.emplace( cell_key( next ), cell );
+      if ( next == goal )
+      {
+        found = true;
+        break;
+      }
+      frontier.push( next );
+    }
+  }
+  if ( not found )
+  {
+    SPDLOG_WARN( "Dr Knox ({}, {}) has no path to the school: he ignores the paths", start.x, start.y );
+    return;
+  }
+
+  // walk back from the goal; the start cell (where he already stands) is left out
+  for ( sf::Vector2i cell = goal; cell != start; cell = parents.at( cell_key( cell ) ) )
+  {
+    m_route.push_front( cell );
+  }
+}
+
+bool DrKnoxSystem::is_route_cell( const PathFinding::SpatialHashGrid &navmesh, const sf::IntRect &school_interior, sf::Vector2i cell )
+{
+  const Cmp::Position cell_pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
+  if ( not PathFinding::is_walkable( reg(), navmesh, cell_pos ) ) return false;
+  if ( school_interior.contains( cell ) ) return true;
+  return std::ranges::any_of( navmesh.at( cell_pos ), [&]( entt::entity entt ) { return reg().all_of<Cmp::Village::Path>( entt ); } );
+}
+
+bool DrKnoxSystem::step_to( entt::entity knox_entt, sf::Vector2i cell )
+{
+  const sf::Vector2f next_position = Utils::Grid::cell_to_px( cell );
+  if ( const auto *footprint_cmp = reg().try_get<Cmp::Npc::Footprint>( knox_entt );
+       footprint_cmp and Utils::Npc::next_cells_occupied( reg(), knox_entt, *footprint_cmp, next_position ) )
+  {
+    return false;
+  }
+
+  const sf::Vector2f step = next_position - reg().get<Cmp::Position>( knox_entt ).position;
+  if ( step == sf::Vector2f{ 0.f, 0.f } ) return false;
+  reg().emplace_or_replace<Cmp::Direction>( knox_entt, Cmp::Direction( step.normalized() ) );
+  reg().emplace_or_replace<Cmp::LerpPosition>( knox_entt, next_position, reg().get<Cmp::Npc::LerpSpeed>( knox_entt ).speed );
+  return true;
 }
 
 void DrKnoxSystem::update_head_start( sf::Time dt )
@@ -101,12 +203,15 @@ void DrKnoxSystem::update_head_start( sf::Time dt )
   if ( *m_head_start_remaining > sf::Time::Zero ) return;
 
   reg().remove<Cmp::Player::MovementLock>( Utils::Player::get_entity( reg() ) );
+  if ( const auto knox_entt = find_knox(); knox_entt != entt::null ) { reg().remove<Cmp::Player::MovementLock>( knox_entt ); }
   m_head_start_remaining.reset();
 }
 
 void DrKnoxSystem::update_flee( sf::Time dt )
 {
   m_pathfinding_timer += dt;
+  // held for the tooltip: the timer keeps running so he sets off the moment he's released
+  if ( const auto knox_entt = find_knox(); knox_entt != entt::null and reg().all_of<Cmp::Player::MovementLock>( knox_entt ) ) return;
   if ( m_pathfinding_timer.asSeconds() < kPathfindingInterval ) return;
   m_pathfinding_timer = sf::Time::Zero;
 
@@ -132,6 +237,25 @@ void DrKnoxSystem::update_flee( sf::Time dt )
     return;
   }
 
+  // along the planned route: the cell he is standing on is behind him
+  const sf::Vector2i knox_cell = Utils::Grid::px_to_cell( knox_pos_cmp.position );
+  while ( not m_route.empty() and m_route.front() == knox_cell )
+  {
+    m_route.pop_front();
+  }
+  // knocked off his route somehow (it's one cardinal step at a time): plan afresh from where he is
+  if ( not m_route.empty() )
+  {
+    const sf::Vector2i step = m_route.front() - knox_cell;
+    if ( std::abs( step.x ) + std::abs( step.y ) != 1 ) { plan_route( knox_entt, school_entt ); }
+  }
+  if ( not m_route.empty() )
+  {
+    if ( step_to( knox_entt, m_route.front() ) ) { add_footstep( knox_entt ); }
+    return;
+  }
+
+  // no route planned: straight for the doorway, then in
   const sf::Vector2f doorway_px = building_cmp.m_doorways.at( entrance_cmp.get_doorway_index() );
   const sf::Vector2f target_px = knox_pos_cmp.position == doorway_px ? entrance_cmp.get_inside_px() : doorway_px;
   const Cmp::Position target_pos( target_px, Constants::kGridSizePxF );

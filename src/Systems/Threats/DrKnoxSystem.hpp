@@ -5,9 +5,11 @@
 #include <Systems/BaseSystem.hpp>
 
 #include <SFML/System/Time.hpp>
+#include <SFML/System/Vector2.hpp>
 
 #include <entt/signal/fwd.hpp>
 
+#include <deque>
 #include <optional>
 
 namespace Game::Sys
@@ -15,10 +17,11 @@ namespace Game::Sys
 
 //! @brief Dr Knox's flight to the school, in the village scene.
 //! @details On the first update with Dr Knox (Cmp::Npc::Drknox) present, he announces himself with a tooltip
-//!          (Events::DrKnoxFleeEvent) that doesn't pause the game, and immediately flees to the doorway of the building marked as the school
-//!          (Cmp::Village::SchoolEntrance, see ProcGen::VillageBuildingGenerator::mark_school()), slightly faster than
+//!          (Events::DrKnoxFleeEvent) that doesn't pause the game, and flees to the doorway of the building marked as the school
+//!          (Cmp::Village::SchoolEntrance, see ProcGen::VillageBuildingGenerator::mark_school()) along the village paths only,
+//!          passing through any Watchman in his way (see Utils::Npc::next_cells_occupied()), slightly faster than
 //!          the player (Cmp::Persist::NpcDrKnoxSpeedMultiplier) and leaving footprints Watchmen ignore. From the
-//!          announcement, the player is held in place for the head start (see set_head_start()). Once he is inside the building he despawns and
+//!          announcement, both he and the player are held in place (Cmp::Player::MovementLock) for as long as the tooltip is shown (see set_head_start()). Once he is inside the building he despawns and
 //!          the doorway opens: walking through it takes the player to the school scene.
 class DrKnoxSystem : public BaseSystem
 {
@@ -34,14 +37,20 @@ public:
   {
   }
 
-  //! @brief Set the navmesh Dr Knox pathfinds on: the same one Sys::NpcSystem moves him on.
-  //! @param npc_navmesh See Scene::m_generic_npc_navmesh.
-  void init( const PathFinding::SpatialHashGridSharedPtr &npc_navmesh ) { m_npc_navmesh = npc_navmesh; }
+  //! @brief Set the navmeshes Dr Knox is tracked in and flees along.
+  //! @param npc_navmesh The one Sys::NpcSystem moves him on, see Scene::m_generic_npc_navmesh.
+  //! @param path_navmesh The village path and building floor cells he flees along, see
+  //!        Factory::Pathfinding::create_village_watchman_navmesh().
+  void init( const PathFinding::SpatialHashGridSharedPtr &npc_navmesh, const PathFinding::SpatialHashGridSharedPtr &path_navmesh )
+  {
+    m_npc_navmesh = npc_navmesh;
+    m_path_navmesh = path_navmesh;
+  }
 
   //! @brief Start over for a new village: Dr Knox has yet to announce himself.
   void reset();
 
-  //! @brief Set how long the player is held in place once Dr Knox starts fleeing: as long as his tooltip is shown
+  //! @brief Set how long Dr Knox and the player are held in place once he is announced: as long as his tooltip is shown
   //! ("duration_s" of "drknox_flee" in res/json/tooltips.json).
   //! @param head_start
   void set_head_start( sf::Time head_start ) { m_head_start = head_start; }
@@ -70,16 +79,36 @@ private:
   //! @brief Get the building entity marked as the school (Cmp::Village::SchoolEntrance), or entt::null if there is none.
   entt::entity find_school();
 
-  //! @brief Set Dr Knox running and hold the player in place for the head start.
+  //! @brief Plan Dr Knox's route and hold him and the player in place for as long as his tooltip is shown.
   //! @param knox_entt
   void start_flee( entt::entity knox_entt );
 
-  //! @brief Release the player once the head start has run out.
+  //! @brief Plan Dr Knox's whole flight up front (breadth-first, so it isn't cut short like A*'s node budget): along
+  //! the village paths only (Cmp::Village::Path, doorways included), then into the school past its doorway. No other
+  //! building's floor is used, so he never cuts through one. Leaves m_route empty if there is no such route.
+  //! @param knox_entt
+  //! @param school_entt
+  void plan_route( entt::entity knox_entt, entt::entity school_entt );
+
+  //! @brief Whether Dr Knox may step onto `cell`: a village path cell, or a floor cell inside the school.
+  //! @param navmesh See m_path_navmesh.
+  //! @param school_interior The school's interior cells.
+  //! @param cell
+  bool is_route_cell( const PathFinding::SpatialHashGrid &navmesh, const sf::IntRect &school_interior, sf::Vector2i cell );
+
+  //! @brief Start Dr Knox's step onto `cell`, unless another NPC (bar a Watchman) is there.
+  //! @param knox_entt
+  //! @param cell An adjacent grid cell.
+  //! @return true if he set off.
+  bool step_to( entt::entity knox_entt, sf::Vector2i cell );
+
+  //! @brief Release Dr Knox and the player once the tooltip's time has run out.
   //! @param dt
   void update_head_start( sf::Time dt );
 
-  //! @brief Pathfind Dr Knox one step at a time through the school doorway, dropping a footprint on every step, then
-  //! despawn him once he is wholly inside the building.
+  //! @brief Walk Dr Knox one step at a time along his planned route (see plan_route()) through the school doorway,
+  //! dropping a footprint on every step, then despawn him once he is wholly inside the building. Without a route he
+  //! pathfinds on m_npc_navmesh instead.
   //! @param dt
   void update_flee( sf::Time dt );
 
@@ -103,6 +132,12 @@ private:
 
   //! @brief See init().
   PathFinding::SpatialHashGridWeakPtr m_npc_navmesh;
+
+  //! @brief See init().
+  PathFinding::SpatialHashGridWeakPtr m_path_navmesh;
+
+  //! @brief Cells still to walk to the school, nearest first, see plan_route().
+  std::deque<sf::Vector2i> m_route;
 
   Phase m_phase{ Phase::ANNOUNCE };
 

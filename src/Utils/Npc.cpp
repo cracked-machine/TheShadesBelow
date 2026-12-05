@@ -2,9 +2,11 @@
 #include <Components/Direction.hpp>
 #include <Components/LerpPosition.hpp>
 #include <Components/Npc/Footprint.hpp>
+#include <Components/Npc/Drknox.hpp>
 #include <Components/Npc/LerpSpeed.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Npc/SpawnedBy.hpp>
+#include <Components/Npc/Watchman.hpp>
 #include <Components/Persistent/NpcGhostDiagonalMovement.hpp>
 #include <Components/Position.hpp>
 #include <Components/UUID.hpp>
@@ -36,9 +38,15 @@ bool next_cells_occupied( entt::registry &reg, entt::entity npc_entity, const Cm
 {
   const auto snap = []( const Cmp::Position &cell ) { return Utils::snap_to_grid( cell.position, Utils::Rounding::TOWARDS_ZERO ); };
 
+  // Dr Knox and the Watchmen pass through each other, so a Watchman on the path can't stall his flight
+  const bool is_knox = reg.all_of<Cmp::Npc::Drknox>( npc_entity );
+  const bool is_watchman = reg.all_of<Cmp::Npc::Watchman>( npc_entity );
+
   for ( auto [other_entt, other_npc_cmp, other_pos_cmp] : reg.view<Cmp::Npc::NPC, Cmp::Position>().each() )
   {
     if ( other_entt == npc_entity ) continue;
+    if ( is_knox and reg.all_of<Cmp::Npc::Watchman>( other_entt ) ) continue;
+    if ( is_watchman and reg.all_of<Cmp::Npc::Drknox>( other_entt ) ) continue;
 
     const auto *other_footprint = reg.try_get<Cmp::Npc::Footprint>( other_entt );
     if ( other_footprint and not other_footprint->collides() ) continue;

@@ -52,6 +52,7 @@ std::optional<sf::FloatRect> collision_bounds( entt::registry &reg, entt::entity
 //! @brief Whether any cell `npc_entity` would stand on at `next_position` is taken by another NPC.
 //! A mid-lerp NPC takes the cells it is heading to, not the ones it is leaving. NPCs whose footprint
 //! doesn't collide never take a cell.
+//! Dr Knox and Watchmen never block each other.
 //! @param reg reference to the entt registry
 //! @param npc_entity The NPC that would move.
 //! @param footprint The moving NPC's footprint.

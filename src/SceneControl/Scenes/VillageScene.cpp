@@ -268,7 +268,7 @@ void VillageScene::reinit_system_spatial_maps()
     path_positions.push_back( pos_cmp.position );
   }
   m_sys.find<Sys::Store::Type::WatchmanSystem>().init( std::move( path_positions ), m_item_sm, m_hazard_sm );
-  m_sys.find<Sys::Store::Type::DrKnoxSystem>().init( m_generic_npc_navmesh );
+  m_sys.find<Sys::Store::Type::DrKnoxSystem>().init( m_generic_npc_navmesh, m_watchman_navmesh );
   m_sys.find<Sys::Store::Type::VillageSignpostSystem>().init( m_generic_npc_navmesh, m_ghost_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, m_ghost_navmesh, m_loot_sm );
   m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
