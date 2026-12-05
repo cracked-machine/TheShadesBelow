@@ -5,8 +5,10 @@
 #include <Systems/Render/RenderSystem.hpp>
 
 #include <SFML/System/Time.hpp>
+#include <imgui.h>
 
 #include <span>
+#include <string_view>
 
 namespace Game::Sprites
 {
@@ -71,6 +73,37 @@ private:
   //! Every column is as wide as the widest slider or label, so the sliders sit at equal x intervals.
   //! @param settings The settings to show, left to right.
   void render_vslider_row( std::span<Cmp::Persist::BasePersistent<int> *const> settings );
+
+  //! @brief Draw the settings search bar (text box plus "Clear" button) bound to m_settings_filter.
+  void render_settings_search_bar();
+
+  //! @brief Check a settings label against the search filter.
+  //! @param text The label to test (a setting's detail or class name, or a block title)
+  //! @return true if the filter is inactive, the current section's title matched, or the text matches
+  [[nodiscard]] bool settings_filter_matches( std::string_view text ) const;
+
+  //! @brief Start a new settings section. Its header is only drawn once a setting in it passes the filter.
+  //! If the title itself matches the filter, every setting in the section is shown.
+  //! @param title The section header text
+  void begin_settings_section( const char *title );
+
+  //! @brief Draw the pending section header (if any) and record that a setting is being shown.
+  //! Call immediately before drawing any setting that passed the filter.
+  void flush_settings_section();
+
+  //! @brief Render the persist setting T's widget if its detail or class name passes the search filter.
+  //! @tparam T The Cmp::Persist setting type
+  template <typename T>
+  void render_setting();
+
+  //! @brief Search filter applied to the settings list, edited via the search bar.
+  ImGuiTextFilter m_settings_filter;
+  //! @brief Section header waiting to be drawn before the section's first visible setting; nullptr once drawn.
+  const char *m_pending_section{ nullptr };
+  //! @brief true if the current section's title matched the active filter, so all its settings are shown.
+  bool m_section_matches{ false };
+  //! @brief true once any setting has been drawn this frame; used to show a "no matches" hint.
+  bool m_any_setting_shown{ false };
 };
 
 } // namespace Game::Sys

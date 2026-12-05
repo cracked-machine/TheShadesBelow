@@ -111,6 +111,9 @@ void SceneInputRouter::settings_scene_state_handler()
     // the next time a menu opens - which looks like widgets changing on their own.
     ImGui::SFML::ProcessEvent( m_window, *event );
     if ( dispatch_common_window_event( *event ) ) continue;
+    // while a text box (the settings search bar) has focus, keys are text - not menu shortcuts.
+    // Esc then only defocuses the text box; a second Esc leaves the menu.
+    if ( ImGui::GetIO().WantTextInput ) continue;
     if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
     {
       if ( keyPressed->scancode == sf::Keyboard::Scancode::Escape ) { enqueue( Events::SceneManagerEvent::Type::EXIT_SETTINGS_MENU ); }

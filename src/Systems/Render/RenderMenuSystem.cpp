@@ -193,6 +193,7 @@
 #include <SFML/System/Vector2.hpp>
 
 #include "imgui-SFML.h"
+#include <algorithm>
 #include <format>
 #include <imgui.h>
 
@@ -232,6 +233,49 @@ void RenderMenuSystem::render_title()
   }
 }
 
+void RenderMenuSystem::render_settings_search_bar()
+{
+  const float clear_button_width = ImGui::CalcTextSize( "Clear" ).x + ImGui::GetStyle().FramePadding.x * 2.f;
+  ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x - clear_button_width - ImGui::GetStyle().ItemSpacing.x );
+  if ( ImGui::InputTextWithHint( "##settings_search", "Search settings...", m_settings_filter.InputBuf, IM_ARRAYSIZE( m_settings_filter.InputBuf ) ) )
+  {
+    m_settings_filter.Build();
+  }
+  ImGui::SameLine();
+  if ( ImGui::Button( "Clear" ) ) { m_settings_filter.Clear(); }
+}
+
+bool RenderMenuSystem::settings_filter_matches( std::string_view text ) const
+{
+  if ( not m_settings_filter.IsActive() or m_section_matches ) return true;
+  return m_settings_filter.PassFilter( text.data(), text.data() + text.size() );
+}
+
+void RenderMenuSystem::begin_settings_section( const char *title )
+{
+  m_pending_section = title;
+  m_section_matches = m_settings_filter.IsActive() and m_settings_filter.PassFilter( title );
+}
+
+void RenderMenuSystem::flush_settings_section()
+{
+  if ( m_pending_section != nullptr )
+  {
+    ImGui::SeparatorText( m_pending_section );
+    m_pending_section = nullptr;
+  }
+  m_any_setting_shown = true;
+}
+
+template <typename T>
+void RenderMenuSystem::render_setting()
+{
+  auto &setting = Sys::PersistSystem::get<T>( reg() );
+  if ( not settings_filter_matches( setting.get_detail() ) and not settings_filter_matches( setting.class_name() ) ) return;
+  flush_settings_section();
+  setting.render_widget();
+}
+
 void RenderMenuSystem::render_settings( sf::Time dt )
 {
   sf::Vector2u display_size = Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( reg() );
@@ -268,6 +312,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
   // need to make sure we call Update() and Render() every frame
   ImGui::SFML::Update( m_window, dt );
   ImGui::Begin( "Settings", nullptr, kImGuiWindowOptions );
+  bool settings_list_open = false;
   try
   {
     // keep imgui window in sync with display resolution updates
@@ -280,10 +325,28 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     ImGui::SetWindowPos( "Settings", ImVec2( padding_px, title_text_dimensions.size.y * 2 ) );
     ImGui::SetWindowFontScale( static_cast<float>( display_resolution.x ) / kFontScaleFactor );
 
+    // search bar stays above the scrolling settings list
+    render_settings_search_bar();
+    ImGui::BeginChild( "##settings_list" );
+    settings_list_open = true;
+    m_pending_section = nullptr;
+    m_section_matches = false;
+    m_any_setting_shown = false;
+
+    // a block of settings drawn as one widget (e.g. a vslider row) is shown whole if its title or any member matches
+    auto block_matches = [this]( std::string_view title, std::span<Cmp::Persist::BasePersistent<int> *const> settings )
+    {
+      if ( settings_filter_matches( title ) ) return true;
+      return std::ranges::any_of( settings, [this]( auto *setting )
+      { return settings_filter_matches( setting->get_detail() ) or settings_filter_matches( setting->class_name() ); } );
+    };
+
     static int current_resolution = 0; // Default to first item
 
-    // Capture resolutions by reference in the lambda
-    if ( ImGui::Combo( "Display Resolution", &current_resolution, DisplaySettings::get, nullptr,
+    begin_settings_section( "Display Settings" );
+    const bool resolution_shown = settings_filter_matches( "Display Resolution" );
+    if ( resolution_shown ) { flush_settings_section(); }
+    if ( resolution_shown and ImGui::Combo( "Display Resolution", &current_resolution, DisplaySettings::get, nullptr,
                        static_cast<int>( DisplaySettings::resolutions.size() ) ) )
     {
       // Don't recreate the window here: we're still mid-ImGui-frame (inside Begin/End,
@@ -296,214 +359,211 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
       pending_resolution = DisplaySettings::resolutions[current_resolution];
     }
 
-    ImGui::SeparatorText( "Player Settings" );
+    begin_settings_section( "Player Settings" );
 
-    Sys::PersistSystem::get<Cmp::Persist::PlayerAnimStrideLength>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PlayerRenderOffset>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::HeldItemOffset>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::HeldItemSideOffsetX>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::HeldItemRotation>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::HeldItemRotationWest>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::HeldItemRotationSouth>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::HeldItemScale>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::InventorySwapCooldown>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::InventorySlotCount>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::InventoryStackSize>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::InventorySlotRollover>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ShowHealthBar>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ShowDamageText>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcDamageTextOffset>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::MeleeHitCooldown>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::StowedTorchLit>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PlayerMovementSpeed>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::TachycardiaMovementSpeed>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::BradycardiaMovementSpeed>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PlayerDiagonalLerpSpeedModifier>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PlayerFootstepAddDelay>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PlayerFootstepFadeDelay>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PlayerFootstepSfxStrideLength>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PlayerShortcutLerpSpeedModifier>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::DiggingCooldownThreshold>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::DiggingDamagePerHit>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::CameraSmoothSpeed>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PlayerCornerAssistTolerance>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PlayerDiagonalGapCatch>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PlayerLerpInterruptThreshold>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PostPullMovementDelay>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::LuckDropRate>( reg() ).render_widget();
+    render_setting<Cmp::Persist::PlayerAnimStrideLength>();
+    render_setting<Cmp::Persist::PlayerRenderOffset>();
+    render_setting<Cmp::Persist::HeldItemOffset>();
+    render_setting<Cmp::Persist::HeldItemSideOffsetX>();
+    render_setting<Cmp::Persist::HeldItemRotation>();
+    render_setting<Cmp::Persist::HeldItemRotationWest>();
+    render_setting<Cmp::Persist::HeldItemRotationSouth>();
+    render_setting<Cmp::Persist::HeldItemScale>();
+    render_setting<Cmp::Persist::InventorySwapCooldown>();
+    render_setting<Cmp::Persist::InventorySlotCount>();
+    render_setting<Cmp::Persist::InventoryStackSize>();
+    render_setting<Cmp::Persist::InventorySlotRollover>();
+    render_setting<Cmp::Persist::ShowHealthBar>();
+    render_setting<Cmp::Persist::ShowDamageText>();
+    render_setting<Cmp::Persist::NpcDamageTextOffset>();
+    render_setting<Cmp::Persist::MeleeHitCooldown>();
+    render_setting<Cmp::Persist::StowedTorchLit>();
+    render_setting<Cmp::Persist::PlayerMovementSpeed>();
+    render_setting<Cmp::Persist::TachycardiaMovementSpeed>();
+    render_setting<Cmp::Persist::BradycardiaMovementSpeed>();
+    render_setting<Cmp::Persist::PlayerDiagonalLerpSpeedModifier>();
+    render_setting<Cmp::Persist::PlayerFootstepAddDelay>();
+    render_setting<Cmp::Persist::PlayerFootstepFadeDelay>();
+    render_setting<Cmp::Persist::PlayerFootstepSfxStrideLength>();
+    render_setting<Cmp::Persist::PlayerShortcutLerpSpeedModifier>();
+    render_setting<Cmp::Persist::DiggingCooldownThreshold>();
+    render_setting<Cmp::Persist::DiggingDamagePerHit>();
+    render_setting<Cmp::Persist::CameraSmoothSpeed>();
+    render_setting<Cmp::Persist::PlayerCornerAssistTolerance>();
+    render_setting<Cmp::Persist::PlayerDiagonalGapCatch>();
+    render_setting<Cmp::Persist::PlayerLerpInterruptThreshold>();
+    render_setting<Cmp::Persist::PostPullMovementDelay>();
+    render_setting<Cmp::Persist::LuckDropRate>();
 
-    ImGui::TextUnformatted( "Starting Stats" );
-    ImGui::TextDisabled( "applied at the start of every level" );
     {
       const std::array<Cmp::Persist::BasePersistent<int> *, 5> starting_stats{
           &Sys::PersistSystem::get<Cmp::Persist::StartingHealth>( reg() ),  &Sys::PersistSystem::get<Cmp::Persist::StartingFear>( reg() ),
           &Sys::PersistSystem::get<Cmp::Persist::StartingDespair>( reg() ), &Sys::PersistSystem::get<Cmp::Persist::StartingInfamy>( reg() ),
           &Sys::PersistSystem::get<Cmp::Persist::StartingLuck>( reg() ),
       };
-      render_vslider_row( starting_stats );
+      if ( block_matches( "Starting Stats", starting_stats ) )
+      {
+        flush_settings_section();
+        ImGui::TextUnformatted( "Starting Stats" );
+        ImGui::TextDisabled( "applied at the start of every level" );
+        render_vslider_row( starting_stats );
+      }
     }
 
-    ImGui::SeparatorText( "Item Effect Settings" );
+    begin_settings_section( "Item Effect Settings" );
 
-    Sys::PersistSystem::get<Cmp::Persist::RepelNpcPlayerTint>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ToxicImmunityMeterFill>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ToxicImmunityMeterTint>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ToxicImmunityMeterShimmer>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::StatChangeDisplayDuration>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PlantBurnTime>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::GrassSlowFactor>( reg() ).render_widget();
+    render_setting<Cmp::Persist::RepelNpcPlayerTint>();
+    render_setting<Cmp::Persist::ToxicImmunityMeterFill>();
+    render_setting<Cmp::Persist::ToxicImmunityMeterTint>();
+    render_setting<Cmp::Persist::ToxicImmunityMeterShimmer>();
+    render_setting<Cmp::Persist::StatChangeDisplayDuration>();
+    render_setting<Cmp::Persist::PlantBurnTime>();
+    render_setting<Cmp::Persist::GrassSlowFactor>();
 
-    ImGui::SeparatorText( "Weapon Wear Settings" );
+    begin_settings_section( "Weapon Wear Settings" );
 
-    Sys::PersistSystem::get<Cmp::Persist::ShovelObstacleDigWear>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ShovelPotSmashWear>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ShovelGraveDigWear>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::BowReleaseWear>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PlantWearPerForage>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::GlovesWearPerForage>( reg() ).render_widget();
+    render_setting<Cmp::Persist::ShovelObstacleDigWear>();
+    render_setting<Cmp::Persist::ShovelPotSmashWear>();
+    render_setting<Cmp::Persist::ShovelGraveDigWear>();
+    render_setting<Cmp::Persist::BowReleaseWear>();
+    render_setting<Cmp::Persist::PlantWearPerForage>();
+    render_setting<Cmp::Persist::GlovesWearPerForage>();
 
-    ImGui::SeparatorText( "Burr Settings" );
+    begin_settings_section( "Burr Settings" );
 
-    Sys::PersistSystem::get<Cmp::Persist::BurrExpiry>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::BurrSlowFactor>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::BurrThrowCooldown>( reg() ).render_widget();
+    render_setting<Cmp::Persist::BurrExpiry>();
+    render_setting<Cmp::Persist::BurrSlowFactor>();
+    render_setting<Cmp::Persist::BurrThrowCooldown>();
 
-    ImGui::SeparatorText( "Broom Flight Settings" );
+    begin_settings_section( "Broom Flight Settings" );
 
-    Sys::PersistSystem::get<Cmp::Persist::FlyingLiftOffset>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::FlyingOscillationAmplitude>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::FlyingTransitionTime>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::FlyingLandingOverlap>( reg() ).render_widget();
+    render_setting<Cmp::Persist::FlyingLiftOffset>();
+    render_setting<Cmp::Persist::FlyingOscillationAmplitude>();
+    render_setting<Cmp::Persist::FlyingTransitionTime>();
+    render_setting<Cmp::Persist::FlyingLandingOverlap>();
 
-    // Bomb Settings
-    ImGui::SeparatorText( "Bomb Settings" );
+    begin_settings_section( "Bomb Settings" );
 
-    Sys::PersistSystem::get<Cmp::Persist::BombDamage>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::FuseDelay>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::BombsExhumeGraves>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::BombsIgnitePlants>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ArmedOnDelay>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ArmedOffDelay>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ArmedBlockColourBorder>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ArmedBlockColourFill>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ReservedArmedBlockColourBorder>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ReservedArmedBlockColourFill>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::ArmedBlinkFreq>( reg() ).render_widget();
+    render_setting<Cmp::Persist::BombDamage>();
+    render_setting<Cmp::Persist::FuseDelay>();
+    render_setting<Cmp::Persist::BombsExhumeGraves>();
+    render_setting<Cmp::Persist::BombsIgnitePlants>();
+    render_setting<Cmp::Persist::ArmedOnDelay>();
+    render_setting<Cmp::Persist::ArmedOffDelay>();
+    render_setting<Cmp::Persist::ArmedBlockColourBorder>();
+    render_setting<Cmp::Persist::ArmedBlockColourFill>();
+    render_setting<Cmp::Persist::ReservedArmedBlockColourBorder>();
+    render_setting<Cmp::Persist::ReservedArmedBlockColourFill>();
+    render_setting<Cmp::Persist::ArmedBlinkFreq>();
 
-    // Hazard Settings
-    ImGui::SeparatorText( "Hazard Settings" );
+    begin_settings_section( "Hazard Settings" );
 
-    Sys::PersistSystem::get<Cmp::Persist::CorruptionDamage>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::CorruptionSpreadPeriod>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::SinkholeSpreadPeriod>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::HazardBalanceOverlap>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::HazardBalanceTimeout>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::LightningDamage>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::LavaFireballDamage>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::AzazelFireballDamage>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::AzazelFireballCooldown>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::AzazelFireballSpeed>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::AzazelFireballArc>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::AzazelFireballColour>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::AltarBloodQuota>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::AltarOfferingCooldown>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::AltarSummonOfferingCooldown>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::EmberDamage>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::LightningRodDebrisDamage>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::WormholeSeed>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::WormholeAbortThreshold>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::CorruptionSeed>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::SinkholeSeed>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::RuinMaxCobwebs>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::RuinMaxSpiders>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::CryptShuffleTimeout>( reg() ).render_widget();
+    render_setting<Cmp::Persist::CorruptionDamage>();
+    render_setting<Cmp::Persist::CorruptionSpreadPeriod>();
+    render_setting<Cmp::Persist::SinkholeSpreadPeriod>();
+    render_setting<Cmp::Persist::HazardBalanceOverlap>();
+    render_setting<Cmp::Persist::HazardBalanceTimeout>();
+    render_setting<Cmp::Persist::LightningDamage>();
+    render_setting<Cmp::Persist::LavaFireballDamage>();
+    render_setting<Cmp::Persist::AzazelFireballDamage>();
+    render_setting<Cmp::Persist::AzazelFireballCooldown>();
+    render_setting<Cmp::Persist::AzazelFireballSpeed>();
+    render_setting<Cmp::Persist::AzazelFireballArc>();
+    render_setting<Cmp::Persist::AzazelFireballColour>();
+    render_setting<Cmp::Persist::AltarBloodQuota>();
+    render_setting<Cmp::Persist::AltarOfferingCooldown>();
+    render_setting<Cmp::Persist::AltarSummonOfferingCooldown>();
+    render_setting<Cmp::Persist::EmberDamage>();
+    render_setting<Cmp::Persist::LightningRodDebrisDamage>();
+    render_setting<Cmp::Persist::WormholeSeed>();
+    render_setting<Cmp::Persist::WormholeAbortThreshold>();
+    render_setting<Cmp::Persist::CorruptionSeed>();
+    render_setting<Cmp::Persist::SinkholeSeed>();
+    render_setting<Cmp::Persist::RuinMaxCobwebs>();
+    render_setting<Cmp::Persist::RuinMaxSpiders>();
+    render_setting<Cmp::Persist::CryptShuffleTimeout>();
 
-    // Player Damage Settings
-    ImGui::SeparatorText( "Player Damage Settings" );
+    begin_settings_section( "Player Damage Settings" );
 
-    Sys::PersistSystem::get<Cmp::Persist::FearHealthDmgPerSec>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::DespairHealthDmgPerSec>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::HypoxiaHealthDmgPerSec>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::TachycardiaHealthDmgPerSec>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::BradycardiaHealthDmgPerSec>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::VenomHealthDmgPerSec>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::VertigoHealthDmgPerSec>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::HallucinogenHealthDmgPerSec>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PlayerOnFireHealthDmgPerSec>( reg() ).render_widget();
+    render_setting<Cmp::Persist::FearHealthDmgPerSec>();
+    render_setting<Cmp::Persist::DespairHealthDmgPerSec>();
+    render_setting<Cmp::Persist::HypoxiaHealthDmgPerSec>();
+    render_setting<Cmp::Persist::TachycardiaHealthDmgPerSec>();
+    render_setting<Cmp::Persist::BradycardiaHealthDmgPerSec>();
+    render_setting<Cmp::Persist::VenomHealthDmgPerSec>();
+    render_setting<Cmp::Persist::VertigoHealthDmgPerSec>();
+    render_setting<Cmp::Persist::HallucinogenHealthDmgPerSec>();
+    render_setting<Cmp::Persist::PlayerOnFireHealthDmgPerSec>();
 
-    // Loot Settings
-    ImGui::SeparatorText( "Loot Settings" );
+    begin_settings_section( "Loot Settings" );
 
-    Sys::PersistSystem::get<Cmp::Persist::BombBonus>( reg() ).render_widget();
+    render_setting<Cmp::Persist::BombBonus>();
 
-    // NPC Settings
-    ImGui::SeparatorText( "NPC Settings" );
+    begin_settings_section( "NPC Settings" );
 
-    Sys::PersistSystem::get<Cmp::Persist::CryptNpcSpawnCount>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::CryptVariantOverride>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcShockwaveResolution>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcShockwaveSpeed>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcShockwaveFreq>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcShockwaveMaxRadius>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSpawnMax>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSpawnCooldown>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanGunFireRate>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanGunReloadRate>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSpawnInfamy>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeHalfAngle>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeLength>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSweepSpeed>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcDrKnoxSpeedMultiplier>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcFootstepFadeDelay>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSweepAmplitude>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanIdlePause>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanIdleWalkMax>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSpottedMemory>( reg() ).render_widget();
+    render_setting<Cmp::Persist::CryptNpcSpawnCount>();
+    render_setting<Cmp::Persist::CryptVariantOverride>();
+    render_setting<Cmp::Persist::NpcShockwaveResolution>();
+    render_setting<Cmp::Persist::NpcShockwaveSpeed>();
+    render_setting<Cmp::Persist::NpcShockwaveFreq>();
+    render_setting<Cmp::Persist::NpcShockwaveMaxRadius>();
+    render_setting<Cmp::Persist::NpcWatchmanSpawnMax>();
+    render_setting<Cmp::Persist::NpcWatchmanSpawnCooldown>();
+    render_setting<Cmp::Persist::NpcWatchmanGunFireRate>();
+    render_setting<Cmp::Persist::NpcWatchmanGunReloadRate>();
+    render_setting<Cmp::Persist::NpcWatchmanSpawnInfamy>();
+    render_setting<Cmp::Persist::NpcWatchmanConeHalfAngle>();
+    render_setting<Cmp::Persist::NpcWatchmanConeLength>();
+    render_setting<Cmp::Persist::NpcWatchmanSweepSpeed>();
+    render_setting<Cmp::Persist::NpcDrKnoxSpeedMultiplier>();
+    render_setting<Cmp::Persist::NpcFootstepFadeDelay>();
+    render_setting<Cmp::Persist::NpcWatchmanSweepAmplitude>();
+    render_setting<Cmp::Persist::NpcWatchmanIdlePause>();
+    render_setting<Cmp::Persist::NpcWatchmanIdleWalkMax>();
+    render_setting<Cmp::Persist::NpcWatchmanSpottedMemory>();
 
     auto &npc_push_back = Sys::PersistSystem::get<Cmp::Persist::NpcPushBack>( reg() );
     const float push_back_step = Constants::kGridSizePxF.x;
-    if ( Utils::imgui_step_slider( "NPC Push Back Distance", npc_push_back.get_value_ptr(), npc_push_back.get_min_value_ptr(),
+    const bool push_back_shown = settings_filter_matches( "NPC Push Back Distance" ) or settings_filter_matches( npc_push_back.class_name() );
+    if ( push_back_shown ) { flush_settings_section(); }
+    if ( push_back_shown and Utils::imgui_step_slider( "NPC Push Back Distance", npc_push_back.get_value_ptr(), npc_push_back.get_min_value_ptr(),
                                    npc_push_back.get_max_value_ptr(), "%.1f pixels", push_back_step ) )
     {
       const float step = push_back_step;
       npc_push_back.get_value() = roundf( npc_push_back.get_value() / step ) * step;
     }
 
-    Sys::PersistSystem::get<Cmp::Persist::NpcActivateScale>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcMimicTint>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcRenderOffset>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcGhostDiagonalMovement>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcCrowFlightSpeed>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcCrowPerchSpeed>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcCrowPerchRange>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcCrowMaxPerchWait>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::NpcCrowGuideApproachDistance>( reg() ).render_widget();
+    render_setting<Cmp::Persist::NpcActivateScale>();
+    render_setting<Cmp::Persist::NpcMimicTint>();
+    render_setting<Cmp::Persist::NpcRenderOffset>();
+    render_setting<Cmp::Persist::NpcGhostDiagonalMovement>();
+    render_setting<Cmp::Persist::NpcCrowFlightSpeed>();
+    render_setting<Cmp::Persist::NpcCrowPerchSpeed>();
+    render_setting<Cmp::Persist::NpcCrowPerchRange>();
+    render_setting<Cmp::Persist::NpcCrowMaxPerchWait>();
+    render_setting<Cmp::Persist::NpcCrowGuideApproachDistance>();
 
-    // Audio
-    ImGui::SeparatorText( "Audio" );
+    begin_settings_section( "Audio" );
 
-    Sys::PersistSystem::get<Cmp::Persist::MusicVolume>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::EffectsVolume>( reg() ).render_widget();
+    render_setting<Cmp::Persist::MusicVolume>();
+    render_setting<Cmp::Persist::EffectsVolume>();
 
-    ImGui::SeparatorText( "Interface" );
+    begin_settings_section( "Interface" );
 
-    Sys::PersistSystem::get<Cmp::Persist::GrimoireHover>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PrepopulateGrimoire>( reg() ).render_widget();
+    render_setting<Cmp::Persist::GrimoireHover>();
+    render_setting<Cmp::Persist::PrepopulateGrimoire>();
 
-    ImGui::SeparatorText( "Tutorial" );
+    begin_settings_section( "Tutorial" );
 
-    Sys::PersistSystem::get<Cmp::Persist::ResetTutorial>( reg() ).render_widget();
+    render_setting<Cmp::Persist::ResetTutorial>();
 
-    // Procedural Generation
-    ImGui::SeparatorText( "Procedural Generation" );
+    begin_settings_section( "Procedural Generation" );
 
-    Sys::PersistSystem::get<Cmp::Persist::GraveNumMultiplier>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::MaxLevelDepth>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::BloodMinChance>( reg() ).render_widget();
+    render_setting<Cmp::Persist::GraveNumMultiplier>();
+    render_setting<Cmp::Persist::MaxLevelDepth>();
+    render_setting<Cmp::Persist::BloodMinChance>();
 
     // Grave drop line, one vertical slider per consequence rank, off (-1), worst (0) to best (100)
-    ImGui::TextUnformatted( "Grave Drop Ranks" );
-    ImGui::TextDisabled( "-1 = off, 0 = worst, 100 = best; equal values share a band; applies next level" );
     {
       const std::array<Cmp::Persist::BasePersistent<int> *, 7> rank_settings{
           &Sys::PersistSystem::get<Cmp::Persist::GraveDropCurseTabletRank>( reg() ), &Sys::PersistSystem::get<Cmp::Persist::GraveDropBombTrapRank>( reg() ),
@@ -511,41 +571,52 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
           &Sys::PersistSystem::get<Cmp::Persist::GraveDropBloodRank>( reg() ),       &Sys::PersistSystem::get<Cmp::Persist::GraveDropTalismanRank>( reg() ),
           &Sys::PersistSystem::get<Cmp::Persist::GraveDropCadaverRank>( reg() ),
       };
-      render_vslider_row( rank_settings );
+      if ( block_matches( "Grave Drop Ranks", rank_settings ) )
+      {
+        flush_settings_section();
+        ImGui::TextUnformatted( "Grave Drop Ranks" );
+        ImGui::TextDisabled( "-1 = off, 0 = worst, 100 = best; equal values share a band; applies next level" );
+        render_vslider_row( rank_settings );
+      }
     }
-    Sys::PersistSystem::get<Cmp::Persist::GraveClusterGridSize>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::GrassSpawnChance>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::GraveClusterExternalPadding>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMaxCount>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMinArea>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::VillageBuildingMaxArea>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::VillageBuildingClearance>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::VillageSignpostGridDivisions>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::VillagePathMinWidth>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::VillagePathMaxWidth>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::VillageMaskHidesWalls>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::SchoolAntechamberMaxCount>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::SchoolAntechamberMinArea>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::SchoolAntechamberMaxArea>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::SchoolAntechamberClearance>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::SchoolCorridorWidth>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::SchoolCorridorExtraLinks>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMinArea>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMaxArea>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::SchoolRoomMaxDoorways>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::SchoolMaskHidesWalls>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::PaidHealAmount>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::RuinProcGenInitChance>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::RuinProcGenMaxIterations>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::RuinProcGenBirthThreshold>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::RuinProcGenSurvivalThreshold>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::GraveyardProcGenInitChance>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::GraveyardProcGenMaxIterations>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::GraveyardProcGenBirthThreshold>( reg() ).render_widget();
-    Sys::PersistSystem::get<Cmp::Persist::GraveyardProcGenSurvivalThreshold>( reg() ).render_widget();
+    render_setting<Cmp::Persist::GraveClusterGridSize>();
+    render_setting<Cmp::Persist::GrassSpawnChance>();
+    render_setting<Cmp::Persist::GraveClusterExternalPadding>();
+    render_setting<Cmp::Persist::VillageBuildingMaxCount>();
+    render_setting<Cmp::Persist::VillageBuildingMinArea>();
+    render_setting<Cmp::Persist::VillageBuildingMaxArea>();
+    render_setting<Cmp::Persist::VillageBuildingClearance>();
+    render_setting<Cmp::Persist::VillageSignpostGridDivisions>();
+    render_setting<Cmp::Persist::VillagePathMinWidth>();
+    render_setting<Cmp::Persist::VillagePathMaxWidth>();
+    render_setting<Cmp::Persist::VillageMaskHidesWalls>();
+    render_setting<Cmp::Persist::SchoolAntechamberMaxCount>();
+    render_setting<Cmp::Persist::SchoolAntechamberMinArea>();
+    render_setting<Cmp::Persist::SchoolAntechamberMaxArea>();
+    render_setting<Cmp::Persist::SchoolAntechamberClearance>();
+    render_setting<Cmp::Persist::SchoolCorridorWidth>();
+    render_setting<Cmp::Persist::SchoolCorridorExtraLinks>();
+    render_setting<Cmp::Persist::SchoolRoomMinArea>();
+    render_setting<Cmp::Persist::SchoolRoomMaxArea>();
+    render_setting<Cmp::Persist::SchoolRoomMaxDoorways>();
+    render_setting<Cmp::Persist::SchoolMaskHidesWalls>();
+    render_setting<Cmp::Persist::PaidHealAmount>();
+    render_setting<Cmp::Persist::RuinProcGenInitChance>();
+    render_setting<Cmp::Persist::RuinProcGenMaxIterations>();
+    render_setting<Cmp::Persist::RuinProcGenBirthThreshold>();
+    render_setting<Cmp::Persist::RuinProcGenSurvivalThreshold>();
+    render_setting<Cmp::Persist::GraveyardProcGenInitChance>();
+    render_setting<Cmp::Persist::GraveyardProcGenMaxIterations>();
+    render_setting<Cmp::Persist::GraveyardProcGenBirthThreshold>();
+    render_setting<Cmp::Persist::GraveyardProcGenSurvivalThreshold>();
   } catch ( const std::exception &e )
   {
     ImGui::TextColored( ImVec4( 1.0f, 0.0f, 0.0f, 1.0f ), "Error rendering settings: %s", e.what() );
+  }
+  if ( settings_list_open )
+  {
+    if ( not m_any_setting_shown ) { ImGui::TextDisabled( "No settings match \"%s\"", m_settings_filter.InputBuf ); }
+    ImGui::EndChild();
   }
   ImGui::End();
   ImGui::SFML::Render( m_window );

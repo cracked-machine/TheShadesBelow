@@ -32,6 +32,9 @@ public:
 
   //! @brief Returns the unique registry identifier for this persistent setting.
   [[nodiscard]] std::string class_name() const { return "GrimoireHover"; }
+  //! @brief Get the human-readable detail/description text shown as the widget label.
+  //! @return std::string the detail string
+  [[nodiscard]] std::string get_detail() const { return m_detail; }
 
   //! @brief Get the current hover mode.
   //! @return Mode the current hover mode
