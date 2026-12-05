@@ -17,7 +17,7 @@
 #include <vector>
 
 // clang-format off
-namespace Game::Events { struct AddInventoryEvent; struct AltarApproachedEvent; struct AltarBloodOfferedEvent; struct BloodRefusedEvent; struct ConsumeRefusedEvent; struct DismissTooltipEvent; struct DrKnoxFleeEvent; struct GrimoireDiscoveryEvent; struct ItemPickedUpEvent; struct LeaveRefusedEvent; }
+namespace Game::Events { struct AddInventoryEvent; struct AltarApproachedEvent; struct AltarBloodOfferedEvent; struct BloodRefusedEvent; struct ConsumeRefusedEvent; struct DismissTooltipEvent; struct DrKnoxConfrontedEvent; struct DrKnoxFleeEvent; struct HorseFoundEvent; struct GrimoireDiscoveryEvent; struct ItemPickedUpEvent; struct LeaveRefusedEvent; }
 // clang-format on
 
 namespace Game::Sys
@@ -84,6 +84,14 @@ public:
   //! @brief Record a candidate for tooltips triggered by "DrKnoxFleeEvent".
   //! @param event
   void on_drknox_flee_event( const Events::DrKnoxFleeEvent &event );
+
+  //! @brief Record a candidate for tooltips triggered by "DrKnoxConfrontedEvent".
+  //! @param event
+  void on_drknox_confronted_event( const Events::DrKnoxConfrontedEvent &event );
+
+  //! @brief Record a candidate for tooltips triggered by "HorseFoundEvent".
+  //! @param event
+  void on_horse_found_event( const Events::HorseFoundEvent &event );
 
   //! @brief Record a candidate for tooltips triggered by "AltarApproachedEvent".
   //! @param event
@@ -176,6 +184,8 @@ private:
   //! @brief The tooltip currently being displayed
   struct ActiveTooltip
   {
+    //! @brief the id of the definition being displayed, sent with Events::TooltipClosedEvent
+    std::string id;
     //! @brief the message to display
     std::string text;
     //! @brief time left before the tooltip is hidden, std::nullopt to stay until dismissed with Enter
@@ -220,6 +230,9 @@ private:
   //! already shown: a repeating notification must not hide a one-time tutorial.
   //! @param tooltip
   void activate( ActiveTooltip tooltip );
+
+  //! @brief Hide the active tooltip, if any, and send Events::TooltipClosedEvent with its id.
+  void close_active();
 
   //! @brief Pause gameplay (Cmp::SceneSettings::Paused::Reason::TOOLTIP) while a pausing tooltip is active, and resume it
   //! when there is none. Never overrides the pause menu (PAUSEMENU). No-op for scenes without a pause setting.

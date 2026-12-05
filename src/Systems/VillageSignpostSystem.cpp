@@ -45,14 +45,10 @@ void VillageSignpostSystem::init( const PathFinding::SpatialHashGridSharedPtr &n
 void VillageSignpostSystem::plan( sf::Vector2u map_grid_size )
 {
   m_planned.clear();
+  m_target_px.reset();
 
-  // the signposts point to the school's doorway; no school, nothing to point to
-  std::optional<sf::Vector2f> school_doorway_px;
-  for ( const auto &[school_entt, building_cmp, entrance_cmp] : reg().view<Cmp::Village::Building, Cmp::Village::SchoolEntrance>().each() )
-  {
-    school_doorway_px = building_cmp.m_doorways.at( entrance_cmp.get_doorway_index() );
-  }
-  if ( not school_doorway_px ) return;
+  // the signposts first point to the school; no school, nothing to point to
+  if ( reg().view<Cmp::Village::SchoolEntrance>().empty() ) return;
 
   const auto reserved_sm = m_reserved_sm.lock();
   const auto player_navmesh = m_player_navmesh.lock();
@@ -100,43 +96,74 @@ void VillageSignpostSystem::plan( sf::Vector2u map_grid_size )
     }
   }
 
-  // one signpost per section, on a random candidate, pointing toward the school
+  // one signpost per section, on a random candidate
   for ( const auto &candidates : sections )
   {
     if ( candidates.empty() ) continue;
     const sf::Vector2i cell = candidates.at( static_cast<std::size_t>( Cmp::RandomInt{ 0, static_cast<int>( candidates.size() ) - 1 }.gen() ) );
-    const sf::Vector2f pos_px = Utils::Grid::cell_to_px( cell );
-    const Sys::SpriteKey sprite( school_doorway_px->x > pos_px.x ? "sprite.village.school.sign.east" : "sprite.village.school.sign.west" );
-    m_planned.push_back( { pos_px, sprite } );
+    m_planned.push_back( Utils::Grid::cell_to_px( cell ) );
   }
   SPDLOG_INFO( "Planned {} village signposts in {}x{} sections", m_planned.size(), divisions, divisions );
 }
 
 void VillageSignpostSystem::update()
 {
-  if ( m_planned.empty() or not knox_gone() ) return;
+  // the school only opens once Dr Knox has despawned inside it: tells "gone" from "never spawned"
+  if ( not m_target_px and school_open() )
+  {
+    for ( const auto &[school_entt, building_cmp, entrance_cmp] : reg().view<Cmp::Village::Building, Cmp::Village::SchoolEntrance>().each() )
+    {
+      set_target_px( building_cmp.m_doorways.at( entrance_cmp.get_doorway_index() ) );
+    }
+  }
+  if ( m_planned.empty() or not m_target_px or not knox_gone() ) return;
 
-  // all at once; any whose cell is occupied right now wait for it to clear
-  const auto placed = std::ranges::remove_if( m_planned,
-                                              [this]( const PlannedSignpost &signpost )
-                                              {
-                                                if ( not is_cell_free( signpost.pos_px ) ) return false;
-                                                place( signpost );
-                                                return true;
-                                              } );
-  m_planned.erase( placed.begin(), placed.end() );
+  // all at once; any whose cell is occupied right now wait for it to clear, any built over since plan() are dropped
+  const auto done = std::ranges::remove_if( m_planned,
+                                            [this]( sf::Vector2f pos_px )
+                                            {
+                                              if ( is_cell_reserved( pos_px ) ) return true;
+                                              if ( not is_cell_free( pos_px ) ) return false;
+                                              place( pos_px );
+                                              return true;
+                                            } );
+  m_planned.erase( done.begin(), done.end() );
 }
 
-bool VillageSignpostSystem::knox_gone()
+void VillageSignpostSystem::set_target_px( sf::Vector2f target_px )
 {
-  if ( not reg().view<Cmp::Npc::Drknox>().empty() ) return false;
-  if ( not reg().view<Cmp::Npc::NpcFootstep>().empty() ) return false;
-  // the school only opens once Dr Knox has despawned inside it: tells "gone" from "never spawned"
+  m_target_px = target_px;
+  // the planned ones pick their sprite when placed
+  for ( const auto &[signpost_entt, pos_cmp] : reg().view<Cmp::Village::Signpost, Cmp::Position>().each() )
+  {
+    const Sprites::SpriteSheet &ss = Sys::SpriteStore::instance().get( sprite_for( pos_cmp.position ) );
+    Factory::Obstacle::decorate_obstacle( reg(), signpost_entt, pos_cmp, ss, 0, ss.zorder( 0, pos_cmp.y() ) );
+  }
+}
+
+bool VillageSignpostSystem::school_open()
+{
   for ( const auto &[school_entt, entrance_cmp] : reg().view<Cmp::Village::SchoolEntrance>().each() )
   {
     if ( entrance_cmp.is_open() ) return true;
   }
   return false;
+}
+
+bool VillageSignpostSystem::knox_gone()
+{
+  return reg().view<Cmp::Npc::Drknox>().empty() and reg().view<Cmp::Npc::NpcFootstep>().empty();
+}
+
+Sys::SpriteKey VillageSignpostSystem::sprite_for( sf::Vector2f pos_px ) const
+{
+  return Sys::SpriteKey( m_target_px and m_target_px->x > pos_px.x ? "sprite.village.school.sign.east" : "sprite.village.school.sign.west" );
+}
+
+bool VillageSignpostSystem::is_cell_reserved( sf::Vector2f pos_px )
+{
+  const auto reserved_sm = m_reserved_sm.lock();
+  return reserved_sm and not reserved_sm->at( Cmp::Position( pos_px, Constants::kGridSizePxF ) ).empty();
 }
 
 bool VillageSignpostSystem::is_cell_free( sf::Vector2f pos_px )
@@ -157,10 +184,10 @@ bool VillageSignpostSystem::is_cell_free( sf::Vector2f pos_px )
   return not item_sm or item_sm->at( cell_pos ).empty();
 }
 
-void VillageSignpostSystem::place( const PlannedSignpost &signpost )
+void VillageSignpostSystem::place( sf::Vector2f pos_px )
 {
-  const Sprites::SpriteSheet &ss = Sys::SpriteStore::instance().get( signpost.sprite );
-  const Cmp::Position pos_cmp( signpost.pos_px, Constants::kGridSizePxF );
+  const Sprites::SpriteSheet &ss = Sys::SpriteStore::instance().get( sprite_for( pos_px ) );
+  const Cmp::Position pos_cmp( pos_px, Constants::kGridSizePxF );
   const auto signpost_entt = reg().create();
   reg().emplace<Cmp::Position>( signpost_entt, pos_cmp );
   reg().emplace<Cmp::Village::Signpost>( signpost_entt );

@@ -7,18 +7,22 @@
 
 #include <SFML/System/Vector2.hpp>
 
+#include <optional>
 #include <vector>
 
 namespace Game::Sys
 {
 
-//! @brief Signposts beside the village pathways, pointing east or west toward the school, once Dr Knox has gone in.
-//! @details plan() decides every signpost up front at scene init: the map is divided into a grid of
+//! @brief Signposts beside the village pathways, pointing east or west toward the player's current goal: the school
+//!        once Dr Knox has gone in, then the player's horse once they're back from the school.
+//! @details plan() decides where every signpost goes up front at scene init: the map is divided into a grid of
 //!          Cmp::Persist::VillageSignpostGridDivisions sections per side, and each section gets at most one signpost, on a
 //!          free ground cell next to a pathway (never on the path itself, nor where a wall or other obstacle is). Once
-//!          Dr Knox has despawned inside the school (Cmp::Village::SchoolEntrance is open) and every NPC footprint
-//!          (Cmp::Npc::NpcFootstep) has faded, update() places them all at once as blocking obstacles
-//!          (Cmp::Village::Signpost). A signpost whose cell is occupied at that moment waits until it clears.
+//!          Dr Knox has despawned inside the school (Cmp::Village::SchoolEntrance is open) the school doorway becomes the
+//!          target, and once every NPC footprint (Cmp::Npc::NpcFootstep) has faded, update() places them all at once as
+//!          blocking obstacles (Cmp::Village::Signpost). A signpost whose cell is occupied at that moment waits until it
+//!          clears; one whose cell has since been taken by a structure (e.g. the horse) is dropped. set_target_px()
+//!          points every signpost, placed or not, somewhere else.
 class VillageSignpostSystem : public BaseSystem
 {
 public:
@@ -41,34 +45,42 @@ public:
              const PathFinding::SpatialHashGridSharedPtr &player_navmesh, const PathFinding::SpatialHashGridSharedPtr &reserved_sm,
              const PathFinding::SpatialHashGridSharedPtr &item_sm );
 
-  //! @brief Decide where every signpost goes and which way it points. Call once per village, after the buildings,
-  //! the school (ProcGen::VillageBuildingGenerator::mark_school()), the pathways and the navmeshes exist.
+  //! @brief Decide where every signpost goes. Call once per village, after the buildings, the school
+  //! (ProcGen::VillageBuildingGenerator::mark_school()), the pathways and the navmeshes exist.
   //! @param map_grid_size Map size in grid cells.
   void plan( sf::Vector2u map_grid_size );
 
-  //! @brief Once Dr Knox and his footprints are gone, place every planned signpost whose cell is free.
+  //! @brief Once Dr Knox has gone in, point at the school; once he and his footprints are gone, place every planned
+  //! signpost whose cell is free.
   void update();
 
-private:
-  //! @brief A signpost decided by plan(), not yet placed.
-  struct PlannedSignpost
-  {
-    //! @brief Top-left world pixel position of its cell.
-    sf::Vector2f pos_px;
-    //! @brief "sprite.village.school.sign.east" or "sprite.village.school.sign.west", pointing toward the school.
-    Sys::SpriteKey sprite;
-  };
+  //! @brief Point every signpost, placed or still to be placed, east or west toward `target_px`, e.g. the horse.
+  //! @param target_px World pixel position to point toward.
+  void set_target_px( sf::Vector2f target_px );
 
-  //! @brief Whether Dr Knox has gone into the school and every NPC footprint has faded.
+private:
+  //! @brief Whether Dr Knox has despawned inside the school: the school doorway is open.
+  [[nodiscard]] bool school_open();
+
+  //! @brief Whether Dr Knox is gone and every NPC footprint has faded.
   [[nodiscard]] bool knox_gone();
+
+  //! @brief The sprite for a signpost at `pos_px` pointing toward m_target_px: "sprite.village.school.sign.east" or
+  //! "sprite.village.school.sign.west".
+  //! @param pos_px Top-left world pixel position of the signpost's cell.
+  [[nodiscard]] Sys::SpriteKey sprite_for( sf::Vector2f pos_px ) const;
+
+  //! @brief Whether a structure has been put on a cell since plan(), e.g. the horse: its signpost is dropped.
+  //! @param pos_px Top-left world pixel position of the cell.
+  [[nodiscard]] bool is_cell_reserved( sf::Vector2f pos_px );
 
   //! @brief Whether nothing is on a cell right now: the player, an NPC (or its next step), or a ground item.
   //! @param pos_px Top-left world pixel position of the cell.
   [[nodiscard]] bool is_cell_free( sf::Vector2f pos_px );
 
-  //! @brief Create a blocking signpost and add it to the scene's grids.
-  //! @param signpost
-  void place( const PlannedSignpost &signpost );
+  //! @brief Create a blocking signpost pointing toward m_target_px and add it to the scene's grids.
+  //! @param pos_px Top-left world pixel position of its cell.
+  void place( sf::Vector2f pos_px );
 
   //! @brief See init().
   PathFinding::SpatialHashGridWeakPtr m_npc_navmesh;
@@ -81,8 +93,11 @@ private:
   //! @brief See init().
   PathFinding::SpatialHashGridWeakPtr m_item_sm;
 
-  //! @brief Signposts decided by plan() and not yet placed.
-  std::vector<PlannedSignpost> m_planned;
+  //! @brief Top-left world pixel positions of the signposts decided by plan() and not yet placed.
+  std::vector<sf::Vector2f> m_planned;
+
+  //! @brief Where the signposts point: unset until Dr Knox has gone into the school, see update() and set_target_px().
+  std::optional<sf::Vector2f> m_target_px;
 };
 
 } // namespace Game::Sys

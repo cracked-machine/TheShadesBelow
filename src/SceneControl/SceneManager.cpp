@@ -4,6 +4,7 @@
 #include <SceneControl/RegistryTransfer.hpp>
 #include <SceneControl/SceneManager.hpp>
 #include <SceneControl/Scenes/CryptScene.hpp>
+#include <SceneControl/Scenes/GameCompleteScene.hpp>
 #include <SceneControl/Scenes/GameOverScene.hpp>
 #include <SceneControl/Scenes/GraveyardScene.hpp>
 #include <SceneControl/Scenes/BarberSurgeonScene.hpp>
@@ -332,7 +333,19 @@ void SceneManager::handle_events( const Events::SceneManagerEvent &event )
     case Events::SceneManagerEvent::Type::ENTER_SCHOOL: {
       SPDLOG_DEBUG( "SceneManager: Events::SceneManagerEvent::Type::ENTER_SCHOOL requested" );
       auto school_scene = std::make_unique<SchoolScene>( m_sound_bank, m_system_store, m_nav_event_dispatcher );
-      replace( std::move( school_scene ), RegCopyMode::ALL );
+      // keep the village underneath: the player returns to it after confronting Dr Knox
+      push_no_exit( std::move( school_scene ), RegCopyMode::ALL );
+      break;
+    }
+    case Events::SceneManagerEvent::Type::EXIT_SCHOOL: {
+      SPDLOG_DEBUG( "SceneManager: Events::SceneManagerEvent::Type::EXIT_SCHOOL requested" );
+      pop( RegCopyMode::ALL );
+      break;
+    }
+    case Events::SceneManagerEvent::Type::GAME_COMPLETE: {
+      SPDLOG_DEBUG( "SceneManager: Events::SceneManagerEvent::Type::GAME_COMPLETE requested" );
+      auto game_complete_scene = std::make_unique<GameCompleteScene>( m_sound_bank, m_system_store, m_nav_event_dispatcher );
+      replace( std::move( game_complete_scene ), RegCopyMode::ALL );
       break;
     }
     case Events::SceneManagerEvent::Type::RETURN_TO_TITLE: {

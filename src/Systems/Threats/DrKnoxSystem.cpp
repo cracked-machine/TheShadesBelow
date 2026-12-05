@@ -13,7 +13,9 @@
 #include <Components/Village/Building.hpp>
 #include <Components/Village/Path.hpp>
 #include <Components/Village/SchoolEntrance.hpp>
+#include <Events/DrKnoxConfrontedEvent.hpp>
 #include <Events/DrKnoxFleeEvent.hpp>
+#include <Events/TooltipClosedEvent.hpp>
 #include <Factory/FootstepFactory.hpp>
 #include <PathFinding/AStar.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
@@ -55,12 +57,21 @@ std::int64_t cell_key( sf::Vector2i cell )
 
 } // namespace
 
+DrKnoxSystem::DrKnoxSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank,
+                            entt::dispatcher &scenemanager_event_dispatcher )
+    : BaseSystem( reg, window, sound_bank ),
+      m_scenemanager_event_dispatcher( scenemanager_event_dispatcher )
+{
+  std::ignore = get_systems_event_queue().sink<Events::TooltipClosedEvent>().connect<&DrKnoxSystem::on_tooltip_closed>( this );
+}
+
 void DrKnoxSystem::reset()
 {
   m_phase = Phase::ANNOUNCE;
   m_head_start_remaining.reset();
   m_pathfinding_timer = sf::Time::Zero;
   m_school_entered = false;
+  m_confronted = false;
   m_route.clear();
 }
 
@@ -304,6 +315,42 @@ void DrKnoxSystem::check_entrance_collision()
 
   m_school_entered = true;
   m_scenemanager_event_dispatcher.enqueue<Events::SceneManagerEvent>( Events::SceneManagerEvent::Type::ENTER_SCHOOL );
+}
+
+void DrKnoxSystem::check_confrontation()
+{
+  if ( m_confronted ) return;
+  const auto knox_entt = find_knox();
+  if ( knox_entt == entt::null ) return;
+  const auto &knox_pos = reg().get<Cmp::Position>( knox_entt );
+  const auto knox_hitbox = Cmp::RectBounds::scaled( knox_pos.position, Constants::kGridSizePxF, 3.f );
+  if ( not knox_hitbox.findIntersection( Utils::Player::get_position( reg() ) ) ) return;
+  get_systems_event_queue().trigger( Events::DrKnoxConfrontedEvent{ knox_pos } );
+}
+
+void DrKnoxSystem::on_tooltip_closed( const Events::TooltipClosedEvent &event )
+{
+  if ( event.id != "drknox_confronted" or m_confronted ) return;
+  SPDLOG_INFO( "Dr Knox has been confronted: returning to the village" );
+  m_confronted = true;
+  m_scenemanager_event_dispatcher.enqueue<Events::SceneManagerEvent>( Events::SceneManagerEvent::Type::EXIT_SCHOOL );
+}
+
+void DrKnoxSystem::close_school_entrance()
+{
+  const auto school_entt = find_school();
+  if ( school_entt == entt::null ) return;
+  reg().get<Cmp::Village::SchoolEntrance>( school_entt ).set_open( false );
+}
+
+std::optional<sf::Vector2f> DrKnoxSystem::get_school_exit_px()
+{
+  const auto school_entt = find_school();
+  if ( school_entt == entt::null ) return std::nullopt;
+  const auto &[building_cmp, entrance_cmp] = reg().get<Cmp::Village::Building, Cmp::Village::SchoolEntrance>( school_entt );
+  // the inside cell is one step through the doorway: the outside cell is one step back the other way
+  const sf::Vector2f doorway_px = building_cmp.m_doorways.at( entrance_cmp.get_doorway_index() );
+  return doorway_px + ( doorway_px - entrance_cmp.get_inside_px() );
 }
 
 float DrKnoxSystem::flee_speed()

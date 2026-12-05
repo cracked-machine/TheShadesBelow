@@ -55,6 +55,7 @@
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/ShockwaveSystem.hpp>
 #include <Systems/Threats/DrKnoxSystem.hpp>
+#include <Systems/VillageHorseSystem.hpp>
 #include <Systems/VillageSignpostSystem.hpp>
 #include <Systems/Threats/WatchmanSystem.hpp>
 #include <Systems/Threats/WispSystem.hpp>
@@ -126,6 +127,7 @@ Store::Store( sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::disp
   emplace<Type::WatchmanSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::DrKnoxSystem>( m_initial_reg, window, sound_bank, scenemanager_event_dispatcher );
   emplace<Type::VillageSignpostSystem>( m_initial_reg, window, sound_bank );
+  emplace<Type::VillageHorseSystem>( m_initial_reg, window, sound_bank, scenemanager_event_dispatcher );
   emplace<Type::WispSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::WormholeSystem>( m_initial_reg, window, sound_bank );
 }

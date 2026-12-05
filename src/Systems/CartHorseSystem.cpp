@@ -4,12 +4,14 @@
 #include <Components/Cart/MultiBlock.hpp>
 #include <Components/Horse/MultiBlock.hpp>
 #include <Components/Inventory/PlayerInventorySlot.hpp>
+#include <Components/SceneSettings/CurrentScene.hpp>
 #include <Events/LeaveRefusedEvent.hpp>
 #include <Events/OverlayEvent.hpp>
 #include <Factory/PlayerFactory.hpp>
 #include <SceneControl/Events/SceneManagerEvent.hpp>
 #include <Systems/CartHorseSystem.hpp>
 #include <Utils/Player.hpp>
+#include <Utils/Utils.hpp>
 
 #include <algorithm>
 
@@ -45,6 +47,8 @@ void CartHorseSystem::update( sf::Time dt )
 void CartHorseSystem::on_player_action( Events::PlayerActionEvent ev )
 {
   if ( ev.action != Events::PlayerActionEvent::GameActions::ACTIVATE ) { return; }
+  // the cart and leave prompt belong to the graveyard: the village horse is Sys::VillageHorseSystem's
+  if ( not Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ) ) { return; }
   // one action per key press, not per frame the key is held
   m_activate_seen = true;
   if ( m_activate_held ) { return; }

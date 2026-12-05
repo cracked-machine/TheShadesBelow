@@ -700,4 +700,21 @@ void RenderMenuSystem::render_defeat_screen()
   }
 }
 
+void RenderMenuSystem::render_game_complete_screen()
+{
+  // the previous scene may have left its world camera view active
+  m_window.setView( m_window.getDefaultView() );
+  const sf::Vector2u display_size = Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( reg() );
+
+  sf::Text title_text( m_font, "Game Complete!", 96 );
+  title_text.setFillColor( sf::Color::White );
+  title_text.setPosition( { static_cast<float>( display_size.x ) / 4.f, 100.f } );
+  m_window.draw( title_text );
+
+  sf::Text continue_text( m_font, "Press <R> key to return to the title screen", 48 );
+  continue_text.setFillColor( sf::Color::White );
+  continue_text.setPosition( { static_cast<float>( display_size.x ) / 4.f, 200.f } );
+  m_window.draw( continue_text );
+}
+
 } // namespace Game::Sys

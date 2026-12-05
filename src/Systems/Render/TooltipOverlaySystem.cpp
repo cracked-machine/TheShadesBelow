@@ -15,7 +15,10 @@
 #include <Events/GrimoireDiscoveryEvent.hpp>
 #include <Events/ItemPickedUpEvent.hpp>
 #include <Events/LeaveRefusedEvent.hpp>
+#include <Events/DrKnoxConfrontedEvent.hpp>
 #include <Events/DrKnoxFleeEvent.hpp>
+#include <Events/HorseFoundEvent.hpp>
+#include <Events/TooltipClosedEvent.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/TooltipOverlaySystem.hpp>
@@ -92,6 +95,8 @@ TooltipOverlaySystem::TooltipOverlaySystem( entt::registry &reg, sf::RenderWindo
   std::ignore = get_systems_event_queue().sink<Events::BloodRefusedEvent>().connect<&TooltipOverlaySystem::on_blood_refused_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::LeaveRefusedEvent>().connect<&TooltipOverlaySystem::on_leave_refused_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::DrKnoxFleeEvent>().connect<&TooltipOverlaySystem::on_drknox_flee_event>( this );
+  std::ignore = get_systems_event_queue().sink<Events::DrKnoxConfrontedEvent>().connect<&TooltipOverlaySystem::on_drknox_confronted_event>( this );
+  std::ignore = get_systems_event_queue().sink<Events::HorseFoundEvent>().connect<&TooltipOverlaySystem::on_horse_found_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::AltarApproachedEvent>().connect<&TooltipOverlaySystem::on_altar_approached_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::AltarBloodOfferedEvent>().connect<&TooltipOverlaySystem::on_altar_blood_offered_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::ConsumeRefusedEvent>().connect<&TooltipOverlaySystem::on_consume_refused_event>( this );
@@ -236,6 +241,18 @@ void TooltipOverlaySystem::on_drknox_flee_event( const Events::DrKnoxFleeEvent &
   m_candidates.push_back( { "DrKnoxFleeEvent", "", event.knox_bounds } );
 }
 
+void TooltipOverlaySystem::on_drknox_confronted_event( const Events::DrKnoxConfrontedEvent &event )
+{
+  if ( not m_enabled ) { return; }
+  m_candidates.push_back( { "DrKnoxConfrontedEvent", "", event.knox_bounds } );
+}
+
+void TooltipOverlaySystem::on_horse_found_event( const Events::HorseFoundEvent &event )
+{
+  if ( not m_enabled ) { return; }
+  m_candidates.push_back( { "HorseFoundEvent", "", event.horse_bounds } );
+}
+
 void TooltipOverlaySystem::on_blood_refused_event( const Events::BloodRefusedEvent &event )
 {
   if ( not m_enabled ) { return; }
@@ -273,7 +290,7 @@ void TooltipOverlaySystem::update( sf::Time dt )
       const auto *def = find_match( candidate );
       if ( not def ) { continue; }
 
-      activate( { format_text( *def, candidate ), def->duration, def->frequency, def->position, candidate.source_bounds, def->pause } );
+      activate( { def->id, format_text( *def, candidate ), def->duration, def->frequency, def->position, candidate.source_bounds, def->pause } );
       if ( def->frequency == Frequency::ONCE )
       {
         m_seen.insert( def->id );
@@ -288,7 +305,7 @@ void TooltipOverlaySystem::update( sf::Time dt )
   if ( m_active and m_active->remaining )
   {
     *m_active->remaining -= dt;
-    if ( *m_active->remaining <= sf::Time::Zero ) { m_active.reset(); }
+    if ( *m_active->remaining <= sf::Time::Zero ) { close_active(); }
   }
 
   sync_pause_setting();
@@ -315,9 +332,18 @@ void TooltipOverlaySystem::activate( ActiveTooltip tooltip )
   m_active = std::move( tooltip );
 }
 
+void TooltipOverlaySystem::close_active()
+{
+  if ( not m_active ) { return; }
+  const std::string id = m_active->id;
+  m_active.reset();
+  // after the reset: a handler may raise another tooltip, or change scene
+  get_systems_event_queue().trigger( Events::TooltipClosedEvent{ id } );
+}
+
 void TooltipOverlaySystem::on_dismiss_tooltip_event( [[maybe_unused]] const Events::DismissTooltipEvent &event )
 {
-  m_active.reset();
+  close_active();
   // resume now, so gameplay doesn't stay paused until the next update()
   sync_pause_setting();
 }

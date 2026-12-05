@@ -12,6 +12,8 @@
 #include <deque>
 #include <optional>
 
+namespace Game::Events { struct TooltipClosedEvent; }
+
 namespace Game::Sys
 {
 
@@ -23,6 +25,9 @@ namespace Game::Sys
 //!          the player (Cmp::Persist::NpcDrKnoxSpeedMultiplier) and leaving footprints Watchmen ignore. From the
 //!          announcement, both he and the player are held in place (Cmp::Player::MovementLock) for as long as the tooltip is shown (see set_head_start()). Once he is inside the building he despawns and
 //!          the doorway opens: walking through it takes the player to the school scene.
+//!          In the school scene, reaching Dr Knox in the final room confronts him (Events::DrKnoxConfrontedEvent): once
+//!          its pausing tooltip ("drknox_confronted") closes, the player returns to the village, where the school
+//!          doorway is closed for good (see close_school_entrance()).
 class DrKnoxSystem : public BaseSystem
 {
 public:
@@ -30,12 +35,8 @@ public:
   //! @param reg
   //! @param window
   //! @param sound_bank
-  //! @param scenemanager_event_dispatcher Receives Events::SceneManagerEvent::Type::ENTER_SCHOOL.
-  DrKnoxSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::dispatcher &scenemanager_event_dispatcher )
-      : BaseSystem( reg, window, sound_bank ),
-        m_scenemanager_event_dispatcher( scenemanager_event_dispatcher )
-  {
-  }
+  //! @param scenemanager_event_dispatcher Receives Events::SceneManagerEvent::Type::ENTER_SCHOOL and EXIT_SCHOOL.
+  DrKnoxSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::dispatcher &scenemanager_event_dispatcher );
 
   //! @brief Set the navmeshes Dr Knox is tracked in and flees along.
   //! @param npc_navmesh The one Sys::NpcSystem moves him on, see Scene::m_generic_npc_navmesh.
@@ -58,6 +59,21 @@ public:
   //! @brief Announce, then drive Dr Knox's flight, the player's head start, and the school doorway.
   //! @param dt Delta time since last update call
   void update( sf::Time dt );
+
+  //! @brief In the school scene: confront Dr Knox (Events::DrKnoxConfrontedEvent) when the player reaches him. Raised
+  //! again on every update the player is beside him until the "drknox_confronted" tooltip has closed, in case the
+  //! tooltip couldn't be shown straight away.
+  void check_confrontation();
+
+  //! @brief Whether the player has walked into the school doorway, i.e. the village is being returned to from the school.
+  [[nodiscard]] bool get_school_entered() const { return m_school_entered; }
+
+  //! @brief Close the school doorway: the school can't be entered again.
+  void close_school_entrance();
+
+  //! @brief Top-left world pixel position of the cell just outside the school doorway, where the player comes out of
+  //! the school. std::nullopt if there is no school.
+  std::optional<sf::Vector2f> get_school_exit_px();
 
 private:
   //! @brief Where Dr Knox is in his flight.
@@ -124,6 +140,10 @@ private:
   //! @brief Enter the school scene when the player walks into the open school doorway.
   void check_entrance_collision();
 
+  //! @brief Return to the village once the "drknox_confronted" tooltip closes.
+  //! @param event
+  void on_tooltip_closed( const Events::TooltipClosedEvent &event );
+
   //! @brief Dr Knox's flight speed in grid cells per second (Cmp::Npc::LerpSpeed units): the player's current
   //! movement speed times Cmp::Persist::NpcDrKnoxSpeedMultiplier.
   float flee_speed();
@@ -152,6 +172,9 @@ private:
 
   //! @brief The player has walked into the school doorway: the scene change is queued.
   bool m_school_entered{ false };
+
+  //! @brief The "drknox_confronted" tooltip has closed: the return to the village is queued.
+  bool m_confronted{ false };
 };
 
 } // namespace Game::Sys

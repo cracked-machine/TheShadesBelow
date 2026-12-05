@@ -34,6 +34,7 @@
 #include <SFML/Window/Mouse.hpp>
 #include <SceneControl/Events/ProcessBarberSurgeonSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessCryptSceneInputEvent.hpp>
+#include <SceneControl/Events/ProcessGameCompleteSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessGameoverSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessGraveyardSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessLevelCompleteSceneInputEvent.hpp>
@@ -76,6 +77,7 @@ SceneInputRouter::SceneInputRouter( entt::registry &reg, sf::RenderWindow &m_win
   m_nav_event_dispatcher.sink<Events::ProcessVillageSceneInputEvent>().connect<&SceneInputRouter::village_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessSchoolSceneInputEvent>().connect<&SceneInputRouter::school_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessGameoverSceneInputEvent>().connect<&SceneInputRouter::game_over_scene_state_handler>(this );
+  m_nav_event_dispatcher.sink<Events::ProcessGameCompleteSceneInputEvent>().connect<&SceneInputRouter::game_complete_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessLevelCompleteSceneInputEvent>().connect<&SceneInputRouter::level_complete_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessCryptSceneInputEvent>().connect<&SceneInputRouter::crypt_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessBarberSurgeonSceneInputEvent>().connect<&SceneInputRouter::barber_surgeon_scene_state_handler>( this );
@@ -558,6 +560,18 @@ void SceneInputRouter::ruin_scene_state_handler()
 void SceneInputRouter::game_over_scene_state_handler()
 {
   using namespace sf::Keyboard;
+  while ( const std::optional event = m_window.pollEvent() )
+  {
+    if ( dispatch_common_window_event( *event ) ) continue;
+    if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
+    {
+      if ( keyPressed->scancode == sf::Keyboard::Scancode::R ) { enqueue( Events::SceneManagerEvent::Type::RETURN_TO_TITLE ); }
+    }
+  }
+}
+
+void SceneInputRouter::game_complete_scene_state_handler()
+{
   while ( const std::optional event = m_window.pollEvent() )
   {
     if ( dispatch_common_window_event( *event ) ) continue;

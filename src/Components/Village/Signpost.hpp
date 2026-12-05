@@ -4,7 +4,7 @@
 namespace Game::Cmp::Village
 {
 
-//! @brief Tags a blocking signpost beside a village pathway, pointing east or west toward the school
+//! @brief Tags a blocking signpost beside a village pathway, pointing east or west toward the school, then the horse
 //! ("sprite.village.school.sign.east"/".west"). Placed by Sys::VillageSignpostSystem once Dr Knox has gone in.
 struct Signpost
 {

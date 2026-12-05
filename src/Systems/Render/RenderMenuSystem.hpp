@@ -68,6 +68,9 @@ public:
   //! @brief Render the defeat (game over) screen.
   void render_defeat_screen();
 
+  //! @brief Render the game complete screen, shown once the player has found their horse.
+  void render_game_complete_screen();
+
 private:
   //! @brief Render a row of int settings as vertical sliders, each labelled underneath with its detail string.
   //! Every column is as wide as the widest slider or label, so the sliders sit at equal x intervals.

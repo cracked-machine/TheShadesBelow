@@ -51,6 +51,7 @@
 #include <Systems/Threats/DrKnoxSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/WatchmanSystem.hpp>
+#include <Systems/VillageHorseSystem.hpp>
 #include <Systems/VillageSignpostSystem.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Profiling.hpp>
@@ -125,6 +126,7 @@ void VillageScene::on_init()
   building_gen.mark_school( map_size_grid );
   auto &drknox_sys = m_sys.find<Sys::Store::Type::DrKnoxSystem>();
   drknox_sys.reset();
+  m_sys.find<Sys::Store::Type::VillageHorseSystem>().reset();
   // the player's held in place for as long as Dr Knox's tooltip is shown
   const auto head_start = m_sys.find<Sys::Store::Type::TooltipOverlaySystem>().get_duration( "drknox_flee" );
   if ( not head_start ) { SPDLOG_WARN( "Tooltip 'drknox_flee' has no \"duration_s\": Dr Knox gets no head start" ); }
@@ -191,6 +193,25 @@ void VillageScene::on_enter()
     SPDLOG_INFO( "Player entered village at position ({}, {})", player_pos.position.x, player_pos.position.y );
     m_just_spawned = false;
   }
+  else if ( auto &drknox_sys = m_sys.find<Sys::Store::Type::DrKnoxSystem>(); drknox_sys.get_school_entered() )
+  {
+    // back from confronting Dr Knox: the player comes out of the school doorway, which closes behind them, and must
+    // find their horse to end the game
+    if ( const auto exit_px = drknox_sys.get_school_exit_px() )
+    {
+      Sys::BaseSystem::get_systems_event_queue().trigger( Events::UpdatePlayerPositionEvent( *exit_px ) );
+      SPDLOG_INFO( "Player came out of the school at position ({}, {})", exit_px->x, exit_px->y );
+    }
+    drknox_sys.close_school_entrance();
+    // after the player is placed, so the horse avoids the player's cell
+    auto &horse_sys = m_sys.find<Sys::Store::Type::VillageHorseSystem>();
+    horse_sys.spawn( m_scene_data->map_size().first );
+    // the signposts now point the way to the horse
+    if ( const auto horse_bounds = horse_sys.get_horse_bounds() )
+    {
+      m_sys.find<Sys::Store::Type::VillageSignpostSystem>().set_target_px( horse_bounds->getCenter() );
+    }
+  }
 
   // the village knows the player: full infamy, and every Watchman already out on the paths.
   // After the player is placed, so the spawns avoid the player's cell.
@@ -241,6 +262,7 @@ void VillageScene::do_update( sf::Time dt )
     PROFILED( m_sys.find<Sys::Store::Type::WatchmanSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::DrKnoxSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::VillageSignpostSystem>().update() );
+    PROFILED( m_sys.find<Sys::Store::Type::VillageHorseSystem>().update() );
     PROFILED( m_sys.find<Sys::Store::Type::FootstepSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt ) );
@@ -270,6 +292,8 @@ void VillageScene::reinit_system_spatial_maps()
   m_sys.find<Sys::Store::Type::WatchmanSystem>().init( std::move( path_positions ), m_item_sm, m_hazard_sm );
   m_sys.find<Sys::Store::Type::DrKnoxSystem>().init( m_generic_npc_navmesh, m_watchman_navmesh );
   m_sys.find<Sys::Store::Type::VillageSignpostSystem>().init( m_generic_npc_navmesh, m_ghost_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm );
+  m_sys.find<Sys::Store::Type::VillageHorseSystem>().init( m_generic_npc_navmesh, m_ghost_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm,
+                                                           m_world_tile_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, m_ghost_navmesh, m_loot_sm );
   m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
                                                         m_ghost_navmesh );

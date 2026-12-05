@@ -95,6 +95,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WatchmanSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/DrKnoxSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageSignpostSystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/VillageHorseSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WispSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/HazardFieldSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WormholeSystem.cpp
@@ -127,6 +128,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/VillageScene.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/SettingsMenuScene.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/GameOverScene.cpp
+    ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/GameCompleteScene.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/TitleScene.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/LevelCompleteScene.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/CryptScene.cpp

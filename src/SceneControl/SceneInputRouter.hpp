@@ -72,6 +72,8 @@ public:
   void ruin_scene_state_handler();
   //! @brief Process input while the game over scene is active.
   void game_over_scene_state_handler();
+  //! @brief Process input while the game complete scene is active.
+  void game_complete_scene_state_handler();
   //! @brief Process input while the level complete scene is active.
   void level_complete_scene_state_handler();
 

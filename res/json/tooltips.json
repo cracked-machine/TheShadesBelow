@@ -94,6 +94,24 @@
       "frequency": "always",
       "duration_s": 6.0,
       "scenes": ["village"]
+    },
+    {
+      "id": "drknox_confronted",
+      "trigger": "DrKnoxConfrontedEvent",
+      "text": "OK you win. Take the money.",
+      "position": "above_source",
+      "frequency": "always",
+      "pause": true,
+      "scenes": ["school"]
+    },
+    {
+      "id": "horse_found",
+      "trigger": "HorseFoundEvent",
+      "text": "You have found your horse!",
+      "position": "above_source",
+      "frequency": "always",
+      "pause": true,
+      "scenes": ["village"]
     }
   ]
 }

@@ -39,6 +39,7 @@
 #include <Systems/Render/VisibilityMaskRenderSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
+#include <Systems/Threats/DrKnoxSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/WatchmanSystem.hpp>
 #include <Utils/Constants.hpp>
@@ -202,6 +203,7 @@ void SchoolScene::do_update( sf::Time dt )
     m_sys.find<Sys::Store::Type::AnimSystem>().update( dt );
     m_sys.find<Sys::Store::Type::NpcSystem>().update( dt );
     m_sys.find<Sys::Store::Type::WatchmanSystem>().update( dt );
+    m_sys.find<Sys::Store::Type::DrKnoxSystem>().check_confrontation();
     m_sys.find<Sys::Store::Type::FootstepSystem>().update( dt );
     m_sys.find<Sys::Store::Type::InventorySystem>().update( dt );
 
