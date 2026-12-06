@@ -1,3 +1,6 @@
+#include <Components/AbsoluteOffset.hpp>
+#include <Components/AbsoluteRotation.hpp>
+#include <Components/AnimData.hpp>
 #include <Components/LerpPosition.hpp>
 #include <Components/Npc/Drknox.hpp>
 #include <Components/Npc/Npc.hpp>
@@ -9,6 +12,8 @@
 #include <Components/Village/Path.hpp>
 #include <Components/Village/SchoolEntrance.hpp>
 #include <Components/Village/Signpost.hpp>
+#include <Components/Village/SignpostPanel.hpp>
+#include <Components/ZOrderValue.hpp>
 #include <Factory/ObstacleFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Sprites/SpriteSheet.hpp>
@@ -18,6 +23,7 @@
 #include <Systems/VillageSignpostSystem.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
+#include <Utils/Maths.hpp>
 #include <Utils/Player.hpp>
 
 #include <entt/entity/registry.hpp>
@@ -113,7 +119,7 @@ void VillageSignpostSystem::update()
   {
     for ( const auto &[school_entt, building_cmp, entrance_cmp] : reg().view<Cmp::Village::Building, Cmp::Village::SchoolEntrance>().each() )
     {
-      set_target_px( building_cmp.m_doorways.at( entrance_cmp.get_doorway_index() ) );
+      set_target_px( building_cmp.m_doorways.at( entrance_cmp.get_doorway_index() ) + Constants::kGridSizePxF / 2.f );
     }
   }
   if ( m_planned.empty() or not m_target_px or not knox_gone() ) return;
@@ -133,11 +139,10 @@ void VillageSignpostSystem::update()
 void VillageSignpostSystem::set_target_px( sf::Vector2f target_px )
 {
   m_target_px = target_px;
-  // the planned ones pick their sprite when placed
-  for ( const auto &[signpost_entt, pos_cmp] : reg().view<Cmp::Village::Signpost, Cmp::Position>().each() )
+  // the planned ones pick their angle when placed
+  for ( const auto &[panel_entt, pos_cmp] : reg().view<Cmp::Village::SignpostPanel, Cmp::Position>().each() )
   {
-    const Sprites::SpriteSheet &ss = Sys::SpriteStore::instance().get( sprite_for( pos_cmp.position ) );
-    Factory::Obstacle::decorate_obstacle( reg(), signpost_entt, pos_cmp, ss, 0, ss.zorder( 0, pos_cmp.y() ) );
+    reg().emplace_or_replace<Cmp::AbsoluteRotation>( panel_entt, panel_angle( pos_cmp.position ) );
   }
 }
 
@@ -155,9 +160,11 @@ bool VillageSignpostSystem::knox_gone()
   return reg().view<Cmp::Npc::Drknox>().empty() and reg().view<Cmp::Npc::NpcFootstep>().empty();
 }
 
-Sys::SpriteKey VillageSignpostSystem::sprite_for( sf::Vector2f pos_px ) const
+float VillageSignpostSystem::panel_angle( sf::Vector2f pos_px ) const
 {
-  return Sys::SpriteKey( m_target_px and m_target_px->x > pos_px.x ? "sprite.village.school.sign.east" : "sprite.village.school.sign.west" );
+  if ( not m_target_px ) return 0.f;
+  const auto angle = Utils::Maths::angle( *m_target_px - ( pos_px + Constants::kGridSizePxF / 2.f ) );
+  return angle.value_or( sf::Angle::Zero ).asDegrees();
 }
 
 bool VillageSignpostSystem::is_cell_reserved( sf::Vector2f pos_px )
@@ -186,7 +193,7 @@ bool VillageSignpostSystem::is_cell_free( sf::Vector2f pos_px )
 
 void VillageSignpostSystem::place( sf::Vector2f pos_px )
 {
-  const Sprites::SpriteSheet &ss = Sys::SpriteStore::instance().get( sprite_for( pos_px ) );
+  const Sprites::SpriteSheet &ss = Sys::SpriteStore::instance().get( "sprite.village.school.sign.post" );
   const Cmp::Position pos_cmp( pos_px, Constants::kGridSizePxF );
   const auto signpost_entt = reg().create();
   reg().emplace<Cmp::Position>( signpost_entt, pos_cmp );
@@ -200,6 +207,23 @@ void VillageSignpostSystem::place( sf::Vector2f pos_px )
   if ( auto ghost_navmesh = m_ghost_navmesh.lock() ) { ghost_navmesh->remove_all( pos_cmp ); }
   if ( auto player_navmesh = m_player_navmesh.lock() ) { player_navmesh->insert( signpost_entt, pos_cmp ); }
   if ( auto reserved_sm = m_reserved_sm.lock() ) { reserved_sm->insert( signpost_entt, pos_cmp ); }
+
+  // the panel: decoration only, rotated about the cell centre toward the target; its offset on the post is baked into
+  // its sprite
+  const Sprites::SpriteSheet &ss_panel = Sys::SpriteStore::instance().get( "sprite.village.school.sign.panel" );
+  const auto panel_entt = reg().create();
+  reg().emplace<Cmp::Position>( panel_entt, pos_cmp );
+  reg().emplace<Cmp::Village::SignpostPanel>( panel_entt );
+  reg().emplace<Cmp::ZOrderValue>( panel_entt, ss_panel.zorder( 0, pos_cmp.y() ) );
+  reg().emplace<Cmp::AbsoluteOffset>( panel_entt, pos_cmp.size / 2.f );
+  reg().emplace<Cmp::AbsoluteRotation>( panel_entt, panel_angle( pos_px ) );
+  // clang-format off
+  reg().emplace<Cmp::AnimData>( panel_entt, Cmp::AnimData::Config{
+        .sprite_type = ss_panel.type(),
+        .frame_index_offset = 0,
+        .enabled = true
+  });
+  // clang-format on
 }
 
 } // namespace Game::Sys

@@ -3,7 +3,6 @@
 
 #include <PathFinding/SmartPointers.hpp>
 #include <Systems/BaseSystem.hpp>
-#include <Systems/Stores/StoreKey.hpp>
 
 #include <SFML/System/Vector2.hpp>
 
@@ -13,16 +12,17 @@
 namespace Game::Sys
 {
 
-//! @brief Signposts beside the village pathways, pointing east or west toward the player's current goal: the school
+//! @brief Signposts beside the village pathways, their panels rotated toward the player's current goal: the school
 //!        once Dr Knox has gone in, then the player's horse once they're back from the school.
 //! @details plan() decides where every signpost goes up front at scene init: the map is divided into a grid of
 //!          Cmp::Persist::VillageSignpostGridDivisions sections per side, and each section gets at most one signpost, on a
 //!          free ground cell next to a pathway (never on the path itself, nor where a wall or other obstacle is). Once
 //!          Dr Knox has despawned inside the school (Cmp::Village::SchoolEntrance is open) the school doorway becomes the
 //!          target, and once every NPC footprint (Cmp::Npc::NpcFootstep) has faded, update() places them all at once as
-//!          blocking obstacles (Cmp::Village::Signpost). A signpost whose cell is occupied at that moment waits until it
+//!          blocking obstacles (Cmp::Village::Signpost, the post), each with a
+//!          non-blocking Cmp::Village::SignpostPanel over it. A signpost whose cell is occupied at that moment waits until it
 //!          clears; one whose cell has since been taken by a structure (e.g. the horse) is dropped. set_target_px()
-//!          points every signpost, placed or not, somewhere else.
+//!          re-aims every signpost, placed or not, somewhere else; only the panels rotate.
 class VillageSignpostSystem : public BaseSystem
 {
 public:
@@ -54,7 +54,7 @@ public:
   //! signpost whose cell is free.
   void update();
 
-  //! @brief Point every signpost, placed or still to be placed, east or west toward `target_px`, e.g. the horse.
+  //! @brief Rotate every signpost panel, placed or still to be placed, toward `target_px`, e.g. the horse.
   //! @param target_px World pixel position to point toward.
   void set_target_px( sf::Vector2f target_px );
 
@@ -65,10 +65,10 @@ private:
   //! @brief Whether Dr Knox is gone and every NPC footprint has faded.
   [[nodiscard]] bool knox_gone();
 
-  //! @brief The sprite for a signpost at `pos_px` pointing toward m_target_px: "sprite.village.school.sign.east" or
-  //! "sprite.village.school.sign.west".
+  //! @brief The rotation, in degrees, for a panel at `pos_px` to point from its cell centre toward m_target_px. The
+  //! panel sprite points east at 0 degrees. 0 while there is no target.
   //! @param pos_px Top-left world pixel position of the signpost's cell.
-  [[nodiscard]] Sys::SpriteKey sprite_for( sf::Vector2f pos_px ) const;
+  [[nodiscard]] float panel_angle( sf::Vector2f pos_px ) const;
 
   //! @brief Whether a structure has been put on a cell since plan(), e.g. the horse: its signpost is dropped.
   //! @param pos_px Top-left world pixel position of the cell.
@@ -78,7 +78,8 @@ private:
   //! @param pos_px Top-left world pixel position of the cell.
   [[nodiscard]] bool is_cell_free( sf::Vector2f pos_px );
 
-  //! @brief Create a blocking signpost pointing toward m_target_px and add it to the scene's grids.
+  //! @brief Create a blocking signpost post, add it to the scene's grids, and put a panel over it pointing toward
+  //! m_target_px.
   //! @param pos_px Top-left world pixel position of its cell.
   void place( sf::Vector2f pos_px );
 

@@ -332,7 +332,7 @@ void VillageBuildingGenerator::mark_school( sf::Vector2u map_grid_size )
   }
 
   // a blocking obstacle, like the building walls
-  const Sprites::SpriteSheet &ss_sign = Sys::SpriteStore::instance().get( "sprite.village.school.sign" );
+  const Sprites::SpriteSheet &ss_sign = Sys::SpriteStore::instance().get( "sprite.village.school.sign.complete" );
   const auto sign_entt = world_tile_at( *sign_cell );
   const Cmp::Position sign_pos_cmp = reg().get<Cmp::Position>( sign_entt );
   Factory::Obstacle::add_obstacle( reg(), sign_entt );

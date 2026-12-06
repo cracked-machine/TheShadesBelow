@@ -41,7 +41,7 @@ public:
 
   //! @brief Mark the building furthest to the right as the school, after generate(), before the pathways are laid.
   //! @details One of its existing doorways (the one nearest Dr Knox) becomes the school doorway: the building entity
-  //!          gets a Cmp::Village::SchoolEntrance, and a blocking "sprite.village.school.sign" is placed on the ground
+  //!          gets a Cmp::Village::SchoolEntrance, and a blocking "sprite.village.school.sign.complete" is placed on the ground
   //!          outside the wall, beside the doorway (left/right of it in a horizontal wall, above/below it in a vertical
   //!          wall). The sign is added to the reserved grid, so the pathways route around it.
   //! @param map_grid_size Map size in grid cells; the sign stays inside it.

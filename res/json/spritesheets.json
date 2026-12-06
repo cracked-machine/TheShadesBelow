@@ -453,9 +453,9 @@
         }
       }
     },
-    "sprite.village.school.sign": {
+    "sprite.village.school.sign.complete": {
       "spritesheet": {
-        "displayname": "sprite.village.school.sign",
+        "displayname": "sprite.village.school.sign.complete",
         "RelativeZOrder": [5],
         "texture_path": "res/textures/village.png",
         "sprite_indices": [1],
@@ -467,9 +467,9 @@
         }
       }
     },
-    "sprite.village.school.sign.west": {
+    "sprite.village.school.sign.post": {
       "spritesheet": {
-        "displayname": "sprite.village.school.sign.west",
+        "displayname": "sprite.village.school.sign.post",
         "RelativeZOrder": [5],
         "texture_path": "res/textures/village.png",
         "sprite_indices": [2],
@@ -481,10 +481,10 @@
         }
       }
     },
-    "sprite.village.school.sign.east": {
+    "sprite.village.school.sign.panel": {
       "spritesheet": {
-        "displayname": "sprite.village.school.sign.east",
-        "RelativeZOrder": [5],
+        "displayname": "sprite.village.school.sign.panel",
+        "RelativeZOrder": [6],
         "texture_path": "res/textures/village.png",
         "sprite_indices": [3],
         "indices_per_sequence": 1,

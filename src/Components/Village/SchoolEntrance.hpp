@@ -10,7 +10,7 @@ namespace Game::Cmp::Village
 
 //! @brief Added to the Cmp::Village::Building entity whose doorway leads to the school scene.
 //! @details Set up by Sys::ProcGen::VillageBuildingGenerator::mark_school(). The doorway is one of the building's own
-//!          (Cmp::Village::Building::m_doorways), marked by a "sprite.village.school.sign" beside it. Dr Knox flees
+//!          (Cmp::Village::Building::m_doorways), marked by a "sprite.village.school.sign.complete" beside it. Dr Knox flees
 //!          through it (see Sys::DrKnoxSystem), after which it is open and takes the player to the school.
 class SchoolEntrance
 {
