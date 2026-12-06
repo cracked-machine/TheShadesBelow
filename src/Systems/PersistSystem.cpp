@@ -99,6 +99,7 @@
 #include <Components/Persistent/NpcShockwaveSpeed.hpp>
 #include <Components/Persistent/NpcWatchmanConeHalfAngle.hpp>
 #include <Components/Persistent/NpcWatchmanConeLength.hpp>
+#include <Components/Persistent/NpcWatchmanConeOffset.hpp>
 #include <Components/Persistent/NpcWatchmanGunFireRate.hpp>
 #include <Components/Persistent/NpcWatchmanGunReloadRate.hpp>
 #include <Components/Persistent/NpcWatchmanIdlePause.hpp>
@@ -327,6 +328,7 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::NpcWatchmanSpawnInfamy>();
   add_component<Cmp::Persist::NpcWatchmanConeHalfAngle>();
   add_component<Cmp::Persist::NpcWatchmanConeLength>();
+  add_component<Cmp::Persist::NpcWatchmanConeOffset>();
   add_component<Cmp::Persist::NpcWatchmanSweepSpeed>();
   add_component<Cmp::Persist::NpcDrKnoxSpeedMultiplier>();
   add_component<Cmp::Persist::NpcFootstepFadeDelay>();

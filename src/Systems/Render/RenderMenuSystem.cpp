@@ -99,6 +99,7 @@
 #include <Components/Persistent/NpcShockwaveSpeed.hpp>
 #include <Components/Persistent/NpcWatchmanConeHalfAngle.hpp>
 #include <Components/Persistent/NpcWatchmanConeLength.hpp>
+#include <Components/Persistent/NpcWatchmanConeOffset.hpp>
 #include <Components/Persistent/NpcWatchmanGunFireRate.hpp>
 #include <Components/Persistent/NpcWatchmanGunReloadRate.hpp>
 #include <Components/Persistent/NpcWatchmanIdlePause.hpp>
@@ -514,6 +515,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::NpcWatchmanSpawnInfamy>();
     render_setting<Cmp::Persist::NpcWatchmanConeHalfAngle>();
     render_setting<Cmp::Persist::NpcWatchmanConeLength>();
+    render_setting<Cmp::Persist::NpcWatchmanConeOffset>();
     render_setting<Cmp::Persist::NpcWatchmanSweepSpeed>();
     render_setting<Cmp::Persist::NpcDrKnoxSpeedMultiplier>();
     render_setting<Cmp::Persist::NpcFootstepFadeDelay>();

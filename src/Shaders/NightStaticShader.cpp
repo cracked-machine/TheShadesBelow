@@ -8,6 +8,7 @@
 #include <Components/Persistent/DisplayResolution.hpp>
 #include <Components/Persistent/NpcWatchmanConeHalfAngle.hpp>
 #include <Components/Persistent/NpcWatchmanConeLength.hpp>
+#include <Components/Persistent/NpcWatchmanConeOffset.hpp>
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/Position.hpp>
 #include <Components/School/RoomLayout.hpp>
@@ -161,13 +162,14 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
   std::vector<sf::Vector2f> npc_cone_positions;
   std::vector<sf::Vector2f> npc_cone_directions;
   std::vector<sf::Glsl::Vec4> npc_cone_colors;
+  const sf::Vector2f cone_offset = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeOffset>( reg );
   for ( auto [npc_entt, watchman_cmp, npc_pos_cmp, searchlight_cmp] :
         reg.view<Cmp::Npc::Watchman, Cmp::Position, Cmp::Npc::WatchmanSearchlight>().each() )
   {
     // a Watchman hidden by the visibility mask (inside a building/room the player isn't in) casts no light
     const float visibility = searchlight_visibility( reg, npc_pos_cmp.getCenter() );
     if ( visibility <= 0.f ) continue;
-    npc_cone_positions.emplace_back( npc_pos_cmp.getCenter().x, npc_pos_cmp.getCenter().y + 3.f );
+    npc_cone_positions.push_back( npc_pos_cmp.getCenter() + cone_offset );
     npc_cone_directions.push_back( searchlight_cmp.cone_direction );
     sf::Glsl::Vec4 cone_color = COOL_WHITE;
     cone_color.w *= visibility;
