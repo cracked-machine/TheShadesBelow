@@ -1,8 +1,5 @@
-#include <Components/Altar/MultiBlock.hpp>
-#include <Components/Crypt/Chest.hpp>
 #include <Components/Crypt/Entrance.hpp>
 #include <Components/Crypt/Lever.hpp>
-#include <Components/Exit.hpp>
 #include <Components/Inventory/DowsingTarget.hpp>
 #include <Components/Player/Doglegs.hpp>
 #include <Components/Position.hpp>
@@ -20,9 +17,7 @@ namespace Game::Sys::ProcGen
 namespace
 {
 
-constexpr sf::Color kAltarColour{ 255, 255, 0, 255 };
 constexpr sf::Color kCryptColour{ 255, 0, 0, 255 };
-constexpr sf::Color kExitColour{ 0, 255, 0, 255 };
 const sf::Time kFieldRefresh = sf::seconds( 0.25f ); // how stale the crypt routes may get while the player stands still
 
 } // namespace
@@ -52,7 +47,7 @@ void DowsingGuideSystem::update( sf::Time dt )
 
   dowsing_cmp->m_dowsing_pulse_time += dt;
   if ( m_location == Cmp::SceneSettings::SceneId::CRYPT ) update_field( dt );
-  update_target( *dowsing_cmp );
+  update_routes();
   update_markers( doglegs, dowsing_cmp->m_dowsing_pulse_time );
 }
 
@@ -97,83 +92,28 @@ void DowsingGuideSystem::update_field( sf::Time dt )
   m_field_age = sf::Time::Zero;
 }
 
-void DowsingGuideSystem::update_target( const Cmp::Inventory::DowsingTarget &dowsing_cmp )
+void DowsingGuideSystem::update_routes()
 {
-
-  using Target = Cmp::Inventory::DowsingTarget::Target;
-
-  auto pos_cmp = Utils::Player::get_position( reg() );
-  switch ( dowsing_cmp.target )
+  const sf::Vector2f player_centre = Utils::Player::get_position( reg() ).getCenter();
+  switch ( m_location )
   {
-    case Target::YELLOW: {
-      switch ( m_location )
+    case Cmp::SceneSettings::SceneId::GRAVEYARD: {
+      for ( auto [crypt_entt, crypt_cmp, crypt_pos_cmp] : reg().view<Cmp::Crypt::Entrance, Cmp::Position>().each() )
       {
-        case Cmp::SceneSettings::SceneId::GRAVEYARD: {
-          auto altar_view = reg().view<Cmp::Altar::MultiBlock>();
-          for ( auto [altar_entt, altar_cmp] : altar_view.each() )
-          {
-            add_dogleg( Utils::Player::get_doglegs( reg() ), pos_cmp.getCenter(), altar_cmp.getCenter(), kAltarColour );
-          }
-          break;
-        }
-        case Cmp::SceneSettings::SceneId::CRYPT: {
-          auto crypt_chest_view = reg().view<Cmp::Crypt::Chest, Cmp::Position>();
-          for ( auto [chest_entt, chest_cmp, chest_pos] : crypt_chest_view.each() )
-          {
-            if ( chest_cmp.open ) continue;
-            add_route( pos_cmp.getCenter(), chest_pos.getCenter(), kAltarColour );
-          }
-          break;
-        }
-        default:
-          break;
+        add_dogleg( Utils::Player::get_doglegs( reg() ), player_centre, crypt_pos_cmp.getCenter(), kCryptColour );
       }
       break;
     }
-    case Target::RED: {
-      switch ( m_location )
+    case Cmp::SceneSettings::SceneId::CRYPT: {
+      for ( auto [lever_entt, lever_cmp, lever_pos_cmp] : reg().view<Cmp::Crypt::Lever, Cmp::Position>().each() )
       {
-        case Cmp::SceneSettings::SceneId::GRAVEYARD: {
-          auto crypt_entrance_view = reg().view<Cmp::Crypt::Entrance, Cmp::Position>();
-          for ( auto [crypt_entt, crypt_cmp, crypt_pos_cmp] : crypt_entrance_view.each() )
-          {
-            add_dogleg( Utils::Player::get_doglegs( reg() ), pos_cmp.getCenter(), crypt_pos_cmp.getCenter(), kCryptColour );
-          }
-          break;
-        }
-        case Cmp::SceneSettings::SceneId::CRYPT: {
-          auto crypt_lever_view = reg().view<Cmp::Crypt::Lever, Cmp::Position>();
-          for ( auto [lever_entt, lever_cmp, lever_pos_cmp] : crypt_lever_view.each() )
-          {
-            if ( lever_cmp.isEnabled() ) continue;
-            add_route( pos_cmp.getCenter(), lever_pos_cmp.getCenter(), kCryptColour );
-          }
-          break;
-        }
-        default:
-          break;
+        if ( lever_cmp.isEnabled() ) continue;
+        add_route( player_centre, lever_pos_cmp.getCenter(), kCryptColour );
       }
       break;
     }
-    case Target::GREEN: {
-      switch ( m_location )
-      {
-        case Cmp::SceneSettings::SceneId::CRYPT: {
-          auto crypt_exit_view = reg().view<Cmp::Exit, Cmp::Position>();
-          for ( auto [exit_entt, exit_pos_cmp] : crypt_exit_view.each() )
-          {
-            add_route( pos_cmp.getCenter(), exit_pos_cmp.getCenter(), kExitColour );
-          }
-          break;
-        }
-        default:
-          break;
-      }
+    default:
       break;
-    }
-    case Target::NONE: {
-      break;
-    }
   }
 }
 

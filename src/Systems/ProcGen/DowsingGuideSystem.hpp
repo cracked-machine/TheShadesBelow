@@ -8,16 +8,12 @@
 
 #include <SFML/System/Time.hpp>
 
-// clang-format off
-namespace Game::Cmp::Inventory { struct DowsingTarget; }
-// clang-format on
-
 namespace Game::Sys::ProcGen
 {
 
-//! @brief Builds the dowsing rod guide: a train of chevrons travelling from the player towards each landmark
-//! matching the rod target. In the graveyard each path is an L-shaped "crow flies" dogleg; in the crypt it is the
-//! walkable route along the passages, and a landmark that cannot be reached on foot gets no path. All paths share
+//! @brief Builds the dowsing rod guide: a train of chevrons travelling from the player towards each crypt entrance in
+//! the graveyard and the unpulled lever in the crypt. In the graveyard each path is an L-shaped "crow flies" dogleg; in
+//! the crypt it is the walkable route along the passages, and a lever that cannot be reached on foot gets no path. All paths share
 //! one pulse, which restarts once it has reached the landmark or left the view on every path. Results are stored
 //! in Cmp::Player::Doglegs for RenderGameSystem to draw.
 class DowsingGuideSystem : public DoglegMarkerSystem
@@ -48,8 +44,8 @@ private:
   //! @param dt Frame delta, ages the field
   void update_field( sf::Time dt );
 
-  //! @brief Add a path from the player to each landmark matching the dowsing rod target
-  void update_target( const Cmp::Inventory::DowsingTarget &dowsing_cmp );
+  //! @brief Add a path from the player to each crypt entrance (graveyard) or unpulled lever (crypt)
+  void update_routes();
 
   //! @brief Which scene is updating, selects the landmarks and the kind of path
   Cmp::SceneSettings::SceneId m_location{ Cmp::SceneSettings::SceneId::GRAVEYARD };

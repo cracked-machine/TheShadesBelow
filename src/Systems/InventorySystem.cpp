@@ -28,6 +28,7 @@
 #include <Components/Persistent/InventorySwapCooldown.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/ConsumeTimer.hpp>
+#include <Components/Player/ItemActivated.hpp>
 #include <Components/Player/NoPath.hpp>
 #include <Components/Player/SelectedInventorySlot.hpp>
 #include <Components/Position.hpp>
@@ -64,7 +65,6 @@
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Cardinal.hpp>
 #include <Utils/Constants.hpp>
-#include <Components/Player/ItemActivated.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
 
@@ -145,7 +145,7 @@ void InventorySystem::update_item_activation()
   m_activation_armed = false;
 }
 
-void InventorySystem::on_add_inventory_event( Events::AddInventoryEvent ev ) { add_inventory_item( ev.m_item ); }
+void InventorySystem::on_add_inventory_event( const Events::AddInventoryEvent &ev ) { add_inventory_item( ev.m_item ); }
 
 void InventorySystem::on_drop_inventory_event( [[maybe_unused]] Events::DropInventoryEvent ev )
 {
@@ -652,11 +652,7 @@ void InventorySystem::drop_inventory_item( sf::Vector2f pos, entt::entity invent
     reg().emplace_or_replace<Cmp::Grave::CurseTablet>( world_item_entt, *curse_tablet_cmp );
   }
 
-  auto *inventory_slot_dowsing_cmp = reg().try_get<Cmp::Inventory::DowsingTarget>( inventory_slot_entt );
-  if ( inventory_slot_dowsing_cmp )
-  {
-    reg().emplace_or_replace<Cmp::Inventory::DowsingTarget>( world_item_entt, inventory_slot_dowsing_cmp->target );
-  }
+  if ( reg().all_of<Cmp::Inventory::DowsingTarget>( inventory_slot_entt ) ) { reg().emplace_or_replace<Cmp::Inventory::DowsingTarget>( world_item_entt ); }
 
   auto *uuid_cmp = reg().try_get<Cmp::UUID>( inventory_slot_entt );
   if ( uuid_cmp )
@@ -778,12 +774,11 @@ void InventorySystem::pickup_world_item( entt::registry &reg, entt::entity world
     reg.emplace_or_replace<Cmp::UUID>( inventory_entity, uuid_cmp->data );
   }
 
-  // transfer the dowsing target from the worlditem to the new player inventory item. The slot has no position,
+  // transfer the dowsing tag from the worlditem to the new player inventory item. The slot has no position,
   // so give it a fixed zorder to draw its guide lines just above the floor and below everything else.
-  auto *dowsing_target_cmp = reg.try_get<Cmp::Inventory::DowsingTarget>( world_item_entt );
-  if ( dowsing_target_cmp )
+  if ( reg.all_of<Cmp::Inventory::DowsingTarget>( world_item_entt ) )
   {
-    reg.emplace_or_replace<Cmp::Inventory::DowsingTarget>( inventory_entity, dowsing_target_cmp->target );
+    reg.emplace_or_replace<Cmp::Inventory::DowsingTarget>( inventory_entity );
     reg.emplace_or_replace<Cmp::ZOrderValue>( inventory_entity, -12.f );
   }
 

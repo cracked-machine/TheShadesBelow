@@ -11,8 +11,8 @@
 #include <Systems/BaseSystem.hpp>
 
 #include <SFML/System/Clock.hpp>
-#include <entt/entity/fwd.hpp>
 #include <cstdint>
+#include <entt/entity/fwd.hpp>
 #include <optional>
 
 // clang-format off
@@ -24,8 +24,8 @@ namespace Game::Sys
 
 //! @brief Creates player inventory items, moves items between the player's inventory slots and the world, and changes
 //! the selected slot. Event-driven, responding to Events::AddInventoryEvent, Events::DropInventoryEvent,
-//! Events::PickupWorldItemEvent, Events::SelectInventorySlotEvent, Events::MoveInventorySlotEvent, Events::DropInventorySlotEvent and the SWAP_INVENTORY/CONSUME actions of
-//! Events::PlayerActionEvent. Slots always exist and never move; items fill and empty them in place.
+//! Events::PickupWorldItemEvent, Events::SelectInventorySlotEvent, Events::MoveInventorySlotEvent, Events::DropInventorySlotEvent and the
+//! SWAP_INVENTORY/CONSUME actions of Events::PlayerActionEvent. Slots always exist and never move; items fill and empty them in place.
 class InventorySystem : public BaseSystem
 {
 public:
@@ -65,7 +65,7 @@ private:
 
   //! @brief Event handler for Events::AddInventoryEvent. Calls add_inventory_item().
   //! @param ev
-  void on_add_inventory_event( Events::AddInventoryEvent ev );
+  void on_add_inventory_event( const Events::AddInventoryEvent &ev );
 
   //! @brief Single drop, no pickup
   //! @param ev

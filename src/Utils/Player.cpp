@@ -9,7 +9,6 @@
 #include <Components/Grave/PlantMultiBlock.hpp>
 #include <Components/Health.hpp>
 #include <Components/Grave/CurseTablet.hpp>
-#include <Components/Inventory/DowsingTarget.hpp>
 #include <Components/Inventory/PlayerInventorySlot.hpp>
 #include <Components/Inventory/StackCount.hpp>
 #include <Components/Inventory/StingDamage.hpp>
@@ -353,7 +352,7 @@ bool is_stack_match( entt::registry &reg, entt::entity slot_entt, entt::entity w
   };
   auto has_instance_state = [&reg, &has_bound_particle]( entt::entity entt )
   {
-    return reg.any_of<Cmp::Inventory::DowsingTarget, Cmp::Npc::SummonOffering, Cmp::Grave::CurseTablet>( entt ) or
+    return reg.any_of<Cmp::Npc::SummonOffering, Cmp::Grave::CurseTablet>( entt ) or
            has_bound_particle( entt );
   };
   return not has_instance_state( slot_entt ) and not has_instance_state( world_item_entt );

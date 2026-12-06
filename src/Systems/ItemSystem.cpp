@@ -186,11 +186,8 @@ entt::entity ItemSystem::create_world_item( Cmp::Position pos, const Sys::ItemKe
   reg().emplace_or_replace<Cmp::UUID>( world_item_entt, Cmp::UUID::generate() );
   if ( world_item.has_wear() ) { reg().emplace_or_replace<Cmp::Inventory::WearLevel>( world_item_entt, 100.f ); }
   if ( sting and world_item.stings() ) { reg().emplace_or_replace<Cmp::Inventory::StingDamage>( world_item_entt ); }
-  // the target is picked once here, then carried with the item between the world and the player inventory
-  if ( item == "item.dowsingrod" )
-  {
-    reg().emplace_or_replace<Cmp::Inventory::DowsingTarget>( world_item_entt, Cmp::Inventory::DowsingTarget::random_pick( {} ) );
-  }
+  // marks the rod as a dowsing guide, carried with the item between the world and the player inventory
+  if ( item == "item.dowsingrod" ) { reg().emplace_or_replace<Cmp::Inventory::DowsingTarget>( world_item_entt ); }
 
   reg().emplace_or_replace<Cmp::WorldItem>( world_item_entt, world_item );
 
