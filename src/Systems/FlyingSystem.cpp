@@ -9,6 +9,7 @@
 #include <Components/Grave/PlantMultiBlock.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Obstacle.hpp>
+#include <Components/PathTile.hpp>
 #include <Components/ObstacleCap.hpp>
 #include <Components/Persistent/FlyingLandingOverlap.hpp>
 #include <Components/Persistent/FlyingLiftOffset.hpp>
@@ -436,8 +437,8 @@ bool FlyingSystem::is_free_landing_cell( const sf::Vector2f &cell, bool allow_ha
 bool FlyingSystem::is_free_landing_area( const sf::FloatRect &area, bool allow_hazards )
 {
   const Cmp::RectBounds cell_bounds = Cmp::RectBounds::scaled( area.position, area.size, 1.f );
-  // must be a walkable world position, i.e. not void/out of bounds
-  if ( not any_overlaps<Cmp::WorldTile>( reg(), cell_bounds ) ) return false;
+  // must be a walkable world position, i.e. not void/out of bounds. Drawn path tiles are open ground without a WorldTile
+  if ( not any_overlaps<Cmp::WorldTile>( reg(), cell_bounds ) and not any_overlaps<Cmp::PathTile>( reg(), cell_bounds ) ) return false;
   if ( any_overlaps<Cmp::Player::NoPath>( reg(), cell_bounds ) ) return false;
   if ( any_overlaps<Cmp::Player::PendingNoPath>( reg(), cell_bounds ) ) return false;
   // sinkholes/lava: the hazard systems make a landed player fall in
