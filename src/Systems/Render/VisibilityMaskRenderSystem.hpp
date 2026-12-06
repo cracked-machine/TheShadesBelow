@@ -9,7 +9,9 @@
 #include <entt/entity/fwd.hpp>
 
 #include <cstddef>
-#include <optional>
+#include <functional>
+#include <map>
+#include <string>
 #include <vector>
 
 // clang-format off
@@ -94,11 +96,17 @@ private:
   //! their cells are left alone.
   void set_cap_gaps( std::vector<Span> &spans, const Cmp::Village::Building &building_cmp, const sf::IntRect &cells, Span span );
 
-  //! @brief Rebuild the mask's vertices from the span buffers and its fade.
-  void rebuild_vertices( Cmp::Village::VisibilityMask &mask_cmp ) const;
+  //! @brief Rebuild the mask's vertices from the span buffers and its fade, raising each masked area's top edge by a
+  //! cap's height to line up with the walls.
+  void rebuild_vertices( Cmp::Village::VisibilityMask &mask_cmp );
 
   //! @brief Append a black quad, unless it is empty or fully transparent.
   static void add_quad( sf::VertexArray &vertices, sf::Vector2f top_left, sf::Vector2f bottom_right, float alpha );
+
+  //! @brief Raise a cell's top edge: append a strip of the given height above it when the cell is more masked than the
+  //! bottom of the cell above, blended over that cell so the strip ends up at the cell's alpha.
+  static void add_top_extension( sf::VertexArray &vertices, sf::Vector2f cell_px, float right, float height, float alpha,
+                                 float above_alpha );
 
   //! @brief Redraw, over the mask, the part of the player outside the building they are in or leaving, so the inside
   //! mask doesn't clip them in a doorway.
@@ -117,12 +125,9 @@ private:
   //! @brief A world position as a fraction of the view, clamped to 0..1.
   [[nodiscard]] static sf::Vector2f view_fraction( const sf::FloatRect &view_bounds, sf::Vector2f world_px );
 
-  //! @brief Height in pixels of the transparent strip at the top of the village wall cap sprite, read from its texture
-  //! on first use.
+  //! @brief Height in pixels of the transparent strip at the top of the current scene's wall cap sprite (the school's
+  //! in the school scene, otherwise the village's), read from its texture on first use.
   float cap_gap();
-
-  //! @brief As cap_gap(), for the school wall cap sprite.
-  float school_cap_gap();
 
   //! @brief The system store, to look up RenderGameSystem.
   Store &m_sys;
@@ -137,11 +142,8 @@ private:
   //! @brief As m_outside_spans, while inside.
   std::vector<Span> m_inside_spans;
 
-  //! @brief Cached result of cap_gap(); unset until first use
-  std::optional<float> m_cap_gap;
-
-  //! @brief Cached result of school_cap_gap(); unset until first use
-  std::optional<float> m_school_cap_gap;
+  //! @brief Cached results of cap_gap(), by cap sprite name
+  std::map<std::string, float, std::less<>> m_cap_gaps;
 };
 
 } // namespace Game::Sys
