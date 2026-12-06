@@ -10,6 +10,7 @@
 #include <Components/Persistent/NpcWatchmanConeLength.hpp>
 #include <Components/Persistent/NpcWatchmanGunFireRate.hpp>
 #include <Components/Persistent/NpcWatchmanGunReloadRate.hpp>
+#include <Components/Persistent/NpcWatchmanGunShotCount.hpp>
 #include <Components/Persistent/NpcWatchmanIdlePause.hpp>
 #include <Components/Persistent/NpcWatchmanIdleWalkMax.hpp>
 #include <Components/Persistent/NpcWatchmanSpottedMemory.hpp>
@@ -422,7 +423,9 @@ void WatchmanSystem::spawn_max_watchmen()
 void WatchmanSystem::fire_gun( Cmp::Position &npc_pos_cmp, Cmp::UUID &npc_uuid_cmp )
 {
   if ( not Utils::is_visible_in_view( Sys::RenderSystem::get_world_view(), npc_pos_cmp ) ) return;
-  Factory::Particle::add_watchman_gunfire_ps( m_reg, "watchman.gun.particle.shot", 5.0, 100.f, npc_uuid_cmp, npc_pos_cmp.getCenter(), 50000 );
+  const auto shot_count = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanGunShotCount>( reg() ).get_value();
+  Factory::Particle::add_watchman_gunfire_ps( m_reg, "watchman.gun.particle.shot", 5.0, 100.f, npc_uuid_cmp, npc_pos_cmp.getCenter(), 50000,
+                                              shot_count );
   if ( m_sound_bank.get_effect( "shotgun_fire" ).getStatus() != sf::Sound::Status::Playing ) m_sound_bank.get_effect( "shotgun_fire" ).play();
 }
 

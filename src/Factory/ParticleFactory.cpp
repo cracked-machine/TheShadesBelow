@@ -81,9 +81,9 @@ void add_player_healing_ps( entt::registry &reg, const std::string &tag, float l
 }
 
 void add_watchman_gunfire_ps( entt::registry &reg, const std::string &tag, float lifetime_seconds, float speed, Cmp::UUID &uuid_cmp, sf::Vector2f pos,
-                              float zorder )
+                              float zorder, std::size_t shot_count )
 {
-  auto ps = Cmp::Particle::WatchmanGunfireParticleSprite( 3 );
+  auto ps = Cmp::Particle::WatchmanGunfireParticleSprite( shot_count );
   ps.set_tag( tag );
   ps.set_generations( 1 );
   ps.set_emitter_position( pos );

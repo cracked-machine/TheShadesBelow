@@ -43,8 +43,9 @@ void add_player_healing_ps( entt::registry &reg, const std::string &tag, float l
 //! @param uuid_cmp UUID assigned to the created entity, so it can be tracked/updated later (e.g. via update_position()).
 //! @param pos World position of the emitter (the firing watchman).
 //! @param zorder Draw order relative to other entities.
+//! @param shot_count Number of shots (particles) in the burst.
 void add_watchman_gunfire_ps( entt::registry &reg, const std::string &tag, float lifetime_seconds, float speed, Cmp::UUID &uuid_cmp, sf::Vector2f pos,
-                              float zorder );
+                              float zorder, std::size_t shot_count );
 
 //! @brief Spawn a rune particle effect.
 //! @param reg
