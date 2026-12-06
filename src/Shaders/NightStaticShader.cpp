@@ -10,7 +10,11 @@
 #include <Components/Persistent/NpcWatchmanConeLength.hpp>
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/Position.hpp>
+#include <Components/School/RoomLayout.hpp>
+#include <Components/School/VisibilityMask.hpp>
 #include <Components/School/Wall.hpp>
+#include <Components/Village/Building.hpp>
+#include <Components/Village/VisibilityMask.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Factory/AltarFactory.hpp>
 #include <Shaders/UniformBuilder.hpp>
@@ -44,6 +48,36 @@ const sf::Glsl::Vec4 COOL_WHITE{ 0.8f, 0.85f, 1.0f, 1.0f };
 
 // Time taken for the ghost grave lights to reach full strength after the player picks up the ElderFlute
 const sf::Time kGhostGraveFadeIn = sf::seconds( 1.5f );
+
+//! @brief How visible a Watchman's searchlight is, given where the Watchman stands: a Watchman inside a village building
+//! or any school region (a room, or the corridors and antechambers) is only lit while the visibility mask shows that
+//! building/region, fading with the mask. Watchmen outside village buildings or in school doorways are always fully visible.
+//! @param reg The entt registry
+//! @param npc_centre The Watchman's centre, in world pixels
+//! @return 0 fully hidden, 1 fully shown
+float searchlight_visibility( entt::registry &reg, sf::Vector2f npc_centre )
+{
+  for ( auto [mask_entt, mask_cmp] : reg.view<Cmp::Village::VisibilityMask>().each() )
+  {
+    for ( auto [building_entt, building_cmp] : reg.view<Cmp::Village::Building>().each() )
+    {
+      // as VisibilityMaskRenderSystem::find_player_building(): the whole outline, doorways included, is inside
+      if ( not building_cmp.exterior().contains( npc_centre ) ) continue;
+      return mask_cmp.building == building_entt ? mask_cmp.inside_fraction : 0.f;
+    }
+  }
+  for ( auto [mask_entt, mask_cmp] : reg.view<Cmp::School::VisibilityMask>().each() )
+  {
+    for ( auto [layout_entt, layout_cmp] : reg.view<Cmp::School::RoomLayout>().each() )
+    {
+      const int region = layout_cmp.room_at( Utils::Grid::px_to_cell( npc_centre ) );
+      if ( region == Cmp::School::RoomLayout::kNoRoom ) continue;
+      const auto idx = static_cast<std::size_t>( region );
+      return idx < mask_cmp.room_visibility.size() ? mask_cmp.room_visibility.at( idx ) : 0.f;
+    }
+  }
+  return 1.f;
+}
 } // namespace
 
 void NightStaticShader::update( entt::registry &reg, sf::Time dt )
@@ -130,9 +164,14 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
   for ( auto [npc_entt, watchman_cmp, npc_pos_cmp, searchlight_cmp] :
         reg.view<Cmp::Npc::Watchman, Cmp::Position, Cmp::Npc::WatchmanSearchlight>().each() )
   {
+    // a Watchman hidden by the visibility mask (inside a building/room the player isn't in) casts no light
+    const float visibility = searchlight_visibility( reg, npc_pos_cmp.getCenter() );
+    if ( visibility <= 0.f ) continue;
     npc_cone_positions.emplace_back( npc_pos_cmp.getCenter().x, npc_pos_cmp.getCenter().y + 3.f );
     npc_cone_directions.push_back( searchlight_cmp.cone_direction );
-    npc_cone_colors.push_back( COOL_WHITE );
+    sf::Glsl::Vec4 cone_color = COOL_WHITE;
+    cone_color.w *= visibility;
+    npc_cone_colors.push_back( cone_color );
   }
 
   const float cone_length = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeLength>( reg ).get_value();

@@ -187,7 +187,8 @@ float npc_light_pixel( vec2 frag_coord, out vec4 light_color )
       // Fade toward edges of cone and toward tip
       float angular_fade = smoothstep( cos( npc_torch_angle ), cos( npc_torch_angle * 0.5 ), cos_angle );
       float dist_fade = smoothstep( npc_torch_length, npc_torch_length * 0.2, dist );
-      float contribution = angular_fade * dist_fade;
+      // the color's alpha is the cone's strength, so it fades in and out with the visibility mask
+      float contribution = angular_fade * dist_fade * npc_color[i].a;
       // the wall test last: it is the expensive part
       if ( contribution > in_npc_light && !beam_blocked( npc_positions[i], frag_coord ) )
       {
