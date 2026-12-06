@@ -1,7 +1,6 @@
 #ifndef SRC_SYSTEMS_FLYINGSYSTEM_HPP__
 #define SRC_SYSTEMS_FLYINGSYSTEM_HPP__
 
-#include <Events/PlayerActionEvent.hpp>
 #include <Systems/BaseSystem.hpp>
 
 #include <SFML/Graphics/Rect.hpp>
@@ -75,10 +74,6 @@ public:
   static float shadow_zorder( entt::registry &reg );
 
 private:
-  //! @brief Record that the fly key was held this frame.
-  //! @param ev
-  void on_player_action( Events::PlayerActionEvent ev );
-
   //! @brief Whether the inventory slot holds a witchesbroom that hasn't worn out.
   bool broom_usable();
 
@@ -127,9 +122,6 @@ private:
   //! @param area World-space rect, e.g. the player's current position.
   //! @param allow_hazards true to accept hazard cells (e.g. sinkholes), false to treat them as blocked.
   bool is_free_landing_area( const sf::FloatRect &area, bool allow_hazards );
-
-  //! @brief Set by on_player_action() when the fly key is held, consumed by each update().
-  bool m_fly_requested{ false };
 
   //! @brief Current height as a fraction of the full lift: 0 = on the ground, 1 = fully airborne.
   float m_lift_fraction{ 0.f };

@@ -250,10 +250,20 @@ bool has_lit_torch( entt::registry &reg );
 //! @return bool true if `player_pos_cmp` intersects any Cmp::SpawnArea.
 bool is_in_spawn( entt::registry &reg, const Cmp::Position &player_pos_cmp );
 
+//! @brief Check whether the player is activating (holding Space with) the "requires_activation" item in the selected slot.
+//! @param reg reference to the entt registry
+//! @return bool true if the player has Cmp::Player::ItemActivated for the item currently in the selected slot.
+bool is_item_activated( entt::registry &reg );
+
 //! @brief Check whether the ElderFlute is currently playing.
 //! @param reg reference to the entt registry
-//! @return bool true if the player is in the graveyard with an ElderFlute in the inventory slot that has not worn out.
+//! @return bool true if the player is in the graveyard, activating an ElderFlute in the inventory slot that has not worn out.
 bool is_elderflute_active( entt::registry &reg );
+
+//! @brief Check whether the dowsing rod is currently in use: it blinds NPC pathfinding and shows the dowsing guide.
+//! @param reg reference to the entt registry
+//! @return bool true if the player is activating a dowsing rod in the inventory slot that has not worn out.
+bool is_dowsingrod_active( entt::registry &reg );
 
 //! @brief Check whether the player is currently flying on the witchesbroom.
 //! @param reg reference to the entt registry
@@ -272,7 +282,7 @@ bool is_flying_elevated( entt::registry &reg );
 
 //! @brief Check whether the item in the inventory slot is actively in use. Used for items whose wear is "active_only".
 //! @param reg reference to the entt registry
-//! @return bool true if the ElderFlute is playing or the witchesbroom is flying.
+//! @return bool true if the ElderFlute is playing, the dowsing rod is in use or the witchesbroom is flying.
 bool is_inventory_item_active( entt::registry &reg );
 
 bool is_illuminated( entt::registry &reg );

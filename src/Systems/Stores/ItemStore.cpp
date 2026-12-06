@@ -77,6 +77,11 @@ void ItemStore::init_store()
                               sprite_random ? Sys::SpriteStore::instance().get( sprite_mtype ).sheet_size() : 0, damage_to_weapon, consumable );
     worlditem.set_stackable( item_value.at( "stackable" ).get<bool>() );
     worlditem.set_auto_pickup( item_value.at( "auto_pickup" ).get<bool>() );
+    worlditem.set_requires_activation( item_value.value( "requires_activation", false ) );
+    if ( worlditem.requires_activation() and consumable != Cmp::WorldItem::Consumable::NONE )
+    {
+      throw std::runtime_error( "Item '" + item_key + "' requires_activation and consumable are mutually exclusive in " + m_json_file_path.string() );
+    }
     if ( item_value.contains( "shop" ) )
     {
       const auto &shop_json = item_value.at( "shop" );

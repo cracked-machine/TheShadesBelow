@@ -978,6 +978,8 @@ void PlayerSystem::apply_inventory_modifiers( sf::Time dt )
   const auto slot_entt = Utils::Player::get_inventory_entt( reg() );
   if ( slot_entt == entt::null ) return;
   auto &slot_cmp = reg().get<Cmp::PlayerInventorySlot>( slot_entt );
+  // "requires_activation" items only take effect while the player holds Space with them selected
+  if ( slot_cmp.m_item->requires_activation() and not Utils::Player::is_item_activated( reg() ) ) return;
   {
     auto &[carry_action_def, carry_timer] = slot_cmp.m_item->at<Cmp::CarryAction>();
     if ( carry_action_def.interval() == 0.f ) return;

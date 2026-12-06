@@ -140,9 +140,7 @@ void GraveSystem::update_grave_halo_particles()
 {
   auto ps_tag = std::string( Cmp::Particle::GraveHaloParticleSprite::kTag );
   auto ps_list = Sys::ParticleSystem::find( reg(), ps_tag );
-  auto [inventory_entt, inventory_type, _] = Utils::Player::get_inventory( reg() );
-  const bool holding_flute = inventory_type == "item.elderflute";
-  auto wearlevel = Utils::Player::get_inventory_wear_level( reg() );
+  const bool flute_active = Utils::Player::is_elderflute_active( reg() );
   const int player_luck = Utils::Player::get_stats( reg() ).luck();
 
   for ( auto [grave_mb_entt, grave_mb, grave_uuid, consequence] : reg().view<Cmp::Grave::MultiBlock, Cmp::UUID, Cmp::Grave::Consequence>().each() )
@@ -155,7 +153,7 @@ void GraveSystem::update_grave_halo_particles()
     } );
     const bool has_halo = halo != ps_list.end();
 
-    if ( holding_flute and consequence.roll( player_luck ) == Cmp::Grave::Consequence::Type::NPC_TRAP and wearlevel > 0 )
+    if ( flute_active and consequence.roll( player_luck ) == Cmp::Grave::Consequence::Type::NPC_TRAP )
     {
       // restart is a no-op if already running
       if ( has_halo ) { halo->second.get().restart(); }
@@ -166,7 +164,7 @@ void GraveSystem::update_grave_halo_particles()
     }
     else if ( has_halo )
     {
-      // flute not held, or a luck change means this is no longer a ghost grave: let the existing particles die out
+      // flute not played, or a luck change means this is no longer a ghost grave: let the existing particles die out
       halo->second.get().stop();
     }
   }

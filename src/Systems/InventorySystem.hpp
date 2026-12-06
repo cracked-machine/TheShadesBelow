@@ -158,6 +158,11 @@ private:
   //! @param dt
   void update_item_expiry_damage( sf::Time dt );
 
+  //! @brief Add/remove Cmp::Player::ItemActivated from this frame's ACTIVATE_ITEM input (Space held). The selected
+  //! "requires_activation" item is activated on a fresh press only: after releasing Space, or after the activated item
+  //! was put away, Space must be released before anything is activated again, so holding it while scrolling never activates.
+  void update_item_activation();
+
   //! @brief Add the world item to an inventory slot and destroy the world entity.
   //! @param reg
   //! @param world_item_entt
@@ -203,6 +208,12 @@ private:
 
   //! @brief Time since the last pickup/drop; swaps are ignored until Cmp::Persist::InventorySwapCooldown has passed.
   sf::Time m_swap_item_cooldown_timer;
+
+  //! @brief ACTIVATE_ITEM was received this frame (Space held). Read and cleared by update_item_activation().
+  bool m_activate_held{ false };
+
+  //! @brief Space has been released since the last activation ended, so the next press may activate an item.
+  bool m_activation_armed{ true };
 
   //! @brief fixed step for updating the item damage for expiry.
   sf::Time m_expiry_update_timer;

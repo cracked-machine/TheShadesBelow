@@ -73,10 +73,8 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
     torch_colors.push_back( is_extra_life ? EERIE_BLUE : WARM_YELLOW );
   }
 
-  auto [_, inventory_type, _] = Utils::Player::get_inventory( reg );
-  auto wearlevel = Utils::Player::get_inventory_wear_level( reg );
-  // light up the ghost graves while the player carries a usable ElderFlute
-  if ( inventory_type == "item.elderflute" and wearlevel > 0 )
+  // light up the ghost graves while the player plays a usable ElderFlute
+  if ( Utils::Player::is_elderflute_active( reg ) )
   {
     // fade the lights in via the color alpha, which the frag shader uses as the light's strength
     m_ghost_grave_fade = std::min( m_ghost_grave_fade + dt, kGhostGraveFadeIn );
@@ -99,7 +97,7 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
   }
   else
   {
-    // lights cut out as soon as the flute is dropped/expired, and fade in from zero next time
+    // lights cut out as soon as the flute stops playing, is dropped or expires, and fade in from zero next time
     m_ghost_grave_fade = sf::Time::Zero;
   }
 

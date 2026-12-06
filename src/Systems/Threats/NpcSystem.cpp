@@ -824,7 +824,7 @@ void NpcSystem::on_npc_knockback_event( const Events::NpcKnockbackEvent &event )
 
 void NpcSystem::update_animation()
 {
-  auto [_, inventory_type, _] = Utils::Player::get_inventory( reg() );
+  const bool dowsingrod_active = Utils::Player::is_dowsingrod_active( reg() );
 
   for ( auto [npc_entt, npc_cmp, npc_dir_cmp, anim_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Direction, Cmp::AnimData>().each() )
   {
@@ -832,7 +832,7 @@ void NpcSystem::update_animation()
     if ( reg().any_of<Cmp::Npc::Crow>( npc_entt ) ) continue;
 
     // dowsing rod "blinds" all NPC pathfinding, except wisps: let them walk out their current step, then stand still
-    if ( inventory_type.contains( "dowsingrod" ) and not reg().any_of<Cmp::Npc::Wisp>( npc_entt ) )
+    if ( dowsingrod_active and not reg().any_of<Cmp::Npc::Wisp>( npc_entt ) )
     {
       if ( reg().all_of<Cmp::LerpPosition>( npc_entt ) ) continue;
       npc_dir_cmp = Cmp::Direction( { 0.0f, 0.0f } );
@@ -1134,8 +1134,7 @@ void NpcSystem::update_crows( sf::Time dt )
 void NpcSystem::update_pathfinding( sf::Time dt )
 {
   // dowsing rod "blinds" all NPC pathfinding. Steps already in progress are left for update_movement to finish.
-  auto [_, inventory_type, _] = Utils::Player::get_inventory( reg() );
-  if ( inventory_type.contains( "dowsingrod" ) and Utils::Player::get_inventory_wear_level( reg() ) > 0 ) return;
+  if ( Utils::Player::is_dowsingrod_active( reg() ) ) return;
 
   static constexpr float kPathfindingInterval = 0.10f;
   m_pathfinding_timer += dt;
@@ -1491,8 +1490,7 @@ void NpcSystem::update_movement_for( PathFinding::SpatialHashGrid &navmesh, entt
 
 void NpcSystem::check_elderflute_banish()
 {
-  auto [inventory_entt, inventory_type, _] = Utils::Player::get_inventory( reg() );
-  if ( inventory_type != "item.elderflute" or Utils::Player::get_inventory_wear_level( reg() ) <= 0 ) return;
+  if ( not Utils::Player::is_elderflute_active( reg() ) ) return;
 
   // the distance efficacy where the elder flute can banish the elder mother
   auto half_view = Cmp::RectBounds::scaled( Utils::calculate_view_bounds( RenderSystem::get_world_view() ), 0.25f );

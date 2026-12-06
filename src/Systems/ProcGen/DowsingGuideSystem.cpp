@@ -47,7 +47,8 @@ void DowsingGuideSystem::update( sf::Time dt )
   auto *dowsing_cmp = reg().try_get<Cmp::Inventory::DowsingTarget>( inventory_entt );
   if ( not dowsing_cmp ) return;
 
-  if ( Utils::Player::get_inventory_wear_level( reg() ) <= 0 ) return;
+  // the guide only shows while the player holds Space with a usable rod
+  if ( not Utils::Player::is_dowsingrod_active( reg() ) ) return;
 
   dowsing_cmp->m_dowsing_pulse_time += dt;
   if ( m_location == Cmp::SceneSettings::SceneId::CRYPT ) update_field( dt );

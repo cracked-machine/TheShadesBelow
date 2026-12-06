@@ -200,6 +200,11 @@ public:
   //! @brief Whether the item can be eaten, drunk or neither.
   Consumable consumable_type() const { return m_consumable; }
 
+  //! @brief Whether the item's effects only apply while the player holds Space with it selected, see
+  //! "requires_activation" in items.json and Utils::Player::is_item_activated(). Never set on a consumable item.
+  bool requires_activation() const { return m_requires_activation; }
+  void set_requires_activation( bool requires_activation ) { m_requires_activation = requires_activation; }
+
   //! @brief Whether the item can be stocked by the shop, see "shop.enabled" in items.json. Defaults to false.
   bool is_shop_item() const { return m_shop; }
   void set_shop_item( bool shop ) { m_shop = shop; }
@@ -265,6 +270,9 @@ private:
 
   //! @brief Whether the item can be eaten, drunk or neither. Imported from items.json.
   Consumable m_consumable{ Consumable::NONE };
+
+  //! @brief Whether the item's effects only apply while it is activated. Imported from items.json.
+  bool m_requires_activation{ false };
 
   //! @brief Whether the item can be stocked by the shop. Imported from items.json.
   bool m_shop{ false };

@@ -64,6 +64,7 @@
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Cardinal.hpp>
 #include <Utils/Constants.hpp>
+#include <Components/Player/ItemActivated.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
 
@@ -95,6 +96,7 @@ void InventorySystem::update( sf::Time dt )
   m_swap_item_cooldown_timer += dt;
   Factory::Player::ensure_inventory_slots( reg() );
   Factory::Particle::delete_expired_particle_sprites( reg(), "player.forage.particle.eating" );
+  update_item_activation();
 
   auto player_entt = Utils::Player::get_entity( reg() );
   if ( reg().any_of<Cmp::Player::ConsumeTimer>( player_entt ) ) { consume_inventory( dt ); }
@@ -111,6 +113,36 @@ void InventorySystem::on_player_action( const Events::PlayerActionEvent &event )
   if ( event.action == Events::PlayerActionEvent::GameActions::SWAP_INVENTORY ) { swap_inventory( /*whole_stack=*/false ); }
   else if ( event.action == Events::PlayerActionEvent::GameActions::SWAP_INVENTORY_ALL ) { swap_inventory( /*whole_stack=*/true ); }
   else if ( event.action == Events::PlayerActionEvent::GameActions::CONSUME ) { try_consume_item(); }
+  else if ( event.action == Events::PlayerActionEvent::GameActions::ACTIVATE_ITEM ) { m_activate_held = true; }
+}
+
+void InventorySystem::update_item_activation()
+{
+  const bool held = std::exchange( m_activate_held, false );
+  const auto player_entt = Utils::Player::get_entity( reg() );
+  if ( not held )
+  {
+    reg().remove<Cmp::Player::ItemActivated>( player_entt );
+    m_activation_armed = true;
+    return;
+  }
+  if ( reg().all_of<Cmp::Player::ItemActivated>( player_entt ) )
+  {
+    if ( Utils::Player::is_item_activated( reg() ) ) return;
+    // the activated item was put away (another slot selected, dropped, swapped) while Space was held
+    reg().remove<Cmp::Player::ItemActivated>( player_entt );
+    m_activation_armed = false;
+    return;
+  }
+  if ( not m_activation_armed ) return;
+
+  const auto slot_entt = Utils::Player::get_inventory_entt( reg() );
+  if ( slot_entt == entt::null ) return;
+  const auto &slot_cmp = reg().get<Cmp::PlayerInventorySlot>( slot_entt );
+  if ( not slot_cmp.m_item->requires_activation() ) return;
+  if ( Utils::Player::get_inventory_wear_level( reg() ) <= 0 ) return;
+  reg().emplace<Cmp::Player::ItemActivated>( player_entt, slot_entt, slot_cmp.m_item->item_type );
+  m_activation_armed = false;
 }
 
 void InventorySystem::on_add_inventory_event( Events::AddInventoryEvent ev ) { add_inventory_item( ev.m_item ); }
@@ -182,6 +214,12 @@ void InventorySystem::on_select_inventory_slot_event( const Events::SelectInvent
 
   // a drawn bow (or charged burr) belongs to the item being put away
   get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::CANCEL_BOW ) );
+  // as does an activated item: it stays off until Space is released and pressed again, see update_item_activation()
+  if ( reg().all_of<Cmp::Player::ItemActivated>( player_entt ) )
+  {
+    reg().remove<Cmp::Player::ItemActivated>( player_entt );
+    m_activation_armed = false;
+  }
   selected_cmp->m_idx = next;
   SPDLOG_DEBUG( "Selected inventory slot {}", next );
 }

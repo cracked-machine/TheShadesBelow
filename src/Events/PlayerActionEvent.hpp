@@ -38,8 +38,9 @@ struct PlayerActionEvent
     CONSUME,
     //! @brief Attempt to burn the nearest/facing plant object.
     BURN,
-    //! @brief Fly key is held this frame (witchesbroom). See Sys::FlyingSystem.
-    FLY
+    //! @brief Activate key (Space) is held this frame: activates the selected "requires_activation" item (items.json),
+    //! e.g. witchesbroom flight. See Sys::InventorySystem and Cmp::Player::ItemActivated.
+    ACTIVATE_ITEM
   };
 
   //! @brief Construct a new PlayerActionEvent object

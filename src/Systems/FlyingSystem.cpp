@@ -122,18 +122,12 @@ bool any_overlaps( entt::registry &reg, const Cmp::RectBounds &rect )
 FlyingSystem::FlyingSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
     : BaseSystem( reg, window, sound_bank )
 {
-  std::ignore = get_systems_event_queue().sink<Events::PlayerActionEvent>().connect<&FlyingSystem::on_player_action>( this );
-}
-
-void FlyingSystem::on_player_action( Events::PlayerActionEvent ev )
-{
-  if ( ev.action == Events::PlayerActionEvent::GameActions::FLY ) { m_fly_requested = true; }
 }
 
 void FlyingSystem::update( sf::Time dt )
 {
-  // read and clear the flag.
-  const bool fly_requested = std::exchange( m_fly_requested, false );
+  // Space held with the broom selected, see Sys::InventorySystem::update_item_activation()
+  const bool fly_requested = Utils::Player::is_item_activated( reg() );
 
   // dying mid-flight doesn't land - the death animation plays at the frozen lift offset until game over
   if ( Utils::Player::get_mortality( reg() ).state != Cmp::Player::Mortality::State::ALIVE ) return;

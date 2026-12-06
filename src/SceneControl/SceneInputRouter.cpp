@@ -188,9 +188,9 @@ void SceneInputRouter::graveyard_scene_state_handler()
 
   if ( sf::Keyboard::isKeyPressed( sf::Keyboard::Key::Space ) )
   {
-    // no conflict: bombs need item.bomb in the inventory slot, flight needs item.witchesbroom
+    // no conflict: bombs need item.bomb in the inventory slot, activation needs a "requires_activation" item
     get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::PLACE_BOMB ) );
-    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::FLY ) );
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::ACTIVATE_ITEM ) );
   }
   process_grimoire_keys();
   if ( sf::Keyboard::isKeyPressed( sf::Keyboard::Key::F ) )
@@ -252,10 +252,10 @@ void SceneInputRouter::village_scene_state_handler()
 
   process_move_keys();
 
-  // the village runs FlyingSystem: flight needs item.witchesbroom in the inventory slot
+  // activate the selected "requires_activation" item, e.g. witchesbroom flight (the village runs FlyingSystem)
   if ( sf::Keyboard::isKeyPressed( sf::Keyboard::Key::Space ) )
   {
-    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::FLY ) );
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::ACTIVATE_ITEM ) );
   }
   if ( sf::Keyboard::isKeyPressed( sf::Keyboard::Key::E ) )
   {
@@ -375,6 +375,11 @@ void SceneInputRouter::crypt_scene_state_handler()
 
   process_move_keys();
 
+  // activate the selected "requires_activation" item, e.g. the dowsing rod guide
+  if ( sf::Keyboard::isKeyPressed( sf::Keyboard::Key::Space ) )
+  {
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::ACTIVATE_ITEM ) );
+  }
   if ( sf::Keyboard::isKeyPressed( sf::Keyboard::Key::E ) )
   {
     get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::ACTIVATE ) );

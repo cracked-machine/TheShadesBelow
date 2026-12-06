@@ -37,6 +37,7 @@
 #include <Components/Player/Character.hpp>
 #include <Components/Player/ConsumeTimer.hpp>
 #include <Components/Player/Curse.hpp>
+#include <Components/Player/ItemActivated.hpp>
 #include <Components/Player/DiggingTimer.hpp>
 #include <Components/Player/Doglegs.hpp>
 #include <Components/Player/ExtraLife.hpp>
@@ -421,11 +422,25 @@ bool has_lit_torch( entt::registry &reg )
   return false;
 }
 
+bool is_item_activated( entt::registry &reg )
+{
+  const auto *activated_cmp = reg.try_get<Cmp::Player::ItemActivated>( get_entity( reg ) );
+  if ( not activated_cmp ) return false;
+  auto [inventory_entt, inventory_type, _] = get_inventory( reg );
+  return inventory_entt == activated_cmp->slot and inventory_type == activated_cmp->item_type;
+}
+
 bool is_elderflute_active( entt::registry &reg )
 {
   if ( not Utils::is_current_scene( reg, Cmp::SceneSettings::SceneId::GRAVEYARD ) ) return false;
   auto [_, inventory_type, _] = get_inventory( reg );
-  return inventory_type == "item.elderflute" and get_inventory_wear_level( reg ) > 0;
+  return inventory_type == "item.elderflute" and get_inventory_wear_level( reg ) > 0 and is_item_activated( reg );
+}
+
+bool is_dowsingrod_active( entt::registry &reg )
+{
+  auto [_, inventory_type, _] = get_inventory( reg );
+  return inventory_type == "item.dowsingrod" and get_inventory_wear_level( reg ) > 0 and is_item_activated( reg );
 }
 
 bool is_flying( entt::registry &reg )
@@ -453,6 +468,7 @@ bool is_inventory_item_active( entt::registry &reg )
 {
   auto [_, inventory_type, _] = get_inventory( reg );
   if ( inventory_type == "item.elderflute" ) return is_elderflute_active( reg );
+  if ( inventory_type == "item.dowsingrod" ) return is_dowsingrod_active( reg );
   if ( inventory_type == "item.witchesbroom" ) return is_flying( reg );
   return false;
 }

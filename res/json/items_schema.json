@@ -7,6 +7,8 @@
       "type": "object",
       "required": ["sprite", "stackable", "auto_pickup", "damage_to_weapon", "actions"],
       "additionalProperties": false,
+      "if": { "required": ["requires_activation"], "properties": { "requires_activation": { "const": true } } },
+      "then": { "properties": { "consumable": { "const": "none" } } },
       "properties": {
         "sprite": {
           "type": "object",
@@ -24,6 +26,11 @@
           "type": "string",
           "enum": ["none", "edible", "drinkable"],
           "description": "Can the item be eaten or drunk."
+        },
+        "requires_activation": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether the item's effects (carry_action stats, flight, dowsing, elderflute) only apply while the player holds Space with it selected, so scrolling through the inventory doesn't trigger them. Mutually exclusive with consumable: requires consumable 'none'."
         },
         "stackable": {
           "type": "boolean",

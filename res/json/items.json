@@ -237,13 +237,14 @@
   "item.dowsingrod": {
     "sprite": { "name": "sprite.item.dowsingrod" },
     "consumable": "none",
+    "requires_activation": true,
     "stackable": false,
     "auto_pickup": false,
     "shop": { "enabled": true, "base_price": 20 },
     "damage_to_weapon": { "pickaxe": 0, "axe": 0, "shovel": 0, "bow": 5, "gun": 0 },
     "actions": [
       { "carry_action":       { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 1, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 3, 
-                                "wear": { "expiryseconds": 60, "active_only": false } }},
+                                "wear": { "expiryseconds": 60, "active_only": true } }},
       { "consume_action":     { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
       { "destroy_action":     { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
       { "spawn_action":       { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
@@ -275,6 +276,7 @@
   "item.elderflute": {
     "sprite": { "name": "sprite.item.elderflute" },
     "consumable": "none",
+    "requires_activation": true,
     "stackable": false,
     "auto_pickup": false,
     "shop": { "enabled": true, "base_price": 30 },
@@ -1584,6 +1586,7 @@
   "item.witchesbroom": {
     "sprite": { "name": "sprite.item.witchesbroom" },
     "consumable": "none",
+    "requires_activation": true,
     "stackable": false,
     "auto_pickup": false,
     "shop": { "enabled": true, "base_price": 40 },
