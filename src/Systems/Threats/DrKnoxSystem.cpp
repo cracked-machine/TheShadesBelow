@@ -46,8 +46,10 @@ namespace Game::Sys
 namespace
 {
 
-//! @brief 4-connected neighbour offsets: Dr Knox walks cardinally, like Utils::Npc::pathfind_toward().
-constexpr std::array<sf::Vector2i, 4> kNeighbours{ sf::Vector2i{ 1, 0 }, sf::Vector2i{ -1, 0 }, sf::Vector2i{ 0, 1 }, sf::Vector2i{ 0, -1 } };
+//! @brief 8-connected neighbour offsets: Dr Knox walks diagonally too, like his PathFinding::QueryCompass::BOTH
+//! in Utils::Npc::pathfind_toward().
+constexpr std::array<sf::Vector2i, 8> kNeighbours{ sf::Vector2i{ 1, 0 },  sf::Vector2i{ -1, 0 }, sf::Vector2i{ 0, 1 },   sf::Vector2i{ 0, -1 },
+                                                   sf::Vector2i{ 1, 1 },  sf::Vector2i{ 1, -1 }, sf::Vector2i{ -1, 1 }, sf::Vector2i{ -1, -1 } };
 
 //! @brief A grid cell as a hash key.
 std::int64_t cell_key( sf::Vector2i cell )
@@ -254,11 +256,11 @@ void DrKnoxSystem::update_flee( sf::Time dt )
   {
     m_route.pop_front();
   }
-  // knocked off his route somehow (it's one cardinal step at a time): plan afresh from where he is
+  // knocked off his route somehow (it's one cardinal or diagonal step at a time): plan afresh from where he is
   if ( not m_route.empty() )
   {
     const sf::Vector2i step = m_route.front() - knox_cell;
-    if ( std::abs( step.x ) + std::abs( step.y ) != 1 ) { plan_route( knox_entt, school_entt ); }
+    if ( std::max( std::abs( step.x ), std::abs( step.y ) ) != 1 ) { plan_route( knox_entt, school_entt ); }
   }
   if ( not m_route.empty() )
   {

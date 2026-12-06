@@ -1,8 +1,8 @@
 #include <Components/AnimData.hpp>
 #include <Components/Direction.hpp>
 #include <Components/LerpPosition.hpp>
-#include <Components/Npc/Footprint.hpp>
 #include <Components/Npc/Drknox.hpp>
+#include <Components/Npc/Footprint.hpp>
 #include <Components/Npc/LerpSpeed.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Npc/SpawnedBy.hpp>
@@ -125,7 +125,8 @@ PathfindResult pathfind_toward( entt::registry &reg, PathFinding::SpatialHashGri
   auto query_compass = PathFinding::QueryCompass::CARDINAL;
 
   const bool ghost_diagonal = Sys::PersistSystem::get<Cmp::Persist::NpcGhostDiagonalMovement>( reg ).get_value();
-  if ( ( ghost_diagonal and npc_type.contains( "sprite.ghost" ) ) or npc_type.contains( "sprite.eldermother" ) )
+  if ( ( ghost_diagonal and npc_type.contains( "sprite.ghost" ) ) or npc_type.contains( "sprite.eldermother" ) or
+       npc_type.contains( "sprite.nightwatchman" ) or npc_type.contains( "sprite.drknox" ) )
   {
     query_compass = PathFinding::QueryCompass::BOTH;
   }
