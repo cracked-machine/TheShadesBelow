@@ -440,30 +440,31 @@ void InventorySystem::swap_inventory( bool whole_stack )
     }
   }
 
-  Sys::SpriteKey existing_player_inventory_type;
+  // choose what to pick up before dropping, so the item about to be dropped is never picked straight back up.
+  // An item of the same type already on the ground (e.g. with different wear) is still swapped for the held one
+  entt::entity pickup_entt = entt::null;
+  for ( auto [world_item_entt, world_item_cmp, world_item_pos_cmp] :
+        reg().view<Cmp::WorldItem, Cmp::Position>( entt::exclude<Cmp::PlantMultiBlock> ).each() )
+  {
+    if ( not player_pos.findIntersection( world_item_pos_cmp ) ) continue;
+    pickup_entt = world_item_entt;
+    break;
+  }
 
   // drop one of the selected slot's stack, or all of it, if it has an item
-  if ( auto [inventory_entt, _, inventory_sprite_type] = Utils::Player::get_inventory( reg() ); inventory_entt != entt::null )
+  if ( auto [inventory_entt, _, _] = Utils::Player::get_inventory( reg() ); inventory_entt != entt::null )
   {
-    existing_player_inventory_type = inventory_sprite_type;
     const int count = whole_stack ? Utils::Player::get_stack_count( reg(), inventory_entt ) : 1;
     drop_from_slot( Utils::Player::get_position( reg() ).position, inventory_entt, count );
   }
 
-  // pickup inventory into the selected slot if it is now empty and there is something at this position
-  // (a plant can't be replanted in the spawn area, so the slot may still be full)
+  // pickup into the selected slot if it is now empty
+  // (a plant can't be replanted in the spawn area, and a partial stack drop leaves the rest, so the slot may still be full)
   const auto selected_entt = Utils::Player::get_selected_slot_entt( reg() );
-  if ( selected_entt != entt::null and reg().get<Cmp::PlayerInventorySlot>( selected_entt ).empty() )
+  if ( pickup_entt != entt::null and selected_entt != entt::null and reg().get<Cmp::PlayerInventorySlot>( selected_entt ).empty() and
+       reg().valid( pickup_entt ) and reg().all_of<Cmp::WorldItem>( pickup_entt ) )
   {
-    auto world_item_view = reg().view<Cmp::WorldItem, Cmp::Position>( entt::exclude<Cmp::PlantMultiBlock> );
-    for ( auto [world_item_entt, world_item_cmp, world_item_pos_cmp] : world_item_view.each() )
-    {
-      if ( not player_pos.findIntersection( world_item_pos_cmp ) ) continue;        // is there something to pick up?
-      if ( world_item_cmp.sprite_type == existing_player_inventory_type ) continue; // dont pick up the one we just dropped
-
-      pickup_world_item( reg(), world_item_entt );
-      break; // the slot is full now
-    }
+    pickup_world_item( reg(), pickup_entt );
   }
   m_swap_item_cooldown_timer = sf::Time::Zero;
 }
