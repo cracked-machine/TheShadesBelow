@@ -175,9 +175,10 @@ void ShopScene::do_update( sf::Time dt )
     else { SPDLOG_WARN( "m_scene_map_data is not initialised" ); }
 
     m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt );
-    m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt );
   }
 
+  // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
+  m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused );
   m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt );
   m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt );
   // HUD, shop, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.

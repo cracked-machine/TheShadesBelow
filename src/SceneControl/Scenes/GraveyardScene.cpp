@@ -379,7 +379,6 @@ void GraveyardScene::do_update( sf::Time dt )
     PROFILED( m_sys.find<Sys::Store::Type::HealingSpringSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::RuinSystem>().update( dt, m_scene_data->map_size().second ) );
     PROFILED( m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt ) );
-    PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::LightningSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::ArrowSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::BurrSystem>().update( dt ) );
@@ -393,6 +392,8 @@ void GraveyardScene::do_update( sf::Time dt )
     PROFILED( m_sys.find<Sys::Store::Type::ParticleSystem>().update( dt ) );
   }
 
+  // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
+  PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused ) );
   PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt ) );
   // pass the static render grid, otherwise ZOrderQueue::queue_positioned() scans every positioned entity each frame
   PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt, m_render_position_sm ) );

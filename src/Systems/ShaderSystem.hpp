@@ -34,7 +34,10 @@ public:
 
   //! @brief Calls IShaderSprite::update() function within all added ShaderSpriteBase<T>
   //! Skipped while the player has a Cmp::Player::CameraHold, so the effects stay in step with the held camera.
-  void update( sf::Time dt );
+  //! @param dt
+  //! @param paused True while gameplay is paused: only shaders whose IShaderSprite::runs_while_paused() is true are
+  //! updated (e.g. NightStaticShader), the rest freeze with the world.
+  void update( sf::Time dt, bool paused );
 
   //! @brief Find a shader sprite by tag.
   //! @tparam T The shader type to return, e.g. Sprites::ScreenShudderShader. Defaults to the Sprites::IShaderSprite

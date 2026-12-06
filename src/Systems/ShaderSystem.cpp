@@ -23,13 +23,14 @@ std::vector<entt::entity> ShaderSystem::add_to_registry( Cmp::Shader::SpriteOwne
   return entt_list;
 }
 
-void ShaderSystem::update( sf::Time dt )
+void ShaderSystem::update( sf::Time dt, bool paused )
 {
   // freeze the effects along with the camera, otherwise the player-tracking shaders jump ahead of the view
   if ( not reg().view<Cmp::Player::CameraHold>().empty() ) return;
 
   for ( auto [entt, owner] : reg().view<Cmp::Shader::SpriteOwner>().each() )
   {
+    if ( paused and not owner.sprite->runs_while_paused() ) continue;
     owner.sprite->update( reg(), dt );
   }
 }

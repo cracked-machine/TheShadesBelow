@@ -64,6 +64,10 @@ public:
   //! this sprite over the window in screen space. See DizzyEchoShader for the concrete example.
   [[nodiscard]] virtual bool is_sprite_layer() const { return false; }
 
+  //! @brief Whether this shader keeps updating while gameplay is paused (e.g. ambient animation that would look
+  //! wrong frozen). Timed gameplay effects return false so they pause with the world. See ShaderSystem::update().
+  [[nodiscard]] virtual bool runs_while_paused() const { return false; }
+
 protected:
   //! @brief Access the underlying SFML shader object, for setting uniforms.
   //! @return Reference to the wrapped sf::Shader.

@@ -45,6 +45,9 @@ public:
   //! @param reg The entt registry, used to source torch/torch particles, Watchman searchlights and player state.
   void update( entt::registry &reg, sf::Time dt ) override;
 
+  //! @brief The static keeps animating while gameplay is paused; frozen it looks wrong.
+  [[nodiscard]] bool runs_while_paused() const override { return true; }
+
 private:
   //! @brief Upload the walls (red) and wall caps (green) around the view as a texture of one texel per grid cell, so the frag shader can stop the
   //! Watchman searchlight beams at them, and set the uniforms that go with it.

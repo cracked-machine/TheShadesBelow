@@ -59,7 +59,7 @@ void TitleScene::on_exit()
 
 void TitleScene::do_update( sf::Time dt )
 {
-  m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt );
+  m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, false );
   auto &render_menu_sys = m_sys.find<Sys::Store::Type::RenderMenuSystem>();
   render_menu_sys.render_title();
 }

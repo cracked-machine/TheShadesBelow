@@ -280,7 +280,7 @@ void LevelCompleteScene::do_update( sf::Time dt )
   }
 
   m_sys.find<Sys::Store::Type::AnimSystem>().update( dt );
-  m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt );
+  m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, false );
   m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( dt );
   m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( dt );
 
