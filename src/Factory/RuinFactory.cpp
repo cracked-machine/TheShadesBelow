@@ -90,6 +90,8 @@ void create_shadow_hand( entt::registry &reg, sf::Vector2f scene_dimensions, con
     reg.emplace_or_replace<Cmp::ZOrderValue>( shadowhand_entt, hand_ms.zorder( 0, starting_pos.y ) ); // above everythign
     reg.emplace_or_replace<Cmp::AbsoluteAlpha>( shadowhand_entt, 200 );
     reg.emplace_or_replace<Cmp::Npc::NPC>( shadowhand_entt, npc_shadowhand_cmp );
+    // the hand moves itself (see RuinSystem), so it gets no navmesh
+    Factory::Npc::add_traits( reg, shadowhand_entt, npc_shadowhand_cmp );
     reg.emplace_or_replace<Cmp::Npc::ShadowHand>( shadowhand_entt );
   }
 }

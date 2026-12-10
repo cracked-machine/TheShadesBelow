@@ -3,6 +3,7 @@
 
 #include <Components/Hazard/CorruptionCell.hpp>
 #include <Components/Hazard/SinkholeCell.hpp>
+#include <Components/Npc/HazardDamage.hpp>
 #include <Components/Persistent/CorruptionSeed.hpp>
 #include <Components/Persistent/CorruptionSpreadPeriod.hpp>
 #include <Components/Persistent/SinkholeSeed.hpp>
@@ -31,6 +32,8 @@ struct HazardTraits<Cmp::SinkholeCell>
   static constexpr bool kills_instantly = true;
   //! @brief Cmp::Player::Mortality::State to transition the player into on contact.
   static constexpr Cmp::Player::Mortality::State mortality_state = Cmp::Player::Mortality::State::FALLING;
+  //! @brief Which entry of an NPC's "damage_from_hazard" (npc.json) this hazard deals, once per cell entered.
+  static constexpr Cmp::Npc::HazardKind kHazardKind = Cmp::Npc::HazardKind::SINKHOLE;
   //! @brief AnimData sprite type identifier used when spawning a sinkhole cell.
   static constexpr std::string_view sprite_type = "sprite.graveyard.hazard.sinkhole";
   //! @brief Each eligible adjacent cell is converted with a 1-in-(odds + 1) chance per spread tick.
@@ -54,6 +57,8 @@ struct HazardTraits<Cmp::CorruptionCell>
   static constexpr bool kills_instantly = false;
   //! @brief Cmp::Player::Mortality::State to transition the player into once health has been drained to zero.
   static constexpr Cmp::Player::Mortality::State mortality_state = Cmp::Player::Mortality::State::DECAYING;
+  //! @brief Which entry of an NPC's "damage_from_hazard" (npc.json) this hazard deals, once per cell entered.
+  static constexpr Cmp::Npc::HazardKind kHazardKind = Cmp::Npc::HazardKind::CORRUPTION;
   //! @brief AnimData sprite type identifier used when spawning a corruption cell.
   static constexpr std::string_view sprite_type = "sprite.graveyard.hazard.corruption";
   //! @brief Each eligible adjacent obstacle is converted with a 1-in-(odds + 1) chance per spread tick.

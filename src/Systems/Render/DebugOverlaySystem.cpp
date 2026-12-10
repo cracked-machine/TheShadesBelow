@@ -30,12 +30,12 @@
 #include <Components/LerpPosition.hpp>
 #include <Components/Moveable.hpp>
 #include <Components/Npc/Footprint.hpp>
+#include <Components/Npc/MoveCompass.hpp>
 #include <Components/Npc/NoPathFinding.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Npc/SpawnedBy.hpp>
 #include <Components/Obstacle.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
-#include <Components/Persistent/NpcGhostDiagonalMovement.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/Illuminated.hpp>
 #include <Components/Player/NoPath.hpp>
@@ -173,12 +173,8 @@ void DebugOverlaySystem::render_pathfinding()
         reg().view<Cmp::Npc::NPC, Cmp::Position, Cmp::AnimData, Cmp::Npc::Footprint>().each() )
   {
     // mirror Utils::Npc::pathfind_toward's compass choice
-    auto query_compass = PathFinding::QueryCompass::CARDINAL;
-    const bool ghost_diagonal = Sys::PersistSystem::get<Cmp::Persist::NpcGhostDiagonalMovement>( reg() ).get_value();
-    if ( ( ghost_diagonal and anim_cmp.m_sprite_type.contains( "sprite.ghost" ) ) or anim_cmp.m_sprite_type.contains( "sprite.eldermother" ) )
-    {
-      query_compass = PathFinding::QueryCompass::BOTH;
-    }
+    const auto *compass_cmp = reg().try_get<Cmp::Npc::MoveCompass>( npc_entt );
+    const auto query_compass = compass_cmp ? compass_cmp->get_compass() : PathFinding::QueryCompass::CARDINAL;
     Cmp::Position npc_center_hitbox( npc_pos_cmp.getCenter(), { 1.f, 1.f } );
 
     render_spatial_grid_neighbours( npc_center_hitbox, sf::Color::Magenta, query_compass );

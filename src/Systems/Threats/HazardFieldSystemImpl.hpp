@@ -9,9 +9,8 @@
 #include <Components/Loot.hpp>
 #include <Components/LootContainer.hpp>
 #include <Components/Npc/Container.hpp>
-#include <Components/Npc/Crow.hpp>
-#include <Components/Npc/ElderMother.hpp>
-#include <Components/Npc/Ghost.hpp>
+#include <Components/Health.hpp>
+#include <Components/Npc/HazardContact.hpp>
 #include <Components/Npc/NoPathFinding.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Obstacle.hpp>
@@ -537,23 +536,44 @@ template <ValidHazard HazardType>
 void HazardFieldSystem<HazardType>::check_npc_hazard_field_collision()
 {
   auto hazard_view = reg().template view<HazardType, Cmp::Position>();
-  auto npc_view = reg().template view<Cmp::Npc::NPC, Cmp::Position>();
   const auto view_bounds = Utils::calculate_view_bounds( RenderSystem::get_world_view() );
 
-  for ( auto [npc_entt, npc_cmp, npc_pos_cmp] : npc_view.each() )
+  // collect first: the damage and destroy events touch these storages
+  std::vector<entt::entity> left_hazard;
+  std::vector<std::pair<entt::entity, entt::entity>> entered; // NPC, hazard cell
+  for ( auto [npc_entt, npc_cmp, npc_pos_cmp, npc_health_cmp] : reg().template view<Cmp::Npc::NPC, Cmp::Position, Cmp::Health>().each() )
   {
     // optimization
     if ( not Utils::is_visible_in_view( view_bounds, npc_pos_cmp ) ) continue;
-    // crows can't be killed (see NpcSystem::on_destroy_npc_event); skipped here too, as the first kill ends this check
-    if ( reg().template any_of<Cmp::Npc::ElderMother, Cmp::Npc::Ghost, Cmp::Npc::Crow>( npc_entt ) ) continue;
+    // an NPC the hazard can't hurt ("damage_from_hazard" in npc.json) ignores it
+    if ( npc_cmp.damage_from_hazard.get( HazardTraits<HazardType>::kHazardKind ) <= 0 ) continue;
 
+    const auto *contact_cmp = reg().template try_get<Cmp::Npc::HazardContact<HazardType>>( npc_entt );
+    entt::entity overlapped = entt::null;
+    bool still_on_contact_cell = false;
     for ( auto [hazard_entt, hazard_cmp, hazard_pos_cmp] : hazard_view.each() )
     {
       if ( not npc_pos_cmp.findIntersection( hazard_pos_cmp ) ) continue;
+      if ( contact_cmp and contact_cmp->cell == hazard_entt ) still_on_contact_cell = true;
+      else if ( overlapped == entt::null ) overlapped = hazard_entt;
+    }
+    // damage is dealt once per cell entered: a cell the NPC is already on, and last took damage from, doesn't count
+    if ( overlapped != entt::null and not still_on_contact_cell ) { entered.emplace_back( npc_entt, overlapped ); }
+    else if ( overlapped == entt::null and not still_on_contact_cell and contact_cmp ) { left_hazard.push_back( npc_entt ); }
+  }
 
+  for ( auto npc_entt : left_hazard )
+  {
+    reg().template remove<Cmp::Npc::HazardContact<HazardType>>( npc_entt );
+  }
+  for ( const auto &[npc_entt, hazard_entt] : entered )
+  {
+    reg().template emplace_or_replace<Cmp::Npc::HazardContact<HazardType>>( npc_entt, hazard_entt );
+    const int damage = reg().template get<Cmp::Npc::NPC>( npc_entt ).damage_from_hazard.get( HazardTraits<HazardType>::kHazardKind );
+    if ( Utils::Player::apply_damage( reg(), npc_entt, static_cast<float>( damage ) ) )
+    {
       get_systems_event_queue().trigger( Events::DestroyNpcEvent( npc_entt ) );
-      SPDLOG_DEBUG( "NPC fell into a hazard field at position ({}, {})!", hazard_pos_cmp.x, hazard_pos_cmp.y );
-      return;
+      SPDLOG_DEBUG( "NPC {} killed by a hazard field", static_cast<int>( npc_entt ) );
     }
   }
 }

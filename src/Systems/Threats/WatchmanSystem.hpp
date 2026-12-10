@@ -68,6 +68,11 @@ private:
   //! @param sight_blockers Walls the beam can't see through, see Utils::Sight::collect_blockers().
   void update_searchlights( sf::Time dt, const std::vector<sf::FloatRect> &sight_blockers );
 
+  //! @brief Turn each Watchman's sprite to face wherever its searchlight points: sweeping, patrolling a cardinal
+  //! direction, or locked onto the player, even while standing still. Watchmen have no "facing" in npc.json, so
+  //! NpcSystem leaves their sprite to this. Like NpcSystem, leaves them frozen while the dowsing rod is active.
+  void update_facing();
+
   //! @brief Whether any of `sight_blockers` crosses the line between `from` and `to`.
   static bool is_sight_blocked( const std::vector<sf::FloatRect> &sight_blockers, sf::Vector2f from, sf::Vector2f to );
 

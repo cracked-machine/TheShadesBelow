@@ -16,8 +16,70 @@
 #include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 
+#include <format>
+#include <stdexcept>
+#include <string>
+
 namespace Game::Sys
 {
+
+namespace
+{
+
+PathFinding::QueryCompass make_compass( const std::string &value )
+{
+  if ( value == "cardinal" ) return PathFinding::QueryCompass::CARDINAL;
+  if ( value == "ordinal" ) return PathFinding::QueryCompass::ORDINAL;
+  if ( value == "both" ) return PathFinding::QueryCompass::BOTH;
+  throw std::runtime_error( std::format( "unknown movement.compass '{}', expected cardinal, ordinal or both", value ) );
+}
+
+Cmp::Npc::Facing::Towards make_towards( const std::string &value )
+{
+  if ( value == "east" ) return Cmp::Npc::Facing::Towards::EAST;
+  if ( value == "west" ) return Cmp::Npc::Facing::Towards::WEST;
+  if ( value == "target" ) return Cmp::Npc::Facing::Towards::TARGET;
+  if ( value == "player" ) return Cmp::Npc::Facing::Towards::PLAYER;
+  throw std::runtime_error( std::format( "unknown facing '{}', expected east, west, target or player", value ) );
+}
+
+Cmp::Npc::HazardDamage make_hazard_damage( const nlohmann::json &j )
+{
+  return Cmp::Npc::HazardDamage{ .plant_embers = j.at( "plant_embers" ).get<int>(),
+                                 .lava_particle = j.at( "lava_particle" ).get<int>(),
+                                 .sinkhole = j.at( "sinkhole" ).get<int>(),
+                                 .corruption = j.at( "corruption" ).get<int>() };
+}
+
+//! @brief Read the trait settings of one npc.json entry into `npc`. Throws on a missing key or a bad value.
+void read_traits( const nlohmann::json &item_value, Cmp::Npc::NPC &npc )
+{
+  npc.damage_from_hazard = make_hazard_damage( item_value.at( "damage_from_hazard" ) );
+  npc.damage_from_plants = item_value.at( "damage_from_plants" ).get<bool>();
+  npc.ignore_dowsingrod = item_value.at( "ignore_dowsingrod" ).get<bool>();
+
+  const auto &movement = item_value.at( "movement" );
+  npc.compass = make_compass( movement.at( "compass" ).get<std::string>() );
+  npc.grass_slowdown = movement.at( "grass_slowdown" ).get<float>();
+  if ( npc.grass_slowdown < 0.0f or npc.grass_slowdown > 1.0f )
+  {
+    throw std::runtime_error( std::format( "movement.grass_slowdown {} is outside [0.0, 1.0]", npc.grass_slowdown ) );
+  }
+
+  if ( item_value.contains( "facing" ) )
+  {
+    const auto &facing = item_value.at( "facing" );
+    npc.facing = Cmp::Npc::Facing{ .moving = make_towards( facing.at( "moving" ).get<std::string>() ),
+                                   .stationary = make_towards( facing.at( "stationary" ).get<std::string>() ) };
+    const auto sprite_count = npc.sprite_type_list.size();
+    if ( sprite_count != 1 and sprite_count != 2 and sprite_count != 4 )
+    {
+      throw std::runtime_error( std::format( "has a facing but {} sprites, expected 1, 2 or 4", sprite_count ) );
+    }
+  }
+}
+
+} // namespace
 
 NpcStore::NpcStore( std::filesystem::path json_file_path )
     : StoreSingleton<NpcStore, Cmp::Npc::NPC>( std::move( json_file_path ) )
@@ -44,6 +106,13 @@ void NpcStore::init_store()
     if ( item_value.contains( "footsteps" ) ) { npc.footstep_sprite = Sys::SpriteKey( item_value.at( "footsteps" ).get<std::string>() ); }
     npc.damage_from_weapon = Detail::make_weapon_damage( item_value.at( "damage_from_weapon" ) );
     npc.damage_to_weapon = Detail::make_weapon_damage( item_value.at( "damage_to_weapon" ) );
+    try
+    {
+      read_traits( item_value, npc );
+    } catch ( const std::exception &e )
+    {
+      throw std::runtime_error( std::format( "{}: {}: {}", m_json_file_path.string(), item_key, e.what() ) );
+    }
     for ( const auto &action_entry : item_value.at( "actions" ) )
     {
       for ( const auto &[action_key, action_value] : action_entry.items() )

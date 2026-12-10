@@ -1,4 +1,5 @@
 #include <Audio/SoundBank.hpp>
+#include <Components/AnimData.hpp>
 #include <Components/Direction.hpp>
 #include <Components/FootStepTimer.hpp>
 #include <Components/Npc/NpcFootstep.hpp>
@@ -80,6 +81,7 @@ void WatchmanSystem::update( sf::Time dt )
   update_searchlights( dt, sight_blockers );
   // after update_searchlights: uses this tick's cone direction and lock-on state
   update_footstep_tracking( sight_blockers );
+  update_facing();
 
   if ( Utils::Player::get_mortality( reg() ).state == Cmp::Player::Mortality::State::ALIVE ) { update_gunfire( dt ); }
 
@@ -91,6 +93,20 @@ void WatchmanSystem::update( sf::Time dt )
 
   check_gunfire_player_collision();
   check_gunfire_npc_collision();
+}
+
+void WatchmanSystem::update_facing()
+{
+  if ( Utils::Player::is_dowsingrod_active( reg() ) ) return;
+  for ( auto [npc_entt, npc_cmp, searchlight_cmp, anim_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Npc::WatchmanSearchlight, Cmp::AnimData>().each() )
+  {
+    // the sprites are south, north, east, west, see npc.json
+    const auto &sprites = npc_cmp.sprite_type_list;
+    if ( sprites.size() != 4 ) continue;
+    const sf::Vector2f facing = searchlight_cmp.cone_direction;
+    if ( std::abs( facing.x ) > std::abs( facing.y ) ) { anim_cmp.m_sprite_type = facing.x > 0 ? sprites[2] : sprites[3]; }
+    else { anim_cmp.m_sprite_type = facing.y < 0 ? sprites[1] : sprites[0]; }
+  }
 }
 
 void WatchmanSystem::update_searchlights( sf::Time dt, const std::vector<sf::FloatRect> &sight_blockers )

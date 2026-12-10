@@ -1,6 +1,7 @@
 #ifndef SRC_SYSTEMS_THREATS_NPCSYSTEM_HPP__
 #define SRC_SYSTEMS_THREATS_NPCSYSTEM_HPP__
 
+#include <Factory/NpcFactory.hpp>
 #include <PathFinding/SmartPointers.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/Stores/StoreKey.hpp>
@@ -40,22 +41,15 @@ public:
   //! @param sound_bank
   NpcSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank );
 
-  //! @brief init the weak pointer for the pathfinding navmesh
-  //! @param npc_navmesh
-  //! @param open_navmesh
-  //! @param ghost_navmesh variant that ignores plant segments; ghosts fall back to npc_navmesh when unset
+  //! @brief Set the scene's navmeshes and occupancy grids
+  //! @param nav_grids The navmeshes NPCs walk on; Factory::Npc::create_npc picks one per NPC (see Cmp::Npc::NavLayer).
   //! @param reserved_sm
   //! @param loot_sm loot drops, so NPCs don't spawn on them
   //! @param item_sm Ground world items (see Scene::m_item_sm).
-  void init( const PathFinding::SpatialHashGridSharedPtr &npc_navmesh, const PathFinding::SpatialHashGridSharedPtr &open_navmesh,
-             const PathFinding::SpatialHashGridSharedPtr &ghost_navmesh = nullptr, const PathFinding::SpatialHashGridSharedPtr &reserved_sm = nullptr,
-             const PathFinding::SpatialHashGridSharedPtr &loot_sm = nullptr, const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr,
-             const PathFinding::SpatialHashGridSharedPtr &watchman_navmesh = nullptr )
+  void init( const Factory::Npc::NavGrids &nav_grids, const PathFinding::SpatialHashGridSharedPtr &reserved_sm = nullptr,
+             const PathFinding::SpatialHashGridSharedPtr &loot_sm = nullptr, const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr )
   {
-    m_watchman_navmesh = watchman_navmesh;
-    m_npc_navmesh = npc_navmesh;
-    m_open_navmesh = open_navmesh;
-    m_ghost_navmesh = ghost_navmesh;
+    m_nav_grids = nav_grids;
     m_reserved_sm = reserved_sm;
     m_loot_sm = loot_sm;
     m_item_sm = item_sm;
@@ -182,8 +176,7 @@ private:
   //! @return The new death animation entity.
   entt::entity create_death_anim( const Cmp::Position &npc_pos_cmp, const Sys::SpriteKey &death_anim );
 
-  //! @brief Pick the navmesh matching an NPC's traversal type: wisps roam the open
-  //! navmesh, ghosts use the plant-permeable ghost navmesh, everyone else the npc navmesh
+  //! @brief The navmesh an NPC is on (its Cmp::Npc::NavLayer), or nullptr if it has none or the navmesh has expired.
   //! @param npc_entity
   PathFinding::SpatialHashGridSharedPtr navmesh_for( entt::entity npc_entity );
 
@@ -324,8 +317,13 @@ private:
   //! @brief How many rings out from its view edge point launch_guide_leg() searches for a free cell for a guide crow.
   static constexpr int kCrowGuideLandingRadius = 1;
 
-  //! @brief Update NPC animation
-  void update_animation();
+  //! @brief Update NPC animation: enable it while the NPC moves, freeze NPCs blinded by the dowsing rod, and turn each
+  //! NPC with a Cmp::Npc::Facing to face the way its rule says (see Cmp::Npc::NPC::sprite_type_list).
+  //! @param player_centre The player's centre, for Cmp::Npc::Facing::Towards::PLAYER.
+  void update_animation( sf::Vector2f player_centre );
+
+  //! @brief Keep each ghost's Cmp::Npc::MoveCompass in step with Cmp::Persist::NpcGhostDiagonalMovement.
+  void update_ghost_compass();
 
   //! @brief track time since last pathfinding update
   sf::Time m_pathfinding_timer;
@@ -336,18 +334,9 @@ private:
   //! @brief Track time since has container activiation check
   sf::Time m_container_timer;
 
-  //! @brief Used for NPCs to pathfind around blocking obstacles
-  PathFinding::SpatialHashGridWeakPtr m_npc_navmesh;
-
-  //! @brief Used for ghost NPCs to pathfind while ignoring plant segments; falls back to m_npc_navmesh when unset.
-  PathFinding::SpatialHashGridWeakPtr m_ghost_navmesh;
-
-  //! @brief Used for Watchmen where the scene restricts them to certain cells (the village paths and building floors);
-  //!        falls back to m_npc_navmesh when unset.
-  PathFinding::SpatialHashGridWeakPtr m_watchman_navmesh;
-
-  //! @brief Used for NPCs to move freely within the level boundaries.
-  PathFinding::SpatialHashGridWeakPtr m_open_navmesh;
+  //! @brief The scene's navmeshes, handed to Factory::Npc::create_npc. The obstacle-aware and plant-permeable ones are
+  //! also where free-cell checks look for NPCs.
+  Factory::Npc::NavGrids m_nav_grids;
 
   //! @brief Positions occupied by entities that procgen/algorithmic code must not modify.
   PathFinding::SpatialHashGridWeakPtr m_reserved_sm;

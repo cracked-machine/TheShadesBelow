@@ -282,8 +282,7 @@ void VillageScene::do_update( sf::Time dt )
 
 void VillageScene::reinit_system_spatial_maps()
 {
-  m_sys.find<Sys::Store::Type::NpcSystem>().init( m_generic_npc_navmesh, m_open_navmesh, m_ghost_navmesh, m_reserved_sm, m_loot_sm, m_item_sm,
-                                                  m_watchman_navmesh );
+  m_sys.find<Sys::Store::Type::NpcSystem>().init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh, .plant_permeable = m_ghost_navmesh, .paths_only = m_watchman_navmesh }, m_reserved_sm, m_loot_sm, m_item_sm );
   // Watchmen spawn on the village paths
   std::vector<sf::Vector2f> path_positions;
   for ( auto [path_entt, pos_cmp] : m_reg.view<Cmp::Village::Path, Cmp::Position>().each() )

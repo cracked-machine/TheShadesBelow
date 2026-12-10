@@ -204,6 +204,19 @@ float get_burr_speed_multiplier( entt::registry &reg, entt::entity entt, const C
 //! the factor is zero: grass then blocks the player instead of slowing (see is_blocked_by_grass()).
 float get_grass_speed_multiplier( entt::registry &reg, const Cmp::Position &pos );
 
+//! @brief Whether `pos` is in grass (Cmp::Plant::Grass).
+//! @param reg reference to the entt registry
+//! @param pos The entity's position. A centred half-size hitbox is used, so neighbouring cells don't count.
+//! @return true if `pos` is in grass.
+bool is_in_grass( entt::registry &reg, const Cmp::Position &pos );
+
+//! @brief Whether a move from `from` to `to` enters grass (Cmp::Plant::Grass): `to` overlaps grass that `from` doesn't.
+//! @param reg reference to the entt registry
+//! @param from The mover's current bounds.
+//! @param to The mover's target bounds.
+//! @return true if the move enters grass.
+bool enters_grass( entt::registry &reg, const sf::FloatRect &from, const sf::FloatRect &to );
+
 //! @brief Whether grass (Cmp::Plant::Grass) blocks a move from `from` to `to`. Grass only blocks while
 //! Cmp::Persist::GrassSlowFactor is zero, and only a move into grass that `from` isn't already in, so an
 //! entity caught in grass (e.g. when the setting changes) can still walk out of it.

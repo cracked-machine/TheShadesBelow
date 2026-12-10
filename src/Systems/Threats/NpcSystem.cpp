@@ -23,12 +23,19 @@
 #include <Components/Npc/Crow.hpp>
 #include <Components/Npc/Drknox.hpp>
 #include <Components/Npc/ElderMother.hpp>
+#include <Components/Npc/Facing.hpp>
 #include <Components/Npc/Footprint.hpp>
 #include <Components/Npc/Friendly.hpp>
 #include <Components/Npc/Ghost.hpp>
+#include <Components/Npc/GrassSlowdown.hpp>
+#include <Components/Npc/HazardDamage.hpp>
+#include <Components/Npc/IgnoreDowsingRod.hpp>
 #include <Components/Npc/LerpSpeed.hpp>
 #include <Components/Npc/Mimic.hpp>
+#include <Components/Npc/MoveCompass.hpp>
+#include <Components/Npc/NavLayer.hpp>
 #include <Components/Npc/Npc.hpp>
+#include <Components/Npc/PlantDamage.hpp>
 #include <Components/Npc/Skeleton.hpp>
 #include <Components/Npc/SpawnMeleeGrace.hpp>
 #include <Components/Npc/SpawnedBy.hpp>
@@ -51,6 +58,7 @@
 #include <Components/Persistent/NpcCrowMaxPerchWait.hpp>
 #include <Components/Persistent/NpcCrowPerchRange.hpp>
 #include <Components/Persistent/NpcCrowPerchSpeed.hpp>
+#include <Components/Persistent/NpcGhostDiagonalMovement.hpp>
 #include <Components/Persistent/NpcMimicTint.hpp>
 #include <Components/Persistent/NpcRenderOffset.hpp>
 #include <Components/Plant/ActiveProximity.hpp>
@@ -227,7 +235,7 @@ void NpcSystem::on_create_npc_event( const Events::CreateNpcEvent &event )
     spawn_pos = Cmp::Position( event.m_position.getCenter() - npc_size / 2.f, npc_size );
   }
 
-  auto npc_entt = Factory::Npc::create_npc( reg(), spawn_pos, event.m_npc_type );
+  auto npc_entt = Factory::Npc::create_npc( reg(), spawn_pos, event.m_npc_type, m_nav_grids );
   if ( npc_entt == entt::null ) return;
   // a centred NPC lands under the mouse: keep the held attack that spawned it from hitting it (see ActionSystem)
   if ( event.m_placement == Events::CreateNpcEvent::Placement::CENTER ) { reg().emplace<Cmp::Npc::SpawnMeleeGrace>( npc_entt ); }
@@ -281,8 +289,8 @@ void NpcSystem::on_crow_delivery_event( const Events::CrowDeliveryEvent &event )
     return;
   }
 
-  auto npc_navmesh = m_npc_navmesh.lock();
-  auto ghost_navmesh = m_ghost_navmesh.lock();
+  auto npc_navmesh = m_nav_grids.blocked.lock();
+  auto ghost_navmesh = m_nav_grids.plant_permeable.lock();
   auto loot_sm = m_loot_sm.lock();
   auto reserved_sm = m_reserved_sm.lock();
   const Utils::SpawnGrids grids{
@@ -311,7 +319,7 @@ void NpcSystem::on_crow_delivery_event( const Events::CrowDeliveryEvent &event )
   const sf::Vector2f dir = ( drop_centre - start_centre ).normalized();
 
   // NpcSystem owns the factory. The crow flies over everything, so it never goes on a navmesh
-  auto crow_entt = Factory::Npc::create_npc( reg(), Cmp::Position( start_centre - crow_size / 2.0f, crow_size ), "npc.crow" );
+  auto crow_entt = Factory::Npc::create_npc( reg(), Cmp::Position( start_centre - crow_size / 2.0f, crow_size ), "npc.crow", m_nav_grids );
   if ( crow_entt == entt::null )
   {
     // better back where it was than lost
@@ -338,7 +346,8 @@ void NpcSystem::on_crow_guide_event( const Events::CrowGuideEvent &event )
 
   // takes off from the altar the player has just lit
   const sf::Vector2f crow_size = npc_sprite_size( "npc.crow" );
-  auto crow_entt = Factory::Npc::create_npc( reg(), Cmp::Position( event.altar_position.getCenter() - crow_size / 2.0f, crow_size ), "npc.crow" );
+  auto crow_entt = Factory::Npc::create_npc( reg(), Cmp::Position( event.altar_position.getCenter() - crow_size / 2.0f, crow_size ), "npc.crow",
+                                             m_nav_grids );
   if ( crow_entt == entt::null )
   {
     SPDLOG_WARN( "Failed to create the guide crow for key grave {}", static_cast<uint32_t>( event.key_grave ) );
@@ -374,8 +383,8 @@ void NpcSystem::launch_guide_leg( entt::entity crow_entt, Cmp::Npc::Crow &crow_c
   if ( edge )
   {
     // stand on open ground near the edge point rather than in a wall, if there is any
-    auto npc_navmesh = m_npc_navmesh.lock();
-    auto ghost_navmesh = m_ghost_navmesh.lock();
+    auto npc_navmesh = m_nav_grids.blocked.lock();
+    auto ghost_navmesh = m_nav_grids.plant_permeable.lock();
     auto loot_sm = m_loot_sm.lock();
     auto reserved_sm = m_reserved_sm.lock();
     const Utils::SpawnGrids grids{
@@ -417,8 +426,8 @@ void NpcSystem::drop_crow_item( Cmp::Npc::Crow &crow_cmp )
   if ( not reg().valid( item_entt ) or not reg().all_of<Cmp::WorldItem>( item_entt ) ) return;
 
   // something may have landed on the drop cell during the flight
-  auto npc_navmesh = m_npc_navmesh.lock();
-  auto ghost_navmesh = m_ghost_navmesh.lock();
+  auto npc_navmesh = m_nav_grids.blocked.lock();
+  auto ghost_navmesh = m_nav_grids.plant_permeable.lock();
   auto loot_sm = m_loot_sm.lock();
   auto reserved_sm = m_reserved_sm.lock();
   const Utils::SpawnGrids grids{
@@ -469,9 +478,9 @@ sf::Vector2f NpcSystem::npc_sprite_size( const Sys::NpcKey &npc_type )
 std::optional<sf::Vector2f> NpcSystem::find_nearby_spawn_cell( const Cmp::Position &source, const Sys::NpcKey &npc_type )
 {
   const sf::Vector2f npc_size = npc_sprite_size( npc_type );
-  auto npc_navmesh = m_npc_navmesh.lock();
+  auto npc_navmesh = m_nav_grids.blocked.lock();
   if ( not npc_navmesh ) return std::nullopt;
-  auto ghost_navmesh = m_ghost_navmesh.lock();
+  auto ghost_navmesh = m_nav_grids.plant_permeable.lock();
   auto loot_sm = m_loot_sm.lock();
   auto reserved_sm = m_reserved_sm.lock();
   const Utils::SpawnGrids grids{
@@ -637,6 +646,7 @@ void NpcSystem::update( sf::Time dt )
     m_container_timer = sf::Time::Zero;
   }
 
+  PROFILED( update_ghost_compass() );
   PROFILED( update_pathfinding( dt ) );
 
   // resting render offset, refreshed every frame so tuning applies immediately
@@ -650,7 +660,7 @@ void NpcSystem::update( sf::Time dt )
   m_anim_timer += dt;
   if ( m_anim_timer.asSeconds() >= kAnimInterval )
   {
-    PROFILED( update_animation() );
+    PROFILED( update_animation( Utils::Player::get_position( reg() ).getCenter() ) );
     m_anim_timer = sf::Time::Zero;
   }
   PROFILED( update_sfx( dt ) );
@@ -768,7 +778,7 @@ void NpcSystem::check_npc_container_collision()
 
     if ( player_pos.findIntersection( npc_activate_bounds.getBounds() ) )
     {
-      auto npc_entt = Factory::Npc::create_npc( reg(), npccontainer_pos_cmp, "npc.skeleton" );
+      auto npc_entt = Factory::Npc::create_npc( reg(), npccontainer_pos_cmp, "npc.skeleton", m_nav_grids );
       apply_npc_spawn_action( npc_entt );
       if ( auto navmesh = navmesh_for( npc_entt ); navmesh and npc_entt != entt::null )
       {
@@ -822,17 +832,69 @@ void NpcSystem::on_npc_knockback_event( const Events::NpcKnockbackEvent &event )
   SPDLOG_DEBUG( "NPC {} knockback blocked in all directions", static_cast<uint32_t>( npc_entity ) );
 }
 
-void NpcSystem::update_animation()
+namespace
+{
+
+//! @brief The way an NPC faces under `towards`, or nullopt to keep its current facing.
+std::optional<sf::Vector2f> facing_vector( Cmp::Npc::Facing::Towards towards, bool moving, const Cmp::Direction &direction,
+                                           const Cmp::Position &npc_pos, sf::Vector2f player_centre )
+{
+  switch ( towards )
+  {
+    case Cmp::Npc::Facing::Towards::EAST:
+      return sf::Vector2f( 1.0f, 0.0f );
+    case Cmp::Npc::Facing::Towards::WEST:
+      return sf::Vector2f( -1.0f, 0.0f );
+    case Cmp::Npc::Facing::Towards::TARGET:
+      // while moving, Direction is the step pathfinding chose toward the target. Standing still, there is no target to face.
+      if ( moving ) return direction;
+      return std::nullopt;
+    case Cmp::Npc::Facing::Towards::PLAYER:
+    {
+      const sf::Vector2f to_player = player_centre - npc_pos.getCenter();
+      if ( to_player == sf::Vector2f( 0.0f, 0.0f ) ) return std::nullopt;
+      return to_player;
+    }
+  }
+  return std::nullopt;
+}
+
+//! @brief Turn an NPC's sprite to face `facing`, using the layout of its sprite_type_list (see Cmp::Npc::NPC).
+void apply_facing( const Cmp::Npc::NPC &npc_cmp, sf::Vector2f facing, Cmp::AnimData &anim_cmp )
+{
+  const auto &sprites = npc_cmp.sprite_type_list;
+  // ties go to east/west, so a diagonal step faces sideways
+  const bool horizontal = std::abs( facing.x ) >= std::abs( facing.y );
+  switch ( sprites.size() )
+  {
+    case 4: // south, north, east, west
+      if ( horizontal ) { anim_cmp.m_sprite_type = facing.x > 0 ? sprites[2] : sprites[3]; }
+      else { anim_cmp.m_sprite_type = facing.y > 0 ? sprites[0] : sprites[1]; }
+      break;
+    case 2: // east, west
+      if ( facing.x > 0 ) { anim_cmp.m_sprite_type = sprites[0]; }
+      else if ( facing.x < 0 ) { anim_cmp.m_sprite_type = sprites[1]; }
+      break;
+    case 1: // one sprite drawn facing east, mirrored to face west
+      if ( facing.x > 0 ) { anim_cmp.m_flip_x = false; }
+      else if ( facing.x < 0 ) { anim_cmp.m_flip_x = true; }
+      break;
+    default: // rejected by NpcStore for NPCs with a facing
+      break;
+  }
+}
+
+} // namespace
+
+void NpcSystem::update_animation( sf::Vector2f player_centre )
 {
   const bool dowsingrod_active = Utils::Player::is_dowsingrod_active( reg() );
 
-  for ( auto [npc_entt, npc_cmp, npc_dir_cmp, anim_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Direction, Cmp::AnimData>().each() )
+  for ( auto [npc_entt, npc_cmp, npc_dir_cmp, anim_cmp, npc_pos_cmp] :
+        reg().view<Cmp::Npc::NPC, Cmp::Direction, Cmp::AnimData, Cmp::Position>().each() )
   {
-    // crows pace their grave or fly off, even while the dowsing rod blinds everything else, see update_crows
-    if ( reg().any_of<Cmp::Npc::Crow>( npc_entt ) ) continue;
-
-    // dowsing rod "blinds" all NPC pathfinding, except wisps: let them walk out their current step, then stand still
-    if ( dowsingrod_active and not reg().any_of<Cmp::Npc::Wisp>( npc_entt ) )
+    // the dowsing rod "blinds" NPC pathfinding: let them walk out their current step, then stand still
+    if ( dowsingrod_active and not reg().any_of<Cmp::Npc::IgnoreDowsingRod>( npc_entt ) )
     {
       if ( reg().all_of<Cmp::LerpPosition>( npc_entt ) ) continue;
       npc_dir_cmp = Cmp::Direction( { 0.0f, 0.0f } );
@@ -840,62 +902,26 @@ void NpcSystem::update_animation()
       continue;
     }
 
-    // Watchmen face wherever their searchlight is currently pointing — sweeping, patrolling a
-    // cardinal direction, or locked onto the player — even while standing still, rather than
-    // freezing on whatever direction they last walked.
-    if ( auto *searchlight_cmp = reg().try_get<Cmp::Npc::WatchmanSearchlight>( npc_entt ) )
-    {
-      anim_cmp.m_enabled = npc_dir_cmp != sf::Vector2f( 0.0f, 0.0f );
-      const sf::Vector2f facing = searchlight_cmp->cone_direction;
-      if ( std::abs( facing.x ) > std::abs( facing.y ) )
-      {
-        anim_cmp.m_sprite_type = facing.x > 0 ? "sprite.nightwatchman.walk.east" : "sprite.nightwatchman.walk.west";
-      }
-      else { anim_cmp.m_sprite_type = facing.y < 0 ? "sprite.nightwatchman.walk.north" : "sprite.nightwatchman.walk.south"; }
-      continue;
-    }
+    const bool moving = npc_dir_cmp != sf::Vector2f( 0.0f, 0.0f );
+    anim_cmp.m_enabled = moving;
 
-    if ( npc_dir_cmp == sf::Vector2f( 0.0f, 0.0f ) )
+    const auto *facing_cmp = reg().try_get<Cmp::Npc::Facing>( npc_entt );
+    if ( not facing_cmp ) continue;
+    const auto towards = moving ? facing_cmp->moving : facing_cmp->stationary;
+    if ( const auto facing = facing_vector( towards, moving, npc_dir_cmp, npc_pos_cmp, player_centre ) )
     {
-      anim_cmp.m_enabled = false;
-      continue;
+      apply_facing( npc_cmp, *facing, anim_cmp );
     }
+  }
+}
 
-    anim_cmp.m_enabled = true;
-    if ( anim_cmp.m_sprite_type.contains( "sprite.skeleton" ) )
-    {
-
-      if ( npc_dir_cmp.x > 0 ) { anim_cmp.m_sprite_type = "sprite.skeleton.walk.east"; }
-      else if ( npc_dir_cmp.x < 0 ) { anim_cmp.m_sprite_type = "sprite.skeleton.walk.west"; }
-      else if ( npc_dir_cmp.y < 0 ) { anim_cmp.m_sprite_type = "sprite.skeleton.walk.north"; }
-      else if ( npc_dir_cmp.y > 0 ) { anim_cmp.m_sprite_type = "sprite.skeleton.walk.south"; }
-    }
-    else if ( anim_cmp.m_sprite_type.contains( "sprite.ghost" ) )
-    {
-      if ( npc_dir_cmp.x > 0 ) { anim_cmp.m_sprite_type = "sprite.ghost.walk.east"; }
-      else if ( npc_dir_cmp.x < 0 ) { anim_cmp.m_sprite_type = "sprite.ghost.walk.west"; }
-      else if ( npc_dir_cmp.y < 0 ) { anim_cmp.m_sprite_type = "sprite.ghost.walk.north"; }
-      else if ( npc_dir_cmp.y > 0 ) { anim_cmp.m_sprite_type = "sprite.ghost.walk.south"; }
-    }
-    else if ( anim_cmp.m_sprite_type.contains( "sprite.wisp" ) )
-    {
-      if ( npc_dir_cmp.x > 0 ) { anim_cmp.m_sprite_type = "sprite.wisp.east"; }
-      else if ( npc_dir_cmp.x < 0 ) { anim_cmp.m_sprite_type = "sprite.wisp.west"; }
-    }
-    else if ( anim_cmp.m_sprite_type.contains( "sprite.player.walk" ) )
-    {
-      if ( npc_dir_cmp.x > 0 ) { anim_cmp.m_sprite_type = "sprite.player.walk.east"; }
-      else if ( npc_dir_cmp.x < 0 ) { anim_cmp.m_sprite_type = "sprite.player.walk.west"; }
-      else if ( npc_dir_cmp.y < 0 ) { anim_cmp.m_sprite_type = "sprite.player.walk.north"; }
-      else if ( npc_dir_cmp.y > 0 ) { anim_cmp.m_sprite_type = "sprite.player.walk.south"; }
-    }
-    // single-direction sprites drawn facing east: mirror them when heading west, keep the last facing when moving vertically
-    else if ( anim_cmp.m_sprite_type.contains( "sprite.eldermother" ) or anim_cmp.m_sprite_type == "sprite.tick" or
-              anim_cmp.m_sprite_type.contains( "sprite.drknox" ) )
-    {
-      if ( npc_dir_cmp.x > 0 ) { anim_cmp.m_flip_x = false; }
-      else if ( npc_dir_cmp.x < 0 ) { anim_cmp.m_flip_x = true; }
-    }
+void NpcSystem::update_ghost_compass()
+{
+  const bool ghost_diagonal = Sys::PersistSystem::get<Cmp::Persist::NpcGhostDiagonalMovement>( reg() ).get_value();
+  const auto compass = ghost_diagonal ? PathFinding::QueryCompass::BOTH : PathFinding::QueryCompass::CARDINAL;
+  for ( auto [npc_entt, ghost_cmp, compass_cmp] : reg().view<Cmp::Npc::Ghost, Cmp::Npc::MoveCompass>().each() )
+  {
+    compass_cmp.set_compass( compass );
   }
 }
 
@@ -1374,8 +1400,8 @@ void NpcSystem::drop_burryman_items( entt::entity burryman_entity, const Cmp::Po
 {
   auto &burryman_cmp = reg().get<Cmp::Npc::Burryman>( burryman_entity );
 
-  auto npc_navmesh = m_npc_navmesh.lock();
-  auto ghost_navmesh = m_ghost_navmesh.lock();
+  auto npc_navmesh = m_nav_grids.blocked.lock();
+  auto ghost_navmesh = m_nav_grids.plant_permeable.lock();
   auto loot_sm = m_loot_sm.lock();
   auto reserved_sm = m_reserved_sm.lock();
   const Utils::SpawnGrids grids{
@@ -1422,18 +1448,8 @@ void NpcSystem::update_movement( sf::Time dt )
 
 PathFinding::SpatialHashGridSharedPtr NpcSystem::navmesh_for( entt::entity npc_entity )
 {
-  if ( reg().any_of<Cmp::Npc::Wisp>( npc_entity ) or reg().any_of<Cmp::Npc::ElderMother>( npc_entity ) ) { return m_open_navmesh.lock(); }
-  if ( reg().any_of<Cmp::Npc::Ghost>( npc_entity ) )
-  {
-    // ghosts pass through plants; fall back to the regular navmesh in scenes without one
-    if ( auto ghost_navmesh = m_ghost_navmesh.lock() ) { return ghost_navmesh; }
-  }
-  if ( reg().any_of<Cmp::Npc::Watchman>( npc_entity ) )
-  {
-    // e.g. village Watchmen keep to the paths and building floors; fall back to the regular navmesh in scenes without one
-    if ( auto watchman_navmesh = m_watchman_navmesh.lock() ) { return watchman_navmesh; }
-  }
-  return m_npc_navmesh.lock();
+  if ( const auto *nav_layer_cmp = reg().try_get<Cmp::Npc::NavLayer>( npc_entity ) ) { return nav_layer_cmp->navmesh.lock(); }
+  return nullptr;
 }
 
 void NpcSystem::update_movement_for( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, sf::Time dt )
@@ -1457,9 +1473,15 @@ void NpcSystem::update_movement_for( PathFinding::SpatialHashGrid &navmesh, entt
 
   // re-evaluated every frame so the NPC speeds back up mid-step as burrs expire
   const float burr_multiplier = Utils::get_burr_speed_multiplier( reg(), npc_entity, *pos_cmp );
-  // airborne NPCs fly over the grass
-  const bool airborne = reg().any_of<Cmp::Npc::Ghost, Cmp::Npc::Wisp, Cmp::Npc::Crow>( npc_entity );
-  const float grass_multiplier = airborne ? 1.f : Utils::get_grass_speed_multiplier( reg(), *pos_cmp );
+  // grass slows the NPC by its "grass_slowdown" (npc.json). An NPC that grass blocks never paths into it, and one
+  // caught in it (e.g. grass grown under it) walks out at full speed rather than freezing.
+  float grass_multiplier = 1.f;
+  if ( const auto *grass_slowdown_cmp = reg().try_get<Cmp::Npc::GrassSlowdown>( npc_entity );
+       grass_slowdown_cmp and grass_slowdown_cmp->get_value() > 0.f and not grass_slowdown_cmp->is_blocked() and
+       Utils::is_in_grass( reg(), *pos_cmp ) )
+  {
+    grass_multiplier = 1.f - grass_slowdown_cmp->get_value();
+  }
   lerp_pos_cmp->m_lerp_factor += lerp_pos_cmp->m_lerp_speed * burr_multiplier * grass_multiplier * dt.asSeconds();
 
   // lerp has completed
@@ -1638,12 +1660,11 @@ void NpcSystem::check_plant_kill_npc( sf::Time dt )
       kills_left = static_cast<std::size_t>( std::ceil( health_cmp->m_level / kill_npc->wear_per_kill ) );
     }
     std::vector<entt::entity> npcs;
-    for ( auto [npc_entt, npc_cmp, npc_pos_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Position>().each() )
+    // only NPCs with "damage_from_plants" (npc.json) can be killed by plants
+    for ( auto [npc_entt, npc_cmp, npc_pos_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Position, Cmp::Npc::PlantDamage>().each() )
     {
       if ( npcs.size() >= kills_left ) break;
       if ( not kill_npc->targets( npc_cmp.npc_type ) ) continue;
-      // crows can't be killed, see on_destroy_npc_event
-      if ( reg().any_of<Cmp::Npc::Crow>( npc_entt ) ) continue;
       // a plant doesn't kill its own spawns, e.g. red campion adders
       if ( const auto *spawned_by_cmp = reg().try_get<Cmp::Npc::SpawnedBy>( npc_entt ); spawned_by_cmp and spawned_by_cmp->m_source == plant_uuid )
         continue;
@@ -1703,12 +1724,12 @@ void NpcSystem::check_plant_damage_npc( sf::Time dt )
       // collect first: the event handlers modify these storages
       const auto damage_bounds = Cmp::RectBounds::expanded( plant_mb_cmp, entry.range );
       std::vector<entt::entity> npcs;
-      for ( auto [npc_entt, npc_cmp, npc_pos_cmp, npc_health_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Position, Cmp::Health>().each() )
+      // only NPCs with "damage_from_plants" (npc.json) can be damaged by plants
+      for ( auto [npc_entt, npc_cmp, npc_pos_cmp, npc_health_cmp] :
+            reg().view<Cmp::Npc::NPC, Cmp::Position, Cmp::Health, Cmp::Npc::PlantDamage>().each() )
       {
         if ( npcs.size() >= hits_left ) break;
         if ( npc_cmp.npc_type != entry.npc_type ) continue;
-        // crows can't be killed, see on_destroy_npc_event
-        if ( reg().any_of<Cmp::Npc::Crow>( npc_entt ) ) continue;
         // a plant doesn't damage its own spawns, e.g. red campion adders
         if ( const auto *spawned_by_cmp = reg().try_get<Cmp::Npc::SpawnedBy>( npc_entt ); spawned_by_cmp and spawned_by_cmp->m_source == plant_uuid )
           continue;
@@ -1744,29 +1765,42 @@ void NpcSystem::check_plant_damage_npc( sf::Time dt )
 
 void NpcSystem::check_burning_particle_collision()
 {
-  std::vector<Cmp::Particle::IParticleSprite *> burning_sprites;
+  struct BurningSprite
+  {
+    Cmp::Particle::IParticleSprite *sprite;
+    Cmp::Npc::HazardKind kind;
+  };
+  std::vector<BurningSprite> burning_sprites;
   for ( auto [ps_entt, ps_owner] : reg().view<Cmp::Particle::SpriteOwner>().each() )
   {
     if ( not ps_owner.sprite->is_active() ) continue;
     const auto tag = ps_owner.sprite->get_tag();
-    if ( not tag.contains( Cmp::Particle::LavaFireballParticleSprite::kTagSuffix ) and
-         not tag.contains( Cmp::Particle::EmberParticleSprite::kTagSuffix ) )
-      continue;
-    burning_sprites.push_back( ps_owner.sprite.get() );
+    if ( tag.contains( Cmp::Particle::LavaFireballParticleSprite::kTagSuffix ) )
+    {
+      burning_sprites.push_back( { ps_owner.sprite.get(), Cmp::Npc::HazardKind::LAVA_PARTICLE } );
+    }
+    else if ( tag.contains( Cmp::Particle::EmberParticleSprite::kTagSuffix ) )
+    {
+      burning_sprites.push_back( { ps_owner.sprite.get(), Cmp::Npc::HazardKind::PLANT_EMBERS } );
+    }
   }
   if ( burning_sprites.empty() ) return;
 
-  // destroying an NPC modifies the registry, so take a snapshot of the hit NPCs rather than destroying them mid-iteration
+  // destroying an NPC modifies the registry, so take a snapshot of the killed NPCs rather than destroying them mid-iteration
   std::vector<entt::entity> burnt_npcs;
-  for ( auto [npc_entt, npc_cmp, npc_pos_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Position>( entt::exclude<Cmp::Npc::Ghost, Cmp::Npc::Crow> ).each() )
+  for ( auto [npc_entt, npc_cmp, npc_pos_cmp, npc_health_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Position, Cmp::Health>().each() )
   {
-    bool hit = false;
-    for ( auto *burning_sprite : burning_sprites )
+    bool killed = false;
+    for ( const auto &[burning_sprite, kind] : burning_sprites )
     {
+      // an NPC the hazard can't hurt lets its particles pass straight through
+      const int damage = npc_cmp.damage_from_hazard.get( kind );
+      if ( damage <= 0 ) continue;
       // the collision check also kills the particle that hit the NPC
-      if ( burning_sprite->check_particle_collision( npc_pos_cmp ) ) hit = true;
+      if ( not burning_sprite->check_particle_collision( npc_pos_cmp ) ) continue;
+      if ( Utils::Player::apply_damage( reg(), npc_entt, static_cast<float>( damage ) ) ) killed = true;
     }
-    if ( hit ) burnt_npcs.push_back( npc_entt );
+    if ( killed ) burnt_npcs.push_back( npc_entt );
   }
 
   for ( entt::entity npc_entt : burnt_npcs )

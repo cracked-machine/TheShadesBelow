@@ -3,11 +3,12 @@
 #include <Components/LerpPosition.hpp>
 #include <Components/Npc/Drknox.hpp>
 #include <Components/Npc/Footprint.hpp>
+#include <Components/Npc/GrassSlowdown.hpp>
 #include <Components/Npc/LerpSpeed.hpp>
+#include <Components/Npc/MoveCompass.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Npc/SpawnedBy.hpp>
 #include <Components/Npc/Watchman.hpp>
-#include <Components/Persistent/NpcGhostDiagonalMovement.hpp>
 #include <Components/Position.hpp>
 #include <Components/UUID.hpp>
 #include <PathFinding/AStar.hpp>
@@ -99,9 +100,7 @@ PathfindResult pathfind_toward( entt::registry &reg, PathFinding::SpatialHashGri
                                 bool target_in_spawn, bool target_illuminated, bool always_pathfind, const Utils::Collision::LightSources *lights,
                                 bool closest_if_unreachable )
 {
-  auto *npc_anim_cmp = reg.try_get<Cmp::AnimData>( npc_entity );
-  if ( not npc_anim_cmp ) return PathfindResult::Blocked;
-  auto npc_type = npc_anim_cmp->m_sprite_type;
+  if ( not reg.all_of<Cmp::AnimData>( npc_entity ) ) return PathfindResult::Blocked;
 
   auto *npc_pos_cmp = reg.try_get<Cmp::Position>( npc_entity );
   if ( not npc_pos_cmp ) return PathfindResult::Blocked;
@@ -121,15 +120,9 @@ PathfindResult pathfind_toward( entt::registry &reg, PathFinding::SpatialHashGri
   auto *npc_lerp_pos_cmp = reg.try_get<Cmp::LerpPosition>( npc_entity );
   if ( npc_lerp_pos_cmp and npc_lerp_pos_cmp->m_lerp_factor < 1.0f ) return PathfindResult::Blocked;
 
-  // allow ghosts (if enabled) and the eldermother to sneak through corners
-  auto query_compass = PathFinding::QueryCompass::CARDINAL;
-
-  const bool ghost_diagonal = Sys::PersistSystem::get<Cmp::Persist::NpcGhostDiagonalMovement>( reg ).get_value();
-  if ( ( ghost_diagonal and npc_type.contains( "sprite.ghost" ) ) or npc_type.contains( "sprite.eldermother" ) or
-       npc_type.contains( "sprite.nightwatchman" ) or npc_type.contains( "sprite.drknox" ) )
-  {
-    query_compass = PathFinding::QueryCompass::BOTH;
-  }
+  // which neighbouring cells the NPC may step to, see "movement": { "compass" } in npc.json
+  const auto *compass_cmp = reg.try_get<Cmp::Npc::MoveCompass>( npc_entity );
+  const auto query_compass = compass_cmp ? compass_cmp->get_compass() : PathFinding::QueryCompass::CARDINAL;
 
   // Snap goal to cell top-left: player moves sub-grid so can appear up to 31px into an
   // adjacent cell, exceeding the 24px too_far threshold when NPC approaches from left/above.
@@ -142,18 +135,26 @@ PathfindResult pathfind_toward( entt::registry &reg, PathFinding::SpatialHashGri
   const Cmp::Npc::Footprint &footprint = *footprint_cmp;
   const Cmp::Position start_pos = footprint.anchor( npc_pos_cmp->position );
 
-  std::vector<PathFinding::PathNode> path;
-  if ( lights )
+  // Every light is a wall, except the one(s) illuminating the target: those stay passable so the
+  // boundary stop below can halt the NPC at their edge. Test the target's real (unsnapped) position so
+  // this agrees with `target_illuminated`. A* never tests the start cell, so an NPC caught inside a
+  // light can still step out to an unlit neighbour, but it can't walk deeper through it.
+  auto is_lit = [&]( const Cmp::Position &pos )
+  { return lights->blocks( pos, target_illuminated ? std::span( &target_pos, 1 ) : std::span<const Cmp::Position>() ); };
+  // an NPC that grass blocks ("grass_slowdown" 1.0 in npc.json) never steps into grass it isn't already in
+  const auto *grass_slowdown_cmp = reg.try_get<Cmp::Npc::GrassSlowdown>( npc_entity );
+  const bool grass_blocks = grass_slowdown_cmp and grass_slowdown_cmp->is_blocked();
+  auto steps_into_grass = [&]( const Cmp::Position &pos ) { return Utils::enters_grass( reg, *npc_pos_cmp, pos ); };
+
+  std::function<bool( const Cmp::Position & )> is_blocked;
+  if ( lights and grass_blocks )
   {
-    // Every light is a wall, except the one(s) illuminating the target: those stay passable so the
-    // boundary stop below can halt the NPC at their edge. Test the target's real (unsnapped) position so
-    // this agrees with `target_illuminated`. A* never tests the start cell, so an NPC caught inside a
-    // light can still step out to an unlit neighbour, but it can't walk deeper through it.
-    auto is_lit = [&]( const Cmp::Position &pos )
-    { return lights->blocks( pos, target_illuminated ? std::span( &target_pos, 1 ) : std::span<const Cmp::Position>() ); };
-    path = PathFinding::astar( reg, navmesh, start_pos, grid_target, query_compass, is_lit, footprint.cells(), closest_if_unreachable );
+    is_blocked = [&]( const Cmp::Position &pos ) { return is_lit( pos ) or steps_into_grass( pos ); };
   }
-  else { path = PathFinding::astar( reg, navmesh, start_pos, grid_target, query_compass, {}, footprint.cells(), closest_if_unreachable ); }
+  else if ( lights ) { is_blocked = is_lit; }
+  else if ( grass_blocks ) { is_blocked = steps_into_grass; }
+  const std::vector<PathFinding::PathNode> path = PathFinding::astar( reg, navmesh, start_pos, grid_target, query_compass, is_blocked,
+                                                                      footprint.cells(), closest_if_unreachable );
 
   SPDLOG_DEBUG( "{} pathsize: {}", static_cast<uint32_t>( npc_entity ), path.size() );
   if ( path.size() <= 1 ) return PathfindResult::NoPath;

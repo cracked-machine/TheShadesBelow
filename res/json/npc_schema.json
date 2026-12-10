@@ -5,7 +5,8 @@
   "patternProperties": {
     "^npc\\..+$": {
       "type": "object",
-      "required": ["sprites", "actions", "lerpspeed", "damage_from_weapon", "damage_to_weapon"],
+      "required": ["sprites", "actions", "lerpspeed", "damage_from_weapon", "damage_to_weapon", "damage_from_hazard", "damage_from_plants",
+                   "ignore_dowsingrod", "movement"],
       "additionalProperties": false,
       "properties": {
         "sprites": {
@@ -45,6 +46,54 @@
             "shovel":  { "type": "integer", "minimum": 0 },
             "bow":     { "type": "integer", "minimum": 0 },
             "gun":     { "type": "integer", "minimum": 0 }
+          }
+        },
+        "damage_from_hazard": {
+          "type": "object",
+          "description": "Health points (out of 100) the NPC loses to each environmental hazard. 0 means the hazard ignores the NPC. Particles hurt once per hit; sinkhole and corruption cells once per cell entered.",
+          "required": ["plant_embers", "lava_particle", "sinkhole", "corruption"],
+          "additionalProperties": false,
+          "properties": {
+            "plant_embers":  { "type": "integer", "minimum": 0, "description": "Embers from burning plants." },
+            "lava_particle": { "type": "integer", "minimum": 0, "description": "Lava fireballs." },
+            "sinkhole":      { "type": "integer", "minimum": 0, "description": "Sinkhole cells." },
+            "corruption":    { "type": "integer", "minimum": 0, "description": "Corruption cells." }
+          }
+        },
+        "damage_from_plants": {
+          "type": "boolean",
+          "description": "Whether plants (kill_npc/damage_npc side effects) can kill or damage the NPC."
+        },
+        "ignore_dowsingrod": {
+          "type": "boolean",
+          "description": "Whether the NPC keeps moving while the player's dowsing rod is active."
+        },
+        "movement": {
+          "type": "object",
+          "description": "How the NPC moves.",
+          "required": ["compass", "grass_slowdown"],
+          "additionalProperties": false,
+          "properties": {
+            "compass": {
+              "enum": ["cardinal", "ordinal", "both"],
+              "description": "The neighbouring cells the NPC may step to when pathfinding."
+            },
+            "grass_slowdown": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "description": "How much grass slows the NPC: 0.0 not at all, 1.0 blocks it from entering grass."
+            }
+          }
+        },
+        "facing": {
+          "type": "object",
+          "description": "Which way the NPC's sprite faces while moving and while stationary. Picks from 'sprites' by its length: 4 = south, north, east, west; 2 = east, west; 1 = mirrored when facing west. Omit it to leave the sprite to the NPC's own system.",
+          "required": ["moving", "stationary"],
+          "additionalProperties": false,
+          "properties": {
+            "moving":     { "enum": ["east", "west", "target", "player"], "description": "target: along the step pathfinding chose." },
+            "stationary": { "enum": ["east", "west", "target", "player"], "description": "target: keep the last facing." }
           }
         },
         "actions": {

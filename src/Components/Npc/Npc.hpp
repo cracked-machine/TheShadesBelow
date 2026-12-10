@@ -1,9 +1,12 @@
 #ifndef SRC_COMPONENTS_NPC_NPC_HPP__
 #define SRC_COMPONENTS_NPC_NPC_HPP__
 
+#include <Components/Npc/Facing.hpp>
+#include <Components/Npc/HazardDamage.hpp>
 #include <Components/Stats/ActionSet.hpp>
 #include <Components/Stats/BaseActionFwd.hpp>
 #include <Components/WeaponDamage.hpp>
+#include <PathFinding/SpatialHashGrid.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 
 #include <optional>
@@ -45,6 +48,8 @@ public:
   Sys::NpcKey npc_type;
 
   //! @brief The associated sprite. Supports multiple sprites for animation. See res/json/npc.json.
+  //! For an NPC with a `facing`, the list is indexed by the way it faces: 4 entries are south, north, east, west;
+  //! 2 entries are east, west; 1 entry is mirrored when facing west.
   std::vector<Sys::SpriteKey> sprite_type_list;
 
   //! @brief Interpolation speed used when smoothing this NPC's movement.
@@ -60,6 +65,24 @@ public:
 
   //! @brief Wear done to each weapon by hitting this NPC, see "damage_to_weapon" in npc.json.
   WeaponDamage damage_to_weapon;
+
+  //! @brief Health points this NPC loses to each environmental hazard, see "damage_from_hazard" in npc.json.
+  HazardDamage damage_from_hazard;
+
+  //! @brief Neighbouring cells the NPC may step to when pathfinding, see "movement": { "compass" } in npc.json.
+  PathFinding::QueryCompass compass{ PathFinding::QueryCompass::CARDINAL };
+
+  //! @brief How much grass slows the NPC, 0.0 (not at all) to 1.0 (blocked), see "movement": { "grass_slowdown" } in npc.json.
+  float grass_slowdown{ 0.0f };
+
+  //! @brief Whether plants can kill or damage this NPC, see "damage_from_plants" in npc.json.
+  bool damage_from_plants{ false };
+
+  //! @brief Whether the NPC keeps moving while the dowsing rod is active, see "ignore_dowsingrod" in npc.json.
+  bool ignore_dowsingrod{ false };
+
+  //! @brief Which way the NPC's sprite faces, see "facing" in npc.json. Unset: NpcSystem leaves its sprite alone.
+  std::optional<Facing> facing;
 
   //! @brief Get the action/time pair keyed by ActionT. Every action is optional in npc.json: if absent, a zeroed
   //! (no effect) action is inserted, so the returned timer is owned by this NPC. Use has_action() beforehand if

@@ -1,6 +1,7 @@
 #ifndef SRC_SYSTEMS_THREATS_HAZARDFIELDSYSTEM_HPP__
 #define SRC_SYSTEMS_THREATS_HAZARDFIELDSYSTEM_HPP__
 
+#include <Components/Npc/HazardDamage.hpp>
 #include <Components/Player/Mortality.hpp>
 #include <Components/Position.hpp>
 #include <PathFinding/SmartPointers.hpp>
@@ -26,7 +27,7 @@ template <typename T>
 struct HazardTraits;
 
 //! @brief Component requirements for a hazard field cell type: must provide a HazardTraits<T> specialization defining its seed component,
-//! mutually-exclusive hazard type, instant-kill flag, mortality state and sprite type.
+//! mutually-exclusive hazard type, instant-kill flag, mortality state, sprite type and NPC damage kind.
 template <typename T>
 concept ValidHazard = requires {
   typename HazardTraits<T>::SeedType;
@@ -35,6 +36,7 @@ concept ValidHazard = requires {
   { HazardTraits<T>::mortality_state } -> std::convertible_to<Cmp::Player::Mortality::State>;
   { HazardTraits<T>::sprite_type } -> std::convertible_to<std::string_view>;
   { HazardTraits<T>::spreads_to_open_floor } -> std::convertible_to<bool>;
+  { HazardTraits<T>::kHazardKind } -> std::convertible_to<Cmp::Npc::HazardKind>;
 };
 
 //! @brief A templated system that manages the creation and spread of hazard
@@ -120,8 +122,8 @@ private:
   //! @brief Check for player collision with hazard fields.
   //! If a collision is detected, apply damage or instant death based on hazard type.
   void check_player_hazard_field_collision();
-  //! @brief Check for NPC collision with hazard fields.
-  //! If a collision is detected, trigger NPC death event.
+  //! @brief Damage NPCs on hazard field cells by their "damage_from_hazard" (npc.json), once per cell entered
+  //! (see Cmp::Npc::HazardContact). An NPC taken to zero health dies via Events::DestroyNpcEvent.
   void check_npc_hazard_field_collision();
 
   //! @brief Convert an obstacle or open floor entity into an active hazard cell: transfers its spatial-hash reservation,

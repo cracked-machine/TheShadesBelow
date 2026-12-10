@@ -15,10 +15,16 @@
 #include <Components/Npc/ElderMother.hpp>
 #include <Components/Npc/Footprint.hpp>
 #include <Components/Npc/Friendly.hpp>
+#include <Components/Npc/Facing.hpp>
 #include <Components/Npc/Ghost.hpp>
+#include <Components/Npc/GrassSlowdown.hpp>
+#include <Components/Npc/IgnoreDowsingRod.hpp>
 #include <Components/Npc/LerpSpeed.hpp>
 #include <Components/Npc/Mimic.hpp>
+#include <Components/Npc/MoveCompass.hpp>
+#include <Components/Npc/NavLayer.hpp>
 #include <Components/Npc/Npc.hpp>
+#include <Components/Npc/PlantDamage.hpp>
 #include <Components/Npc/Priest.hpp>
 #include <Components/Npc/Shockwave.hpp>
 #include <Components/Npc/ShockwaveTimer.hpp>
@@ -107,7 +113,31 @@ bool create_shockwave( entt::registry &registry, entt::entity npc_entt )
   return false;
 }
 
-entt::entity create_npc( entt::registry &reg, Cmp::Position pos_cmp, const Sys::NpcKey &npc_type )
+void add_traits( entt::registry &reg, entt::entity npc_entity, const Cmp::Npc::NPC &npc_cmp )
+{
+  reg.emplace_or_replace<Cmp::Npc::MoveCompass>( npc_entity, npc_cmp.compass );
+  reg.emplace_or_replace<Cmp::Npc::GrassSlowdown>( npc_entity, npc_cmp.grass_slowdown );
+  if ( npc_cmp.damage_from_plants ) { reg.emplace_or_replace<Cmp::Npc::PlantDamage>( npc_entity ); }
+  if ( npc_cmp.ignore_dowsingrod ) { reg.emplace_or_replace<Cmp::Npc::IgnoreDowsingRod>( npc_entity ); }
+  if ( npc_cmp.facing ) { reg.emplace_or_replace<Cmp::Npc::Facing>( npc_entity, *npc_cmp.facing ); }
+}
+
+namespace
+{
+
+//! @brief The navmesh an NPC of `npc_type` walks on: wisps and the ElderMother roam the open navmesh, ghosts pass
+//! through plants and Watchmen keep to the paths, each falling back to the blocked navmesh in scenes without theirs.
+PathFinding::SpatialHashGridWeakPtr navmesh_for_type( const Sys::NpcKey &npc_type, const NavGrids &nav_grids )
+{
+  if ( npc_type == "npc.wisp" or npc_type == "npc.eldermother" ) { return nav_grids.open; }
+  if ( npc_type == "npc.ghost" and not nav_grids.plant_permeable.expired() ) { return nav_grids.plant_permeable; }
+  if ( npc_type == "npc.nightwatchman" and not nav_grids.paths_only.expired() ) { return nav_grids.paths_only; }
+  return nav_grids.blocked;
+}
+
+} // namespace
+
+entt::entity create_npc( entt::registry &reg, Cmp::Position pos_cmp, const Sys::NpcKey &npc_type, const NavGrids &nav_grids )
 {
   const auto &npc_cmp = Sys::NpcStore::instance().get( npc_type );
   // the NPC's footprint and z-order offset come from its sprite sheet, so multiblock NPCs (grid_size > 1x1)
@@ -135,6 +165,12 @@ entt::entity create_npc( entt::registry &reg, Cmp::Position pos_cmp, const Sys::
         .enabled = true
   });
   // clang-format on
+
+  add_traits( reg, new_pos_entity, npc_cmp );
+  if ( auto navmesh = navmesh_for_type( npc_type, nav_grids ); not navmesh.expired() )
+  {
+    reg.emplace_or_replace<Cmp::Npc::NavLayer>( new_pos_entity, std::move( navmesh ) );
+  }
 
   SPDLOG_DEBUG( "Spawned NPC {} ({}) at position ({}, {})", static_cast<int>( new_pos_entity ), npc_type, pos_cmp.position.x, pos_cmp.position.y );
 

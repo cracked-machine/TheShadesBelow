@@ -223,7 +223,7 @@ void SchoolScene::do_update( sf::Time dt )
 void SchoolScene::reinit_navmesh()
 {
   // Watchmen walk the building floor, minus the authored rooms (see create_school_watchman_navmesh)
-  m_sys.find<Sys::Store::Type::NpcSystem>().init( m_generic_npc_navmesh, m_open_navmesh, nullptr, nullptr, m_loot_sm, m_item_sm, m_watchman_navmesh );
+  m_sys.find<Sys::Store::Type::NpcSystem>().init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh, .paths_only = m_watchman_navmesh }, nullptr, m_loot_sm, m_item_sm );
   // Watchmen spawn anywhere in the building except the authored rooms
   m_sys.find<Sys::Store::Type::WatchmanSystem>().init( m_watchman_spawn_positions, m_item_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, nullptr, m_loot_sm );
