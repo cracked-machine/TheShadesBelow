@@ -41,6 +41,13 @@ struct NavGrids
 //! @param npc_cmp The NPC's store entry.
 void add_traits( entt::registry &registry, entt::entity npc_entity, const Cmp::Npc::NPC &npc_cmp );
 
+//! @brief Set an NPC's Cmp::Npc::NavLayer to the navmesh for its type from `nav_grids`, or remove it if that navmesh
+//! is unset. The NPC is not inserted into the navmesh: the caller does that.
+//! @param registry
+//! @param npc_entity An entity with a Cmp::Npc::NPC
+//! @param nav_grids The scene's navmeshes.
+void assign_nav_layer( entt::registry &registry, entt::entity npc_entity, const NavGrids &nav_grids );
+
 //! @brief Turn `entt` into an NPC spawn container (e.g. bones pile), used to lazily spawn a real NPC later.
 //! @param registry
 //! @param entt Entity to attach the container components to.

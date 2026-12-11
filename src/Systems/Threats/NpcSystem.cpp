@@ -629,6 +629,23 @@ entt::entity NpcSystem::create_death_anim( const Cmp::Position &npc_pos_cmp, con
   return npc_death_entity;
 }
 
+void NpcSystem::init( const Factory::Npc::NavGrids &nav_grids, const PathFinding::SpatialHashGridSharedPtr &reserved_sm,
+                      const PathFinding::SpatialHashGridSharedPtr &loot_sm, const PathFinding::SpatialHashGridSharedPtr &item_sm )
+{
+  m_nav_grids = nav_grids;
+  m_reserved_sm = reserved_sm;
+  m_loot_sm = loot_sm;
+  m_item_sm = item_sm;
+
+  // rebind every NPC already in the scene to these navmeshes. NPCs placed from the scene data (e.g. the village's
+  // Dr Knox) are created by LevelGenerator before the scene has built its navmeshes, so they were given the previous
+  // scene's (expired or foreign) grids, and update_movement() skips an NPC without a live NavLayer.
+  for ( auto [npc_entt, npc_cmp] : reg().view<Cmp::Npc::NPC>().each() )
+  {
+    Factory::Npc::assign_nav_layer( reg(), npc_entt, m_nav_grids );
+  }
+}
+
 void NpcSystem::update( sf::Time dt )
 {
 

@@ -47,13 +47,7 @@ public:
   //! @param loot_sm loot drops, so NPCs don't spawn on them
   //! @param item_sm Ground world items (see Scene::m_item_sm).
   void init( const Factory::Npc::NavGrids &nav_grids, const PathFinding::SpatialHashGridSharedPtr &reserved_sm = nullptr,
-             const PathFinding::SpatialHashGridSharedPtr &loot_sm = nullptr, const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr )
-  {
-    m_nav_grids = nav_grids;
-    m_reserved_sm = reserved_sm;
-    m_loot_sm = loot_sm;
-    m_item_sm = item_sm;
-  }
+             const PathFinding::SpatialHashGridSharedPtr &loot_sm = nullptr, const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr );
 
   //! @brief Update the NpcSystem
   //! @param dt Delta time since last update call

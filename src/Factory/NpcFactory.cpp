@@ -137,6 +137,13 @@ PathFinding::SpatialHashGridWeakPtr navmesh_for_type( const Sys::NpcKey &npc_typ
 
 } // namespace
 
+void assign_nav_layer( entt::registry &reg, entt::entity npc_entity, const NavGrids &nav_grids )
+{
+  auto navmesh = navmesh_for_type( reg.get<Cmp::Npc::NPC>( npc_entity ).npc_type, nav_grids );
+  if ( navmesh.expired() ) { reg.remove<Cmp::Npc::NavLayer>( npc_entity ); }
+  else { reg.emplace_or_replace<Cmp::Npc::NavLayer>( npc_entity, std::move( navmesh ) ); }
+}
+
 entt::entity create_npc( entt::registry &reg, Cmp::Position pos_cmp, const Sys::NpcKey &npc_type, const NavGrids &nav_grids )
 {
   const auto &npc_cmp = Sys::NpcStore::instance().get( npc_type );
@@ -167,10 +174,7 @@ entt::entity create_npc( entt::registry &reg, Cmp::Position pos_cmp, const Sys::
   // clang-format on
 
   add_traits( reg, new_pos_entity, npc_cmp );
-  if ( auto navmesh = navmesh_for_type( npc_type, nav_grids ); not navmesh.expired() )
-  {
-    reg.emplace_or_replace<Cmp::Npc::NavLayer>( new_pos_entity, std::move( navmesh ) );
-  }
+  assign_nav_layer( reg, new_pos_entity, nav_grids );
 
   SPDLOG_DEBUG( "Spawned NPC {} ({}) at position ({}, {})", static_cast<int>( new_pos_entity ), npc_type, pos_cmp.position.x, pos_cmp.position.y );
 
