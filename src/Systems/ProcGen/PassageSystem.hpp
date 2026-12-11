@@ -84,6 +84,10 @@ public:
   //! (if PassageConfig::spike_traps) when done.
   void connect_all_rooms() { m_connect_all_rooms = true; }
 
+  //! @brief Whether connect_all_rooms() is still spawning the cached passages.
+  //! @return true until the last cached region has spawned and the passages are open.
+  [[nodiscard]] bool is_connecting_all_rooms() const { return m_connect_all_rooms; }
+
   //! @brief Add spike traps along each already-carved passage, one per passage ID.
   void add_spike_traps();
 

@@ -9,6 +9,7 @@
 #include <Components/Persistent/NpcWatchmanConeHalfAngle.hpp>
 #include <Components/Persistent/NpcWatchmanConeLength.hpp>
 #include <Components/Persistent/NpcWatchmanConeOffset.hpp>
+#include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/Position.hpp>
 #include <Components/School/RoomLayout.hpp>
@@ -91,6 +92,9 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
 
   std::vector<sf::Vector2f> torch_positions;
   std::vector<sf::Glsl::Vec4> torch_colors;
+  // the player's own torch uses Cmp::TorchRadius; every other light uses Cmp::Persist::WorldLightRadius
+  const float world_light_radius = Sys::PersistSystem::get<Cmp::Persist::WorldLightRadius>( reg ).get_value();
+  int player_torch_index = -1;
 
   // add the radius for each flame particle sprite so the shader can render a circle of light
   for ( auto [torch_entt, particle_cmp] : reg.view<Cmp::Particle::SpriteOwner>().each() )
@@ -119,7 +123,7 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
     const int player_luck = Utils::Player::get_stats( reg ).luck();
     // pad the view by the light radius so a grave just off-screen still casts its light onto the screen.
     // The frag shader flickers the radius up to 10% larger (TORCH_EDGE_FLICKER_PERCENT), so pad for that too
-    const float light_radius = Utils::Player::get_torch_radius( reg ).value * 1.1f;
+    const float light_radius = world_light_radius * 1.1f;
     const sf::FloatRect lit_view_bounds( { view_top_left.x - light_radius, view_top_left.y - light_radius },
                                          { view_size.x + ( light_radius * 2.f ), view_size.y + ( light_radius * 2.f ) } );
     for ( auto [grave_entt, grave_mb, consequence] : reg.view<Cmp::Grave::MultiBlock, Cmp::Grave::Consequence>().each() )
@@ -140,6 +144,7 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
   // a torch in hand, or a stowed one when Cmp::Persist::StowedTorchLit is on; only one light however many are lit
   if ( Utils::Player::has_lit_torch( reg ) )
   {
+    player_torch_index = static_cast<int>( torch_positions.size() );
     torch_positions.push_back( Utils::Player::get_position( reg ).getCenter() );
     torch_colors.push_back( WARM_YELLOW );
   }
@@ -190,7 +195,9 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
       .set( "torch_count", static_cast<int>( torch_positions.size() ) )
       .set( "torch_world_pos", torch_positions )
       .set( "torch_color", torch_colors )
-      .set( "torch_radius", Utils::Player::get_torch_radius( reg ).value )
+      .set( "torch_radius", Utils::Player::get_torch_light_radius( reg ) )
+      .set( "light_radius", world_light_radius )
+      .set( "player_torch_index", player_torch_index )
       .set( "npc_count", static_cast<int>( npc_cone_positions.size() ) )
       .set( "npc_positions", npc_cone_positions )
       .set( "npc_directions", npc_cone_directions )
@@ -198,6 +205,7 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
       .set( "npc_torch_length", cone_length )
       .set( "npc_torch_angle", Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeHalfAngle>( reg ).get_value() )
       .set( "fear", fear_amount )
+      .set( "blackout", m_blackout )
       .apply( &get_shader() );
 
   // shader positioned off top-left of the world so the (now doubled) render texture extends

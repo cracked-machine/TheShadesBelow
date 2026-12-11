@@ -338,10 +338,12 @@ void CryptSystem::check_objective_activation( Events::PlayerActionEvent::GameAct
 
     if ( player_hitbox.findIntersection( objective_cmp ) )
     {
-      // drop a random preserved jar on a free cell beside the objective, at most once per objective
+      // drop a random preserved jar on a free cell beside the objective, at most once per objective. It is the player's
+      // reward, so it goes straight into an empty slot if items.json "auto_pickup" allows (else it stays on the ground)
       const Cmp::Position objective_bounds( objective_cmp.position, objective_cmp.size );
       get_systems_event_queue().trigger( Events::CreateItemEvent( objective_bounds, Sys::ItemStore::instance().pick_item( kObjectiveItems ), "drop_loot", 0.f, /*spawn_nearby=*/true,
-                                                                  /*max_instances=*/1, objective_entity, {}, /*sting=*/false ) );
+                                                                  /*max_instances=*/1, objective_entity, {}, /*sting=*/false,
+                                                                  /*player_reward=*/true ) );
       objective_cmp.increment_activation_count();
       SPDLOG_DEBUG( "Player activated crypt objective." );
 
@@ -1046,10 +1048,12 @@ std::vector<entt::entity> CryptSystem::get_available_room_positions()
 
 void CryptSystem::add_chest_to_open_rooms( const Cmp::Position &player_pos_cmp )
 {
-  auto is_invalid_position = [&]( const Cmp::Crypt::RoomOpen &open_room_cmp, const sf::Vector2f &selected_pos ) -> bool
+  auto is_invalid_position = [&]( const Cmp::Crypt::RoomOpen &open_room_cmp, entt::entity selected_entt, const sf::Vector2f &selected_pos ) -> bool
   {
     auto open_room_width = open_room_cmp.position.x + open_room_cmp.size.x;
 
+    // only an intact wall: a border tile without its obstacle is a passage opening, which a chest would block
+    if ( not reg().all_of<Cmp::Obstacle>( selected_entt ) ) return true;
     // skip bottom edge and all corner border positons
     if ( selected_pos.y >= open_room_cmp.position.y + ( open_room_cmp.size.y - Constants::kGridSizePxF.y ) ) return true;
     if ( selected_pos.x >= open_room_width and selected_pos.y <= open_room_cmp.position.y ) return true;
@@ -1068,7 +1072,7 @@ void CryptSystem::add_chest_to_open_rooms( const Cmp::Position &player_pos_cmp )
     {
       auto [selected_entt, selected_pos] = open_room_cmp.m_border_position_list[room_border_picker.gen()];
 
-      invalid_pos_found = is_invalid_position( open_room_cmp, selected_pos.position );
+      invalid_pos_found = is_invalid_position( open_room_cmp, selected_entt, selected_pos.position );
       iterations++;
       if ( invalid_pos_found ) { continue; }
 

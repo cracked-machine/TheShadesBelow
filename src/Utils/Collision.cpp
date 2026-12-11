@@ -8,6 +8,7 @@
 #include <Components/Npc/Wisp.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
 #include <Components/Persistent/HazardBalanceOverlap.hpp>
+#include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Plant/BurningTimer.hpp>
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/UUID.hpp>
@@ -47,11 +48,12 @@ entt::entity find_lethal_hazard( entt::registry &reg, const Cmp::RectBounds &rec
 LightSources collect_light_sources( entt::registry &reg )
 {
   LightSources lights;
-  lights.radius = Utils::Player::get_torch_radius( reg ).value;
+  lights.radius = Sys::PersistSystem::get<Cmp::Persist::WorldLightRadius>( reg ).get_value();
+  lights.player_torch_radius = Utils::Player::get_torch_light_radius( reg );
 
   // Pad the view by the light's reach so a source just off-screen whose glow extends on-screen still counts.
   // Lava lights a 1.5x grid hitbox around the tested cell, so pad by at least one grid cell for those.
-  const float reach = std::max( lights.radius, Constants::kGridSizePxF.x );
+  const float reach = std::max( { lights.radius, lights.player_torch_radius, Constants::kGridSizePxF.x } );
   auto light_bounds = Utils::calculate_view_bounds( Sys::RenderSystem::get_world_view() );
   light_bounds.position -= sf::Vector2f( reach, reach );
   light_bounds.size += sf::Vector2f( reach * 2.f, reach * 2.f );
@@ -59,7 +61,7 @@ LightSources collect_light_sources( entt::registry &reg )
   // the inventory torch's flame particle is paused (UI-space only) while carried, so it never
   // shows up in the Cmp::WorldItem loop below — check it explicitly, same as NightStaticShader does
   // a torch in hand, or a stowed one when Cmp::Persist::StowedTorchLit is on
-  if ( Utils::Player::has_lit_torch( reg ) ) { lights.circles.push_back( Utils::Player::get_position( reg ).getCenter() ); }
+  if ( Utils::Player::has_lit_torch( reg ) ) { lights.player_torch = Utils::Player::get_position( reg ).getCenter(); }
 
   for ( auto [torch_entt, torch_cmp, torch_pos] : reg.view<Cmp::WorldItem, Cmp::Position>().each() )
   {
@@ -119,9 +121,9 @@ LightSources collect_light_sources( entt::registry &reg )
   return lights;
 }
 
-bool LightSources::circle_lights( const sf::Vector2f &centre, const Cmp::Position &pos ) const
+bool LightSources::circle_lights( const sf::Vector2f &centre, float circle_radius, const Cmp::Position &pos )
 {
-  return Utils::Maths::getEuclideanDistance( centre, pos.getCenter() ) <= radius;
+  return Utils::Maths::getEuclideanDistance( centre, pos.getCenter() ) <= circle_radius;
 }
 
 bool LightSources::lava_lights( const Cmp::Position &lava_cell, const Cmp::Position &pos )
@@ -132,8 +134,9 @@ bool LightSources::lava_lights( const Cmp::Position &lava_cell, const Cmp::Posit
 
 bool LightSources::illuminates( const Cmp::Position &pos ) const
 {
+  if ( player_torch and circle_lights( *player_torch, player_torch_radius, pos ) ) return true;
   for ( const auto &centre : circles )
-    if ( circle_lights( centre, pos ) ) return true;
+    if ( circle_lights( centre, radius, pos ) ) return true;
   for ( const auto &lava_cell : lava )
     if ( lava_lights( lava_cell, pos ) ) return true;
   return false;
@@ -143,11 +146,15 @@ bool LightSources::blocks( const Cmp::Position &pos, std::span<const Cmp::Positi
 {
   auto lights_any_exempt = [&]( auto &&lights_fn ) { return std::ranges::any_of( exempt, lights_fn ); };
 
+  auto circle_blocks = [&]( const sf::Vector2f &centre, float circle_radius )
+  {
+    if ( not circle_lights( centre, circle_radius, pos ) ) return false;
+    return not lights_any_exempt( [&]( const Cmp::Position &e ) { return circle_lights( centre, circle_radius, e ); } );
+  };
+  if ( player_torch and circle_blocks( *player_torch, player_torch_radius ) ) return true;
   for ( const auto &centre : circles )
   {
-    if ( not circle_lights( centre, pos ) ) continue;
-    if ( lights_any_exempt( [&]( const Cmp::Position &e ) { return circle_lights( centre, e ); } ) ) continue;
-    return true;
+    if ( circle_blocks( centre, radius ) ) return true;
   }
   for ( const auto &lava_cell : lava )
   {

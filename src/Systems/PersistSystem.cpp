@@ -28,6 +28,9 @@
 #include <Components/Persistent/CorruptionDamage.hpp>
 #include <Components/Persistent/CorruptionSeed.hpp>
 #include <Components/Persistent/CorruptionSpreadPeriod.hpp>
+#include <Components/Persistent/CryptCorruptionSpreadPeriod.hpp>
+#include <Components/Persistent/CryptDarkTorchRadiusScale.hpp>
+#include <Components/Persistent/CryptSinkholeSpreadPeriod.hpp>
 #include <Components/Persistent/CryptNpcSpawnCount.hpp>
 #include <Components/Persistent/CryptShuffleTimeout.hpp>
 #include <Components/Persistent/CryptVariantOverride.hpp>
@@ -184,6 +187,7 @@
 #include <Components/Persistent/VillageBuildingMaxArea.hpp>
 #include <Components/Persistent/VillageBuildingMaxCount.hpp>
 #include <Components/Persistent/VillageBuildingMinArea.hpp>
+#include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
 #include <Components/Persistent/WormholeSeed.hpp>
 #include <Events/LoadSettingsEvent.hpp>
@@ -252,9 +256,13 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::CorruptionDamage>();
   add_component<Cmp::Persist::CorruptionSpreadPeriod>();
   add_component<Cmp::Persist::SinkholeSpreadPeriod>();
+  add_component<Cmp::Persist::CryptCorruptionSpreadPeriod>();
+  add_component<Cmp::Persist::CryptSinkholeSpreadPeriod>();
   add_component<Cmp::Persist::CryptShuffleTimeout>();
   add_component<Cmp::Persist::CryptNpcSpawnCount>();
   add_component<Cmp::Persist::CryptVariantOverride>();
+  add_component<Cmp::Persist::WorldLightRadius>();
+  add_component<Cmp::Persist::CryptDarkTorchRadiusScale>();
   add_component<Cmp::Persist::DiggingCooldownThreshold>();
   add_component<Cmp::Persist::DiggingDamagePerHit>();
   add_component<Cmp::Persist::DisplayResolution>();

@@ -48,6 +48,14 @@ public:
   //! @brief The static keeps animating while gameplay is paused; frozen it looks wrong.
   [[nodiscard]] bool runs_while_paused() const override { return true; }
 
+  //! @brief Set how opaque the darkness is outside the light sources.
+  //! @param blackout 0 = normal night, 1 = fully opaque; torches and other lights still cut through.
+  void set_blackout( float blackout ) { m_blackout = blackout; }
+
+  //! @brief How opaque the darkness is outside the light sources, see set_blackout().
+  //! @return 0 = normal night, 1 = fully opaque.
+  [[nodiscard]] float get_blackout() const { return m_blackout; }
+
 private:
   //! @brief Upload the walls (red) and wall caps (green) around the view as a texture of one texel per grid cell, so the frag shader can stop the
   //! Watchman searchlight beams at them, and set the uniforms that go with it.
@@ -64,6 +72,9 @@ private:
   std::optional<float> m_cap_gap;
   //! @brief As m_cap_gap, for the school wall cap sprite (used while the scene has school wall caps).
   std::optional<float> m_school_cap_gap;
+
+  //! @brief Darkness opacity outside the lights, see set_blackout(). 0 leaves every scene's night as normal.
+  float m_blackout{ 0.f };
 
   //! @brief Time the player has held a usable ElderFlute, capped at the fade-in duration. Drives the ghost grave light fade-in.
   sf::Time m_ghost_grave_fade{ sf::Time::Zero };

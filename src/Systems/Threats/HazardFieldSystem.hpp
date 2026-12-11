@@ -8,6 +8,7 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Systems/BaseSystem.hpp>
 
+#include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Clock.hpp>
 #include <SFML/System/Time.hpp>
 #include <entt/entity/fwd.hpp>
@@ -26,11 +27,22 @@ namespace Game::Sys
 template <typename T>
 struct HazardTraits;
 
+//! @brief Which scene's rules a HazardFieldSystem follows. The systems are shared by every scene, so each scene that
+//! uses them sets its profile through HazardFieldSystem::configure() whenever it (re)initialises its spatial maps.
+enum class HazardFieldProfile {
+  //! Spreads through obstacles and open floor at HazardTraits::SpreadPeriodType; GRASS footsteps off the field.
+  GRAVEYARD,
+  //! Spreads over open floor only (never crypt walls) at HazardTraits::CryptSpreadPeriodType; STONE footsteps off the field.
+  CRYPT
+};
+
 //! @brief Component requirements for a hazard field cell type: must provide a HazardTraits<T> specialization defining its seed component,
 //! mutually-exclusive hazard type, instant-kill flag, mortality state, sprite type and NPC damage kind.
 template <typename T>
 concept ValidHazard = requires {
   typename HazardTraits<T>::SeedType;
+  typename HazardTraits<T>::SpreadPeriodType;
+  typename HazardTraits<T>::CryptSpreadPeriodType;
   typename HazardTraits<T>::ExcludeHazard;
   { HazardTraits<T>::kills_instantly } -> std::convertible_to<bool>;
   { HazardTraits<T>::mortality_state } -> std::convertible_to<Cmp::Player::Mortality::State>;
@@ -78,6 +90,12 @@ public:
     m_hazard_sm = hazard_sm;
   }
 
+  //! @brief Set the scene rules and the areas the field must never enter, then resync with the current registry:
+  //! rebuilds the cell index and restarts the spread timer, so nothing carries over from the previous scene.
+  //! @param profile The scene's rules, see HazardFieldProfile.
+  //! @param protected_areas Pixel rects the field may not seed or spread into, e.g. the crypt's start and end rooms.
+  void configure( HazardFieldProfile profile, std::vector<sf::FloatRect> protected_areas );
+
   //! @brief Spread the hazard field, then check for player and NPC collisions with it.
   //! @return The position of any newly added hazard cell, or an empty vector if none was added.
   sf::Vector2f update( sf::Time dt );
@@ -111,13 +129,23 @@ private:
   bool in_candidate_view( entt::entity entity );
 
   //! @brief Whether a candidate_view() entity can become a hazard cell: an obstacle's main block, or open
-  //! floor when HazardTraits::spreads_to_open_floor.
+  //! floor when HazardTraits::spreads_to_open_floor. Under HazardFieldProfile::CRYPT obstacles are never candidates.
   //! @param entity Entity from candidate_view().
   bool is_candidate( entt::entity entity );
 
-  //! @brief Whether a quest key (exit/crypt key) lies on this cell. Keys block the field so a level can't become unwinnable.
+  //! @brief Whether a quest item (crypt key or crypt objective jar) lies on this cell. These block the field so a level
+  //! can't become unwinnable.
   //! @param pos The cell to test.
-  bool holds_key_item( const Cmp::Position &pos );
+  bool holds_protected_item( const Cmp::Position &pos );
+
+  //! @brief Whether a crypt chest stands on this cell. Chests sit in a room's wall line, so the field stops at them
+  //! as it does at walls, rather than swallowing them and leaking through the gap.
+  //! @param pos The cell to test.
+  bool holds_chest( const Cmp::Position &pos ) const;
+
+  //! @brief Whether `pos` overlaps any of the protected areas given to configure().
+  //! @param pos The cell to test.
+  bool in_protected_area( const Cmp::Position &pos ) const;
 
   //! @brief Check for player collision with hazard fields.
   //! If a collision is detected, apply damage or instant death based on hazard type.
@@ -155,6 +183,12 @@ private:
   //! @param entity The newly added hazard cell entity.
   //! @param pos The entity's position.
   void retile_sinkhole_cell_and_neighbours( entt::entity entity, const Cmp::Position &pos );
+
+  //! @brief The current scene's rules, see configure().
+  HazardFieldProfile m_profile{ HazardFieldProfile::GRAVEYARD };
+
+  //! @brief Pixel rects the field may not seed or spread into, see configure().
+  std::vector<sf::FloatRect> m_protected_areas;
 
   //! @brief Gameplay time elapsed since the last hazard field update.
   //!

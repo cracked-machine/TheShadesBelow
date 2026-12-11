@@ -316,6 +316,13 @@ Cmp::Position get_projected_position( entt::registry &reg );
 //! @throws std::runtime_error if the player has no Cmp::TorchRadius.
 Cmp::TorchRadius &get_torch_radius( entt::registry &reg );
 
+//! @brief The radius the player's torch actually lights: Cmp::TorchRadius, widened by
+//! Cmp::Persist::CryptDarkTorchRadiusScale while the scene has a Cmp::Crypt::DarkTorch. Use this for lighting
+//! (drawing and NPC light checks), and get_torch_radius() to read or change the player's base value.
+//! @param reg reference to the entt registry
+//! @return float The light radius in pixels.
+float get_torch_light_radius( entt::registry &reg );
+
 //! @brief Get the player's stats object.
 //! @param reg reference to the entt registry
 //! @return Cmp::PlayerStats& Reference to the player's stats.

@@ -6,6 +6,8 @@
 #include <Components/Npc/HazardDamage.hpp>
 #include <Components/Persistent/CorruptionSeed.hpp>
 #include <Components/Persistent/CorruptionSpreadPeriod.hpp>
+#include <Components/Persistent/CryptCorruptionSpreadPeriod.hpp>
+#include <Components/Persistent/CryptSinkholeSpreadPeriod.hpp>
 #include <Components/Persistent/SinkholeSeed.hpp>
 #include <Components/Persistent/SinkholeSpreadPeriod.hpp>
 #include <Components/Player/Mortality.hpp>
@@ -26,6 +28,8 @@ struct HazardTraits<Cmp::SinkholeCell>
   using SeedType = Cmp::Persist::SinkholeSeed;
   //! @brief Persisted seconds between spread ticks.
   using SpreadPeriodType = Cmp::Persist::SinkholeSpreadPeriod;
+  //! @brief Persisted seconds between spread ticks under HazardFieldProfile::CRYPT.
+  using CryptSpreadPeriodType = Cmp::Persist::CryptSinkholeSpreadPeriod;
   //! @brief Hazard component type that must not already be present on a cell for it to become a sinkhole.
   using ExcludeHazard = Cmp::CorruptionCell;
   //! @brief Whether contact with this hazard kills the player/NPC outright rather than applying gradual damage.
@@ -51,6 +55,8 @@ struct HazardTraits<Cmp::CorruptionCell>
   using SeedType = Cmp::Persist::CorruptionSeed;
   //! @brief Persisted seconds between spread ticks.
   using SpreadPeriodType = Cmp::Persist::CorruptionSpreadPeriod;
+  //! @brief Persisted seconds between spread ticks under HazardFieldProfile::CRYPT.
+  using CryptSpreadPeriodType = Cmp::Persist::CryptCorruptionSpreadPeriod;
   //! @brief Hazard component type that must not already be present on a cell for it to become corrupted.
   using ExcludeHazard = Cmp::SinkholeCell;
   //! @brief Whether contact with this hazard kills the player/NPC outright rather than applying gradual damage.

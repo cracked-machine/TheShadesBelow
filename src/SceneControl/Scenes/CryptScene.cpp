@@ -1,6 +1,9 @@
 
 #include <Audio/SoundBank.hpp>
+#include <Components/Crypt/RoomEnd.hpp>
 #include <Components/Crypt/RoomStart.hpp>
+#include <Components/Obstacle.hpp>
+#include <Components/WorldTile.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/Particle/FlameParticleSprite.hpp>
 #include <Components/Particle/LavaFireballParticleSprite.hpp>
@@ -49,8 +52,13 @@
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
+#include <Systems/Threats/HazardFieldSystemImpl.hpp>
 #include <Systems/Threats/ShockwaveSystem.hpp>
 #include <Utils/Player.hpp>
+
+#include <algorithm>
+#include <cstddef>
+#include <vector>
 
 namespace Game::Scene
 {
@@ -126,6 +134,11 @@ void CryptScene::on_init()
   Factory::Shader::add_screen_shudder( m_sys.find<Sys::Store::Type::ShaderSystem>(),
                                        Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );
 
+  // hazard cells as a spreading-hazard variant's field grows; world tiles for its 3x3 spread lookups. World tiles
+  // survive the room/passage carving (obstacles are components on them), so the grid can be built now.
+  m_hazard_sm = std::make_shared<PathFinding::SpatialHashGrid>();
+  m_world_tile_sm = Factory::Pathfinding::create_world_tile_grid( m_reg );
+
   // create navmeshes for pathfinding
   m_generic_npc_navmesh = Factory::Pathfinding::create_npc_navmesh( m_reg );
   m_open_navmesh = Factory::Pathfinding::create_open_navmesh( m_reg );
@@ -169,7 +182,11 @@ void CryptScene::on_enter()
     Sys::BaseSystem::get_systems_event_queue().trigger(
         Events::UpdatePlayerPositionEvent( sf::Vector2f( Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( m_reg ) ) ) );
     m_just_spawned = false;
-    if ( Utils::Player::get_mortality( m_reg ).state != Cmp::Player::Mortality::State::DEAD ) m_variant->on_first_enter();
+    if ( Utils::Player::get_mortality( m_reg ).state != Cmp::Player::Mortality::State::DEAD )
+    {
+      m_variant->on_first_enter();
+      seed_hazard_field();
+    }
   }
 
   // prevent the player from wandering off before the scene has loaded
@@ -211,6 +228,7 @@ void CryptScene::do_update( sf::Time dt )
   if ( not paused )
   {
     m_sys.find<Sys::Store::Type::AnimSystem>().update( dt );
+    update_hazard_field( dt );
     m_sys.find<Sys::Store::Type::NpcSystem>().update( dt );
     m_sys.find<Sys::Store::Type::FootstepSystem>().update( dt );
     m_sys.find<Sys::Store::Type::LootSystem>().check_loot_collision( dt );
@@ -246,7 +264,76 @@ void CryptScene::reinit_navmesh()
   m_sys.find<Sys::Store::Type::CryptSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_loot_sm, m_item_sm );
   m_sys.find<Sys::Store::Type::LootSystem>().init( m_generic_npc_navmesh, m_player_navmesh, nullptr, m_reserved_sm, m_loot_sm, m_item_sm );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
-  m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, nullptr );
+  m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, m_hazard_sm );
+
+  // the hazard systems are shared with the graveyard: switch them to the crypt rules. The field never enters the
+  // start room (spawn/exit) or the end room (objective).
+  const auto &start_room = m_sys.find<Sys::Store::Type::CryptSystem>().get_crypt_room_start().second;
+  const auto &end_room = m_sys.find<Sys::Store::Type::CryptSystem>().get_crypt_room_end().second;
+  const std::vector<sf::FloatRect> protected_areas{ start_room, end_room };
+  auto &sinkhole_sys = m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>();
+  sinkhole_sys.init( m_reserved_sm, m_generic_npc_navmesh, m_world_tile_sm, m_loot_sm, m_item_sm, m_hazard_sm );
+  sinkhole_sys.configure( Sys::HazardFieldProfile::CRYPT, protected_areas );
+  auto &corruption_sys = m_sys.find<Sys::Store::Type::CorruptionHazardSystem>();
+  corruption_sys.init( m_reserved_sm, m_generic_npc_navmesh, m_world_tile_sm, m_loot_sm, m_item_sm, m_hazard_sm );
+  corruption_sys.configure( Sys::HazardFieldProfile::CRYPT, protected_areas );
+}
+
+void CryptScene::seed_hazard_field()
+{
+  const auto hazard = m_variant->spreading_hazard();
+  if ( hazard == Sys::Crypt::SpreadingHazard::NONE ) return;
+
+  // open floor (world tiles without an obstacle) outside the start/end rooms and off reserved cells, nearest the map centre first
+  const sf::Vector2f map_centre = m_scene_data->map_size().second / 2.f;
+  const auto &start_room = m_sys.find<Sys::Store::Type::CryptSystem>().get_crypt_room_start().second;
+  const auto &end_room = m_sys.find<Sys::Store::Type::CryptSystem>().get_crypt_room_end().second;
+  std::vector<sf::Vector2f> open_floor;
+  for ( auto [tile_entt, pos_cmp] : m_reg.view<Cmp::WorldTile, Cmp::Position>( entt::exclude<Cmp::Obstacle> ).each() )
+  {
+    if ( pos_cmp.findIntersection( start_room ) or pos_cmp.findIntersection( end_room ) ) continue;
+    if ( not m_reserved_sm->at( pos_cmp ).empty() ) continue;
+    open_floor.push_back( pos_cmp.position );
+  }
+  const auto dist_sq = [&]( sf::Vector2f pos ) { return ( pos + Constants::kGridSizePxF / 2.f - map_centre ).lengthSquared(); };
+  std::ranges::sort( open_floor, {}, dist_sq );
+  // a small pool around the centre, so the seed cell varies between crypts
+  static constexpr std::size_t kSeedPoolSize = 9;
+  open_floor.resize( std::min( open_floor.size(), kSeedPoolSize ) );
+  const std::vector<std::vector<sf::Vector2f>> candidate_sets{ std::move( open_floor ) };
+
+  if ( hazard == Sys::Crypt::SpreadingHazard::SINKHOLE )
+  {
+    for ( const auto &new_sinkhole_pos : m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().init_hazard_field( candidate_sets ) )
+    {
+      remove_floor_tile( new_sinkhole_pos );
+    }
+  }
+  else { m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().init_hazard_field( candidate_sets ); }
+}
+
+void CryptScene::update_hazard_field( sf::Time dt )
+{
+  switch ( m_variant->spreading_hazard() )
+  {
+    case Sys::Crypt::SpreadingHazard::NONE:
+      break;
+    case Sys::Crypt::SpreadingHazard::SINKHOLE:
+      // a new sinkhole cell takes the floor tile under it
+      if ( auto pos = m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().update( dt ); pos != sf::Vector2f{ 0, 0 } ) { remove_floor_tile( pos ); }
+      break;
+    case Sys::Crypt::SpreadingHazard::CORRUPTION:
+      m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().update( dt );
+      break;
+  }
+}
+
+void CryptScene::remove_floor_tile( sf::Vector2f pos )
+{
+  for ( auto [floor_entt, floor_mesh] : m_reg.view<Sprites::FloorMesh>().each() )
+  {
+    floor_mesh.remove_tile( pos );
+  }
 }
 
 entt::registry &CryptScene::registry() { return m_reg; }

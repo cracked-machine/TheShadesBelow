@@ -13,11 +13,18 @@ uniform vec2 view_top_left;
 // world-space size of the current view
 uniform vec2 view_size;
 
-// The overal size of the torchlight radius
+// Light radius of the player's own torch
 uniform float torch_radius;
+// Light radius of every other light (world torches, flames, wisps, ghost graves)
+uniform float light_radius;
+// Index into torch_world_pos of the player's own torch, or -1 when it isn't lit
+uniform int player_torch_index;
 
 // normalised player fear (0..1), pushes NIGHT_ALPHA_BASE up towards NIGHT_ALPHA_BASE + NIGHT_ALPHA_FEAR_RANGE
 uniform float fear;
+
+// 0 = normal night, 1 = fully opaque outside light sources (e.g. the Lights crypt with its lights out); lights still cut through
+uniform float blackout;
 
 // player position in world space
 const int MAX_TORCH_COUNT = 40;
@@ -95,7 +102,8 @@ float player_torch_pixel( vec2 frag_coord, int torch_idx )
   float flicker1 = norm_sin( time * TORCH_EDGE_FLICKER_FREQ * 1.0 ) * 0.5;
   float flicker2 = norm_sin( time * TORCH_EDGE_FLICKER_FREQ * 2.3 ) * 0.3;
   float flicker3 = norm_sin( time * TORCH_EDGE_FLICKER_FREQ * 0.7 ) * 0.2;
-  float flickered_radius = torch_radius * ( 1.0 + ( flicker1 + flicker2 + flicker3 ) * TORCH_EDGE_FLICKER_PERCENT );
+  float base_radius = torch_idx == player_torch_index ? torch_radius : light_radius;
+  float flickered_radius = base_radius * ( 1.0 + ( flicker1 + flicker2 + flicker3 ) * TORCH_EDGE_FLICKER_PERCENT );
 
   float dist_to_player = length( frag_coord - torch_world_pos[torch_idx] );
 
@@ -268,6 +276,7 @@ void main()
   // as fear approaches its max (the mirror image of fear_distortion.frag's exponential ease-in).
   float fear_curve = log( 1.0 + NIGHT_ALPHA_LOG_K * fear ) / log( 1.0 + NIGHT_ALPHA_LOG_K );
   float night_alpha = NIGHT_ALPHA_BASE + fear_curve * NIGHT_ALPHA_FEAR_RANGE;
+  night_alpha = mix( night_alpha, 1.0, blackout );
   sampled_color.a *= mix( night_alpha, TORCH_ALPHA, frag_coord_light_amount );
 
   out_color = sampled_color;

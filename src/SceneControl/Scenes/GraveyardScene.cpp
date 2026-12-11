@@ -422,6 +422,9 @@ void GraveyardScene::reinit_system_spatial_maps()
                                                              m_hazard_sm );
   m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().init( m_reserved_sm, m_generic_npc_navmesh, m_world_tile_sm, m_loot_sm, m_item_sm,
                                                                m_hazard_sm );
+  // the hazard systems are shared with the crypt: restore the graveyard rules and re-index this registry's cells
+  m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().configure( Sys::HazardFieldProfile::GRAVEYARD, {} );
+  m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().configure( Sys::HazardFieldProfile::GRAVEYARD, {} );
 }
 
 entt::registry &GraveyardScene::registry() { return m_reg; }

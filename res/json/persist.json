@@ -180,6 +180,14 @@
     "detail": "Broom flight: max vertical oscillation amplitude (px)",
     "format": "%.1f"
   },
+  "WorldLightRadius": {
+    "type": "float",
+    "value": 32.0,
+    "min_value": 8.0,
+    "max_value": 256.0,
+    "detail": "Radius of every light except the player's torch (world torches, flames, wisps)",
+    "format": "%.0f px"
+  },
   "WormholeAbortThreshold": {
     "type": "float",
     "value": 1.0,
@@ -405,6 +413,22 @@
     "detail": "Seconds between corruption spread ticks (at most one new cell per tick)",
     "format": "%.1f seconds"
   },
+  "CryptCorruptionSpreadPeriod": {
+    "type": "float",
+    "value": 0.75,
+    "min_value": 0.1,
+    "max_value": 30.0,
+    "detail": "Seconds between corruption spread ticks in the Corruption crypt (at most one new cell per tick)",
+    "format": "%.2f seconds"
+  },
+  "CryptDarkTorchRadiusScale": {
+    "type": "float",
+    "value": 2.0,
+    "min_value": 1.0,
+    "max_value": 4.0,
+    "detail": "Player torch radius multiplier in the dark Sinkholes/Corruption crypts",
+    "format": "%.1fx"
+  },
   "CryptNpcSpawnCount": {
     "type": "int",
     "value": 5,
@@ -421,12 +445,20 @@
     "detail": "Crypt Shuffke Timeout",
     "format": "%.1f"
   },
+  "CryptSinkholeSpreadPeriod": {
+    "type": "float",
+    "value": 2.0,
+    "min_value": 0.1,
+    "max_value": 30.0,
+    "detail": "Seconds between sinkhole spread ticks in the Sinkholes crypt (at most one new cell per tick)",
+    "format": "%.1f seconds"
+  },
   "CryptVariantOverride": {
     "type": "int",
     "value": -1,
     "min_value": -1,
-    "max_value": 1,
-    "detail": "Crypt Variant (-1 = random, 0 = Classic, 1 = Open)",
+    "max_value": 2,
+    "detail": "Crypt Variant (-1 = random, 0 = Classic, 1 = Sinkholes, 2 = Corruption)",
     "format": "%d"
   },
   "DespairHealthDmgPerSec": {

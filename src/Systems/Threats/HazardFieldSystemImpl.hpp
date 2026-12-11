@@ -2,6 +2,8 @@
 #define SRC_SYSTEMS_THREATS_HAZARDFIELDSYSTEMIMPL_HPP__
 
 #include <Components/AnimData.hpp>
+#include <Components/Crypt/Chest.hpp>
+#include <Components/Crypt/PassageSpikeTrap.hpp>
 #include <Components/Hazard/CorruptionCell.hpp>
 #include <Components/Hazard/SinkholeCell.hpp>
 #include <Components/Hazard/SinkholeCorners.hpp>
@@ -126,6 +128,17 @@ HazardFieldSystem<HazardType>::HazardFieldSystem( entt::registry &reg, sf::Rende
 {
 }
 
+//! @copydoc HazardFieldSystem::configure()
+template <ValidHazard HazardType>
+void HazardFieldSystem<HazardType>::configure( HazardFieldProfile profile, std::vector<sf::FloatRect> protected_areas )
+{
+  m_profile = profile;
+  m_protected_areas = std::move( protected_areas );
+  m_spread_update_timer = sf::Time::Zero;
+  // this system is shared by every scene: drop any cells indexed from the previous scene's registry
+  rebuild_field_sm();
+}
+
 //! @copydoc HazardFieldSystem::update()
 template <ValidHazard HazardType>
 sf::Vector2f HazardFieldSystem<HazardType>::update( sf::Time dt )
@@ -150,7 +163,8 @@ auto HazardFieldSystem<HazardType>::candidate_view()
 {
   // every world tile (Cmp::WorldTile) is a candidate. Obstacle caps sit over a neighbouring world position and are
   // removed implicitly along with their obstacle by Factory::Obstacle::remove_obstacle(); loot/NPC containers and walls
-  // are never swallowed. Multiblocks, the exit, the spawn area and world items are excluded via reserved_sm by the callers.
+  // are never swallowed. Multiblocks, the exit, the spawn area and world items are excluded via reserved_sm by the callers,
+  // and crypt chests via holds_chest().
   return reg().template view<Cmp::WorldTile, Cmp::Position>( Detail::CandidateExclude<HazardType, typename Traits::ExcludeHazard>{} );
 }
 
@@ -169,6 +183,8 @@ bool HazardFieldSystem<HazardType>::is_candidate( entt::entity entity )
   // obstacles: only the main block (caps are handled by candidate_view()); open floor: only if this hazard type spreads onto it
   if ( reg().template all_of<Cmp::Obstacle>( entity ) )
   {
+    // crypt walls are obstacles: the crypt field creeps along passages and rooms only
+    if ( m_profile == HazardFieldProfile::CRYPT ) return false;
     const auto *anim_cmp = reg().template try_get<Cmp::AnimData>( entity );
     return anim_cmp and anim_cmp->m_sprite_type.contains( ".main" );
   }
@@ -214,7 +230,7 @@ std::vector<sf::Vector2f> HazardFieldSystem<HazardType>::init_hazard_field( std:
     {
       const Cmp::Position candidate_pos( candidate, Constants::kGridSizePxF );
       if ( reserved_sm and not reserved_sm->at( candidate_pos ).empty() ) continue;
-      if ( holds_key_item( candidate_pos ) ) continue;
+      if ( holds_protected_item( candidate_pos ) or in_protected_area( candidate_pos ) or holds_chest( candidate_pos ) ) continue;
 
       const auto it = seed_cells.find( cell_key( candidate ) );
       if ( it == seed_cells.end() ) continue;
@@ -272,7 +288,18 @@ void HazardFieldSystem<HazardType>::promote_to_hazard_cell( entt::entity entity,
     }
   }
 
-  // ...and any dropped world item. Keys never get here: holds_key_item() keeps the field off their cells.
+  // ...and any crypt spike trap: the floor it was set into is gone
+  std::vector<entt::entity> swallowed_spikes;
+  for ( auto [spike_entt, spike_cmp] : reg().template view<Cmp::Crypt::PassageSpikeTrap>().each() )
+  {
+    if ( pos.findIntersection( sf::FloatRect( spike_cmp, Constants::kGridSizePxF ) ) ) swallowed_spikes.push_back( spike_entt );
+  }
+  for ( auto spike_entt : swallowed_spikes )
+  {
+    reg().destroy( spike_entt );
+  }
+
+  // ...and any dropped world item. Quest items never get here: holds_protected_item() keeps the field off their cells.
   if ( auto item_sm = m_item_sm.lock() )
   {
     for ( auto item_entt : item_sm->at( pos ) )
@@ -283,9 +310,9 @@ void HazardFieldSystem<HazardType>::promote_to_hazard_cell( entt::entity entity,
   }
 }
 
-//! @copydoc HazardFieldSystem::holds_key_item()
+//! @copydoc HazardFieldSystem::holds_protected_item()
 template <ValidHazard HazardType>
-bool HazardFieldSystem<HazardType>::holds_key_item( const Cmp::Position &pos )
+bool HazardFieldSystem<HazardType>::holds_protected_item( const Cmp::Position &pos )
 {
   const auto item_sm = m_item_sm.lock();
   if ( not item_sm ) return false;
@@ -294,8 +321,27 @@ bool HazardFieldSystem<HazardType>::holds_key_item( const Cmp::Position &pos )
                               {
                                 if ( not reg().valid( item_entt ) ) return false;
                                 const auto *item_cmp = reg().template try_get<Cmp::WorldItem>( item_entt );
-                                return item_cmp and item_cmp->item_type == "item.cryptkey";
+                                return item_cmp and ( item_cmp->item_type == "item.cryptkey" or
+                                                      item_cmp->item_type.str().starts_with( "item.preservedjar" ) );
                               } );
+}
+
+//! @copydoc HazardFieldSystem::holds_chest()
+template <ValidHazard HazardType>
+bool HazardFieldSystem<HazardType>::holds_chest( const Cmp::Position &pos ) const
+{
+  for ( auto [chest_entt, chest_cmp, chest_pos] : reg().template view<Cmp::Crypt::Chest, Cmp::Position>().each() )
+  {
+    if ( pos.findIntersection( chest_pos ) ) return true;
+  }
+  return false;
+}
+
+//! @copydoc HazardFieldSystem::in_protected_area()
+template <ValidHazard HazardType>
+bool HazardFieldSystem<HazardType>::in_protected_area( const Cmp::Position &pos ) const
+{
+  return std::ranges::any_of( m_protected_areas, [&]( const sf::FloatRect &area ) { return area.findIntersection( pos ).has_value(); } );
 }
 
 //! @copydoc HazardFieldSystem::rebuild_field_sm()
@@ -370,7 +416,10 @@ template <ValidHazard HazardType>
 sf::Vector2f HazardFieldSystem<HazardType>::update_hazard_field( sf::Time dt )
 {
   m_spread_update_timer += dt;
-  const sf::Time spread_period = sf::seconds( Sys::PersistSystem::get<typename Traits::SpreadPeriodType>( reg() ).get_value() );
+  const float spread_period_secs = m_profile == HazardFieldProfile::CRYPT
+                                       ? Sys::PersistSystem::get<typename Traits::CryptSpreadPeriodType>( reg() ).get_value()
+                                       : Sys::PersistSystem::get<typename Traits::SpreadPeriodType>( reg() ).get_value();
+  const sf::Time spread_period = sf::seconds( spread_period_secs );
   if ( m_spread_update_timer < spread_period ) return {};
   m_spread_update_timer = sf::Time::Zero;
 
@@ -398,7 +447,7 @@ sf::Vector2f HazardFieldSystem<HazardType>::update_hazard_field( sf::Time dt )
     {
       if ( not hazard_hitbox.findIntersection( candidate_pos_cmp ) ) return false;
       if ( reserved_sm and not reserved_sm->at( candidate_pos_cmp ).empty() ) return false;
-      if ( holds_key_item( candidate_pos_cmp ) ) return false;
+      if ( holds_protected_item( candidate_pos_cmp ) or in_protected_area( candidate_pos_cmp ) or holds_chest( candidate_pos_cmp ) ) return false;
       if ( not is_candidate( candidate_entity ) ) return false;
       SPDLOG_DEBUG( "Hazard candidate cell {}", static_cast<uint32_t>( candidate_entity ) );
 
@@ -478,8 +527,9 @@ void HazardFieldSystem<HazardType>::check_player_hazard_field_collision()
 
     if constexpr ( Traits::sprite_type == "sprite.graveyard.hazard.corruption" )
     {
-      // default to the corruption-field footstep SFX; a hazard hit below overrides it with MUD
-      reg().template emplace_or_replace<Cmp::Player::Footstep>( Utils::Player::get_entity( m_reg ), Cmp::Player::Footstep::Type::GRASS );
+      // default to the scene's footstep SFX; a hazard hit below overrides it with MUD
+      const auto default_footstep = m_profile == HazardFieldProfile::CRYPT ? Cmp::Player::Footstep::Type::STONE : Cmp::Player::Footstep::Type::GRASS;
+      reg().template emplace_or_replace<Cmp::Player::Footstep>( Utils::Player::get_entity( m_reg ), default_footstep );
     }
 
     // flying over hazards - no falling/decay/damage

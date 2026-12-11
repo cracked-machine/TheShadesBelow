@@ -5,6 +5,7 @@
 #include <Components/RectBounds.hpp>
 #include <entt/entity/registry.hpp>
 
+#include <optional>
 #include <span>
 #include <type_traits>
 #include <vector>
@@ -107,10 +108,14 @@ inline bool any_lethal_hazard( entt::registry &reg, const Cmp::RectBounds &rect 
 //! queries (e.g. per A* neighbour) don't re-walk the registry.
 struct LightSources
 {
-  //! @brief Centres of circular light sources; all share the player's torch radius.
+  //! @brief Centres of circular light sources other than the player's torch; all share `radius`.
   std::vector<sf::Vector2f> circles;
-  //! @brief Radius applied to every entry in `circles`.
+  //! @brief Radius applied to every entry in `circles` (Cmp::Persist::WorldLightRadius).
   float radius{ 0.f };
+  //! @brief Centre of the player's lit torch, if any; lights within `player_torch_radius`.
+  std::optional<sf::Vector2f> player_torch;
+  //! @brief Radius of the player's torch (Cmp::TorchRadius).
+  float player_torch_radius{ 0.f };
   //! @brief Lava pit cells; these light anything whose 1.5x grid hitbox overlaps them.
   std::vector<Cmp::Position> lava;
 
@@ -127,7 +132,7 @@ struct LightSources
   bool blocks( const Cmp::Position &pos, std::span<const Cmp::Position> exempt ) const;
 
 private:
-  bool circle_lights( const sf::Vector2f &centre, const Cmp::Position &pos ) const;
+  static bool circle_lights( const sf::Vector2f &centre, float circle_radius, const Cmp::Position &pos );
   static bool lava_lights( const Cmp::Position &lava_cell, const Cmp::Position &pos );
 };
 

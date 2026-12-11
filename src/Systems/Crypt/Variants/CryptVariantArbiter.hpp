@@ -16,7 +16,7 @@ class CryptVariantArbiter
 {
 public:
   //! @brief Creates a variant bound to the crypt/passage toolkits
-  using Maker = std::function<std::unique_ptr<CryptVariant>( CryptSystem &, PassageSystem & )>;
+  using Factory = std::function<std::unique_ptr<CryptVariant>( CryptSystem &, PassageSystem & )>;
 
   //! @brief Register a variant type. Registration order defines the index used by pick()'s override.
   //! @tparam T A CryptVariant subclass constructible from (CryptSystem &, PassageSystem &)
@@ -25,9 +25,8 @@ public:
   template <typename T>
   void register_variant( std::string name, unsigned weight )
   {
-    m_entries.push_back( Entry{ std::move( name ), weight,
-                                []( CryptSystem &crypt, PassageSystem &passages ) -> std::unique_ptr<CryptVariant>
-                                { return std::make_unique<T>( crypt, passages ); } } );
+    m_entries.push_back( Entry{ std::move( name ), weight, []( CryptSystem &crypt, PassageSystem &passages ) -> std::unique_ptr<CryptVariant>
+    { return std::make_unique<T>( crypt, passages ); } } );
   }
 
   //! @brief Create a variant.
@@ -52,7 +51,7 @@ private:
     //! @brief Relative chance of being picked
     unsigned weight;
     //! @brief Factory
-    Maker make;
+    Factory factory;
   };
 
   //! @brief Registered variants, in registration order

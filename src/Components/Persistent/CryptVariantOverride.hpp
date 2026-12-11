@@ -6,7 +6,7 @@ namespace Game::Cmp::Persist
 {
 
 //! @brief Forces a specific crypt variant by its registration index in Sys::Crypt::CryptVariantArbiter
-//! (0 = Classic, 1 = Open). -1 (or any out-of-range value) picks a variant at random.
+//! (0 = Classic, 1 = Open, 2 = Sinkholes, 3 = Corruption). -1 (or any out-of-range value) picks a variant at random.
 class CryptVariantOverride : public BasePersistent<int>
 {
 public:
@@ -14,7 +14,7 @@ public:
   //! @param value initial variant index
   //! @param min_value minimum allowed index
   //! @param max_value maximum allowed index
-  CryptVariantOverride( int value = -1, int min_value = -1, int max_value = 0 )
+  CryptVariantOverride( int value = -1, int min_value = -1, int max_value = 2 )
       : BasePersistent<int>( value, min_value, max_value )
   {
   }

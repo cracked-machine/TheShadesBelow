@@ -1146,7 +1146,7 @@
     "sprite": { "name": "sprite.item.preservedjar.heart" },
     "consumable": "none",
     "stackable": false,
-    "auto_pickup": false,
+    "auto_pickup": true,
     "shop": { "enabled": false, "base_price": 10 },
     "damage_to_weapon": { "pickaxe": 0, "axe": 0, "shovel": 0, "bow": 5, "gun": 0 },
     "actions": [
@@ -1164,7 +1164,7 @@
     "sprite": { "name": "sprite.item.preservedjar.brain" },
     "consumable": "none",
     "stackable": false,
-    "auto_pickup": false,
+    "auto_pickup": true,
     "shop": { "enabled": false, "base_price": 10 },
     "damage_to_weapon": { "pickaxe": 0, "axe": 0, "shovel": 0, "bow": 5, "gun": 0 },
     "actions": [
@@ -1182,7 +1182,7 @@
     "sprite": { "name": "sprite.item.preservedjar.lungs" },
     "consumable": "none",
     "stackable": false,
-    "auto_pickup": false,
+    "auto_pickup": true,
     "shop": { "enabled": false, "base_price": 10 },
     "damage_to_weapon": { "pickaxe": 0, "axe": 0, "shovel": 0, "bow": 5, "gun": 0 },
     "actions": [

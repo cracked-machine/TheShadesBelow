@@ -59,8 +59,21 @@ protected:
   void do_update( [[maybe_unused]] sf::Time dt ) override;
 
 private:
-  //! @brief Re-wires the freshly (re)created navmeshes into the systems that depend on them
+  //! @brief Re-wires the freshly (re)created navmeshes into the systems that depend on them, and switches the shared
+  //! hazard field systems to the crypt rules
   void reinit_navmesh();
+
+  //! @brief Seed the variant's spreading hazard (see Sys::Crypt::CryptVariant::spreading_hazard()) on open floor near
+  //! the map centre. Does nothing for variants without one.
+  void seed_hazard_field();
+
+  //! @brief Spread the variant's hazard field and check for collisions with it; removes the floor under new sinkhole cells.
+  //! @param dt The time elapsed since the last update
+  void update_hazard_field( sf::Time dt );
+
+  //! @brief Remove the floor mesh tile at a position, e.g. under a sinkhole cell
+  //! @param pos Pixel position of the cell
+  void remove_floor_tile( sf::Vector2f pos );
 
   //! @brief Shared sound bank used to play/stop crypt-related audio
   Audio::SoundBank &m_sound_bank;

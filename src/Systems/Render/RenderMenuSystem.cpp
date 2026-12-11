@@ -28,6 +28,9 @@
 #include <Components/Persistent/CorruptionDamage.hpp>
 #include <Components/Persistent/CorruptionSeed.hpp>
 #include <Components/Persistent/CorruptionSpreadPeriod.hpp>
+#include <Components/Persistent/CryptCorruptionSpreadPeriod.hpp>
+#include <Components/Persistent/CryptDarkTorchRadiusScale.hpp>
+#include <Components/Persistent/CryptSinkholeSpreadPeriod.hpp>
 #include <Components/Persistent/CryptNpcSpawnCount.hpp>
 #include <Components/Persistent/CryptShuffleTimeout.hpp>
 #include <Components/Persistent/CryptVariantOverride.hpp>
@@ -179,6 +182,7 @@
 #include <Components/Persistent/VillageBuildingMaxArea.hpp>
 #include <Components/Persistent/VillageBuildingMaxCount.hpp>
 #include <Components/Persistent/VillageBuildingMinArea.hpp>
+#include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
 #include <Components/Persistent/WormholeSeed.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
@@ -361,6 +365,9 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
       pending_resolution = DisplaySettings::resolutions[current_resolution];
     }
 
+    render_setting<Cmp::Persist::WorldLightRadius>();
+    render_setting<Cmp::Persist::CryptDarkTorchRadiusScale>();
+
     begin_settings_section( "Player Settings" );
 
     render_setting<Cmp::Persist::PlayerAnimStrideLength>();
@@ -463,6 +470,8 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::CorruptionDamage>();
     render_setting<Cmp::Persist::CorruptionSpreadPeriod>();
     render_setting<Cmp::Persist::SinkholeSpreadPeriod>();
+    render_setting<Cmp::Persist::CryptCorruptionSpreadPeriod>();
+    render_setting<Cmp::Persist::CryptSinkholeSpreadPeriod>();
     render_setting<Cmp::Persist::HazardBalanceOverlap>();
     render_setting<Cmp::Persist::HazardBalanceTimeout>();
     render_setting<Cmp::Persist::LightningDamage>();

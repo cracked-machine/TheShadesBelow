@@ -425,12 +425,16 @@ void InventorySystem::swap_inventory( bool whole_stack )
   }
 
   // if player is standing next to a Cmp::Crypt::ObjectiveMultiblock let them activate it without dropping the inventory item.
-  // Once activated it has nothing left to give, so E picks up the preserved jar it dropped beside it
+  // This holds after activation too: E is polled every frame, so the press that opens it is still held on the next frame,
+  // when the objective already counts as activated. Standing on an item (e.g. the preserved jar it dropped) still swaps
   for ( auto [objective_entt, objective_mb_cmp] : reg().view<Cmp::Crypt::ObjectiveMultiBlock>().each() )
   {
-    if ( objective_mb_cmp.get_activation_count() >= objective_mb_cmp.get_activation_threshold() ) continue;
     if ( not Utils::Player::is_player_near( reg(), objective_mb_cmp ) ) continue;
-    return;
+    const auto standing_on = Cmp::RectBounds::scaled( Utils::Player::get_position( reg() ), 0.5 );
+    const auto world_items = reg().view<Cmp::WorldItem, Cmp::Position>( entt::exclude<Cmp::PlantMultiBlock> );
+    const bool on_world_item = std::ranges::any_of( world_items, [&]( entt::entity item_entt )
+                                                    { return standing_on.findIntersection( world_items.get<Cmp::Position>( item_entt ) ).has_value(); } );
+    if ( not on_world_item ) return;
   }
 
   // if player is facing a Cmp::Altar::MultiBlock let them make an offering (blood or item) without dropping the inventory item

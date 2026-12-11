@@ -2,7 +2,8 @@
 
 #include <Components/Random.hpp>
 #include <Systems/Crypt/Variants/ClassicCryptVariant.hpp>
-#include <Systems/Crypt/Variants/OpenCryptVariant.hpp>
+#include <Systems/Crypt/Variants/CorruptionCryptVariant.hpp>
+#include <Systems/Crypt/Variants/SinkholeCryptVariant.hpp>
 
 #include <spdlog/spdlog.h>
 
@@ -13,9 +14,11 @@ namespace Game::Sys::Crypt
 
 CryptVariantArbiter CryptVariantArbiter::with_default_variants()
 {
+  // Be sure to adjust max size of CryptVariantOverride to match this number of variants.
   CryptVariantArbiter arbiter;
-  arbiter.register_variant<ClassicCryptVariant>( "Classic", 3 ); // index 0
-  arbiter.register_variant<OpenCryptVariant>( "Open", 1 );       // index 1
+  arbiter.register_variant<ClassicCryptVariant>( "Classic", 1 );       // index 0
+  arbiter.register_variant<SinkholeCryptVariant>( "Sinkholes", 1 );    // index 1
+  arbiter.register_variant<CorruptionCryptVariant>( "Corruption", 1 ); // index 2
   return arbiter;
 }
 
@@ -54,7 +57,7 @@ std::unique_ptr<CryptVariant> CryptVariantArbiter::pick( CryptSystem &crypt, Pas
     SPDLOG_INFO( "Crypt variant picked at random: {}", chosen->name );
   }
 
-  return chosen->make( crypt, passages );
+  return chosen->factory( crypt, passages );
 }
 
 } // namespace Game::Sys::Crypt

@@ -4,6 +4,7 @@
 #include <Components/AbsoluteAlpha.hpp>
 #include <Components/AbsoluteRenderOffset.hpp>
 #include <Components/AnimData.hpp>
+#include <Components/Crypt/DarkTorch.hpp>
 #include <Components/DamagePopup.hpp>
 #include <Components/Direction.hpp>
 #include <Components/Grave/PlantMultiBlock.hpp>
@@ -18,6 +19,7 @@
 #include <Components/LerpPosition.hpp>
 #include <Components/Npc/SummonOffering.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
+#include <Components/Persistent/CryptDarkTorchRadiusScale.hpp>
 #include <Components/Persistent/DiggingCooldownThreshold.hpp>
 #include <Components/Persistent/InventorySlotCount.hpp>
 #include <Components/Persistent/InventoryStackSize.hpp>
@@ -523,6 +525,13 @@ Cmp::TorchRadius &get_torch_radius( entt::registry &reg )
   if ( not torch_radius ) throw std::runtime_error( "Player entt has no component: Cmp::TorchRadius" );
   SPDLOG_DEBUG( "Cmp::TorchRadius == {}", torch_radius->value );
   return *torch_radius;
+}
+
+float get_torch_light_radius( entt::registry &reg )
+{
+  const float radius = get_torch_radius( reg ).value;
+  if ( reg.view<Cmp::Crypt::DarkTorch>().empty() ) return radius;
+  return radius * Sys::PersistSystem::get<Cmp::Persist::CryptDarkTorchRadiusScale>( reg ).get_value();
 }
 
 Cmp::PlayerStats &get_stats( entt::registry &reg )

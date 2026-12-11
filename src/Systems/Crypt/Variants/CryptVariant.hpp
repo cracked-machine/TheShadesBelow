@@ -16,6 +16,16 @@ namespace Game::Sys { class CryptSystem; }
 namespace Game::Sys::Crypt
 {
 
+//! @brief A hazard field (see Sys::HazardFieldSystem) that CryptScene seeds at the map centre and spreads for a variant.
+enum class SpreadingHazard {
+  //! No spreading hazard
+  NONE,
+  //! Sys::SinkHoleHazardSystem
+  SINKHOLE,
+  //! Sys::CorruptionHazardSystem
+  CORRUPTION
+};
+
 //! @brief A crypt design: the policy for its layout, passages, open/shuffle behaviour, hazards and NPCs.
 //! Composes the primitives of Sys::CryptSystem and Sys::PassageSystem. Override the hooks to make a new variant,
 //! then register it in CryptVariantArbiter::with_default_variants().
@@ -51,6 +61,10 @@ public:
   //! @brief Build the rooms. Default: end room, closed rooms (layout_params()), cached passage connections, interior walls.
   //! @param map_size_grid Map size in grid cells
   virtual void generate( sf::Vector2u map_size_grid );
+
+  //! @brief The hazard field CryptScene seeds at the map centre after on_first_enter() and spreads every frame.
+  //! The variant owns the choice; the scene owns the hazard systems. Default: none.
+  [[nodiscard]] virtual SpreadingHazard spreading_hazard() const { return SpreadingHazard::NONE; }
 
   // ---- lifecycle ----
 

@@ -8,7 +8,10 @@
 #include <Components/Direction.hpp>
 #include <Components/FootStepAlpha.hpp>
 #include <Components/FootStepTimer.hpp>
+#include <Components/Hazard/CorruptionCell.hpp>
+#include <Components/Hazard/SinkholeCell.hpp>
 #include <Components/Obstacle.hpp>
+#include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/SpawnArea.hpp>
@@ -31,6 +34,23 @@
 
 namespace Game::Sys
 {
+
+namespace
+{
+//! @brief Whether a sinkhole or corruption cell covers the grid cell at `pos`.
+//! @param reg The scene registry.
+//! @param pos Top-left pixel position of the grid cell.
+bool on_hazard_cell( entt::registry &reg, sf::Vector2f pos )
+{
+  const sf::FloatRect cell( pos, Constants::kGridSizePxF );
+  const auto covers = [&]( const Cmp::Position &hazard_pos ) { return cell.findIntersection( hazard_pos ).has_value(); };
+  for ( auto [entt, hazard_cmp, hazard_pos] : reg.view<Cmp::SinkholeCell, Cmp::Position>().each() )
+    if ( covers( hazard_pos ) ) return true;
+  for ( auto [entt, hazard_cmp, hazard_pos] : reg.view<Cmp::CorruptionCell, Cmp::Position>().each() )
+    if ( covers( hazard_pos ) ) return true;
+  return false;
+}
+} // namespace
 
 PassageSystem::PassageSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
     : Game::Sys::BaseSystem( reg, window, sound_bank )
@@ -87,10 +107,19 @@ void PassageSystem::add_spike_traps()
   // static int max_num_spike_traps = 3;
   std::set<int> passage_ids_used;
 
+  // spawn tiles are authored wider than Cmp::Crypt::RoomStart's bounds, so passages can run across them
+  Scene::SceneDataSharedPtr crypt_scene_data = m_crypt_scene_data.lock();
+  if ( not crypt_scene_data ) throw std::runtime_error( "Unable to lock Scene::SceneDataWeakPtr" );
+  const sf::FloatRect spawn_area = crypt_scene_data->get_spawn_area_bounds();
+
   auto pblock_view = reg().view<Cmp::Crypt::PassageBlock>();
   for ( auto [pblock_entt, pblock_cmp] : pblock_view.each() )
   {
     if ( passage_ids_used.contains( static_cast<int>( pblock_cmp.m_passage_id ) ) ) continue;
+    // never in the player's spawn area
+    if ( spawn_area.findIntersection( sf::FloatRect( pblock_cmp, Constants::kGridSizePxF ) ) ) continue;
+    // the passage network finishes spawning after a crypt hazard field may have started: no spikes in it
+    if ( on_hazard_cell( reg(), pblock_cmp ) ) continue;
     passage_ids_used.insert( static_cast<int>( pblock_cmp.m_passage_id ) );
     Factory::Crypt::add_spike_trap( reg(), pblock_entt, static_cast<int>( pblock_cmp.m_passage_id ) );
   }
