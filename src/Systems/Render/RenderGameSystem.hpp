@@ -79,7 +79,10 @@ public:
   //! @brief Update the camera center on the player using lerp for smooth transform. Call once per frame, before
   //! render_game() and anything else that needs this frame's world view.
   //! @param dt
-  void update_camera( sf::Time dt );
+  //! @param map_size_px The current scene's map size in pixels, see SceneData::map_size(). Only used by the debug
+  //! full-map view (Cmp::SceneSettings::FullMapView); passed each frame because scenes resumed from the stack
+  //! (e.g. the graveyard) don't call init_world_view() again.
+  void update_camera( sf::Time dt, sf::Vector2f map_size_px );
 
   //! @brief Entrypoint for rendering the game world. Draws into the frame that SceneManager::update() clears beforehand
   //! and presents afterwards; OverlayArbitrationSystem::update draws the overlays on top of it.
@@ -91,8 +94,7 @@ public:
   void render_game( sf::Time dt, const PathFinding::SpatialHashGridSharedPtr &render_position_grid = nullptr );
 
   //! @brief This should be called by scene "on enter" functions.
-  //! @param map_size_px The scene's map size in pixels, see SceneData::map_size(). Used by the debug full-map view.
-  void init_world_view( sf::Vector2f map_size_px );
+  void init_world_view();
 
   //! @brief Hold the world view centred on a fixed world position instead of following the player, e.g. for a scene
   //! whose whole room is shown at once.
@@ -230,9 +232,6 @@ private:
 
   //! @brief While set, the world view stays centred here instead of following the player. See lock_camera().
   std::optional<sf::Vector2f> m_camera_lock;
-
-  //! @brief Current scene's map size in pixels, set by init_world_view(). Used by the debug full-map view.
-  sf::Vector2f m_map_size_px{ 0.f, 0.f };
 
   //! @brief Copy of the window contents taken when the z-order loop reaches a post-process shader, which is then
   //! drawn into that shader's render texture. Reused across passes and frames.

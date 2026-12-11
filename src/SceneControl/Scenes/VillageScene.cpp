@@ -164,7 +164,7 @@ void VillageScene::on_init()
   m_reg.emplace<Sprites::FloorMesh>( floor_entity, level_gen.get_void_sm(), m_scene_data, "sprite.graveyard.floor" );
   m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
 
-  m_sys.find<Sys::Store::Type::RenderGameSystem>().init_world_view( m_scene_data->map_size().second );
+  m_sys.find<Sys::Store::Type::RenderGameSystem>().init_world_view();
 }
 
 void VillageScene::on_enter()
@@ -275,7 +275,7 @@ void VillageScene::do_update( sf::Time dt )
 
   // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
   PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused ) );
-  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt ) );
+  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second ) );
   PROFILED( m_sys.find<Sys::Store::Type::VisibilityMaskRenderSystem>().update( world_dt ) );
   PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt ) );
   // HUD, tooltip, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.

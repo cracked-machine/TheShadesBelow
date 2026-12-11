@@ -229,7 +229,7 @@ void GraveyardScene::on_init()
   auto &floor_mesh = m_reg.emplace<Sprites::FloorMesh>( floor_entity, level_gen.get_void_sm(), m_scene_data, "sprite.graveyard.floor" );
   m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
 
-  m_sys.find<Sys::Store::Type::RenderGameSystem>().init_world_view( m_scene_data->map_size().second );
+  m_sys.find<Sys::Store::Type::RenderGameSystem>().init_world_view();
 
   // one hazard field per map quadrant, seeded on a random open tile in that quadrant: two sinkholes and two
   // corruption fields, shuffled across the quadrants. The reserved path cross keeps each field in its quadrant.
@@ -396,7 +396,7 @@ void GraveyardScene::do_update( sf::Time dt )
 
   // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
   PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused ) );
-  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt ) );
+  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second ) );
   // pass the static render grid, otherwise ZOrderQueue::queue_positioned() scans every positioned entity each frame
   PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt, m_render_position_sm ) );
   // HUD, shop, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.

@@ -162,7 +162,7 @@ void RuinSceneLowerFloor::on_enter()
     if ( m_sound_bank.get_music( "ruin_music" ).getStatus() != sf::Sound::Status::Playing ) { m_sound_bank.get_music( "ruin_music" ).play(); }
   }
 
-  m_sys.find<Sys::Store::Type::RenderGameSystem>().init_world_view( m_scene_data->map_size().second );
+  m_sys.find<Sys::Store::Type::RenderGameSystem>().init_world_view();
 
   // prevent residual lerp movements from previous scene causing havoc in the new one
   Utils::Player::remove_lerp_cmp( m_reg );
@@ -248,7 +248,7 @@ void RuinSceneLowerFloor::do_update( sf::Time dt )
 
   // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
   m_sys.find<Store::Type::ShaderSystem>().update( dt, paused );
-  m_sys.find<Store::Type::RenderGameSystem>().update_camera( world_dt );
+  m_sys.find<Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second );
   m_sys.find<Store::Type::RenderGameSystem>().render_game( world_dt );
   // HUD, shop, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
   m_sys.find<Store::Type::OverlayArbitrationSystem>().update( dt, world_dt );

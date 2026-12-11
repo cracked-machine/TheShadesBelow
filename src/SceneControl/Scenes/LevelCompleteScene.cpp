@@ -130,7 +130,7 @@ void LevelCompleteScene::on_enter()
   m_sound_bank.stop_all();
 
   auto &render_game_sys = m_sys.find<Sys::Store::Type::RenderGameSystem>();
-  render_game_sys.init_world_view( m_scene_data->map_size().second );
+  render_game_sys.init_world_view();
   render_game_sys.lock_camera( m_room_centre );
 
   // the player is moved through PlayerSystem, which needs this scene's navmeshes to keep them in sync
@@ -283,7 +283,7 @@ void LevelCompleteScene::do_update( sf::Time dt )
 
   m_sys.find<Sys::Store::Type::AnimSystem>().update( dt );
   m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, false );
-  m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( dt );
+  m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( dt, m_scene_data->map_size().second );
   m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( dt );
 
   render( dt );
