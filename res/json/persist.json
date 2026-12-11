@@ -429,6 +429,14 @@
     "detail": "Player torch radius multiplier in the dark Sinkholes/Corruption crypts",
     "format": "%.1fx"
   },
+  "CryptMaxSpiders": {
+    "type": "int",
+    "value": 3,
+    "min_value": 0,
+    "max_value": 10,
+    "detail": "Spiders per open room in the Spiders crypt",
+    "format": "%d"
+  },
   "CryptNpcSpawnCount": {
     "type": "int",
     "value": 5,
@@ -457,8 +465,8 @@
     "type": "int",
     "value": -1,
     "min_value": -1,
-    "max_value": 2,
-    "detail": "Crypt Variant (-1 = random, 0 = Classic, 1 = Sinkholes, 2 = Corruption)",
+    "max_value": 3,
+    "detail": "Crypt Variant (-1 = random, 0 = Classic, 1 = Sinkholes, 2 = Corruption, 3 = Spiders)",
     "format": "%d"
   },
   "DespairHealthDmgPerSec": {

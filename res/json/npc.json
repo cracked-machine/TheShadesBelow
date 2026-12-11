@@ -211,7 +211,7 @@
       { "collision_action":   { "health": -15, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }}
     ]
   },
-  "npc.spider": {
+  "npc.ruinspider": {
     "sprites": [ "sprite.spider"],
     "lerpspeed": 1.5,
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 0, "bow": 0, "gun": 0 },
@@ -220,6 +220,24 @@
     "damage_from_plants": true,
     "ignore_dowsingrod": false,
     "movement": { "compass": "cardinal", "grass_slowdown": 0.0 },
+    "actions": [
+      { "destroy_action":     { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "spawn_action":       { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "proximity_action":   { "health": 0, "fear": 1, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 5 }},
+      { "projectile_action":  { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "collision_action":   { "health": -4, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "venom", "toxicity": 10 }, "tick": 0 }}
+    ]
+  },
+  "npc.cryptspider": {
+    "sprites": [ "sprite.spider"],
+    "lerpspeed": 1.5,
+    "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 0, "bow": 0, "gun": 0 },
+    "damage_to_weapon": { "pickaxe": 0, "axe": 0, "shovel": 0, "bow": 0, "gun": 0 },
+    "damage_from_hazard": { "plant_embers": 100, "lava_particle": 100, "sinkhole": 100, "corruption": 10 },
+    "damage_from_plants": true,
+    "ignore_dowsingrod": false,
+    "movement": { "compass": "cardinal", "grass_slowdown": 0.0 },
+    "wander": { "walk_max": 4 },
     "actions": [
       { "destroy_action":     { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
       { "spawn_action":       { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},

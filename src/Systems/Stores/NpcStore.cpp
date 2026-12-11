@@ -77,6 +77,14 @@ void read_traits( const nlohmann::json &item_value, Cmp::Npc::NPC &npc )
       throw std::runtime_error( std::format( "has a facing but {} sprites, expected 1, 2 or 4", sprite_count ) );
     }
   }
+
+  // optional; when present, replaces A* pathfinding for this NPC (see Cmp::Npc::Wander)
+  if ( item_value.contains( "wander" ) )
+  {
+    const int walk_max = item_value.at( "wander" ).at( "walk_max" ).get<int>();
+    if ( walk_max < 1 ) { throw std::runtime_error( std::format( "wander.walk_max {} must be at least 1", walk_max ) ); }
+    npc.wander_walk_max = walk_max;
+  }
 }
 
 } // namespace

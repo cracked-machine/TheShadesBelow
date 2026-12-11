@@ -192,6 +192,21 @@ public:
   //! @param count Requested number of NPCs, capped by the number of open rooms
   void spawn_npc_in_open_rooms( std::span<const Sys::NpcKey> npc_types, int count );
 
+  //! @brief Spawn NPCs of one type in every open room, at random walkable floor cells with no NPC on them.
+  //! Start and end rooms are not open rooms, so they get none.
+  //! @param npc_type The NPC type to spawn
+  //! @param per_room NPCs per open room; a room with fewer free cells gets fewer
+  void spawn_npc_per_open_room( const Sys::NpcKey &npc_type, int per_room );
+
+  //! @brief Spin a cobweb (Cmp::Ruin::Cobweb) on a floor cell. Skipped when the cell is not walkable on the NPC navmesh,
+  //! holds a chest or lever, or already has an intact cobweb. Runtime cobwebs are not structures, so they stay out of
+  //! the reserved grid.
+  //! @param cell Top-left of the grid cell
+  void add_cobweb_at( sf::Vector2f cell );
+
+  //! @brief Slow the player while they stand on an intact cobweb, playing the cobweb movement sound.
+  void check_cobweb_slowdown();
+
   //! @brief Get the single Cmp::Crypt::RoomStart component
   //! @return Pair of entt::entity and Cmp::Crypt::RoomStart&
   std::pair<entt::entity, Cmp::Crypt::RoomStart &> get_crypt_room_start();

@@ -4,6 +4,7 @@
 #include <Systems/Crypt/Variants/ClassicCryptVariant.hpp>
 #include <Systems/Crypt/Variants/CorruptionCryptVariant.hpp>
 #include <Systems/Crypt/Variants/SinkholeCryptVariant.hpp>
+#include <Systems/Crypt/Variants/SpiderCryptVariant.hpp>
 
 #include <spdlog/spdlog.h>
 
@@ -19,6 +20,7 @@ CryptVariantArbiter CryptVariantArbiter::with_default_variants()
   arbiter.register_variant<ClassicCryptVariant>( "Classic", 1 );       // index 0
   arbiter.register_variant<SinkholeCryptVariant>( "Sinkholes", 1 );    // index 1
   arbiter.register_variant<CorruptionCryptVariant>( "Corruption", 1 ); // index 2
+  arbiter.register_variant<SpiderCryptVariant>( "Spiders", 1 );       // index 3
   return arbiter;
 }
 

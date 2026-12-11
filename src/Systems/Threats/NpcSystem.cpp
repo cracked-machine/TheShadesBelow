@@ -40,6 +40,7 @@
 #include <Components/Npc/SpawnMeleeGrace.hpp>
 #include <Components/Npc/SpawnedBy.hpp>
 #include <Components/Npc/SummonOffering.hpp>
+#include <Components/Npc/Wander.hpp>
 #include <Components/Npc/Watchman.hpp>
 #include <Components/Npc/WatchmanSearchlight.hpp>
 #include <Components/Npc/Wisp.hpp>
@@ -1198,6 +1199,14 @@ void NpcSystem::update_pathfinding( sf::Time dt )
     const auto lights = Utils::Collision::collect_light_sources( reg() );
     for ( auto [npc_entt, npc_cmp] : reg().view<Cmp::Npc::NPC>().each() )
     {
+      // a wandering NPC ("wander" in npc.json) walks at random and never pathfinds, whatever else it is
+      if ( auto *wander_cmp = reg().try_get<Cmp::Npc::Wander>( npc_entt ) )
+      {
+        if ( auto navmesh = navmesh_for( npc_entt ) ) { update_wander( *navmesh, npc_entt, *wander_cmp, lights ); }
+        else { reg().emplace_or_replace<Cmp::Direction>( npc_entt, Cmp::Direction( { 0.0f, 0.0f } ) ); }
+        continue;
+      }
+
       if ( reg().any_of<Cmp::Npc::Wisp>( npc_entt ) ) continue;
       // crows never chase: they pace their grave, then fly straight off screen, see update_crows
       if ( reg().any_of<Cmp::Npc::Crow>( npc_entt ) ) continue;
@@ -1282,22 +1291,53 @@ bool NpcSystem::update_watchman_idle_walk( PathFinding::SpatialHashGrid &navmesh
   if ( reg().all_of<Cmp::LerpPosition>( npc_entity ) ) return true;
   if ( searchlight_cmp.idle_steps_remaining <= 0 ) return false;
 
-  const auto *pos_cmp = reg().try_get<Cmp::Position>( npc_entity );
-  const auto *footprint_cmp = reg().try_get<Cmp::Npc::Footprint>( npc_entity );
-  const auto *lerp_speed_cmp = reg().try_get<Cmp::Npc::LerpSpeed>( npc_entity );
-  if ( not pos_cmp or not footprint_cmp or not lerp_speed_cmp ) return false;
-
-  const sf::Vector2f direction = searchlight_cmp.idle_direction.vector();
-  const sf::Vector2f target = Utils::snap_to_grid( pos_cmp->position ) + direction.componentWiseMul( Constants::kGridSizePxF );
-  const bool cells_free = std::ranges::all_of( footprint_cmp->world_cells( target ), [&]( const Cmp::Position &cell )
-  { return PathFinding::is_walkable( reg(), navmesh, cell ) and not lights.blocks( cell, {} ); } );
-  if ( not cells_free or Utils::Npc::next_cells_occupied( reg(), npc_entity, *footprint_cmp, target ) )
+  if ( not step_straight( navmesh, npc_entity, searchlight_cmp.idle_direction, lights ) )
   {
     searchlight_cmp.idle_steps_remaining = 0;
     return false;
   }
 
   --searchlight_cmp.idle_steps_remaining;
+  return true;
+}
+
+void NpcSystem::update_wander( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Cmp::Npc::Wander &wander_cmp,
+                               const Utils::Collision::LightSources &lights )
+{
+  // let the step in progress finish, still facing the way it is going
+  if ( reg().all_of<Cmp::LerpPosition>( npc_entity ) ) return;
+
+  if ( wander_cmp.steps_remaining <= 0 )
+  {
+    wander_cmp.direction = Utils::Cardinal( static_cast<Utils::Cardinal::Value>( Cmp::RandomInt( 0, Utils::Cardinal::Count - 1 ).gen() ) );
+    wander_cmp.steps_remaining = Cmp::RandomInt( 1, wander_cmp.walk_max ).gen();
+  }
+
+  if ( not step_straight( navmesh, npc_entity, wander_cmp.direction, lights ) )
+  {
+    // blocked: stand still and pick a new direction on the next pathfinding tick
+    wander_cmp.steps_remaining = 0;
+    reg().emplace_or_replace<Cmp::Direction>( npc_entity, Cmp::Direction( { 0.0f, 0.0f } ) );
+    return;
+  }
+
+  --wander_cmp.steps_remaining;
+}
+
+bool NpcSystem::step_straight( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Utils::Cardinal cardinal,
+                               const Utils::Collision::LightSources &lights )
+{
+  const auto *pos_cmp = reg().try_get<Cmp::Position>( npc_entity );
+  const auto *footprint_cmp = reg().try_get<Cmp::Npc::Footprint>( npc_entity );
+  const auto *lerp_speed_cmp = reg().try_get<Cmp::Npc::LerpSpeed>( npc_entity );
+  if ( not pos_cmp or not footprint_cmp or not lerp_speed_cmp ) return false;
+
+  const sf::Vector2f direction = cardinal.vector();
+  const sf::Vector2f target = Utils::snap_to_grid( pos_cmp->position ) + direction.componentWiseMul( Constants::kGridSizePxF );
+  const bool cells_free = std::ranges::all_of( footprint_cmp->world_cells( target ), [&]( const Cmp::Position &cell )
+  { return PathFinding::is_walkable( reg(), navmesh, cell ) and not lights.blocks( cell, {} ); } );
+  if ( not cells_free or Utils::Npc::next_cells_occupied( reg(), npc_entity, *footprint_cmp, target ) ) return false;
+
   reg().emplace_or_replace<Cmp::Direction>( npc_entity, Cmp::Direction( direction ) );
   reg().emplace_or_replace<Cmp::LerpPosition>( npc_entity, Cmp::LerpPosition( target, lerp_speed_cmp->speed ) );
   return true;

@@ -84,6 +84,10 @@ public:
   //! @brief Which way the NPC's sprite faces, see "facing" in npc.json. Unset: NpcSystem leaves its sprite alone.
   std::optional<Facing> facing;
 
+  //! @brief The longest straight walk of a wandering NPC, see "wander": { "walk_max" } in npc.json. Unset: the NPC
+  //! pathfinds as usual. Set: it gets a Cmp::Npc::Wander, which replaces its A* pathfinding.
+  std::optional<int> wander_walk_max;
+
   //! @brief Get the action/time pair keyed by ActionT. Every action is optional in npc.json: if absent, a zeroed
   //! (no effect) action is inserted, so the returned timer is owned by this NPC. Use has_action() beforehand if
   //! "absent" must be told apart from "present but no effect".

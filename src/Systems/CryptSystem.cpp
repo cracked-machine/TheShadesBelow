@@ -23,10 +23,12 @@
 #include <Components/Particle/LavaFireballParticleSprite.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/HazardBalance.hpp>
+#include <Components/Npc/Npc.hpp>
 #include <Components/Player/NoPath.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/RectBounds.hpp>
+#include <Components/Ruin/Cobweb.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/Stats/BaseAction.hpp>
@@ -44,6 +46,8 @@
 #include <Factory/ObstacleFactory.hpp>
 #include <Factory/ParticleFactory.hpp>
 #include <Factory/PlayerFactory.hpp>
+#include <Factory/RuinFactory.hpp>
+#include <PathFinding/AStar.hpp>
 #include <SceneControl/Events/SceneManagerEvent.hpp>
 #include <SceneControl/Scenes/CryptScene.hpp>
 #include <Shaders/ScreenShudderShader.hpp>
@@ -1213,6 +1217,66 @@ void CryptSystem::spawn_npc_in_open_rooms( std::span<const Sys::NpcKey> npc_type
 
     SPDLOG_DEBUG( "Spawned NPC {} ({}) at position ({}, {})", r + 1, npc_type, spawn_position.x, spawn_position.y );
   }
+}
+
+void CryptSystem::spawn_npc_per_open_room( const Sys::NpcKey &npc_type, int per_room )
+{
+  if ( per_room <= 0 ) return;
+  auto npc_navmesh = m_npc_navmesh.lock();
+  if ( not npc_navmesh )
+  {
+    SPDLOG_WARN( "No NPC navmesh: cannot spawn {} in open rooms", npc_type );
+    return;
+  }
+
+  Cmp::RandomInt rng( 0, 1 );
+  for ( auto [open_room_entt, open_room_cmp] : reg().view<Cmp::Crypt::RoomOpen>().each() )
+  {
+    std::vector<Cmp::Position> candidates;
+    for ( const auto &[pos_entt, pos_cmp] : open_room_cmp.m_position_list )
+    {
+      if ( not reg().valid( pos_entt ) ) continue;
+      if ( not PathFinding::is_walkable( reg(), *npc_navmesh, pos_cmp ) ) continue;
+      candidates.push_back( pos_cmp );
+    }
+    std::shuffle( candidates.begin(), candidates.end(), rng );
+
+    int spawned = 0;
+    for ( const auto &candidate : candidates )
+    {
+      if ( spawned >= per_room ) break;
+      // the cells taken by NPCs spawned so far, in this room or earlier ones
+      if ( Utils::Collision::any_intersects<Cmp::Npc::NPC>( reg(), Cmp::RectBounds::scaled( candidate, 0.5f ) ) ) continue;
+      get_systems_event_queue().trigger( Events::CreateNpcEvent( npc_type, Cmp::Position( candidate.position, Constants::kGridSizePxF ) ) );
+      ++spawned;
+    }
+    if ( spawned < per_room ) { SPDLOG_WARN( "Spawned {}/{} {} in an open room: not enough free cells", spawned, per_room, npc_type ); }
+  }
+}
+
+void CryptSystem::add_cobweb_at( sf::Vector2f cell )
+{
+  auto npc_navmesh = m_npc_navmesh.lock();
+  if ( not npc_navmesh ) return;
+
+  const Cmp::Position cell_pos( cell, Constants::kGridSizePxF );
+  const auto cell_bounds = Cmp::RectBounds::scaled( cell_pos, 0.5f );
+  if ( Utils::Collision::any_intersects<Cmp::Ruin::Cobweb>( reg(), cell_bounds,
+                                                            []( const Cmp::Ruin::Cobweb &cobweb ) { return cobweb.integrity > 0; } ) )
+  {
+    return;
+  }
+  if ( not PathFinding::is_walkable( reg(), *npc_navmesh, cell_pos ) ) return;
+  if ( Utils::Collision::any_intersects<Cmp::Crypt::Chest>( reg(), cell_bounds ) ) return;
+  if ( Utils::Collision::any_intersects<Cmp::Crypt::Lever>( reg(), cell_bounds ) ) return;
+
+  const auto &cobweb_ss = Sys::SpriteStore::instance().get( "sprite.ruin.cobweb" );
+  Factory::Ruin::create_cobweb( reg(), reg().create(), cell, cobweb_ss, cobweb_ss.get_random_texture_index() );
+}
+
+void CryptSystem::check_cobweb_slowdown()
+{
+  Utils::Player::set_speed_penalty( reg(), Utils::Player::is_on_cobweb( reg() ) ? 0.5f : 0.0f, m_sound_bank.get_effect( "cobweb_movement" ) );
 }
 
 std::pair<entt::entity, Cmp::Crypt::RoomStart &> CryptSystem::get_crypt_room_start()

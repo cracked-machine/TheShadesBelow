@@ -512,7 +512,7 @@ void LevelGenerator::add_ruin_rune_markers()
   if ( placed < kRuneMarkerCount ) { SPDLOG_ERROR( "Only placed {}/{} rune markers after {} attempts.", placed, kRuneMarkerCount, attempts ); }
 }
 
-void LevelGenerator::add_lowerfloor_cobwebs( int num_cobwebs, sf::FloatRect scene_dimensions )
+void LevelGenerator::add_cobwebs( int num_cobwebs, sf::FloatRect scene_dimensions )
 {
   auto has_collision = [&]( const Cmp::RectBounds &pos )
   {
@@ -540,7 +540,8 @@ void LevelGenerator::add_lowerfloor_cobwebs( int num_cobwebs, sf::FloatRect scen
 
     if ( has_collision( Cmp::RectBounds::scaled( { rnd_pos.position }, gridsize, 1 ) ) ) continue;
     const auto &cobweb_ss = Sys::SpriteStore::instance().get( "sprite.ruin.cobweb" );
-    Factory::Ruin::create_cobweb( reg(), rnd_entt, rnd_pos.position, cobweb_ss, cobweb_ss.get_random_texture_index(), *m_reserved_sm );
+    Factory::Ruin::create_cobweb( reg(), rnd_entt, rnd_pos.position, cobweb_ss, cobweb_ss.get_random_texture_index() );
+    m_reserved_sm->insert( rnd_entt, reg().get<Cmp::Position>( rnd_entt ) );
     m_non_obstacle_sm->insert( rnd_entt, rnd_pos );
     placed++;
   }

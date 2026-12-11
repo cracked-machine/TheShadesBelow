@@ -96,6 +96,15 @@
             "stationary": { "enum": ["east", "west", "target", "player"], "description": "target: keep the last facing." }
           }
         },
+        "wander": {
+          "type": "object",
+          "description": "Optional. When present, replaces A* pathfinding for this NPC: it walks 1..walk_max cells straight in a random cardinal direction, then picks again. Omit it for an NPC that pathfinds to its target.",
+          "required": ["walk_max"],
+          "additionalProperties": false,
+          "properties": {
+            "walk_max": { "type": "integer", "minimum": 1, "description": "The longest straight walk, in cells." }
+          }
+        },
         "actions": {
           "type": "array",
           "description": "List of actions available for this item",

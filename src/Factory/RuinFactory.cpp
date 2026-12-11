@@ -50,7 +50,7 @@ void create_bookcase( entt::registry &reg, sf::Vector2f spawn_position, const Sp
 }
 
 void create_cobweb( entt::registry &reg, entt::entity selected_entt, sf::Vector2f spawn_position, const Sprites::SpriteSheet &cobweb_ms,
-                    size_t sprite_idx, PathFinding::SpatialHashGrid &reserved_sm )
+                    size_t sprite_idx )
 {
   // auto cobweb_entt = reg.create();
   Cmp::Position new_pos( spawn_position, cobweb_ms.sprite_size() );
@@ -62,7 +62,6 @@ void create_cobweb( entt::registry &reg, entt::entity selected_entt, sf::Vector2
         .enabled = true
   });
   // clang-format on
-  reserved_sm.insert( selected_entt, new_pos );
   // a small positive RelativeZOrder draws it in front of an obstacle pushed into its cell
   reg.emplace_or_replace<Cmp::ZOrderValue>( selected_entt, cobweb_ms.zorder( sprite_idx, spawn_position.y ) );
   reg.emplace_or_replace<Cmp::Ruin::Cobweb>( selected_entt, 100 );

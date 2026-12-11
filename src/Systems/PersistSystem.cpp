@@ -30,6 +30,7 @@
 #include <Components/Persistent/CorruptionSpreadPeriod.hpp>
 #include <Components/Persistent/CryptCorruptionSpreadPeriod.hpp>
 #include <Components/Persistent/CryptDarkTorchRadiusScale.hpp>
+#include <Components/Persistent/CryptMaxSpiders.hpp>
 #include <Components/Persistent/CryptSinkholeSpreadPeriod.hpp>
 #include <Components/Persistent/CryptNpcSpawnCount.hpp>
 #include <Components/Persistent/CryptShuffleTimeout.hpp>
@@ -260,6 +261,7 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::CryptSinkholeSpreadPeriod>();
   add_component<Cmp::Persist::CryptShuffleTimeout>();
   add_component<Cmp::Persist::CryptNpcSpawnCount>();
+  add_component<Cmp::Persist::CryptMaxSpiders>();
   add_component<Cmp::Persist::CryptVariantOverride>();
   add_component<Cmp::Persist::WorldLightRadius>();
   add_component<Cmp::Persist::CryptDarkTorchRadiusScale>();

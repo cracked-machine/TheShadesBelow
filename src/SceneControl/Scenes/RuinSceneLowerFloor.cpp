@@ -98,7 +98,7 @@ void RuinSceneLowerFloor::on_init()
   level_gen.build_scene_from_data( *m_scene_data );
   level_gen.add_ruin_rune_markers();
   auto max_cobwebs = Sys::PersistSystem::get<Cmp::Persist::RuinMaxCobwebs>( m_reg ).get_value();
-  level_gen.add_lowerfloor_cobwebs( max_cobwebs, sf::FloatRect( { 0.f, 0.f }, map_size_pixel ) );
+  level_gen.add_cobwebs( max_cobwebs, sf::FloatRect( { 0.f, 0.f }, map_size_pixel ) );
   auto init_chance = Sys::PersistSystem::get<Cmp::Persist::RuinProcGenInitChance>( m_reg ).get_value();
   level_gen.add_ruin_interior_obstacles( init_chance );
 

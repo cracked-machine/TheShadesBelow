@@ -31,6 +31,7 @@
 #include <Components/Npc/Skeleton.hpp>
 #include <Components/Npc/Spider.hpp>
 #include <Components/Npc/Tick.hpp>
+#include <Components/Npc/Wander.hpp>
 #include <Components/Npc/Watchman.hpp>
 #include <Components/Npc/WatchmanSearchlight.hpp>
 #include <Components/Npc/Wisp.hpp>
@@ -120,6 +121,7 @@ void add_traits( entt::registry &reg, entt::entity npc_entity, const Cmp::Npc::N
   if ( npc_cmp.damage_from_plants ) { reg.emplace_or_replace<Cmp::Npc::PlantDamage>( npc_entity ); }
   if ( npc_cmp.ignore_dowsingrod ) { reg.emplace_or_replace<Cmp::Npc::IgnoreDowsingRod>( npc_entity ); }
   if ( npc_cmp.facing ) { reg.emplace_or_replace<Cmp::Npc::Facing>( npc_entity, *npc_cmp.facing ); }
+  if ( npc_cmp.wander_walk_max ) { reg.emplace_or_replace<Cmp::Npc::Wander>( npc_entity, Cmp::Npc::Wander{ .walk_max = *npc_cmp.wander_walk_max, .direction = {}, .steps_remaining = 0 } ); }
 }
 
 namespace
@@ -220,7 +222,7 @@ entt::entity create_npc( entt::registry &reg, Cmp::Position pos_cmp, const Sys::
     reg.emplace_or_replace<Cmp::Direction>( new_pos_entity, sf::Vector2f{ 1, 1 } );
     reg.emplace_or_replace<Cmp::Npc::Friendly>( new_pos_entity );
   }
-  else if ( npc_type == "npc.spider" )
+  else if ( npc_type == "npc.ruinspider" or npc_type == "npc.cryptspider" )
   {
     reg.emplace_or_replace<Cmp::Npc::Spider>( new_pos_entity );
     reg.emplace_or_replace<Cmp::Npc::LerpSpeed>( new_pos_entity, npc_cmp.m_lerp_speed );

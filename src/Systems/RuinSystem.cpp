@@ -10,7 +10,6 @@
 #include <Components/Persistent/RuinMaxSpiders.hpp>
 #include <Components/Player/Curse.hpp>
 #include <Components/Player/NoPath.hpp>
-#include <Components/Player/SpeedPenalty.hpp>
 #include <Components/Player/TookDamage.hpp>
 #include <Components/Random.hpp>
 #include <Components/RectBounds.hpp>
@@ -255,7 +254,6 @@ void RuinSystem::check_floor_access_collision( sf::Time dt, Cmp::Ruin::FloorAcce
 void RuinSystem::check_movement_slowdowns()
 {
   auto player_pos = Utils::Player::get_position( reg() );
-  auto player_entt = Utils::Player::get_entity( reg() );
 
   float slowdown_penalty = 0.0f;
 
@@ -269,31 +267,9 @@ void RuinSystem::check_movement_slowdowns()
     slowdown_penalty = std::max( slowdown_penalty, 0.7f );
   }
 
-  // Check cobweb collision
-  if ( Utils::Collision::any_intersects<Cmp::Ruin::Cobweb>( reg(), Cmp::RectBounds::scaled( player_pos, 1 ),
-                                                            []( const Cmp::Ruin::Cobweb &cobweb ) { return cobweb.integrity > 0; } ) )
-  {
-    slowdown_penalty = std::max( slowdown_penalty, 0.5f );
-  }
+  if ( Utils::Player::is_on_cobweb( reg() ) ) { slowdown_penalty = std::max( slowdown_penalty, 0.5f ); }
 
-  // Apply or remove penalty
-  auto &sfx = m_sound_bank.get_effect( "cobweb_movement" );
-  bool player_moving = ( Utils::Player::get_direction( reg() ) != sf::Vector2f( 0.f, 0.f ) );
-
-  if ( slowdown_penalty > 0.0f )
-  {
-    reg().emplace_or_replace<Cmp::Player::SpeedPenalty>( player_entt, slowdown_penalty );
-    if ( player_moving )
-    {
-      if ( sfx.getStatus() != sf::Sound::Status::Playing ) sfx.play();
-    }
-    else { sfx.stop(); }
-  }
-  else
-  {
-    if ( reg().any_of<Cmp::Player::SpeedPenalty>( player_entt ) ) { reg().remove<Cmp::Player::SpeedPenalty>( player_entt ); }
-    sfx.stop();
-  }
+  Utils::Player::set_speed_penalty( reg(), slowdown_penalty, m_sound_bank.get_effect( "cobweb_movement" ) );
 }
 
 void RuinSystem::gen_lowerfloor_bookcases( sf::FloatRect scene_dimensions )
@@ -575,7 +551,7 @@ void RuinSystem::create_spiders( sf::FloatRect scene_boundary )
       if ( has_collision( Cmp::RectBounds::scaled( rnd_pos_cmp.position, rnd_pos_cmp.size, 1 ) ) ) continue;
       SPDLOG_INFO( "Spawning spider {},{}", rnd_pos_cmp.position.x, rnd_pos_cmp.position.y );
 
-      get_systems_event_queue().trigger( Events::CreateNpcEvent( "npc.spider", rnd_pos_cmp ) );
+      get_systems_event_queue().trigger( Events::CreateNpcEvent( "npc.ruinspider", rnd_pos_cmp ) );
     }
   }
 }

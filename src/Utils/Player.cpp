@@ -57,6 +57,7 @@
 #include <Components/Player/Wealth.hpp>
 #include <Components/Position.hpp>
 #include <Components/RectBounds.hpp>
+#include <Components/Ruin/Cobweb.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/SpawnArea.hpp>
 #include <Components/Stats/BaseAction.hpp>
@@ -83,6 +84,9 @@
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Stores/ItemStore.hpp>
 #include <Systems/Stores/StoreKey.hpp>
+#include <SFML/Audio/Sound.hpp>
+
+#include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
@@ -271,6 +275,27 @@ float get_speed_penalty( entt::registry &reg )
     penalty *= Utils::get_grass_speed_multiplier( reg, get_position( reg ) );
   }
   return penalty;
+}
+
+bool is_on_cobweb( entt::registry &reg )
+{
+  return Utils::Collision::any_intersects<Cmp::Ruin::Cobweb>( reg, Cmp::RectBounds::scaled( get_position( reg ), 1 ),
+                                                              []( const Cmp::Ruin::Cobweb &cobweb ) { return cobweb.integrity > 0; } );
+}
+
+void set_speed_penalty( entt::registry &reg, float penalty, sf::Sound &sfx )
+{
+  auto player_entt = get_entity( reg );
+  if ( penalty <= 0.0f )
+  {
+    if ( reg.any_of<Cmp::Player::SpeedPenalty>( player_entt ) ) { reg.remove<Cmp::Player::SpeedPenalty>( player_entt ); }
+    sfx.stop();
+    return;
+  }
+
+  reg.emplace_or_replace<Cmp::Player::SpeedPenalty>( player_entt, penalty );
+  if ( get_direction( reg ) == sf::Vector2f( 0.f, 0.f ) ) { sfx.stop(); }
+  else if ( sfx.getStatus() != sf::Sound::Status::Playing ) { sfx.play(); }
 }
 
 void remove_lerp_cmp( entt::registry &reg )

@@ -10,6 +10,7 @@
 // clang-format off
 namespace Game::Cmp { class AbsoluteAlpha; struct AnimData; }
 namespace Game::Cmp::Player { class ConsumeTimer; class Doglegs; struct Footstep; }
+namespace sf { class Sound; }
 // clang-format on
 
 namespace Game::Cmp
@@ -150,6 +151,17 @@ float get_movement_speed( entt::registry &reg );
 //! @param reg reference to the entt registry
 //! @return float The speed penalty multiplier, or 1.f if the player is neither penalised nor walking over burrs.
 float get_speed_penalty( entt::registry &reg );
+
+//! @brief Whether the player is touching an intact cobweb (Cmp::Ruin::Cobweb with integrity left).
+//! @param reg reference to the entt registry
+//! @return true if the player overlaps an intact cobweb
+bool is_on_cobweb( entt::registry &reg );
+
+//! @brief Set or clear the player's Cmp::Player::SpeedPenalty, playing `sfx` while the slowed player moves.
+//! @param reg reference to the entt registry
+//! @param penalty speed multiplier to apply; 0 or less removes the penalty and stops `sfx`
+//! @param sfx sound played while the player moves under the penalty
+void set_speed_penalty( entt::registry &reg, float penalty, sf::Sound &sfx );
 
 //! @brief Remove the player's Cmp::LerpPosition component, if present, to prevent stale
 //! position interpolation carrying over from a previous scene.

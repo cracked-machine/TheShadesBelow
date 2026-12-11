@@ -40,6 +40,7 @@ void FixedCryptVariant::update( [[maybe_unused]] sf::Time dt )
   if ( m_chests_added or m_passages.is_connecting_all_rooms() ) return;
   m_crypt.add_chest_to_open_rooms( Utils::Player::get_position( m_crypt.reg() ) );
   m_chests_added = true;
+  on_passages_connected();
 }
 
 void FixedCryptVariant::unlock_exit() { spawn_exit_npcs(); }

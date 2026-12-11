@@ -30,6 +30,7 @@
 #include <Components/Persistent/CorruptionSpreadPeriod.hpp>
 #include <Components/Persistent/CryptCorruptionSpreadPeriod.hpp>
 #include <Components/Persistent/CryptDarkTorchRadiusScale.hpp>
+#include <Components/Persistent/CryptMaxSpiders.hpp>
 #include <Components/Persistent/CryptSinkholeSpreadPeriod.hpp>
 #include <Components/Persistent/CryptNpcSpawnCount.hpp>
 #include <Components/Persistent/CryptShuffleTimeout.hpp>
@@ -513,6 +514,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     begin_settings_section( "NPC Settings" );
 
     render_setting<Cmp::Persist::CryptNpcSpawnCount>();
+    render_setting<Cmp::Persist::CryptMaxSpiders>();
     render_setting<Cmp::Persist::CryptVariantOverride>();
     render_setting<Cmp::Persist::NpcShockwaveResolution>();
     render_setting<Cmp::Persist::NpcShockwaveSpeed>();

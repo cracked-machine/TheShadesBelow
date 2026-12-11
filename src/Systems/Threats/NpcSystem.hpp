@@ -23,9 +23,10 @@ namespace Game::Events { class UpdateNpcPositionEvent; class NpcKnockbackEvent; 
 namespace Game::Cmp { class Position; class BaseAction; class AnimData; }
 namespace Game::Cmp { class Direction; class LerpPosition; } 
 namespace Game::Cmp::Player { class Mortality; } 
-namespace Game::Cmp::Npc { class NPC; class Shockwave; struct Crow; struct WatchmanSearchlight; }
+namespace Game::Cmp::Npc { class NPC; class Shockwave; struct Crow; struct WatchmanSearchlight; struct Wander; }
 namespace Game::PathFinding { class SpatialHashGrid; }
 namespace Game::Utils::Collision { struct LightSources; }
+namespace Game::Utils { class Cardinal; }
 // clang-format on
 namespace Game::Sys
 {
@@ -258,6 +259,25 @@ private:
   //! @return true while the Watchman is mid-step or has just started one
   bool update_watchman_idle_walk( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Cmp::Npc::WatchmanSearchlight &searchlight_cmp,
                                   const Utils::Collision::LightSources &lights );
+
+  //! @brief Take the next step of a wandering NPC (Cmp::Npc::Wander): straight ahead in its wander direction, without
+  //! pathfinding. Once a walk is done or blocked, a new random direction and length (1..walk_max cells) is picked.
+  //! @param navmesh the NPC's navmesh
+  //! @param npc_entity the wandering NPC
+  //! @param wander_cmp holds the direction and remaining steps of the walk
+  //! @param lights light snapshot for this tick
+  void update_wander( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Cmp::Npc::Wander &wander_cmp,
+                      const Utils::Collision::LightSources &lights );
+
+  //! @brief Start a one-cell step in a cardinal direction, without pathfinding: sets the NPC's Cmp::Direction and
+  //! Cmp::LerpPosition. Refused when a cell under the NPC's footprint is unwalkable, lit, or occupied by another NPC.
+  //! @param navmesh the NPC's navmesh
+  //! @param npc_entity the NPC
+  //! @param cardinal the direction to step
+  //! @param lights light snapshot for this tick
+  //! @return true if the step was started
+  bool step_straight( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Utils::Cardinal cardinal,
+                      const Utils::Collision::LightSources &lights );
 
   //! @brief Update pathfinding for specific NPC entities and navmesh.
   //! @param navmesh

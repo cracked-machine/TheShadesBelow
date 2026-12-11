@@ -35,6 +35,10 @@ protected:
   //! @brief Called at the end of on_first_enter(), once every room is open. Default: nothing.
   virtual void on_rooms_opened() {}
 
+  //! @brief Called once from update(), right after the room chests are added, when the passage network has finished
+  //! spawning and the navmesh is settled. Default: nothing.
+  virtual void on_passages_connected() {}
+
   //! @brief Put the whole crypt in total darkness: the night is fully opaque outside torches and other lights
   //! (see Sprites::NightStaticShader::set_blackout()), and the player's torch reaches further to compensate
   //! (Cmp::Crypt::DarkTorch, Cmp::Persist::CryptDarkTorchRadiusScale); NPCs treat the wider circle as lit.
