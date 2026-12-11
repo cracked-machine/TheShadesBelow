@@ -146,7 +146,11 @@ void HudOverlaySystem::render_ui_outlines()
     SPDLOG_CRITICAL( "UiLayout object is not initialised. Cannot draw Status Outline overlay" );
     return;
   }
-  render_outlines( *m_main_ui_layout );
+  for ( const auto &outline : m_main_ui_layout->m_outlines )
+  {
+    if ( m_layer_toggles.get_hidden( outline.layer ) ) continue;
+    render_outline( outline );
+  }
 }
 
 void HudOverlaySystem::render_ui_icons()
@@ -158,6 +162,7 @@ void HudOverlaySystem::render_ui_icons()
   }
   for ( const auto &icon : m_main_ui_layout->m_icons )
   {
+    if ( m_layer_toggles.get_hidden( icon.layer ) ) continue;
     RenderSystem::safe_render_sprite_screen( icon.type, icon.rect, icon.index, { icon.scale, icon.scale } );
   }
 }
@@ -225,6 +230,8 @@ void HudOverlaySystem::render_ui_inventory_table( sf::Time dt )
   // where each slot is drawn, for SceneInputRouter to hit-test inventory drags against
   auto &drag_ctx = reg().ctx().emplace<Cmp::InventoryDrag>();
   drag_ctx.m_slot_rects.fill( std::nullopt );
+  // hidden from the debug "HUD" panel: no slot rects (so no drags) and no slot icons (so no torch flames)
+  if ( m_layer_toggles.get_hidden( table->layer ) ) return;
 
   // the ui_table only gives the position; each column is one slot of res/ui/inventory_slot.json
   ImGui::SetNextWindowPos( ImVec2( table->rect.position.x, table->rect.position.y ) );
@@ -395,6 +402,7 @@ void HudOverlaySystem::render_ui_meters( sf::Time dt )
 
   for ( const auto &meter : m_main_ui_layout->m_meters )
   {
+    if ( m_layer_toggles.get_hidden( meter.layer ) ) continue;
     float meter_value = 0;
     sf::Color meter_inner_color;
     sf::Color meter_outer_color = sf::Color::Black;
@@ -600,6 +608,7 @@ void HudOverlaySystem::render_ui_texts()
   const float outline = 2.f * hud_scale();
   for ( const auto &ui_text : m_main_ui_layout->m_texts )
   {
+    if ( m_layer_toggles.get_hidden( ui_text.layer ) ) continue;
     draw_text( ui_text.value, static_cast<float>( ui_text.font_size ), ui_text.rect.position, sf::Color::White, TextAlign::LEFT, sf::Color::Black,
                outline );
   }
@@ -638,6 +647,7 @@ void HudOverlaySystem::render_ui_labels( sf::Time dt )
   }
   for ( const auto &ui_label : m_main_ui_layout->m_labels )
   {
+    if ( m_layer_toggles.get_hidden( ui_label.layer ) ) continue;
     std::string text_str;
     if ( ui_label.name == "wealth_label" ) { text_str = " =   " + std::to_string( Utils::Player::get_wealth( reg() ).wealth ); }
     else if ( ui_label.name.ends_with( "_delta_lbl" ) )

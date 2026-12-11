@@ -39,6 +39,8 @@ public:
     int line_thickness;
     //! @brief Clockwise rotation about the rectangle's top-left corner, matching Tiled's object rotation.
     sf::Angle rotation;
+    //! @brief Name of the Tiled layer this element was authored on, e.g. "stats".
+    std::string layer;
   };
 
   //! @brief A sprite icon element in the UI layout.
@@ -54,6 +56,8 @@ public:
     int index;
     //! @brief Scale factor applied to the icon sprite. Authored as an integer in Tiled, then multiplied by the UI scale.
     float scale;
+    //! @brief Name of the Tiled layer this element was authored on, e.g. "stats".
+    std::string layer;
   };
 
   //! @brief A dynamic text label element in the UI layout (e.g. a stat value driven by game state).
@@ -67,6 +71,8 @@ public:
     int font_size;
     //! @brief Text alignment for the label, as given in the UI layout file (e.g. "left", "center").
     std::string align;
+    //! @brief Name of the Tiled layer this element was authored on, e.g. "stats".
+    std::string layer;
   };
 
   //! @brief A bar/meter element in the UI layout (e.g. health, fear).
@@ -76,6 +82,8 @@ public:
     sf::FloatRect rect;
     //! @brief Identifying name of this meter, as given in the UI layout file.
     std::string name;
+    //! @brief Name of the Tiled layer this element was authored on, e.g. "stats".
+    std::string layer;
   };
 
   //! @brief A static text element in the UI layout.
@@ -89,6 +97,8 @@ public:
     std::string value;
     //! @brief Font size, in pixels, for the text.
     int font_size;
+    //! @brief Name of the Tiled layer this element was authored on, e.g. "stats".
+    std::string layer;
   };
 
   //! @brief A table element in the UI layout: one row per entry of `rows`, drawn as an ImGui table.
@@ -103,6 +113,8 @@ public:
     std::vector<std::pair<std::string, std::string>> rows;
     //! @brief Font size, in pixels, for the table text.
     int font_size;
+    //! @brief Name of the Tiled layer this element was authored on, e.g. "stats".
+    std::string layer;
   };
 
   //! @brief A tab bar element in the UI layout, drawn as an ImGui tab bar.
@@ -112,6 +124,8 @@ public:
     sf::FloatRect rect;
     //! @brief Identifying name of this tab bar, as given in the UI layout file.
     std::string name;
+    //! @brief Name of the Tiled layer this element was authored on, e.g. "stats".
+    std::string layer;
   };
 
   //! @brief Construct a new UiLayout object and deserialize the given UI map file.
@@ -177,6 +191,9 @@ public:
 
   //! @brief Tab bar elements parsed from the UI layout file.
   std::vector<Tab> m_tabs;
+
+  //! @brief Names of the Tiled layers in the UI layout file, in file order. Each element's `layer` is one of these.
+  std::vector<std::string> m_layers;
 
 private:
   //! @brief Design-space size of the layout, see design_size().

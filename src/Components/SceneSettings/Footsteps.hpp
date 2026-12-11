@@ -4,11 +4,13 @@
 namespace Game::Cmp::SceneSettings
 {
 
-//! @brief Scene-level setting toggling footstep effects (e.g. sound/visuals), e.g. via the F12 debug/cheat key.
+//! @brief Scene-level setting toggling footprints, set from the debug "Footsteps" panel (DebugOverlaySystem).
 struct Footsteps
 {
-  //! @brief Whether footstep effects are active.
-  bool enabled{ true };
+  //! @brief Whether the player leaves footprints.
+  bool player{ true };
+  //! @brief Whether NPCs leave footprints.
+  bool npc{ true };
 };
 
 } // namespace Game::Cmp::SceneSettings

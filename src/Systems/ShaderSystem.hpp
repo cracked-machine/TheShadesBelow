@@ -65,6 +65,19 @@ public:
     return std::nullopt;
   }
 
+  //! @brief Whether a shader entity is kept out of the render (it still updates). See set_disabled().
+  //! @param reg
+  //! @param shader_entt An entity with a Cmp::Shader::SpriteOwner
+  [[nodiscard]] static bool get_disabled( const entt::registry &reg, entt::entity shader_entt );
+
+  //! @brief Keep a shader entity out of the render, or put it back, by adding/removing Cmp::NoRender (which ZOrderQueue
+  //! skips). Used by the debug "Shaders" panel; the shader's own active() flag is left alone, as some shaders drive it
+  //! themselves (e.g. ScreenShudderShader).
+  //! @param reg
+  //! @param shader_entt An entity with a Cmp::Shader::SpriteOwner
+  //! @param disabled
+  static void set_disabled( entt::registry &reg, entt::entity shader_entt, bool disabled );
+
 private:
   //! @brief Add a wrapped shader sprite and zorder component to the registry
   //! @param owner

@@ -281,7 +281,7 @@ void DrKnoxSystem::update_flee( sf::Time dt )
 
 void DrKnoxSystem::add_footstep( entt::entity knox_entt )
 {
-  if ( not Utils::scene_setting<Cmp::SceneSettings::Footsteps>( reg() ).enabled ) return;
+  if ( not Utils::scene_setting<Cmp::SceneSettings::Footsteps>( reg() ).npc ) return;
   const auto &footstep_sprite = reg().get<Cmp::Npc::NPC>( knox_entt ).footstep_sprite;
   if ( not footstep_sprite ) return;
 

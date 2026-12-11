@@ -1,3 +1,4 @@
+#include <Components/NoRender.hpp>
 #include <Components/Player/CameraHold.hpp>
 #include <Shaders/IShaderSprite.hpp>
 #include <Systems/ShaderSystem.hpp>
@@ -21,6 +22,14 @@ std::vector<entt::entity> ShaderSystem::add_to_registry( Cmp::Shader::SpriteOwne
   SPDLOG_DEBUG( "Created ShaderSprite {}", static_cast<uint32_t>( entt ) );
 
   return entt_list;
+}
+
+bool ShaderSystem::get_disabled( const entt::registry &reg, entt::entity shader_entt ) { return reg.all_of<Cmp::NoRender>( shader_entt ); }
+
+void ShaderSystem::set_disabled( entt::registry &reg, entt::entity shader_entt, bool disabled )
+{
+  if ( disabled ) { reg.emplace_or_replace<Cmp::NoRender>( shader_entt ); }
+  else { reg.remove<Cmp::NoRender>( shader_entt ); }
 }
 
 void ShaderSystem::update( sf::Time dt, bool paused )

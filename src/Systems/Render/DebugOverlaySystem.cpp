@@ -46,6 +46,9 @@
 #include <Components/Ruin/BuildingSegment.hpp>
 #include <Components/Ruin/Cobweb.hpp>
 #include <Components/Ruin/Entrance.hpp>
+#include <Components/SceneSettings/Footsteps.hpp>
+#include <Components/SceneSettings/Shaders.hpp>
+#include <Components/Shader/SpriteOwner.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
 #include <Components/SceneSettings/ShowPathFinding.hpp>
 #include <Components/SelectedPosition.hpp>
@@ -59,8 +62,11 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/Render/DebugOverlaySystem.hpp>
+#include <Systems/ShaderSystem.hpp>
+#include <Systems/Render/HudOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
+#include <Systems/Stores/SystemStore.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
@@ -112,9 +118,10 @@ void text_line( const std::string &str, sf::Color colour = sf::Color::White )
 
 } // namespace
 
-DebugOverlaySystem::DebugOverlaySystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
+DebugOverlaySystem::DebugOverlaySystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank, Store &sys )
     : BaseOverlaySystem( reg, window, sound_bank ),
-      m_dbg_ui_layout( std::make_unique<Render::UiLayout>( "res/ui/dbg.json" ) )
+      m_dbg_ui_layout( std::make_unique<Render::UiLayout>( "res/ui/dbg.json" ) ),
+      m_sys( sys )
 {
   SPDLOG_DEBUG( "DebugOverlaySystem initialized" );
 }
@@ -200,6 +207,9 @@ void DebugOverlaySystem::render_debug_stats()
 
   // before the rectangles below, so a checkbox change applies this frame (ImGui only draws when the shared frame is rendered)
   PROFILED( render_ui_highlight_options() );
+  PROFILED( render_ui_hud_options() );
+  PROFILED( render_ui_footsteps_options() );
+  PROFILED( render_ui_shader_options() );
 
   if ( m_highlights.lava_pit_cells ) render_square_for_floatrect_cmp<Cmp::Crypt::RoomLavaPitCell>( kLavaPitCellColour, 0.5f );
   if ( m_highlights.open_rooms ) render_square_for_floatrect_cmp<Cmp::Crypt::RoomOpen>( kOpenRoomColour, 1.f );
@@ -318,6 +328,59 @@ void DebugOverlaySystem::render_ui_highlight_options()
     row( "Selected positions", m_highlights.selected_positions, kSelectedPositionColour );
     row( "Half view bounds", m_highlights.half_view_bounds, kHalfViewColour );
 
+    ImGui::PopStyleColor();
+  }
+  ImGui::End();
+}
+
+void DebugOverlaySystem::render_ui_hud_options()
+{
+  if ( begin_debug_window( "HUD", "hud_options", /*initial_size=*/{ 300.f, 200.f }, /*start_collapsed=*/true ) )
+  {
+    // checkbox squares use FrameBg, which render_debug_stats() makes transparent for the list panels
+    ImGui::PushStyleColor( ImGuiCol_FrameBg, ImVec4( 0.2f, 0.2f, 0.2f, 0.8f ) );
+    auto &layer_toggles = m_sys.find<Store::Type::HudOverlaySystem>().get_layer_toggles();
+    for ( const auto &[layer, hidden] : layer_toggles )
+    {
+      bool visible = not hidden;
+      if ( ImGui::Checkbox( layer.c_str(), &visible ) ) layer_toggles.set_hidden( layer, not visible );
+    }
+    ImGui::PopStyleColor();
+  }
+  ImGui::End();
+}
+
+void DebugOverlaySystem::render_ui_footsteps_options()
+{
+  if ( begin_debug_window( "Footsteps", "footsteps_options", /*initial_size=*/{ 300.f, 100.f }, /*start_collapsed=*/true ) )
+  {
+    // checkbox squares use FrameBg, which render_debug_stats() makes transparent for the list panels
+    ImGui::PushStyleColor( ImGuiCol_FrameBg, ImVec4( 0.2f, 0.2f, 0.2f, 0.8f ) );
+    auto &footsteps = Utils::scene_setting<Cmp::SceneSettings::Footsteps>( reg() );
+    ImGui::Checkbox( "Player", &footsteps.player );
+    ImGui::Checkbox( "NPC", &footsteps.npc );
+    ImGui::PopStyleColor();
+  }
+  ImGui::End();
+}
+
+void DebugOverlaySystem::render_ui_shader_options()
+{
+  if ( begin_debug_window( "Shaders", "shader_options", /*initial_size=*/{ 300.f, 300.f }, /*start_collapsed=*/true ) )
+  {
+    // checkbox squares use FrameBg, which render_debug_stats() makes transparent for the list panels
+    ImGui::PushStyleColor( ImGuiCol_FrameBg, ImVec4( 0.2f, 0.2f, 0.2f, 0.8f ) );
+    ImGui::Checkbox( "All shaders", &Utils::scene_setting<Cmp::SceneSettings::Shaders>( reg() ).enabled );
+    ImGui::SeparatorText( "Current scene" );
+    for ( auto [shader_entt, owner] : reg().view<Cmp::Shader::SpriteOwner>().each() )
+    {
+      if ( not owner.sprite ) continue;
+      // the entity id keeps the ImGui id unique if two shaders share a tag
+      ImGui::PushID( static_cast<int>( entt::to_integral( shader_entt ) ) );
+      bool enabled = not ShaderSystem::get_disabled( reg(), shader_entt );
+      if ( ImGui::Checkbox( owner.sprite->get_tag().c_str(), &enabled ) ) ShaderSystem::set_disabled( reg(), shader_entt, not enabled );
+      ImGui::PopID();
+    }
     ImGui::PopStyleColor();
   }
   ImGui::End();

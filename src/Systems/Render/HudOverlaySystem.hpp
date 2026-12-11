@@ -2,6 +2,7 @@
 #define SRC_SYSTEMS_RENDER_HUDOVERLAYSYSTEM_HPP__
 
 #include <Systems/Render/BaseOverlaySystem.hpp>
+#include <Systems/Render/HudLayerToggles.hpp>
 #include <Systems/Render/UiLayout.hpp>
 
 #include <SFML/Graphics/RenderTexture.hpp>
@@ -39,7 +40,8 @@ public:
   HudOverlaySystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
       : BaseOverlaySystem( reg, window, sound_bank ),
         m_main_ui_layout( std::make_unique<Render::UiLayout>( "res/ui/ui.json" ) ),
-        m_slot_ui_layout( std::make_unique<Render::UiLayout>( kInventorySlotLayout ) )
+        m_slot_ui_layout( std::make_unique<Render::UiLayout>( kInventorySlotLayout ) ),
+        m_layer_toggles( m_main_ui_layout->m_layers )
   {
   }
 
@@ -50,6 +52,9 @@ public:
   //! @brief Render the current dungeon level depth text while its display cooldown has not yet elapsed.
   //! Not part of update(): only GraveyardScene and VillageScene advance the display timer, so other scenes would show it frozen.
   void render_level_depth();
+
+  //! @brief The per-layer hidden flags for res/ui/ui.json, edited by the debug "HUD" panel (DebugOverlaySystem).
+  Render::HudLayerToggles &get_layer_toggles() { return m_layer_toggles; }
 
 private:
   //! @brief Draw the screen-space particle sprites, i.e. the flame of each lit torch (Utils::Player::is_torch_slot_lit)
@@ -174,6 +179,9 @@ private:
   //! @brief Layout data object for one inventory slot (res/ui/inventory_slot.json), at the HUD's scale with a {0,0}
   //! origin; slots add their own origin when drawn
   std::unique_ptr<Render::UiLayout> m_slot_ui_layout;
+
+  //! @brief Which HUD layers are hidden, see get_layer_toggles(). Declared after m_main_ui_layout, which it is built from.
+  Render::HudLayerToggles m_layer_toggles;
 
   //! @brief Name of the ui_table the inventory slots are drawn at
   static constexpr const char *kInventoryTableName = "inventory_items";

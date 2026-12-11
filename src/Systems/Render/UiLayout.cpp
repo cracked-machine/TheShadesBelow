@@ -31,6 +31,8 @@ void UiLayout::deserialize( const std::filesystem::path &scene_tiledata_path )
   for ( const auto &layer : ui_tilemap_json.at( "layers" ) )
   {
     SPDLOG_DEBUG( "Found Layers" );
+    const std::string layer_name = get_string( layer, "name" );
+    m_layers.push_back( layer_name );
     if ( not layer.contains( "objects" ) ) continue;
     for ( const auto &object : layer.at( "objects" ) )
     {
@@ -47,40 +49,40 @@ void UiLayout::deserialize( const std::filesystem::path &scene_tiledata_path )
         SPDLOG_DEBUG( "Found ui_outline: {}", get_string( object, "name" ) );
         m_outlines.emplace_back( get_float_rect( object ), get_string( object, "name" ), get_color_property( object, "fill_color" ),
                                  get_color_property( object, "line_color" ), get_int_property( object, "line_thickness" ),
-                                 sf::degrees( get_float( object, "rotation" ) ) );
+                                 sf::degrees( get_float( object, "rotation" ) ), layer_name );
       }
       if ( get_string( object, "type" ) == "ui_label" )
       {
         SPDLOG_DEBUG( "Found ui_label: {}", get_string( object, "name" ) );
         m_labels.emplace_back( get_float_rect( object ), get_string( object, "name" ), get_int_property( object, "font_size" ),
-                               get_string_property( object, "align" ) );
+                               get_string_property( object, "align" ), layer_name );
       }
       if ( get_string( object, "type" ) == "ui_text" )
       {
         SPDLOG_DEBUG( "Found ui_text: {}", get_string( object, "name" ) );
         m_texts.emplace_back( get_float_rect( object ), get_string( object, "name" ), get_string_property( object, "value" ),
-                              get_int_property( object, "font_size" ) );
+                              get_int_property( object, "font_size" ), layer_name );
       }
       if ( get_string( object, "type" ) == "ui_meter" )
       {
         SPDLOG_DEBUG( "Found ui_meter: {}", get_string( object, "name" ) );
-        m_meters.emplace_back( get_float_rect( object ), get_string( object, "name" ) );
+        m_meters.emplace_back( get_float_rect( object ), get_string( object, "name" ), layer_name );
       }
       if ( get_string( object, "type" ) == "ui_icon" )
       {
         m_icons.emplace_back( get_float_rect( object ), get_string( object, "name" ), Sys::SpriteKey( get_string_property( object, "sprite_type" ) ),
-                              get_int_property( object, "sprite_index" ), static_cast<float>( get_int_property( object, "sprite_scale" ) ) );
+                              get_int_property( object, "sprite_index" ), static_cast<float>( get_int_property( object, "sprite_scale" ) ), layer_name );
       }
       if ( get_string( object, "type" ) == "ui_table" )
       {
         SPDLOG_DEBUG( "Found ui_table: {}", get_string( object, "name" ) );
         m_tables.emplace_back( get_float_rect( object ), get_string( object, "name" ), parse_table_rows( get_string_property( object, "rows" ) ),
-                               get_int_property( object, "font_size" ) );
+                               get_int_property( object, "font_size" ), layer_name );
       }
       if ( get_string( object, "type" ) == "ui_tab" )
       {
         SPDLOG_DEBUG( "Found ui_tab: {}", get_string( object, "name" ) );
-        m_tabs.emplace_back( get_float_rect( object ), get_string( object, "name" ) );
+        m_tabs.emplace_back( get_float_rect( object ), get_string( object, "name" ), layer_name );
       }
     }
   }

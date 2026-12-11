@@ -53,6 +53,10 @@ protected:
   //! @param ui_layout
   void render_outlines( const Render::UiLayout &ui_layout );
 
+  //! @brief Draw one layout outline rectangle in screen view coordinates, see render_outlines().
+  //! @param outline
+  void render_outline( const Render::UiLayout::Outline &outline );
+
   //! @brief Draw a layout's outline rectangles (panel borders) into the current ImGui window's draw list, unclipped by
   //! the window. Unlike render_outlines() (SFML, so under every ImGui window), these layer with the overlay's ImGui
   //! windows: use it for an overlay that must draw in front of other ImGui, e.g. the grimoire over the HUD meters.

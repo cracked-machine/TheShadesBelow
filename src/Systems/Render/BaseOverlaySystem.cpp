@@ -96,17 +96,22 @@ void BaseOverlaySystem::draw_text( std::string_view text, float size, sf::Vector
 
 void BaseOverlaySystem::render_outlines( const Render::UiLayout &ui_layout )
 {
-  sf::RectangleShape rect;
   for ( const auto &outline : ui_layout.m_outlines )
   {
-    rect.setSize( outline.rect.size );
-    rect.setPosition( outline.rect.position );
-    rect.setFillColor( outline.fill_color );
-    rect.setOutlineColor( outline.line_color );
-    rect.setOutlineThickness( static_cast<float>( outline.line_thickness ) );
-    rect.setRotation( outline.rotation );
-    draw_screen( rect );
+    render_outline( outline );
   }
+}
+
+void BaseOverlaySystem::render_outline( const Render::UiLayout::Outline &outline )
+{
+  sf::RectangleShape rect;
+  rect.setSize( outline.rect.size );
+  rect.setPosition( outline.rect.position );
+  rect.setFillColor( outline.fill_color );
+  rect.setOutlineColor( outline.line_color );
+  rect.setOutlineThickness( static_cast<float>( outline.line_thickness ) );
+  rect.setRotation( outline.rotation );
+  draw_screen( rect );
 }
 
 void BaseOverlaySystem::render_outlines_imgui( const Render::UiLayout &ui_layout )

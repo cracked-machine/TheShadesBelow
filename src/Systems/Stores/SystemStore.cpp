@@ -106,7 +106,7 @@ Store::Store( sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::disp
   emplace<Type::VillageBuildingGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::VillagePathwayGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::SchoolBuildingGenerator>( m_initial_reg, window, sound_bank );
-  emplace<Type::DebugOverlaySystem>( m_initial_reg, window, sound_bank );
+  emplace<Type::DebugOverlaySystem>( m_initial_reg, window, sound_bank, *this );
   emplace<Type::RenderGameSystem>( m_initial_reg, window, sound_bank, *this );
   emplace<Type::VisibilityMaskRenderSystem>( m_initial_reg, window, sound_bank, *this );
   emplace<Type::RenderMenuSystem>( m_initial_reg, window, sound_bank );

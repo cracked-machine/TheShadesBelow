@@ -83,7 +83,7 @@ void FootstepSystem::update( sf::Time dt )
 
 void FootstepSystem::add_footstep( const Cmp::Position &pos, const Cmp::Direction &dir )
 {
-  if ( not Utils::scene_setting<Cmp::SceneSettings::Footsteps>( reg() ).enabled ) return;
+  if ( not Utils::scene_setting<Cmp::SceneSettings::Footsteps>( reg() ).player ) return;
   const sf::Time add_delay = sf::seconds( Sys::PersistSystem::get<Cmp::Persist::PlayerFootstepAddDelay>( reg() ).get_value() );
   if ( update_timer >= add_delay )
   {

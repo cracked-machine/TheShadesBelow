@@ -23,6 +23,8 @@ namespace Game::Cmp { class Position; }
 namespace Game::Sys
 {
 
+class Store;
+
 //! @brief Renders the debug visualisations toggled by the Cmp::SceneSettings::ShowNavmesh, ShowPathFinding and ShowDebugStats scene
 //! settings: the navmesh, NPC pathfinding, and the debug overlay (misc stats, Z-order list, NPC list, entity inspector).
 //! OverlayArbitrationSystem calls update() after RenderGameSystem::render_game().
@@ -30,7 +32,8 @@ class DebugOverlaySystem : public BaseOverlaySystem
 {
 public:
   //! @brief Construct a new Debug Overlay System object. Loads the debug UI layout data from its JSON file.
-  DebugOverlaySystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank );
+  //! @param sys The system store, used to reach HudOverlaySystem's layer toggles from the "HUD" panel.
+  DebugOverlaySystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank, Store &sys );
 
   //! @brief init the weak pointer for the pathfinding navmesh
   //! @param spatial_grid_ptr
@@ -78,6 +81,19 @@ private:
   //! @brief Render the debug "Highlights" ImGui window: one checkbox (with a swatch of its colour) per debug rectangle type
   //! drawn by render_debug_stats(). Must be called before those rectangles are drawn so a toggle applies in the same frame.
   void render_ui_highlight_options();
+
+  //! @brief Render the debug "HUD" ImGui window: one checkbox per res/ui/ui.json layer, unchecked to hide that layer's
+  //! HUD elements (see HudOverlaySystem::get_layer_toggles()).
+  void render_ui_hud_options();
+
+  //! @brief Render the debug "Footsteps" ImGui window: checkboxes for the player's and NPCs' footprints, see
+  //! Cmp::SceneSettings::Footsteps.
+  void render_ui_footsteps_options();
+
+  //! @brief Render the debug "Shaders" ImGui window: a master checkbox for Cmp::SceneSettings::Shaders, then one
+  //! checkbox per shader registered in the current scene (by tag), unchecked to keep it out of the render
+  //! (see ShaderSystem::set_disabled()).
+  void render_ui_shader_options();
 
   //! @brief Render the debug "Stats" ImGui window: player/mouse position and direction, plus various entity counts.
   void render_ui_misc_stats();
@@ -141,6 +157,9 @@ private:
 
   //! @brief Layout data object for the debug UI
   std::unique_ptr<Render::UiLayout> m_dbg_ui_layout;
+
+  //! @brief The system store, see DebugOverlaySystem().
+  Store &m_sys;
 
   //! @brief Which debug rectangles render_debug_stats() draws, toggled from the "Highlights" window. All off by default.
   struct HighlightToggles

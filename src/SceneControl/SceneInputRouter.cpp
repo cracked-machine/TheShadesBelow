@@ -13,7 +13,6 @@
 #include <Components/Random.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
-#include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/SceneSettings/FullMapView.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
@@ -981,7 +980,6 @@ void SceneInputRouter::try_handle_debug_key( [[maybe_unused]] sf::Keyboard::Scan
     enqueue( Events::SceneManagerEvent::Type::LEVEL_COMPLETE );
     Factory::Player::remove_player_last_graveyard_pos( reg() );
   }
-  else if ( scancode == Scancode::F12 ) { toggle_setting<Cmp::SceneSettings::Footsteps>( "Footsteps are" ); }
 #endif // NDEBUG
 }
 
