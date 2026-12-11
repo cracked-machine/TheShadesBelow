@@ -95,6 +95,11 @@ private:
   //! (see ShaderSystem::set_disabled()).
   void render_ui_shader_options();
 
+  //! @brief Render the debug "Visibility masks" ImGui window: one checkbox per visibility mask in the current scene
+  //! (Cmp::Village::VisibilityMask, Cmp::School::VisibilityMask), unchecked to stop drawing it (adds Cmp::NoRender,
+  //! which ZOrderQueue skips). The mask still updates, so anything else that reads it is unaffected.
+  void render_ui_visibilitymask_options();
+
   //! @brief Render the debug "Stats" ImGui window: player/mouse position and direction, plus various entity counts.
   void render_ui_misc_stats();
 

@@ -29,6 +29,7 @@
 #include <Components/LastDirection.hpp>
 #include <Components/LerpPosition.hpp>
 #include <Components/Moveable.hpp>
+#include <Components/NoRender.hpp>
 #include <Components/Npc/Footprint.hpp>
 #include <Components/Npc/MoveCompass.hpp>
 #include <Components/Npc/NoPathFinding.hpp>
@@ -48,6 +49,7 @@
 #include <Components/Ruin/Entrance.hpp>
 #include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
+#include <Components/School/VisibilityMask.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
 #include <Components/SceneSettings/ShowPathFinding.hpp>
@@ -55,6 +57,7 @@
 #include <Components/Spring/HealingSpringBuildingMultiBlock.hpp>
 #include <Components/Spring/HealingSpringBuildingSegment.hpp>
 #include <Components/Spring/HealingSpringEntrance.hpp>
+#include <Components/Village/VisibilityMask.hpp>
 #include <Components/Wall.hpp>
 #include <Components/WorldTile.hpp>
 #include <Components/ZOrderValue.hpp>
@@ -210,6 +213,7 @@ void DebugOverlaySystem::render_debug_stats()
   PROFILED( render_ui_hud_options() );
   PROFILED( render_ui_footsteps_options() );
   PROFILED( render_ui_shader_options() );
+  PROFILED( render_ui_visibilitymask_options() );
 
   if ( m_highlights.lava_pit_cells ) render_square_for_floatrect_cmp<Cmp::Crypt::RoomLavaPitCell>( kLavaPitCellColour, 0.5f );
   if ( m_highlights.open_rooms ) render_square_for_floatrect_cmp<Cmp::Crypt::RoomOpen>( kOpenRoomColour, 1.f );
@@ -381,6 +385,40 @@ void DebugOverlaySystem::render_ui_shader_options()
       if ( ImGui::Checkbox( owner.sprite->get_tag().c_str(), &enabled ) ) ShaderSystem::set_disabled( reg(), shader_entt, not enabled );
       ImGui::PopID();
     }
+    ImGui::PopStyleColor();
+  }
+  ImGui::End();
+}
+
+void DebugOverlaySystem::render_ui_visibilitymask_options()
+{
+  if ( begin_debug_window( "Visibility masks", "visibilitymask_options", /*initial_size=*/{ 300.f, 100.f }, /*start_collapsed=*/true ) )
+  {
+    // checkbox squares use FrameBg, which render_debug_stats() makes transparent for the list panels
+    ImGui::PushStyleColor( ImGuiCol_FrameBg, ImVec4( 0.2f, 0.2f, 0.2f, 0.8f ) );
+    bool any_mask = false;
+    auto row = [&]( const char *label, entt::entity mask_entt )
+    {
+      any_mask = true;
+      // the entity id keeps the ImGui id unique if a scene has more than one mask of a kind
+      ImGui::PushID( static_cast<int>( entt::to_integral( mask_entt ) ) );
+      bool shown = not reg().all_of<Cmp::NoRender>( mask_entt );
+      if ( ImGui::Checkbox( label, &shown ) )
+      {
+        if ( shown ) { reg().remove<Cmp::NoRender>( mask_entt ); }
+        else { reg().emplace_or_replace<Cmp::NoRender>( mask_entt ); }
+      }
+      ImGui::PopID();
+    };
+    for ( auto mask_entt : reg().view<Cmp::Village::VisibilityMask>() )
+    {
+      row( "Village mask", mask_entt );
+    }
+    for ( auto mask_entt : reg().view<Cmp::School::VisibilityMask>() )
+    {
+      row( "School mask", mask_entt );
+    }
+    if ( not any_mask ) ImGui::TextDisabled( "No visibility mask in this scene" );
     ImGui::PopStyleColor();
   }
   ImGui::End();
