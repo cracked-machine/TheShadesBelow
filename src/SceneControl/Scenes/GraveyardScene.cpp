@@ -14,6 +14,7 @@
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/SceneSettings/Footsteps.hpp>
+#include <Components/SceneSettings/FullMapView.hpp>
 #include <Components/SceneSettings/Paused.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/SceneSettings/ShowDebugStats.hpp>
@@ -93,6 +94,7 @@ void GraveyardScene::on_init()
   m_reg.emplace_or_replace<Cmp::SceneSettings::CollisionDetection>( scene_settings_entt, true );
   m_reg.emplace_or_replace<Cmp::SceneSettings::ShowPathFinding>( scene_settings_entt, false );
   m_reg.emplace_or_replace<Cmp::SceneSettings::ShowNavmesh>( scene_settings_entt, false );
+  m_reg.emplace_or_replace<Cmp::SceneSettings::FullMapView>( scene_settings_entt, false );
   m_reg.emplace_or_replace<Cmp::SceneSettings::ShowDebugStats>( scene_settings_entt, false );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Paused>( scene_settings_entt, Cmp::SceneSettings::Paused::Reason::NONE );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Shaders>( scene_settings_entt, true );
@@ -227,7 +229,7 @@ void GraveyardScene::on_init()
   auto &floor_mesh = m_reg.emplace<Sprites::FloorMesh>( floor_entity, level_gen.get_void_sm(), m_scene_data, "sprite.graveyard.floor" );
   m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
 
-  m_sys.find<Sys::Store::Type::RenderGameSystem>().init_world_view();
+  m_sys.find<Sys::Store::Type::RenderGameSystem>().init_world_view( m_scene_data->map_size().second );
 
   // one hazard field per map quadrant, seeded on a random open tile in that quadrant: two sinkholes and two
   // corruption fields, shuffled across the quadrants. The reserved path cross keeps each field in its quadrant.

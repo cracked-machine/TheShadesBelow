@@ -91,7 +91,8 @@ public:
   void render_game( sf::Time dt, const PathFinding::SpatialHashGridSharedPtr &render_position_grid = nullptr );
 
   //! @brief This should be called by scene "on enter" functions.
-  void init_world_view();
+  //! @param map_size_px The scene's map size in pixels, see SceneData::map_size(). Used by the debug full-map view.
+  void init_world_view( sf::Vector2f map_size_px );
 
   //! @brief Hold the world view centred on a fixed world position instead of following the player, e.g. for a scene
   //! whose whole room is shown at once.
@@ -229,6 +230,9 @@ private:
 
   //! @brief While set, the world view stays centred here instead of following the player. See lock_camera().
   std::optional<sf::Vector2f> m_camera_lock;
+
+  //! @brief Current scene's map size in pixels, set by init_world_view(). Used by the debug full-map view.
+  sf::Vector2f m_map_size_px{ 0.f, 0.f };
 
   //! @brief Copy of the window contents taken when the z-order loop reaches a post-process shader, which is then
   //! drawn into that shader's render texture. Reused across passes and frames.

@@ -14,6 +14,7 @@
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/SceneSettings/Footsteps.hpp>
+#include <Components/SceneSettings/FullMapView.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
 #include <Components/SceneSettings/ShowPathFinding.hpp>
@@ -920,7 +921,7 @@ void SceneInputRouter::try_handle_debug_key( [[maybe_unused]] sf::Keyboard::Scan
     Factory::Player::remove_player_last_graveyard_pos( reg() );
     enqueue( Events::SceneManagerEvent::Type::ENTER_SCHOOL );
   }
-  else if ( scancode == Scancode::F11 ) { queue_suicide_event(); }
+  else if ( scancode == Scancode::F11 ) { toggle_setting<Cmp::SceneSettings::FullMapView>( "Full map view is" ); }
   else if ( scancode == Scancode::Numpad3 ) { Utils::Player::get_stats( reg() ).apply( { {}, {}, {}, Cmp::Stats::Infamy{ 10 }, {}, {} } ); }
   else if ( scancode == Scancode::Numpad2 ) { Utils::Player::get_stats( reg() ).apply( { {}, {}, Cmp::Stats::Despair{ 10 }, {}, {}, {} } ); }
   else if ( scancode == Scancode::NumpadEnter ) { Utils::Player::get_stats( reg() ).apply( { Cmp::Stats::Health{ 10 }, {}, {}, {}, {}, {} } ); }
@@ -988,11 +989,6 @@ void SceneInputRouter::resize_window( sf::Vector2u size )
 {
   sf::FloatRect visibleArea( { 0.f, 0.f }, sf::Vector2f( size ) );
   m_window.setView( sf::View( visibleArea ) );
-}
-
-void SceneInputRouter::queue_suicide_event()
-{
-  get_systems_event_queue().enqueue( Events::PlayerMortalityEvent( Cmp::Player::Mortality::State::SUICIDE, Utils::Player::get_position( reg() ) ) );
 }
 
 void SceneInputRouter::queue_buy_item_event( uint8_t item_idx ) { get_systems_event_queue().enqueue( Events::BuyShopItemEvent( item_idx ) ); }

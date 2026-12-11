@@ -24,6 +24,7 @@
 #include <Components/Particle/SpriteOwner.hpp>
 #include <Components/Persistent/ArmedBlinkFreq.hpp>
 #include <Components/Persistent/CameraSmoothSpeed.hpp>
+#include <Components/SceneSettings/FullMapView.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
 #include <Components/Persistent/HeldItemOffset.hpp>
 #include <Components/Persistent/HeldItemRotation.hpp>
@@ -116,8 +117,10 @@ void RenderGameSystem::render_game( sf::Time dt, const PathFinding::SpatialHashG
   render_square_for_floatrect_cmp<Cmp::Crypt::RoomLavaPit>( sf::Color( 16, 16, 16 ), 0.5f );
 }
 
-void RenderGameSystem::init_world_view()
+void RenderGameSystem::init_world_view( sf::Vector2f map_size_px )
 {
+  m_map_size_px = map_size_px;
+
   // init world view dimensions
   s_world_view = sf::View( { kWorldViewSizeF.x * 0.5f, kWorldViewSizeF.y * 0.5f }, kWorldViewSizeF );
   s_world_view.setViewport( sf::FloatRect( { 0.f, 0.f }, { 1.f, 1.f } ) );
@@ -177,6 +180,18 @@ void RenderGameSystem::render_zorder_queue()
 
 void RenderGameSystem::update_camera( sf::Time dt )
 {
+#ifndef NDEBUG
+  // debug: show the whole map, keeping the normal view's aspect ratio
+  if ( Utils::scene_setting<Cmp::SceneSettings::FullMapView>( reg() ).enabled )
+  {
+    const float scale = std::max( m_map_size_px.x / kWorldViewSizeF.x, m_map_size_px.y / kWorldViewSizeF.y );
+    s_world_view.setSize( kWorldViewSizeF * std::max( scale, 1.f ) );
+    s_world_view.setCenter( m_map_size_px / 2.f );
+    return;
+  }
+  if ( s_world_view.getSize() != kWorldViewSizeF ) s_world_view.setSize( kWorldViewSizeF );
+#endif // NDEBUG
+
   if ( m_camera_lock )
   {
     s_world_view.setCenter( *m_camera_lock );

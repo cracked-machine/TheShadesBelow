@@ -194,9 +194,6 @@ private:
   template <typename SettingComponent>
   void toggle_setting( std::string_view log_prefix );
 
-  //! @brief Queue a PlayerMortalityEvent that kills the player via suicide (debug/cheat key).
-  void queue_suicide_event();
-
   //! @brief Queue a BuyShopItemEvent for the given shop slot index.
   //! @param item_idx Index of the shop item slot to buy
   void queue_buy_item_event( uint8_t item_idx );
