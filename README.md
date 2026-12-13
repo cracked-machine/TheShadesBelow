@@ -54,6 +54,25 @@ Engine.cpp:58 - Renderer: AMD Radeon RX 7900 GRE
 Engine.cpp:59 - Vendor: ATI Technologies Inc.
 ```
 
+## Safe C++ analysis
+
+[Safe C++](https://safe-c-project.github.io/) memory-safety checks run in analysis-only mode (`safec++ -fsyntax-only`). Nothing is compiled or linked, and the CMake/mingw build does not change. `safec++` is installed in the Debian devcontainer under `/opt/safe-c`.
+
+```
+python3 scripts/safe_check.py                  # files listed in scripts/safe-check.txt
+python3 scripts/safe_check.py src/Foo.cpp      # specific files
+python3 scripts/safe_check.py --list           # show what would be checked
+python3 scripts/safe_check.py --check-headers  # also check project headers (see below)
+```
+
+- The script reuses the flags from `build-x86_64-w64-mingw32-Debug/compile_commands.json` (`-p <builddir>` selects another build dir), so configure that build first.
+- Logs are written to `<builddir>/safe-check/<file>.log`. The script exits non-zero if any file has errors.
+- Safe C++ is adopted one file at a time: add files or globs to [scripts/safe-check.txt](scripts/safe-check.txt) as they are cleaned up. That file includes a commented-out whole-tree example.
+- Checks use the host target and Safe C++'s own libc++, the only configuration it supports. Code behind `#ifdef _WIN32` is therefore not checked.
+- spdlog logging is compiled out during the check (`-DSPDLOG_ACTIVE_LEVEL=6`, i.e. off), because Safe C++ refuses spdlog's calls. Log macros and their arguments are therefore not checked. `src/main.cpp` and `src/Debug/AssertHandler.cpp` set their own level, so logging stays on there.
+- The build adds `src/` with `-isystem`, and Safe C++ exempts system headers. Without `--check-headers`, code in project headers is not checked.
+- To opt code out of the checks, see the [adopting guide](https://safe-c-project.github.io/docs/adopting/).
+
 ## Installing and launching the game from remote build server
 
 The cross-compiled output binary for Windows can be found in `build-x86_64-w64-mingw32-<CONFIG>/bin` and the native output binary for Linux is `build-x86_64-linux-gnu-<CONFIG>/bin`. Where `<CONFIG>` is either Debug or Release. 

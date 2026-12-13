@@ -9,3 +9,4 @@ res/Pixel Lands Dungeons/**/*.png
 *.aup3*
 *.tracy
 res/scenes/scenes.tiled-session
+*.pyc

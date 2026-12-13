@@ -76,6 +76,21 @@ RUN apt update -y && apt install -y glslang-tools
 # used to programmatically valid JSON files against their schemas.
 RUN apt update -y && apt install -y python3-jsonschema
 
+# Safe C++ checker (https://safe-c-project.github.io/), analysis only: used by
+# scripts/safe_check.py with -fsyntax-only, never by the CMake build. Unpacked
+# into its own prefix; only safec++/safecc go on PATH, so the bundled clang,
+# clangd and ld.lld don't shadow /usr/bin/clangd or the mingw toolchain.
+ARG SAFE_C_VERSION=0.5.10
+ARG SAFE_C_SHA256=49d9af185bae0ddf2b4b85b848b518ca0ba4d95cbab8db4272373beeaf4bd0ae
+RUN curl -fsSL -o /tmp/safe-c.tar.gz \
+        https://github.com/safe-c-project/safe-c/releases/download/safe-c-v${SAFE_C_VERSION}/safe-c-linux-x86_64.tar.gz \
+    && echo "${SAFE_C_SHA256}  /tmp/safe-c.tar.gz" | sha256sum -c - \
+    && mkdir -p /opt/safe-c \
+    && tar xzf /tmp/safe-c.tar.gz -C /opt/safe-c --strip-components=1 \
+    && rm /tmp/safe-c.tar.gz \
+    && ln -s /opt/safe-c/bin/safec++ /usr/local/bin/safec++ \
+    && ln -s /opt/safe-c/bin/safecc /usr/local/bin/safecc
+
 RUN locale-gen en_GB.UTF-8 && update-locale
 
 RUN useradd -m $USER && echo "$USER:$USER" | chpasswd && adduser $USER sudo
