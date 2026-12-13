@@ -1,6 +1,8 @@
 #include <Systems/Crypt/Variants/SpiderCryptVariant.hpp>
 
+#include <Components/Npc/Wander.hpp>
 #include <Components/Persistent/CryptMaxSpiders.hpp>
+#include <Components/Persistent/CryptSpiderChaseRange.hpp>
 #include <Systems/CryptSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
 
@@ -19,6 +21,13 @@ void SpiderCryptVariant::update( sf::Time dt )
   FixedCryptVariant::update( dt );
   // the spiders spin the cobwebs themselves (Cmp::Npc::WebSpinner, see NpcSystem::update_web_spinners)
   m_crypt.check_cobweb_slowdown();
+
+  // every wanderer here is a spider: they chase from CryptSpiderChaseRange, applied each frame so the setting tunes live
+  const int chase_range = Sys::PersistSystem::get<Cmp::Persist::CryptSpiderChaseRange>( m_crypt.reg() ).get_value();
+  for ( auto [npc_entt, wander_cmp] : m_crypt.reg().view<Cmp::Npc::Wander>().each() )
+  {
+    wander_cmp.chase_range = chase_range;
+  }
 }
 
 void SpiderCryptVariant::on_passages_connected()

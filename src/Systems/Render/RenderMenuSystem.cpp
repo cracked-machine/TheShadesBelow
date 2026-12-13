@@ -25,12 +25,14 @@
 #include <Components/Persistent/BurrSlowFactor.hpp>
 #include <Components/Persistent/BurrThrowCooldown.hpp>
 #include <Components/Persistent/CameraSmoothSpeed.hpp>
+#include <Components/Persistent/CobwebSlowFactor.hpp>
 #include <Components/Persistent/CorruptionDamage.hpp>
 #include <Components/Persistent/CorruptionSeed.hpp>
 #include <Components/Persistent/CorruptionSpreadPeriod.hpp>
 #include <Components/Persistent/CryptCorruptionSpreadPeriod.hpp>
 #include <Components/Persistent/CryptDarkTorchRadiusScale.hpp>
 #include <Components/Persistent/CryptMaxSpiders.hpp>
+#include <Components/Persistent/CryptSpiderChaseRange.hpp>
 #include <Components/Persistent/CryptSinkholeSpreadPeriod.hpp>
 #include <Components/Persistent/CryptNpcSpawnCount.hpp>
 #include <Components/Persistent/CryptShuffleTimeout.hpp>
@@ -426,6 +428,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::ToxicImmunityMeterShimmer>();
     render_setting<Cmp::Persist::StatChangeDisplayDuration>();
     render_setting<Cmp::Persist::GrassSlowFactor>();
+    render_setting<Cmp::Persist::CobwebSlowFactor>();
 
     begin_settings_section( "Weapon Wear Settings" );
 
@@ -511,6 +514,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
 
     render_setting<Cmp::Persist::CryptNpcSpawnCount>();
     render_setting<Cmp::Persist::CryptMaxSpiders>();
+    render_setting<Cmp::Persist::CryptSpiderChaseRange>();
     render_setting<Cmp::Persist::CryptVariantOverride>();
     render_setting<Cmp::Persist::NpcShockwaveResolution>();
     render_setting<Cmp::Persist::NpcShockwaveSpeed>();

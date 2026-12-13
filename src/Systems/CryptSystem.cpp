@@ -21,6 +21,7 @@
 #include <Components/FootStepTimer.hpp>
 #include <Components/Obstacle.hpp>
 #include <Components/Particle/LavaFireballParticleSprite.hpp>
+#include <Components/Persistent/CobwebSlowFactor.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/HazardBalance.hpp>
 #include <Components/Npc/Npc.hpp>
@@ -1254,7 +1255,8 @@ void CryptSystem::spawn_npc_per_open_room( const Sys::NpcKey &npc_type, int per_
 
 void CryptSystem::check_cobweb_slowdown()
 {
-  Utils::Player::set_speed_penalty( reg(), Utils::Player::is_on_cobweb( reg() ) ? 0.5f : 0.0f, m_sound_bank.get_effect( "cobweb_movement" ) );
+  const float cobweb_factor = Sys::PersistSystem::get<Cmp::Persist::CobwebSlowFactor>( reg() ).get_value();
+  Utils::Player::set_speed_penalty( reg(), Utils::Player::is_on_cobweb( reg() ) ? cobweb_factor : 0.0f, m_sound_bank.get_effect( "cobweb_movement" ) );
 }
 
 std::pair<entt::entity, Cmp::Crypt::RoomStart &> CryptSystem::get_crypt_room_start()

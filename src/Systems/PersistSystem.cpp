@@ -25,12 +25,14 @@
 #include <Components/Persistent/BurrSlowFactor.hpp>
 #include <Components/Persistent/BurrThrowCooldown.hpp>
 #include <Components/Persistent/CameraSmoothSpeed.hpp>
+#include <Components/Persistent/CobwebSlowFactor.hpp>
 #include <Components/Persistent/CorruptionDamage.hpp>
 #include <Components/Persistent/CorruptionSeed.hpp>
 #include <Components/Persistent/CorruptionSpreadPeriod.hpp>
 #include <Components/Persistent/CryptCorruptionSpreadPeriod.hpp>
 #include <Components/Persistent/CryptDarkTorchRadiusScale.hpp>
 #include <Components/Persistent/CryptMaxSpiders.hpp>
+#include <Components/Persistent/CryptSpiderChaseRange.hpp>
 #include <Components/Persistent/CryptSinkholeSpreadPeriod.hpp>
 #include <Components/Persistent/CryptNpcSpawnCount.hpp>
 #include <Components/Persistent/CryptShuffleTimeout.hpp>
@@ -260,6 +262,7 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::CryptShuffleTimeout>();
   add_component<Cmp::Persist::CryptNpcSpawnCount>();
   add_component<Cmp::Persist::CryptMaxSpiders>();
+  add_component<Cmp::Persist::CryptSpiderChaseRange>();
   add_component<Cmp::Persist::CryptVariantOverride>();
   add_component<Cmp::Persist::WorldLightRadius>();
   add_component<Cmp::Persist::CryptDarkTorchRadiusScale>();
@@ -410,6 +413,7 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::FlyingLandingOverlap>();
   add_component<Cmp::Persist::WormholeAbortThreshold>();
   add_component<Cmp::Persist::GrassSlowFactor>();
+  add_component<Cmp::Persist::CobwebSlowFactor>();
   add_component<Cmp::Persist::GrassSpawnChance>();
   add_component<Cmp::Persist::PlantWearPerForage>();
   add_component<Cmp::Persist::GlovesWearPerForage>();

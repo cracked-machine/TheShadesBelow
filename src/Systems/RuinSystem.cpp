@@ -7,6 +7,7 @@
 #include <Components/Npc/Spider.hpp>
 #include <Components/ObstacleCap.hpp>
 #include <Components/Particle/BlockParticle.hpp>
+#include <Components/Persistent/CobwebSlowFactor.hpp>
 #include <Components/Persistent/RuinMaxSpiders.hpp>
 #include <Components/Player/Curse.hpp>
 #include <Components/Player/NoPath.hpp>
@@ -258,21 +259,26 @@ void RuinSystem::check_movement_slowdowns()
 {
   auto player_pos = Utils::Player::get_position( reg() );
 
-  float slowdown_penalty = 0.0f;
+  // speed multipliers: the strongest slowdown wins, 1.0 = none
+  float speed_multiplier = 1.0f;
 
   // Check staircase collision
   if ( Utils::Collision::pos_intersects<Cmp::Ruin::StairsLowerMultiBlock>( reg(), Cmp::RectBounds::scaled( player_pos, 1.f ) ) )
   {
-    slowdown_penalty = std::max( slowdown_penalty, 0.7f );
+    speed_multiplier = std::min( speed_multiplier, 0.7f );
   }
   if ( Utils::Collision::pos_intersects<Cmp::Ruin::StairsUpperMultiBlock>( reg(), Cmp::RectBounds::scaled( player_pos, 1.f ) ) )
   {
-    slowdown_penalty = std::max( slowdown_penalty, 0.7f );
+    speed_multiplier = std::min( speed_multiplier, 0.7f );
   }
 
-  if ( Utils::Player::is_on_cobweb( reg() ) ) { slowdown_penalty = std::max( slowdown_penalty, 0.5f ); }
+  if ( Utils::Player::is_on_cobweb( reg() ) )
+  {
+    speed_multiplier = std::min( speed_multiplier, Sys::PersistSystem::get<Cmp::Persist::CobwebSlowFactor>( reg() ).get_value() );
+  }
 
-  Utils::Player::set_speed_penalty( reg(), slowdown_penalty, m_sound_bank.get_effect( "cobweb_movement" ) );
+  // set_speed_penalty() treats 0 as "no penalty"
+  Utils::Player::set_speed_penalty( reg(), speed_multiplier < 1.0f ? speed_multiplier : 0.0f, m_sound_bank.get_effect( "cobweb_movement" ) );
 }
 
 void RuinSystem::gen_lowerfloor_bookcases( sf::FloatRect scene_dimensions )
