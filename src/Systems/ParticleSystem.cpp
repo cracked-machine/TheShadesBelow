@@ -136,15 +136,19 @@ void ParticleSystem::check_collsion( const std::vector<std::string> &excl_ps_tag
 
   for ( auto [entt, ps_cmp] : reg().view<Cmp::Particle::SpriteOwner>().each() )
   {
-    if ( not ps_cmp.sprite->is_active() ) continue;
-    if ( not Utils::is_visible_in_view( world_view, ps_cmp.sprite->get_bounds() ) ) continue;
+    if ( not ps_cmp.sprite->is_active() or not ps_cmp.sprite->collides_with_obstacles() ) continue;
+    const sf::FloatRect sprite_bounds = ps_cmp.sprite->get_bounds();
+    if ( not Utils::is_visible_in_view( world_view, sprite_bounds ) ) continue;
 
     bool excluded = std::ranges::any_of( excl_ps_tag_list, [&ps_cmp]( const std::string &tag ) { return ps_cmp.sprite->get_tag() == tag; } );
     if ( excluded ) continue;
 
-    SPDLOG_DEBUG( "Simulating" );
+    // Only obstacles inside the sprite's maximum extent (see IParticleSprite::get_bounds()) can be hit by its
+    // particles, so skip the per-particle test for the rest. Without this, the cost is sprites x obstacles x particles,
+    // e.g. a burning cobweb network in a walled crypt.
     for ( const auto &pos_cmp : visible_obstacles )
     {
+      if ( not sprite_bounds.findIntersection( pos_cmp ) ) continue;
       ps_cmp.sprite->check_particle_collision( pos_cmp );
     }
   }

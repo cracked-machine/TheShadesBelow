@@ -2,9 +2,8 @@
 #include <Audio/SoundBank.hpp>
 #include <Components/Crypt/RoomEnd.hpp>
 #include <Components/Crypt/RoomStart.hpp>
-#include <Components/Obstacle.hpp>
-#include <Components/WorldTile.hpp>
 #include <Components/Inventory/WorldItem.hpp>
+#include <Components/Obstacle.hpp>
 #include <Components/Particle/FlameParticleSprite.hpp>
 #include <Components/Particle/LavaFireballParticleSprite.hpp>
 #include <Components/Particle/NoteParticleSprite.hpp>
@@ -21,6 +20,7 @@
 #include <Components/SceneSettings/ShowDebugStats.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
 #include <Components/SceneSettings/ShowPathFinding.hpp>
+#include <Components/WorldTile.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
 #include <Factory/CryptFactory.hpp>
 #include <Factory/ParticleFactory.hpp>
@@ -30,6 +30,7 @@
 #include <SceneControl/SceneData.hpp>
 #include <SceneControl/Scenes/CryptScene.hpp>
 #include <Sprites/FloorMesh.hpp>
+#include <Systems/ActionSystem.hpp>
 #include <Systems/AnimSystem.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/Crypt/Variants/CryptVariant.hpp>
@@ -39,25 +40,25 @@
 #include <Systems/InventorySystem.hpp>
 #include <Systems/ItemSystem.hpp>
 #include <Systems/LootSystem.hpp>
-#include <Systems/ActionSystem.hpp>
 #include <Systems/ParticleSystem.hpp>
-#include <Systems/PlantSystem.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
+#include <Systems/PlantSystem.hpp>
 #include <Systems/PlayerSystem.hpp>
 #include <Systems/ProcGen/DowsingGuideSystem.hpp>
 #include <Systems/ProcGen/LevelGenerator.hpp>
 #include <Systems/ProcGen/PassageSystem.hpp>
-#include <Systems/Render/PauseOverlaySystem.hpp>
 #include <Systems/Render/DebugOverlaySystem.hpp>
-#include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
+#include <Systems/Render/PauseOverlaySystem.hpp>
+#include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
-#include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/HazardFieldSystemImpl.hpp>
+#include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/ShockwaveSystem.hpp>
 #include <Utils/Player.hpp>
+#include <Utils/Profiling.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -231,47 +232,49 @@ void CryptScene::do_update( sf::Time dt )
 
   if ( not paused )
   {
-    m_sys.find<Sys::Store::Type::AnimSystem>().update( dt );
-    update_hazard_field( dt );
-    m_sys.find<Sys::Store::Type::NpcSystem>().update( dt );
-    m_sys.find<Sys::Store::Type::FootstepSystem>().update( dt );
-    m_sys.find<Sys::Store::Type::LootSystem>().check_loot_collision( dt );
-    m_sys.find<Sys::Store::Type::CryptSystem>().update( dt );
-    m_sys.find<Sys::Store::Type::PlantSystem>().update( dt );
+    PROFILED( m_sys.find<Sys::Store::Type::AnimSystem>().update( dt ) );
+    PROFILED( update_hazard_field( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::NpcSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::FootstepSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::LootSystem>().check_loot_collision( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::CryptSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::PlantSystem>().update( dt ) );
     // advances the dig cooldown the shovel's cobweb hits start (see PlantSystem::player_plant_interact), and ends the
     // melee grace of NPCs spawned under the cursor
-    m_sys.find<Sys::Store::Type::ActionSystem>().update( dt );
-    m_sys.find<Sys::Store::Type::ShockwaveSystem>().update( dt );
-    m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt );
-    m_sys.find<Sys::Store::Type::PassageSystem>().update( dt );
-    m_sys.find<Sys::Store::Type::DowsingGuideSystem>().update( dt );
-    m_sys.find<Sys::Store::Type::InventorySystem>().update( dt );
+    PROFILED( m_sys.find<Sys::Store::Type::ActionSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::ShockwaveSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::PassageSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::DowsingGuideSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::InventorySystem>().update( dt ) );
 
     // lava fireballs arc over the walls rather than colliding with them
     auto excludes = { std::string( Cmp::Particle::NoteParticleSprite::kPlayerNotesTag ),
                       std::string( Cmp::Particle::LavaFireballParticleSprite::kLavaPitTag ) };
-    m_sys.find<Sys::Store::Type::ParticleSystem>().check_collsion( excludes );
-    m_sys.find<Sys::Store::Type::ParticleSystem>().update( dt );
+    PROFILED( m_sys.find<Sys::Store::Type::ParticleSystem>().check_collsion( excludes ) );
+    PROFILED( m_sys.find<Sys::Store::Type::ParticleSystem>().update( dt ) );
   }
 
   // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
-  m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused );
-  m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second );
-  m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt );
+  PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused ) );
+  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second ) );
+  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt ) );
   // HUD, shop, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
-  m_sys.find<Sys::Store::Type::OverlayArbitrationSystem>().update( dt, world_dt );
+  PROFILED( m_sys.find<Sys::Store::Type::OverlayArbitrationSystem>().update( dt, world_dt ) );
 }
 
 void CryptScene::reinit_navmesh()
 {
-  m_sys.find<Sys::Store::Type::NpcSystem>().init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh }, nullptr, m_loot_sm, m_item_sm );
+  m_sys.find<Sys::Store::Type::NpcSystem>().init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh }, nullptr,
+                                                  m_loot_sm, m_item_sm );
   // this scene's own grids for shovel melee, otherwise ActionSystem keeps reading the previous scene's
   m_sys.find<Sys::Store::Type::ActionSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm );
   // cobwebs are plants: spun by the spiders, destroyed by shovel or torch fire
   m_sys.find<Sys::Store::Type::PlantSystem>().init( m_reserved_sm, m_world_tile_sm, m_item_sm, m_hazard_sm, m_generic_npc_navmesh, m_player_navmesh,
                                                     m_ghost_navmesh, m_loot_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, nullptr, m_loot_sm );
-  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
+  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
+                                                        m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PassageSystem>().init_nav_mesh( m_generic_npc_navmesh );
   m_sys.find<Sys::Store::Type::DowsingGuideSystem>().init( m_generic_npc_navmesh );
   m_sys.find<Sys::Store::Type::CryptSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_loot_sm, m_item_sm );

@@ -506,8 +506,11 @@ void PlantSystem::update_burning_plants( sf::Time dt )
         constexpr auto particle_speed = 60.f;
         constexpr auto particle_lifetime = 2.f;
         const auto particle_count = static_cast<int>( 600.f * flame_factor );
+        // no prewarm: spreading fire lights many plants on the same frame, and pre-warming each one (a whole particle
+        // lifetime of simulation) stalled that frame for 70-150 ms. The flame rises from the plant as it catches instead.
+        constexpr bool kPrewarm = false;
         Factory::Particle::add_flame( reg(), kPlantFireTag, plant_uuid, flame_emitter_pos, plant_cmp.position.y + Constants::kGridSizePxF.y, ps_scale,
-                                      particle_size, particle_speed, particle_lifetime, particle_count );
+                                      particle_size, particle_speed, particle_lifetime, particle_count, kPrewarm );
 
         const sf::Vector2f ash_emitter_pos( plant_cmp.position.x, plant_cmp.getCenter().y + 8 );
         constexpr auto ash_scale = 1.f;

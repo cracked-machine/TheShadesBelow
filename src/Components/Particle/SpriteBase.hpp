@@ -3,10 +3,17 @@
 
 #include <Components/Particle/Concepts.hpp>
 #include <SFML/Graphics/Rect.hpp>
+#include <SFML/Graphics/RenderTarget.hpp>
+#include <SFML/Graphics/Transform.hpp>
+#include <SFML/Graphics/Vertex.hpp>
+#include <SFML/Graphics/View.hpp>
 #include <SFML/System/Time.hpp>
 #include <SFML/System/Vector2.hpp>
 #include <algorithm>
+#include <array>
+#include <numbers>
 #include <random>
+#include <vector>
 
 namespace Game::Cmp::Particle
 {
@@ -28,6 +35,53 @@ extern const float kUiScalePreset;
 //        not everything that includes this header.
 extern const float kWorldScalePreset;
 extern const float kAltarScalePreset;
+
+//! @brief Unit corner offsets of a particle quad, in winding order, scaled by the particle size in append_particle_quad().
+using QuadCorners = std::array<sf::Vector2f, 4>;
+
+//! @brief Corners of an axis-aligned square of half-extent size/sqrt(2): the shape the old 4-wedge polygon made when it was
+//!        edge-orientated (angles 45, 135, 225, 315 degrees).
+inline constexpr QuadCorners kSquareCorners{ { { std::numbers::sqrt2_v<float> / 2.f, std::numbers::sqrt2_v<float> / 2.f },
+                                               { -std::numbers::sqrt2_v<float> / 2.f, std::numbers::sqrt2_v<float> / 2.f },
+                                               { -std::numbers::sqrt2_v<float> / 2.f, -std::numbers::sqrt2_v<float> / 2.f },
+                                               { std::numbers::sqrt2_v<float> / 2.f, -std::numbers::sqrt2_v<float> / 2.f } } };
+
+//! @brief Corners of a diamond of radius size: the shape the old 4-wedge polygon made when it was vertex-orientated
+//!        (angles 0, 90, 180, 270 degrees).
+inline constexpr QuadCorners kDiamondCorners{ { { 1.f, 0.f }, { 0.f, 1.f }, { -1.f, 0.f }, { 0.f, -1.f } } };
+
+//! @brief Appends one particle as two triangles (6 vertices) to `verts`, for drawing with sf::PrimitiveType::Triangles.
+//! @note Replaces building each particle from 4 wedges (12 vertices and 8 cos/sin calls): same shape, half the
+//!       vertices, no trig. Draws thousands of particles a frame while plants burn.
+//! @param verts The vertex list to append to
+//! @param pos The particle centre, in screen space
+//! @param size The particle radius, in screen space
+//! @param colour The particle colour
+//! @param corners The quad shape, kSquareCorners or kDiamondCorners
+inline void append_particle_quad( std::vector<sf::Vertex> &verts, sf::Vector2f pos, float size, sf::Color colour, const QuadCorners &corners )
+{
+  const sf::Vector2f c0 = pos + ( corners[0] * size );
+  const sf::Vector2f c1 = pos + ( corners[1] * size );
+  const sf::Vector2f c2 = pos + ( corners[2] * size );
+  const sf::Vector2f c3 = pos + ( corners[3] * size );
+  verts.push_back( { c0, colour } );
+  verts.push_back( { c1, colour } );
+  verts.push_back( { c2, colour } );
+  verts.push_back( { c0, colour } );
+  verts.push_back( { c2, colour } );
+  verts.push_back( { c3, colour } );
+}
+
+//! @brief World -> screen mapping for particle sprites, see SpriteBase::set_view_transform().
+//! @note A precomputed affine transform rather than a std::function that rebuilt the mapping for every particle.
+struct WorldToScreen
+{
+  //! @brief The combined view and viewport transform; identity maps positions unchanged (screen-space sprites)
+  sf::Transform transform{ sf::Transform::Identity };
+
+  //! @brief Maps a world position to its window pixel position, in float space (no rounding)
+  sf::Vector2f operator()( sf::Vector2f world_pos ) const { return transform.transformPoint( world_pos ); }
+};
 
 // ============================================================
 // IParticle — individual particle contract
@@ -155,6 +209,9 @@ public:
   //! @brief Kill any particle overlapping `target`
   //! @return true if at least one particle collided
   virtual bool check_particle_collision( const sf::FloatRect &target ) = 0;
+  //! @brief Whether ParticleSystem::check_collsion() tests this sprite's particles against obstacles at all.
+  //! @return true unless the derived sprite opts out, e.g. flames, which only rise from their emitter
+  virtual bool collides_with_obstacles() const { return true; }
   virtual bool is_active() = 0;
   virtual void deactivate_extinct_particles() = 0;
   virtual void set_tag( const std::string &tag ) = 0;
@@ -253,15 +310,14 @@ public:
   //        independently. Keeping the transform in float space preserves relative spacing exactly.
   void set_view_transform( const sf::RenderWindow &window, const sf::View &world_view ) override
   {
-    m_world_to_screen = [&window, world_view]( sf::Vector2f world_pos ) -> sf::Vector2f
-    {
-      const sf::Vector2f normalized = world_view.getTransform().transformPoint( world_pos );
-      const sf::FloatRect viewport( window.getViewport( world_view ) );
-      return ( normalized.componentWiseMul( { 1.f, -1.f } ) + sf::Vector2f( 1.f, 1.f ) )
-                 .componentWiseDiv( { 2.f, 2.f } )
-                 .componentWiseMul( viewport.size ) +
-             viewport.position;
-    };
+    // world -> normalized device coords (the view), then NDC -> window pixels (the viewport): x' = (x + 1) / 2 * w + vx,
+    // y' = (1 - y) / 2 * h + vy. Both are affine, so combine them once here rather than for every particle in draw().
+    const sf::FloatRect viewport( window.getViewport( world_view ) );
+    const sf::Vector2f half = viewport.size / 2.f;
+    const sf::Transform ndc_to_pixels( half.x, 0.f, half.x + viewport.position.x, //
+                                       0.f, -half.y, half.y + viewport.position.y, //
+                                       0.f, 0.f, 1.f );
+    m_world_to_screen.transform = ndc_to_pixels * world_view.getTransform();
 
     // draw() builds each particle's dot from p.m_size, a size expressed in world units. Position
     // already gets magnified by the camera zoom above, via m_world_to_screen — but a raw, unscaled
@@ -276,7 +332,7 @@ public:
 
   void reset_view_transform() override
   {
-    m_world_to_screen = []( sf::Vector2f p ) { return p; };
+    m_world_to_screen = WorldToScreen{};
     m_world_to_screen_scale = 1.f;
   }
 
@@ -385,14 +441,12 @@ public:
     states.texture = nullptr;
     states.blendMode = sf::BlendAlpha;
 
-    // project out just the vertices for drawing
-    std::vector<sf::Vertex> verts;
-    verts.reserve( m_particles_list.size() );
-    SPDLOG_DEBUG( "Drawing {} particles", m_particles.size() );
-
-    constexpr int kSides = 4;
+    // project out just the vertices for drawing, reusing the buffer's capacity from the last frame
+    m_draw_verts.clear();
     for ( const auto &p : m_particles_list )
     {
+      // fully transparent particles (e.g. waiting to emit) draw nothing under BlendAlpha
+      if ( p.m_vertex.color.a == 0 ) continue;
 
       // map world -> screen
       const auto pos = m_world_to_screen( p.m_vertex.position );
@@ -400,28 +454,10 @@ public:
       // set_view_transform()) so dot size keeps pace with the growing/shrinking gaps between particles.
       const float size = p.m_size * m_world_to_screen_scale;
 
-      const auto colour = p.m_vertex.color;
-
-      // unit circle divided into wedges
-      constexpr float kAngleStep = 2.f * std::numbers::pi_v<float> / static_cast<float>( kSides );
-      // offset for edge-orientated rather than vertex-orientated
-      constexpr float kAngleOffset = kAngleStep / 2.f;
-
-      for ( int i = 0; i < kSides; ++i )
-      {
-        // the two outside facing (polar) angles for the current wedge
-        const float a0 = kAngleOffset + ( kAngleStep * static_cast<float>( i ) );
-        const float a1 = kAngleOffset + ( kAngleStep * static_cast<float>( i + 1 ) );
-
-        // the centre position is always the middle of the polygon
-        verts.push_back( { pos, colour } );
-        // get the vertex positions by converting the polar coords to cartesian coords (euler's formula).
-        verts.push_back( { pos + sf::Vector2f( size, sf::radians( a0 ) ), colour } );
-        verts.push_back( { pos + sf::Vector2f( size, sf::radians( a1 ) ), colour } );
-      }
+      append_particle_quad( m_draw_verts, pos, size, p.m_vertex.color, kSquareCorners );
     }
 
-    target.draw( verts.data(), verts.size(), sf::PrimitiveType::Triangles, states );
+    target.draw( m_draw_verts.data(), m_draw_verts.size(), sf::PrimitiveType::Triangles, states );
   }
 
   //! @brief Max size of `m_particles_list`
@@ -611,8 +647,11 @@ protected:
     return true;
   }
 
-  //! @brief Default translation function is a noop. See set_view_transform()
-  std::function<sf::Vector2f( sf::Vector2f )> m_world_to_screen = []( sf::Vector2f p ) { return p; };
+  //! @brief World -> screen mapping, identity by default. See set_view_transform()
+  WorldToScreen m_world_to_screen;
+  //! @brief Vertices built by draw(), kept between frames so drawing does not allocate.
+  //! @note mutable: draw() is const (sf::Drawable).
+  mutable std::vector<sf::Vertex> m_draw_verts;
   //! @brief Window-pixels-per-world-unit ratio computed alongside m_world_to_screen (see
   //!        set_view_transform()); scales each particle's world-unit m_size in draw() so dot size keeps
   //!        pace with the camera zoom already applied to particle position. 1.f (no scaling) by default.

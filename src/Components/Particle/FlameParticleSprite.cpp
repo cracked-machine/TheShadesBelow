@@ -82,38 +82,19 @@ void FlameParticleSprite::draw( sf::RenderTarget &target, sf::RenderStates state
   states.texture = nullptr;
   states.blendMode = sf::BlendAlpha;
 
-  // project out just the vertices for drawing
-  std::vector<sf::Vertex> verts;
-  verts.reserve( m_particles_list.size() );
-
-  constexpr int kSides = 4;
+  // project out just the vertices for drawing, reusing the buffer's capacity from the last frame
+  m_draw_verts.clear();
   for ( const auto &p : m_particles_list )
   {
-    const float kSize = p.m_size;
+    // fully transparent particles (e.g. the hidden part of the smoke phase) draw nothing under BlendAlpha
+    if ( p.m_vertex.color.a == 0 ) continue;
 
     // map world -> screen
     const auto pos = m_world_to_screen( p.m_vertex.position );
-
-    const auto colour = p.m_vertex.color;
-
-    // unit circle divided into wedges
-    constexpr float kAngleStep = 2.f * std::numbers::pi_v<float> / static_cast<float>( kSides );
-
-    for ( int i = 0; i < kSides; ++i )
-    {
-      // the two outside facing (polar) angles for the current wedge
-      const float a0 = kAngleStep * static_cast<float>( i );
-      const float a1 = kAngleStep * static_cast<float>( i + 1 );
-
-      // the centre position is always the middle of the polygon
-      verts.push_back( { pos, colour } );
-      // get the vertex positions by converting the polar coords to cartesian coords (euler's formula).
-      verts.push_back( { pos + sf::Vector2f( kSize, sf::radians( a0 ) ), colour } );
-      verts.push_back( { pos + sf::Vector2f( kSize, sf::radians( a1 ) ), colour } );
-    }
+    append_particle_quad( m_draw_verts, pos, p.m_size, p.m_vertex.color, kDiamondCorners );
   }
 
-  target.draw( verts.data(), verts.size(), sf::PrimitiveType::Triangles, states );
+  target.draw( m_draw_verts.data(), m_draw_verts.size(), sf::PrimitiveType::Triangles, states );
 }
 
 } // namespace Game::Cmp::Particle

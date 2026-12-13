@@ -7,5 +7,5 @@ res/kenney_tiny-dungeon/Tiled/
 res/kenney_tiny-dungeon/Tiles/tile_***.png
 res/Pixel Lands Dungeons/**/*.png
 *.aup3*
-
+*.tracy
 res/scenes/scenes.tiled-session

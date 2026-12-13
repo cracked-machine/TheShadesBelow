@@ -523,12 +523,12 @@ void sync_flames_for_shop_inventory( entt::registry &reg )
 }
 
 void add_flame( entt::registry &reg, const std::string &tag, Cmp::UUID &uuid_cmp, sf::Vector2f initial_pos, float zorder, float scale, float psize,
-                float pspeed, float plifetime, size_t pcount )
+                float pspeed, float plifetime, size_t pcount, bool prewarm )
 {
 
   auto ps = Cmp::Particle::FlameParticleSprite( pcount );
   ps.set_tag( tag );
-  ps.set_prewarm( true );
+  ps.set_prewarm( prewarm );
   ps.set_emitter_position( initial_pos );
   ps.set_lifetime_ms( std::uniform_int_distribution<int>( 0, sf::seconds( plifetime ).asMilliseconds() ) );
   // spread speed per-particle rather than a single fixed value: particles that emit together would

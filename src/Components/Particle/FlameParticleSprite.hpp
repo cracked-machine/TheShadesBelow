@@ -44,6 +44,10 @@ public:
   //! @param states Render states (transform/blend mode) to draw with.
   void draw( sf::RenderTarget &target, sf::RenderStates states ) const override;
 
+  //! @brief Flames don't collide with obstacles: they only rise a short way from their emitter, and testing every
+  //!        particle of a spreading plant fire against the walls cost several ms a frame.
+  bool collides_with_obstacles() const override { return false; }
+
   //! @brief Vertical pixel offset applied when positioning the flame sprite above its emitter.
   static const float kVerticalOffset;
 

@@ -253,8 +253,10 @@ void add_ember_ps( entt::registry &reg, const std::string &tag, int particle_cou
 //! @param scale Multiplies the flame's sway/rise trajectory (not per-particle dot size). The world view's camera
 //! transform magnifies that trajectory relative to the untransformed inventory UI view, so world-space
 //! flames currently need a smaller scale than the inventory UI flame to read as the same visual size.
+//! @param prewarm Start the flame in its steady state (see IParticleSprite::prewarm()). This simulates a whole particle
+//! lifetime in the frame the flame is created, so pass false for flames created in bulk mid-game, e.g. burning plants.
 void add_flame( entt::registry &reg, const std::string &tag, Cmp::UUID &uuid_cmp, sf::Vector2f initial_pos, float zorder, float scale,
-                float psize = 3.f, float speed = 40.f, float plifetime = 0.5, size_t pcount = 220 );
+                float psize = 3.f, float speed = 40.f, float plifetime = 0.5, size_t pcount = 220, bool prewarm = true );
 
 //! @brief Create (or move) a flame particle sprite for a torch currently equipped in the player's inventory,
 //! switching it to render in the UI/inventory view instead of the game world.
