@@ -7,6 +7,7 @@
 #include <Components/Direction.hpp>
 #include <Components/Greyscale.hpp>
 #include <Components/Npc/Adder.hpp>
+#include <Components/Npc/AvoidsSpawn.hpp>
 #include <Components/Npc/Azazel.hpp>
 #include <Components/Npc/Burryman.hpp>
 #include <Components/Npc/Container.hpp>
@@ -126,6 +127,7 @@ void add_traits( entt::registry &reg, entt::entity npc_entity, const Cmp::Npc::N
   if ( npc_cmp.wander ) { reg.emplace_or_replace<Cmp::Npc::Wander>( npc_entity, *npc_cmp.wander ); }
   if ( npc_cmp.spins_webs ) { reg.emplace_or_replace<Cmp::Npc::WebSpinner>( npc_entity ); }
   if ( npc_cmp.ignores_light ) { reg.emplace_or_replace<Cmp::Npc::IgnoresLight>( npc_entity ); }
+  if ( npc_cmp.avoids_spawn ) { reg.emplace_or_replace<Cmp::Npc::AvoidsSpawn>( npc_entity ); }
 }
 
 namespace

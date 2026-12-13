@@ -97,6 +97,10 @@ public:
   //! Set: it gets a Cmp::Npc::IgnoresLight.
   bool ignores_light{ false };
 
+  //! @brief Whether the NPC never steps onto the player's spawn area, see "avoids_spawn" in npc.json (optional, absent = no).
+  //! Set: it gets a Cmp::Npc::AvoidsSpawn.
+  bool avoids_spawn{ false };
+
   //! @brief Get the action/time pair keyed by ActionT. Every action is optional in npc.json: if absent, a zeroed
   //! (no effect) action is inserted, so the returned timer is owned by this NPC. Use has_action() beforehand if
   //! "absent" must be told apart from "present but no effect".

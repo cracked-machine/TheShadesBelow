@@ -1,6 +1,7 @@
 #include <Components/AnimData.hpp>
 #include <Components/Direction.hpp>
 #include <Components/LerpPosition.hpp>
+#include <Components/Npc/AvoidsSpawn.hpp>
 #include <Components/Npc/Drknox.hpp>
 #include <Components/Npc/Footprint.hpp>
 #include <Components/Npc/GrassSlowdown.hpp>
@@ -146,13 +147,18 @@ PathfindResult pathfind_toward( entt::registry &reg, PathFinding::SpatialHashGri
   const bool grass_blocks = grass_slowdown_cmp and grass_slowdown_cmp->is_blocked();
   auto steps_into_grass = [&]( const Cmp::Position &pos ) { return Utils::enters_grass( reg, *npc_pos_cmp, pos ); };
 
+  // an NPC that avoids the spawn area ("avoids_spawn" in npc.json) never paths through it, so it waits at its edge
+  const bool avoids_spawn = reg.all_of<Cmp::Npc::AvoidsSpawn>( npc_entity );
+
   std::function<bool( const Cmp::Position & )> is_blocked;
-  if ( lights and grass_blocks )
+  if ( lights or grass_blocks or avoids_spawn )
   {
-    is_blocked = [&]( const Cmp::Position &pos ) { return is_lit( pos ) or steps_into_grass( pos ); };
+    is_blocked = [&]( const Cmp::Position &pos )
+    {
+      return ( lights and is_lit( pos ) ) or ( grass_blocks and steps_into_grass( pos ) ) or
+             ( avoids_spawn and Utils::Player::is_in_spawn( reg, pos ) );
+    };
   }
-  else if ( lights ) { is_blocked = is_lit; }
-  else if ( grass_blocks ) { is_blocked = steps_into_grass; }
   const std::vector<PathFinding::PathNode> path = PathFinding::astar( reg, navmesh, start_pos, grid_target, query_compass, is_blocked,
                                                                       footprint.cells(), closest_if_unreachable );
 

@@ -17,6 +17,7 @@
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/LerpPosition.hpp>
 #include <Components/Npc/Adder.hpp>
+#include <Components/Npc/AvoidsSpawn.hpp>
 #include <Components/Npc/Azazel.hpp>
 #include <Components/Npc/Burryman.hpp>
 #include <Components/Npc/Container.hpp>
@@ -1378,8 +1379,12 @@ bool NpcSystem::step_straight( PathFinding::SpatialHashGrid &navmesh, entt::enti
   const sf::Vector2f direction = cardinal.vector();
   const sf::Vector2f target = Utils::snap_to_grid( pos_cmp->position ) + direction.componentWiseMul( Constants::kGridSizePxF );
   const bool ignores_light = reg().all_of<Cmp::Npc::IgnoresLight>( npc_entity );
+  const bool avoids_spawn = reg().all_of<Cmp::Npc::AvoidsSpawn>( npc_entity );
   const bool cells_free = std::ranges::all_of( footprint_cmp->world_cells( target ), [&]( const Cmp::Position &cell )
-  { return PathFinding::is_walkable( reg(), navmesh, cell ) and ( ignores_light or not lights.blocks( cell, {} ) ); } );
+  {
+    return PathFinding::is_walkable( reg(), navmesh, cell ) and ( ignores_light or not lights.blocks( cell, {} ) ) and
+           not( avoids_spawn and Utils::Player::is_in_spawn( reg(), cell ) );
+  } );
   if ( not cells_free or Utils::Npc::next_cells_occupied( reg(), npc_entity, *footprint_cmp, target ) ) return false;
 
   reg().emplace_or_replace<Cmp::Direction>( npc_entity, Cmp::Direction( direction ) );

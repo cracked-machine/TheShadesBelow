@@ -110,6 +110,10 @@
           "type": "boolean",
           "description": "Optional, absent = false. Light (torches, lava, ...) doesn't hold the NPC back: it walks into lit cells and reaches a player standing in light."
         },
+        "avoids_spawn": {
+          "type": "boolean",
+          "description": "Optional, absent = false. The NPC never steps onto the player's spawn area, wandering or chasing: it waits at the edge."
+        },
         "spins_webs": {
           "type": "boolean",
           "description": "Optional, absent = false. The NPC spins a cobweb on each walkable cell it stops on; cobwebs slow the player."

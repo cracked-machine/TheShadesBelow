@@ -94,6 +94,9 @@ void read_traits( const nlohmann::json &item_value, Cmp::Npc::NPC &npc )
 
   // optional; absent = light holds the NPC back (see Cmp::Npc::IgnoresLight)
   if ( item_value.contains( "ignores_light" ) ) { npc.ignores_light = item_value.at( "ignores_light" ).get<bool>(); }
+
+  // optional; absent = the NPC may enter the spawn area (see Cmp::Npc::AvoidsSpawn)
+  if ( item_value.contains( "avoids_spawn" ) ) { npc.avoids_spawn = item_value.at( "avoids_spawn" ).get<bool>(); }
 }
 
 } // namespace

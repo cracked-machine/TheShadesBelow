@@ -244,6 +244,7 @@
     "wander": { "walk_max": 4, "chase_range": 4 },
     "spins_webs": true,
     "ignores_light": true,
+    "avoids_spawn": true,
     "actions": [
       { "destroy_action":     { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0, 
                                 "sfx": { "oneshot": "tick_hit", "final": "tick_final" } }},
