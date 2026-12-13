@@ -30,6 +30,7 @@
 #include <Components/Npc/GrassSlowdown.hpp>
 #include <Components/Npc/HazardDamage.hpp>
 #include <Components/Npc/IgnoreDowsingRod.hpp>
+#include <Components/Npc/IgnoresLight.hpp>
 #include <Components/Npc/LerpSpeed.hpp>
 #include <Components/Npc/Mimic.hpp>
 #include <Components/Npc/MoveCompass.hpp>
@@ -43,6 +44,7 @@
 #include <Components/Npc/Wander.hpp>
 #include <Components/Npc/Watchman.hpp>
 #include <Components/Npc/WatchmanSearchlight.hpp>
+#include <Components/Npc/WebSpinner.hpp>
 #include <Components/Npc/Wisp.hpp>
 #include <Components/Obstacle.hpp>
 #include <Components/Particle/EmberParticleSprite.hpp>
@@ -75,6 +77,7 @@
 #include <Components/Random.hpp>
 #include <Components/RectBounds.hpp>
 #include <Components/Ruin/BuildingSegment.hpp>
+#include <Components/Ruin/Cobweb.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/Stats/BaseAction.hpp>
 #include <Components/Stats/CollisionAction.hpp>
@@ -88,6 +91,7 @@
 #include <Components/WeaponDamage.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/CreateNpcEvent.hpp>
+#include <Events/CreatePlantEvent.hpp>
 #include <Events/CrowDeliveryEvent.hpp>
 #include <Events/CrowGuideEvent.hpp>
 #include <Events/DestroyNpcEvent.hpp>
@@ -666,6 +670,7 @@ void NpcSystem::update( sf::Time dt )
 
   PROFILED( update_ghost_compass() );
   PROFILED( update_pathfinding( dt ) );
+  PROFILED( update_web_spinners() );
 
   // resting render offset, refreshed every frame so tuning applies immediately
   const sf::Vector2f npc_render_offset{ 0.f, Sys::PersistSystem::get<Cmp::Persist::NpcRenderOffset>( reg() ).get_value() };
@@ -1199,12 +1204,23 @@ void NpcSystem::update_pathfinding( sf::Time dt )
     const auto lights = Utils::Collision::collect_light_sources( reg() );
     for ( auto [npc_entt, npc_cmp] : reg().view<Cmp::Npc::NPC>().each() )
     {
-      // a wandering NPC ("wander" in npc.json) walks at random and never pathfinds, whatever else it is
+      // a wandering NPC ("wander" in npc.json) walks at random, whatever else it is, until the player comes within its
+      // chase range: then it falls through to the usual pathfinding below, and wanders again once the player is out of range
       if ( auto *wander_cmp = reg().try_get<Cmp::Npc::Wander>( npc_entt ) )
       {
-        if ( auto navmesh = navmesh_for( npc_entt ) ) { update_wander( *navmesh, npc_entt, *wander_cmp, lights ); }
-        else { reg().emplace_or_replace<Cmp::Direction>( npc_entt, Cmp::Direction( { 0.0f, 0.0f } ) ); }
-        continue;
+        const auto &npc_pos_cmp = reg().get<Cmp::Position>( npc_entt );
+        const float chase_range_px = static_cast<float>( wander_cmp->chase_range ) * Constants::kGridSizePxF.x;
+        if ( Utils::Maths::getChebyshevDistance( npc_pos_cmp.position, player_pos.position ) <= chase_range_px )
+        {
+          // start a fresh walk once the player has gone
+          wander_cmp->steps_remaining = 0;
+        }
+        else
+        {
+          if ( auto navmesh = navmesh_for( npc_entt ) ) { update_wander( *navmesh, npc_entt, *wander_cmp, lights ); }
+          else { reg().emplace_or_replace<Cmp::Direction>( npc_entt, Cmp::Direction( { 0.0f, 0.0f } ) ); }
+          continue;
+        }
       }
 
       if ( reg().any_of<Cmp::Npc::Wisp>( npc_entt ) ) continue;
@@ -1324,6 +1340,33 @@ void NpcSystem::update_wander( PathFinding::SpatialHashGrid &navmesh, entt::enti
   --wander_cmp.steps_remaining;
 }
 
+void NpcSystem::update_web_spinners()
+{
+  auto loot_sm = m_loot_sm.lock();
+  const Sys::ItemKey cobweb_item( ( std::string( Cmp::Ruin::kCobwebItem ) ) );
+
+  // a spinner between cells is mid-step: it webs the cell once it arrives
+  for ( auto [npc_entt, pos_cmp] : reg().view<Cmp::Npc::WebSpinner, Cmp::Position>( entt::exclude<Cmp::LerpPosition> ).each() )
+  {
+    auto navmesh = navmesh_for( npc_entt );
+    if ( not navmesh ) continue;
+
+    const Cmp::Position cell_pos( Utils::snap_to_grid( pos_cmp.position ), Constants::kGridSizePxF );
+    const auto cell_bounds = Cmp::RectBounds::scaled( cell_pos, 0.5f );
+    if ( Utils::Collision::any_intersects<Cmp::Ruin::Cobweb>( reg(), cell_bounds,
+                                                              []( const Cmp::Ruin::Cobweb &cobweb ) { return cobweb.integrity > 0; } ) )
+    {
+      continue;
+    }
+    if ( not PathFinding::is_walkable( reg(), *navmesh, cell_pos ) ) continue;
+    if ( loot_sm and not loot_sm->at( cell_pos ).empty() ) continue;
+
+    // a cobweb is a plant ("item.plant.cobweb"), so a shovel or torch fire destroys it. PlantSystem skips a cell that is not a
+    // free world tile: reserved structures, ground items and hazards.
+    get_systems_event_queue().trigger( Events::CreatePlantEvent( cobweb_item, cell_pos ) );
+  }
+}
+
 bool NpcSystem::step_straight( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Utils::Cardinal cardinal,
                                const Utils::Collision::LightSources &lights )
 {
@@ -1334,8 +1377,9 @@ bool NpcSystem::step_straight( PathFinding::SpatialHashGrid &navmesh, entt::enti
 
   const sf::Vector2f direction = cardinal.vector();
   const sf::Vector2f target = Utils::snap_to_grid( pos_cmp->position ) + direction.componentWiseMul( Constants::kGridSizePxF );
+  const bool ignores_light = reg().all_of<Cmp::Npc::IgnoresLight>( npc_entity );
   const bool cells_free = std::ranges::all_of( footprint_cmp->world_cells( target ), [&]( const Cmp::Position &cell )
-  { return PathFinding::is_walkable( reg(), navmesh, cell ) and not lights.blocks( cell, {} ); } );
+  { return PathFinding::is_walkable( reg(), navmesh, cell ) and ( ignores_light or not lights.blocks( cell, {} ) ); } );
   if ( not cells_free or Utils::Npc::next_cells_occupied( reg(), npc_entity, *footprint_cmp, target ) ) return false;
 
   reg().emplace_or_replace<Cmp::Direction>( npc_entity, Cmp::Direction( direction ) );
@@ -1348,7 +1392,10 @@ void NpcSystem::update_pathfinding_for( PathFinding::SpatialHashGrid &navmesh, c
 {
   // No spawn-boundary stop for player-chasing NPCs: light sources now provide the player's protection.
   // An unreachable player (e.g. flying over an obstacle) is approached as closely as possible rather than given up on.
-  auto result = Utils::Npc::pathfind_toward( reg(), navmesh, target_pos, npc_entity, false, target_illuminated, always_pathfind, &lights, true );
+  // an NPC that ignores light paths straight through it, and doesn't stop at the edge of the light around its target
+  const bool ignores_light = reg().all_of<Cmp::Npc::IgnoresLight>( npc_entity );
+  auto result = Utils::Npc::pathfind_toward( reg(), navmesh, target_pos, npc_entity, false, target_illuminated and not ignores_light,
+                                             always_pathfind, ignores_light ? nullptr : &lights, true );
   if ( result == Utils::Npc::PathfindResult::NoPath ) { reg().emplace_or_replace<Cmp::Direction>( npc_entity, Cmp::Direction( { 0.0, 0.0 } ) ); }
 }
 

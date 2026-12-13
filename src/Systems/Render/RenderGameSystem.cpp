@@ -24,7 +24,6 @@
 #include <Components/Particle/SpriteOwner.hpp>
 #include <Components/Persistent/ArmedBlinkFreq.hpp>
 #include <Components/Persistent/CameraSmoothSpeed.hpp>
-#include <Components/SceneSettings/FullMapView.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
 #include <Components/Persistent/HeldItemOffset.hpp>
 #include <Components/Persistent/HeldItemRotation.hpp>
@@ -38,15 +37,16 @@
 #include <Components/Player/Character.hpp>
 #include <Components/Player/Doglegs.hpp>
 #include <Components/Position.hpp>
+#include <Components/SceneSettings/FullMapView.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/School/VisibilityMask.hpp>
-#include <Components/Village/VisibilityMask.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
+#include <Components/Village/VisibilityMask.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <SFML/Graphics/CircleShape.hpp>
 #include <Shaders/IShaderSprite.hpp>
-#include <Sprites/SpriteSheet.hpp>
 #include <Sprites/FloorMesh.hpp>
+#include <Sprites/SpriteSheet.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/FlyingSystem.hpp>
 #include <Systems/PersistSystem.hpp>
@@ -141,39 +141,39 @@ void RenderGameSystem::render_zorder_queue()
   {
     if ( shadow_z and z > *shadow_z )
     {
-      render_flight_shadow();
+      PROFILED( render_flight_shadow() );
       shadow_z.reset();
     }
 
-    if ( reg().all_of<Cmp::Position, Cmp::AnimData>( entity ) ) { draw_animated_sprite( entity ); }
+    if ( reg().all_of<Cmp::Position, Cmp::AnimData>( entity ) ) { PROFILED( draw_animated_sprite( entity ) ); }
     else if ( auto *shader_owner = reg().try_get<Cmp::Shader::SpriteOwner>( entity ) )
     {
-      if ( shaders_enabled ) draw_shader_sprite( *shader_owner );
+      if ( shaders_enabled ) PROFILED( draw_shader_sprite( *shader_owner ) );
     }
-    else if ( auto *particle_owner = reg().try_get<Cmp::Particle::SpriteOwner>( entity ) ) { draw_particle_sprite( *particle_owner ); }
+    else if ( auto *particle_owner = reg().try_get<Cmp::Particle::SpriteOwner>( entity ) ) { PROFILED( draw_particle_sprite( *particle_owner ) ); }
     // armed tile with no sprite (open ground, Cmp::BlastMarker): just the armed indicator. Armed tiles with a sprite
     // draw theirs in draw_animated_sprite()
     else if ( reg().all_of<Cmp::Armed, Cmp::Position>( entity ) )
     {
-      render_armed_indicator( reg().get<Cmp::Armed>( entity ), reg().get<Cmp::Position>( entity ) );
+      PROFILED( render_armed_indicator( reg().get<Cmp::Armed>( entity ), reg().get<Cmp::Position>( entity ) ) );
     }
 
-    else if ( const auto *floor_mesh = reg().try_get<Sprites::FloorMesh>( entity ) ) { draw_floor_mesh( *floor_mesh ); }
+    else if ( const auto *floor_mesh = reg().try_get<Sprites::FloorMesh>( entity ) ) { PROFILED( draw_floor_mesh( *floor_mesh ) ); }
     else if ( const auto *mask_cmp = reg().try_get<Cmp::Village::VisibilityMask>( entity ) )
     {
-      m_sys.find<Store::Type::VisibilityMaskRenderSystem>().draw( *mask_cmp );
+      PROFILED( m_sys.find<Store::Type::VisibilityMaskRenderSystem>().draw( *mask_cmp ) );
     }
     else if ( const auto *school_mask_cmp = reg().try_get<Cmp::School::VisibilityMask>( entity ) )
     {
-      m_sys.find<Store::Type::VisibilityMaskRenderSystem>().draw( *school_mask_cmp );
+      PROFILED( m_sys.find<Store::Type::VisibilityMaskRenderSystem>().draw( *school_mask_cmp ) );
     }
     // the inventory slot holding the dowsing rod: draws the chevrons above the floor and below sprites, only while it is in hand
     else if ( reg().all_of<Cmp::Inventory::DowsingTarget>( entity ) )
     {
-      if ( entity == Utils::Player::get_inventory_entt( reg() ) ) { draw_world( Utils::Player::get_doglegs( reg() ).m_markers ); }
+      if ( entity == Utils::Player::get_inventory_entt( reg() ) ) { PROFILED( draw_world( Utils::Player::get_doglegs( reg() ).m_markers ) ); }
     }
   }
-  if ( shadow_z ) render_flight_shadow();
+  if ( shadow_z ) PROFILED( render_flight_shadow() );
 }
 
 void RenderGameSystem::update_camera( sf::Time dt, [[maybe_unused]] sf::Vector2f map_size_px )
@@ -375,8 +375,8 @@ void RenderGameSystem::draw_particle_sprite( Cmp::Particle::SpriteOwner &particl
   if ( not particle_owner.sprite ) return;
   if ( particle_owner.sprite->get_view_type() != Cmp::Particle::ViewType::WORLD ) return;
 
-  particle_owner.sprite->set_view_transform( m_window, s_world_view );
-  draw_screen( *particle_owner.sprite );
+  PROFILED( particle_owner.sprite->set_view_transform( m_window, s_world_view ) );
+  PROFILED( draw_screen( *particle_owner.sprite ) );
 }
 
 void RenderGameSystem::draw_floor_mesh( const Sprites::FloorMesh &floor_mesh ) { draw_world( floor_mesh ); }
@@ -564,8 +564,8 @@ void RenderGameSystem::render_carried_items( const Cmp::Npc::Crow &crow_cmp, con
   const sf::Vector2f half_cell = Constants::kGridSizePxF / 2.f;
   const sf::Vector2f hang_point( body_rect.getCenter().x, body_rect.position.y + body_rect.size.y );
   safe_render_sprite_world( item_cmp->sprite_type, sf::FloatRect( hang_point - half_cell, Constants::kGridSizePxF ),
-                            carried_item_frame( crow_cmp.carried, *item_cmp ),
-                            { Cmp::Npc::Crow::kCarriedScale, Cmp::Npc::Crow::kCarriedScale }, 255, half_cell );
+                            carried_item_frame( crow_cmp.carried, *item_cmp ), { Cmp::Npc::Crow::kCarriedScale, Cmp::Npc::Crow::kCarriedScale }, 255,
+                            half_cell );
 }
 
 void RenderGameSystem::render_held_item( const sf::FloatRect &body_rect, sf::Vector2f facing, sf::Vector2f scale, uint8_t alpha )

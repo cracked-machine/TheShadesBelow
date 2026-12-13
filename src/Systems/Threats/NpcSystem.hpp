@@ -269,6 +269,11 @@ private:
   void update_wander( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Cmp::Npc::Wander &wander_cmp,
                       const Utils::Collision::LightSources &lights );
 
+  //! @brief Spin a cobweb (Cmp::Ruin::Cobweb) under each Cmp::Npc::WebSpinner resting on a cell. Skipped when the cell
+  //! is not walkable on the NPC's navmesh, already has an intact cobweb, or holds loot. The cobweb is a plant
+  //! ("item.plant.cobweb", see Events::CreatePlantEvent), which PlantSystem only grows on a free world tile.
+  void update_web_spinners();
+
   //! @brief Start a one-cell step in a cardinal direction, without pathfinding: sets the NPC's Cmp::Direction and
   //! Cmp::LerpPosition. Refused when a cell under the NPC's footprint is unwalkable, lit, or occupied by another NPC.
   //! @param navmesh the NPC's navmesh

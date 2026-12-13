@@ -17,6 +17,9 @@ struct PlayerActionEvent
     ACTIVATE,
     //! @brief Dig at diggable obstacles, plants, or graves near the player.
     DIG,
+    //! @brief Hit the facing plant (e.g. a cobweb) with the held shovel, or forage it. Unlike DIG, leaves obstacles and
+    //! graves alone: for scenes whose obstacles must not be dug through (crypt walls, ruin puzzle blocks).
+    CUT_PLANT,
     //! @brief Perform a melee (shovel) attack.
     ATTACK,
     //! @brief Drop one item from the selected slot's stack (onto a matching ground stack if there is one); once the slot

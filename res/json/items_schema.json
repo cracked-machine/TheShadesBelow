@@ -81,6 +81,16 @@
           "minimum": 0,
           "description": "Required on plants (item.plant.*), not allowed on other items. Number of this plant generated per map quadrant (so 4x this per level); 0 = never generated."
         },
+        "burn_spread_delay": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Optional, plants (item.plant.*) only. Seconds after catching fire that the plant sets alight every plant of the same type touching it (diagonals included). Absent = its fire doesn't spread."
+        },
+        "burn_time": {
+          "type": "number",
+          "minimum": -1,
+          "description": "Required on plants (item.plant.*), not allowed on other items. Seconds the plant burns for once set alight before it is destroyed; -1 = burns forever."
+        },
         "actions": {
           "type": "array",
           "description": "List of actions available for this item",

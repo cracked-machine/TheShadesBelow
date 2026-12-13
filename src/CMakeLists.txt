@@ -23,6 +23,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Components/Particle/PlantLeavesParticleSprite.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Particle/PlantTwigsParticleSprite.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Particle/SkeleBonesParticleSprite.cpp
+    ${CMAKE_SOURCE_DIR}/src/Components/Particle/CobwebStrandsParticleSprite.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Particle/WatchmanGunfireParticleSprite.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Particle/PlayerHealingParticleSprite.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Particle/AshPileParticleSprite.cpp

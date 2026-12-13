@@ -185,6 +185,20 @@ void add_planttwigs_ps( entt::registry &reg, const std::string &tag, int particl
 void add_skelebones_ps( entt::registry &reg, const std::string &tag, int particle_count, float lifetime_seconds, float speed, float size,
                         Cmp::UUID &uuid_cmp, sf::Vector2f pos, float zorder );
 
+//! @brief Create the torn-strands burst played when a cobweb is destroyed (Cmp::Particle::CobwebStrandsParticleSprite):
+//! the skeleton bones effect, drawn as 1 pixel lines.
+//! @param reg
+//! @param tag <location>.<item>.particle.<sprite>
+//! @param particle_count Number of particles in the sprite.
+//! @param lifetime_seconds Maximum particle lifetime, in seconds.
+//! @param speed Particle speed (fixed, not randomised).
+//! @param size Half the length of each strand.
+//! @param uuid_cmp UUID assigned to the created entity.
+//! @param pos World position of the emitter.
+//! @param zorder Draw order relative to other entities.
+void add_cobwebstrands_ps( entt::registry &reg, const std::string &tag, int particle_count, float lifetime_seconds, float speed, float size,
+                           Cmp::UUID &uuid_cmp, sf::Vector2f pos, float zorder );
+
 //! @brief Spawn a lava fireball particle effect: each particle is launched upwards (with a small random spread),
 //! travels in a parabola and is destroyed when it falls back to the y position of `pos`.
 //! @param reg

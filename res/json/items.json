@@ -809,6 +809,7 @@
     "damage_to_weapon": { "pickaxe": 0, "axe": 5, "shovel": 1, "bow": 5, "gun": 0 },
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 0, "gun": 0 },
     "spawn_count_per_quadrant": 10,
+    "burn_time": 10.0,
     "actions": [
       { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0, 
                                 "sfx": { "loop": "burning", "final": "" } }},
@@ -835,6 +836,7 @@
     "damage_to_weapon": { "pickaxe": 0, "axe": 10, "shovel": 1, "bow": 5, "gun": 0 },
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 0, "gun": 0 },
     "spawn_count_per_quadrant": 10,
+    "burn_time": 10.0,
     "actions": [
       { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0,
                                 "sfx": { "loop": "burning", "final": "" } }},
@@ -861,6 +863,7 @@
     "damage_to_weapon": { "pickaxe": 0, "axe": 5, "shovel": 1, "bow": 5, "gun": 0 },
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 0, "gun": 0 },
     "spawn_count_per_quadrant": 10,
+    "burn_time": 10.0,
     "actions": [
       { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": ["halucinogen", "bradycardia"], "toxicity": 5 }, "tick": 1, 
                                 "sfx": { "loop": "burning", "final": "" } }},
@@ -887,12 +890,36 @@
     "damage_to_weapon": { "pickaxe": 0, "axe": 1, "shovel": 1, "bow": 0, "gun": 0 },
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 100, "bow": 0, "gun": 0 },
     "spawn_count_per_quadrant": 0,
+    "burn_time": 10.0,
     "actions": [
       { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
       { "carry_action":       { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
       { "consume_action":     { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
       { "destroy_action":     { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0,
                                 "side_effects": {"spawn_npc": {"probability": 20, "type": "npc.tick", "location": "center"}},
+                                "sfx": {"final": "chopping_final"} }},
+      { "forage_action":      { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "spawn_action":       { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "proximity_action":   { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "offering_action":    { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }}
+    ]
+  },
+  "item.plant.cobweb": {
+    "sprite": { "name": "sprite.ruin.cobweb", "random": true },
+    "consumable": "none",
+    "stackable": false,
+    "auto_pickup": false,
+    "shop": { "enabled": false, "base_price": 10 },
+    "damage_to_weapon": { "pickaxe": 0, "axe": 1, "shovel": 1, "bow": 0, "gun": 0 },
+    "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 100, "bow": 0, "gun": 0 },
+    "spawn_count_per_quadrant": 0,
+    "burn_time": 2.0,
+    "burn_spread_delay": 1.0,
+    "actions": [
+      { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "carry_action":       { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "consume_action":     { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "destroy_action":     { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0,
                                 "sfx": {"final": "chopping_final"} }},
       { "forage_action":      { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
       { "spawn_action":       { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
@@ -909,6 +936,7 @@
     "damage_to_weapon": { "pickaxe": 0, "axe": 25, "shovel": 1, "bow": 5, "gun": 0 },
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 0, "gun": 0 },
     "spawn_count_per_quadrant": 10,
+    "burn_time": 10.0,
     "actions": [
       { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0,
                                 "side_effects": { "lightning": { "probability": "always" } }, 
@@ -938,6 +966,7 @@
     "damage_to_weapon": { "pickaxe": 0, "axe": 10, "shovel": 1, "bow": 5, "gun": 0 },
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 0, "gun": 0 },
     "spawn_count_per_quadrant": 10,
+    "burn_time": 10.0,
     "actions": [
       { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": ["halucinogen", "tachycardia"], "toxicity": 5 }, "tick": 1, 
                                 "sfx": { "loop": "burning", "final": "" } }},
@@ -964,6 +993,7 @@
     "damage_to_weapon": { "pickaxe": 0, "axe": 5, "shovel": 1, "bow": 5, "gun": 0 },
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 0, "gun": 0 },
     "spawn_count_per_quadrant": 10,
+    "burn_time": 10.0,
     "actions": [
       { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "phototoxia", "toxicity": 5 }, "tick": 3, 
                                 "sfx": { "loop": "burning", "final": "" } }},
@@ -994,6 +1024,7 @@
     "damage_to_weapon": { "pickaxe": 0, "axe": 5, "shovel": 1, "bow": 5, "gun": 0 },
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 0, "gun": 0 },
     "spawn_count_per_quadrant": 10,
+    "burn_time": 10.0,
     "actions": [
       { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0, 
                                 "sfx": { "loop": "burning", "final": "" } }},
@@ -1020,6 +1051,7 @@
     "damage_to_weapon": { "pickaxe": 0, "axe": 5, "shovel": 1, "bow": 5, "gun": 0 },
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 0, "gun": 0 },
     "spawn_count_per_quadrant": 10,
+    "burn_time": 10.0,
     "actions": [
       { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "tachycardia", "toxicity": 10 }, "tick": 1, 
                                 "sfx": { "loop": "burning", "final": "" } }},
@@ -1046,6 +1078,7 @@
     "damage_to_weapon": { "pickaxe": 0, "axe": 5, "shovel": 1, "bow": 5, "gun": 0 },
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 34, "bow": 0, "gun": 0 },
     "spawn_count_per_quadrant": 2,
+    "burn_time": 10.0,
     "actions": [
       { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0, 
                                 "sfx": { "loop": "burning", "final": "" } }},
@@ -1073,6 +1106,7 @@
     "damage_to_weapon": { "pickaxe": 0, "axe": 10, "shovel": 1, "bow": 5, "gun": 0 },
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 0, "gun": 0 },
     "spawn_count_per_quadrant": 10,
+    "burn_time": 10.0,
     "actions": [
       { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0, 
                                 "sfx": { "loop": "burning", "final": "" } }},
@@ -1099,6 +1133,7 @@
     "damage_to_weapon": { "pickaxe": 0, "axe": 5, "shovel": 1, "bow": 5, "gun": 0 },
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 0, "gun": 0 },
     "spawn_count_per_quadrant": 10,
+    "burn_time": 10.0,
     "actions": [
       { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0, 
                                 "sfx": { "loop": "burning", "final": "" } }},
@@ -1125,6 +1160,7 @@
     "damage_to_weapon": { "pickaxe": 0, "axe": 10, "shovel": 1, "bow": 5, "gun": 0 },
     "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 0, "gun": 0 },
     "spawn_count_per_quadrant": 10,
+    "burn_time": 10.0,
     "actions": [
       { "burn_action":        { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "bradycardia", "toxicity": 10 }, "tick": 2, 
                                 "sfx": { "loop": "burning", "final": "" } }},

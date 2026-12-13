@@ -388,6 +388,11 @@ void SceneInputRouter::crypt_scene_state_handler()
   if ( not imgui_wants_mouse() and not mouse_on_inventory() and sf::Mouse::isButtonPressed( sf::Mouse::Button::Left ) )
   {
     // get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::DIG ) );
+    // shovel melee on NPCs with a non-zero damage_from_weapon.shovel (npc.json)
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::ATTACK ) );
+    // cobwebs: shovel or torch. Not DIG, which would dig through the crypt walls
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::BURN ) );
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::CUT_PLANT ) );
   }
 }
 
@@ -559,6 +564,9 @@ void SceneInputRouter::ruin_scene_state_handler()
   if ( not imgui_wants_mouse() and not mouse_on_inventory() and sf::Mouse::isButtonPressed( sf::Mouse::Button::Left ) )
   {
     get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::ATTACK ) );
+    // cobwebs: shovel or torch. Not DIG, which would dig through the puzzle blocks
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::BURN ) );
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::CUT_PLANT ) );
   }
 }
 

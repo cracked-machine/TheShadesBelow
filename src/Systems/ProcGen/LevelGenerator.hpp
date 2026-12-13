@@ -72,12 +72,6 @@ public:
   //! @brief Place a handful of decorative rune-marking entities at random unreserved positions.
   void add_ruin_rune_markers();
 
-  //! @brief Scatter cobweb entities across the scene, reserving each one, and skipping tiles that would
-  //!        collide with stairs, other cobwebs, exits, or the edge of the scene.
-  //! @param num_cobwebs Number of cobwebs to attempt to place.
-  //! @param scene_dimensions World bounds of the scene to scatter cobwebs within.
-  void add_cobwebs( int num_cobwebs, sf::FloatRect scene_dimensions );
-
   //! @brief create multiblock sprites (crypt, healing building, ruin and graves) for the graveyard scene.
   //!        The crypts, healing building and ruin are placed at the given positions (the scene's 'poi' markers); the
   //!        healing building / ruin are skipped when their position is empty.

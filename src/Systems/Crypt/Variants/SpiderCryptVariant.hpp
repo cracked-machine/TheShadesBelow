@@ -7,8 +7,8 @@ namespace Game::Sys::Crypt
 {
 
 //! @brief A fixed, densely connected crypt with no lava, levers or spike traps, under the normal night lighting: every
-//! open room is infested with Cmp::Persist::CryptMaxSpiders wandering spiders ("npc.cryptspider"). Each floor cell a
-//! spider rests on gets a cobweb, which slows the player; spider bites hurt and envenom as usual.
+//! open room is infested with Cmp::Persist::CryptMaxSpiders spiders ("npc.cryptspider"). They wander, spinning cobwebs that
+//! slow the player, and chase the player who comes too close, torchlight or not; spider bites hurt and envenom as usual.
 class SpiderCryptVariant : public FixedCryptVariant
 {
 public:
@@ -19,7 +19,7 @@ public:
   //! @brief As FixedCryptVariant, without spike traps in the passages
   [[nodiscard]] PassageConfig passage_config() const override;
 
-  //! @brief Spin cobwebs under resting spiders and slow the player on them
+  //! @brief Slow the player on cobwebs
   //! @param dt Time elapsed since the last frame
   void update( sf::Time dt ) override;
 

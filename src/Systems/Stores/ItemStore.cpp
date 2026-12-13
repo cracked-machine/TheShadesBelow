@@ -139,6 +139,35 @@ void ItemStore::init_store()
       }
       worlditem.set_spawn_count_per_quadrant( spawn_count );
     }
+    // every plant says how long it burns once set alight; nothing else may
+    if ( is_plant != item_value.contains( "burn_time" ) )
+    {
+      throw std::runtime_error( "Item '" + item_key + "' burn_time is required on plant items and only allowed on them in " +
+                                m_json_file_path.string() );
+    }
+    if ( is_plant )
+    {
+      const float burn_time = item_value.at( "burn_time" ).get<float>();
+      if ( burn_time < 0.f and burn_time != -1.f )
+      {
+        throw std::runtime_error( "Item '" + item_key + "' burn_time must be -1 (forever) or not negative in " + m_json_file_path.string() );
+      }
+      worlditem.set_burn_time( burn_time );
+    }
+    // optional, plants only: their fire spreads to touching plants of the same type
+    if ( item_value.contains( "burn_spread_delay" ) )
+    {
+      if ( not is_plant )
+      {
+        throw std::runtime_error( "Item '" + item_key + "' burn_spread_delay is only allowed on plant items in " + m_json_file_path.string() );
+      }
+      const float spread_delay = item_value.at( "burn_spread_delay" ).get<float>();
+      if ( spread_delay < 0.f )
+      {
+        throw std::runtime_error( "Item '" + item_key + "' burn_spread_delay must not be negative in " + m_json_file_path.string() );
+      }
+      worlditem.set_burn_spread_delay( spread_delay );
+    }
     // an offering reward is exactly one of item, wealth or altar, and each altar location has at most one reward
     const auto offering_rewards = worlditem.get_rewards<Cmp::OfferingAction>();
     for ( auto it = offering_rewards.begin(); it != offering_rewards.end(); ++it )

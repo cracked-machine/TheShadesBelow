@@ -198,12 +198,6 @@ public:
   //! @param per_room NPCs per open room; a room with fewer free cells gets fewer
   void spawn_npc_per_open_room( const Sys::NpcKey &npc_type, int per_room );
 
-  //! @brief Spin a cobweb (Cmp::Ruin::Cobweb) on a floor cell. Skipped when the cell is not walkable on the NPC navmesh,
-  //! holds a chest or lever, or already has an intact cobweb. Runtime cobwebs are not structures, so they stay out of
-  //! the reserved grid.
-  //! @param cell Top-left of the grid cell
-  void add_cobweb_at( sf::Vector2f cell );
-
   //! @brief Slow the player while they stand on an intact cobweb, playing the cobweb movement sound.
   void check_cobweb_slowdown();
 

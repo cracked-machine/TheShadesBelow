@@ -78,13 +78,22 @@ void read_traits( const nlohmann::json &item_value, Cmp::Npc::NPC &npc )
     }
   }
 
-  // optional; when present, replaces A* pathfinding for this NPC (see Cmp::Npc::Wander)
+  // optional; when present, replaces A* pathfinding while the player is out of chase_range (see Cmp::Npc::Wander)
   if ( item_value.contains( "wander" ) )
   {
-    const int walk_max = item_value.at( "wander" ).at( "walk_max" ).get<int>();
+    const auto &wander = item_value.at( "wander" );
+    const int walk_max = wander.at( "walk_max" ).get<int>();
+    const int chase_range = wander.at( "chase_range" ).get<int>();
     if ( walk_max < 1 ) { throw std::runtime_error( std::format( "wander.walk_max {} must be at least 1", walk_max ) ); }
-    npc.wander_walk_max = walk_max;
+    if ( chase_range < 1 ) { throw std::runtime_error( std::format( "wander.chase_range {} must be at least 1", chase_range ) ); }
+    npc.wander = Cmp::Npc::Wander{ .walk_max = walk_max, .chase_range = chase_range, .direction = {}, .steps_remaining = 0 };
   }
+
+  // optional; absent = the NPC spins no cobwebs (see Cmp::Npc::WebSpinner)
+  if ( item_value.contains( "spins_webs" ) ) { npc.spins_webs = item_value.at( "spins_webs" ).get<bool>(); }
+
+  // optional; absent = light holds the NPC back (see Cmp::Npc::IgnoresLight)
+  if ( item_value.contains( "ignores_light" ) ) { npc.ignores_light = item_value.at( "ignores_light" ).get<bool>(); }
 }
 
 } // namespace

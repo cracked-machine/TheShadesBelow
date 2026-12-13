@@ -4,6 +4,7 @@
 #include <Components/Ruin/FloorAccess.hpp>
 #include <Systems/BaseSystem.hpp>
 
+#include <cstdint>
 #include <future>
 
 namespace Game::Sprites
@@ -83,10 +84,6 @@ public:
   //! @param scene_dimensions
   void gen_lowerfloor_bookcases( sf::FloatRect scene_dimensions );
 
-  //! @brief Destroy cobweb obstacles surrounded on more than three sides by rune markings, so puzzle runes stay reachable.
-  //! @param non_obstacle_spatialgrid
-  void remove_rune_markings_neighbouring_cobwebs( PathFinding::SpatialHashGrid &non_obstacle_spatialgrid );
-
   //! @brief Apply a player movement speed penalty while standing on ruin staircases.
   void check_movement_slowdowns();
 
@@ -100,10 +97,11 @@ public:
   //! secret sound the first time it unlocks.
   void check_puzzle_status();
 
-  //! @brief Create spider NPCs using Cmp::Persist::RuinMaxSpiders as a limit.
-  //! @param reg
+  //! @brief Top the ruin spiders ("npc.ruinspider") up to `target_count`, at random free cells inside the scene and
+  //! more than kSpiderSpawnClearanceCells from the player.
   //! @param scene_boundary
-  void create_spiders( sf::FloatRect scene_boundary );
+  //! @param target_count Total spiders wanted in the scene
+  void create_spiders( sf::FloatRect scene_boundary, uint16_t target_count );
 
   //! @brief One time, one shot function that asynchronously enables player curse and then sleeps for N seconds.
   //!        This allows for cinematic pause after curse activation.
@@ -124,6 +122,9 @@ public:
   void check_player_shadow_hand_collision( sf::Time dt );
 
 private:
+  //! @brief Spiders never spawn within this many cells (Chebyshev) of the player, so they don't appear already chasing
+  static constexpr int kSpiderSpawnClearanceCells = 6;
+
   //! @brief Dispatcher reference for scene management events
   entt::dispatcher &m_scenemanager_event_dispatcher;
 

@@ -24,16 +24,6 @@ namespace Game::Factory::Ruin
 //! @param sprite_index
 void create_bookcase( entt::registry &reg, sf::Vector2f spawn_position, const Sprites::SpriteSheet &bookcase_ms, size_t sprite_idx );
 
-//! @brief Decorate `selected_entt` as a cobweb, which slows the player. Spatial grids are left to the caller: procgen
-//! cobwebs are reserved structures, cobwebs spun at runtime (e.g. by crypt spiders) are not.
-//! @param reg
-//! @param selected_entt Entity to attach the cobweb components to.
-//! @param spawn_position
-//! @param cobweb_ms
-//! @param sprite_index
-void create_cobweb( entt::registry &reg, entt::entity selected_entt, sf::Vector2f spawn_position, const Sprites::SpriteSheet &cobweb_ms,
-                    size_t sprite_idx );
-
 //! @brief Create a shadow hand entt if none exists
 //! @param reg
 //! @param scene_dimensions Used to position the hand off-screen at the vertical center.

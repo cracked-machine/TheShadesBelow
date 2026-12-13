@@ -40,7 +40,6 @@
 #include <Components/RectBounds.hpp>
 #include <Components/Ruin/BuildingMultiBlock.hpp>
 #include <Components/Ruin/BuildingSegment.hpp>
-#include <Components/Ruin/Cobweb.hpp>
 #include <Components/Ruin/GateSegment.hpp>
 #include <Components/Ruin/HexagramMultiBlock.hpp>
 #include <Components/Ruin/HexagramSegment.hpp>
@@ -510,41 +509,6 @@ void LevelGenerator::add_ruin_rune_markers()
   }
 
   if ( placed < kRuneMarkerCount ) { SPDLOG_ERROR( "Only placed {}/{} rune markers after {} attempts.", placed, kRuneMarkerCount, attempts ); }
-}
-
-void LevelGenerator::add_cobwebs( int num_cobwebs, sf::FloatRect scene_dimensions )
-{
-  auto has_collision = [&]( const Cmp::RectBounds &pos )
-  {
-    if ( Utils::Collision::any_intersects<Cmp::Ruin::StairsLowerMultiBlock>( reg(), pos ) ) { return true; }
-    if ( Utils::Collision::any_intersects<Cmp::Ruin::Cobweb>( reg(), pos ) ) { return true; }
-    if ( Utils::Collision::any_intersects<Cmp::Exit>( reg(), pos ) ) { return true; }
-
-    // ensure is inside scene
-    if ( not Cmp::RectBounds::scaled( pos.position(), pos.size(), 1.5f ).findIntersection( scene_dimensions ) ) { return true; }
-    return false;
-  };
-
-  constexpr auto gridsize = Constants::kGridSizePxF;
-  constexpr int kMaxAttempts = 1000;
-  int placed = 0;
-  int attempts = 0;
-  // Retry on a wasted pick (already reserved or colliding) rather than giving up on that cobweb,
-  // otherwise unlucky rolls silently place fewer than num_cobwebs.
-  while ( placed < num_cobwebs and attempts < kMaxAttempts )
-  {
-    attempts++;
-    auto [rnd_entt, rnd_pos] = Utils::Rnd::get_random_position( reg(), {}, Utils::Rnd::ExcludePack<Cmp::Player::Character>{} );
-    if ( rnd_entt == entt::null ) continue;
-    if ( is_cell_taken( rnd_pos ) ) continue;
-
-    if ( has_collision( Cmp::RectBounds::scaled( { rnd_pos.position }, gridsize, 1 ) ) ) continue;
-    const auto &cobweb_ss = Sys::SpriteStore::instance().get( "sprite.ruin.cobweb" );
-    Factory::Ruin::create_cobweb( reg(), rnd_entt, rnd_pos.position, cobweb_ss, cobweb_ss.get_random_texture_index() );
-    m_reserved_sm->insert( rnd_entt, reg().get<Cmp::Position>( rnd_entt ) );
-    m_non_obstacle_sm->insert( rnd_entt, rnd_pos );
-    placed++;
-  }
 }
 
 void LevelGenerator::gen_graveyard_exterior_multiblocks( const Scene::SceneData &scene_data, std::span<const sf::Vector2f> crypt_positions,

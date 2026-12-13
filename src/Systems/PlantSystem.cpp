@@ -14,10 +14,11 @@
 #include <Components/Particle/EmberParticleSprite.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
 #include <Components/Persistent/GlovesWearPerForage.hpp>
-#include <Components/Persistent/PlantBurnTime.hpp>
 #include <Components/Persistent/PlantWearPerForage.hpp>
 #include <Components/Plant/BurningTimer.hpp>
 #include <Components/Plant/Grass.hpp>
+#include <Components/RectBounds.hpp>
+#include <Components/Ruin/Cobweb.hpp>
 #include <Components/Player/DiggingTimer.hpp>
 #include <Components/Position.hpp>
 #include <Components/SelectedPosition.hpp>
@@ -65,6 +66,12 @@
 namespace Game::Sys
 {
 
+namespace
+{
+//! @brief Tag of the torn-strands burst a shovel leaves when it destroys a cobweb
+constexpr std::string_view kCobwebStrandsTag = "ruin.cobweb.particle.strands";
+} // namespace
+
 PlantSystem::PlantSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
     : BaseSystem( reg, window, sound_bank )
 {
@@ -83,6 +90,7 @@ void PlantSystem::update( sf::Time dt )
   // destroy particle sprite entities once all their particles have expired
   Factory::Particle::delete_expired_particle_sprites( reg(), "graveyard.plant.particle.leaves" );
   Factory::Particle::delete_expired_particle_sprites( reg(), "graveyard.plant.particle.twigs" );
+  Factory::Particle::delete_expired_particle_sprites( reg(), std::string( kCobwebStrandsTag ) );
   Factory::Particle::delete_expired_particle_sprites( reg(), std::string( Cmp::Particle::EmberParticleSprite::kYewTag ) );
 
   update_burning_plants( dt );
@@ -90,7 +98,10 @@ void PlantSystem::update( sf::Time dt )
 
 void PlantSystem::on_player_action( const Events::PlayerActionEvent &event )
 {
-  if ( event.action == Events::PlayerActionEvent::GameActions::DIG ) { player_plant_interact(); }
+  if ( event.action == Events::PlayerActionEvent::GameActions::DIG or event.action == Events::PlayerActionEvent::GameActions::CUT_PLANT )
+  {
+    player_plant_interact();
+  }
   else if ( event.action == Events::PlayerActionEvent::GameActions::BURN ) { try_burn_plant(); }
 }
 
@@ -108,8 +119,8 @@ void PlantSystem::on_destroy_plant_event( const Events::DestroyPlantEvent &event
 
   auto npc_navmesh = m_npc_navmesh.lock();
   auto player_navmesh = m_player_navmesh.lock();
-  // grass never reserved its tile (see gen_plant), so any reservation on its cell belongs to something else
-  auto reserved_sm = reg().all_of<Cmp::Plant::Grass>( plant_entt ) ? nullptr : m_reserved_sm.lock();
+  // grass and cobwebs never reserved their tile (see gen_plant), so any reservation on their cell belongs to something else
+  auto reserved_sm = reg().any_of<Cmp::Plant::Grass, Cmp::Ruin::Cobweb>( plant_entt ) ? nullptr : m_reserved_sm.lock();
 
   for ( auto [seg_entt, plant_segment_cmp, seg_pos_cmp, seg_uuid_cmp] : reg().view<Cmp::PlantSegment, Cmp::Position, Cmp::UUID>().each() )
   {
@@ -185,12 +196,16 @@ entt::entity PlantSystem::gen_plant( const Sys::ItemKey &plant_type, const Cmp::
   if ( footprint_clear )
   {
     // grass covers most of the free ground, so it doesn't reserve its tile: hazards, drops and spawns may still use
-    // the cell, and remove the grass when they do (see Factory::Plant::destroy_grass_in())
+    // the cell, and remove the grass when they do (see Factory::Plant::destroy_grass_in()). Cobwebs, spun at runtime by
+    // NPCs, are ground cover in the same way.
     const bool is_grass = plant_type.str() == Cmp::Plant::kGrassItem;
+    const bool is_cobweb = plant_type.str() == Cmp::Ruin::kCobwebItem;
+    const bool reserves_tile = not is_grass and not is_cobweb;
     // now create the plant at a new entt
     auto [mb_entt, _] = Factory::Multiblock::add_multiblock_with_segments<Cmp::PlantMultiBlock, Cmp::PlantSegment>(
-        reg(), pos, plant_spritesheet, item_cmp.sprite_index(), /*zorder=*/0, is_grass ? nullptr : reserved_sm.get(), world_tile_sm.get() );
+        reg(), pos, plant_spritesheet, item_cmp.sprite_index(), /*zorder=*/0, reserves_tile ? reserved_sm.get() : nullptr, world_tile_sm.get() );
     if ( is_grass ) { reg().emplace_or_replace<Cmp::Plant::Grass>( mb_entt ); }
+    if ( is_cobweb ) { reg().emplace_or_replace<Cmp::Ruin::Cobweb>( mb_entt ); }
 
     // Add the worlditem now so we don't have to look it up later when digging up the plant
     const auto &plant_item = Sys::ItemStore::instance().get( plant_type );
@@ -200,7 +215,7 @@ entt::entity PlantSystem::gen_plant( const Sys::ItemKey &plant_type, const Cmp::
     reg().emplace_or_replace<Cmp::Health>( mb_entt, 100.f );
     if ( plant_item.stings() ) { reg().emplace_or_replace<Cmp::Inventory::StingDamage>( mb_entt ); }
 
-    // Every covered cell is already reserved (except grass): create_multiblock_segments() inserts each segment into reserved_sm.
+    // Every covered cell is already reserved (except grass and cobwebs): create_multiblock_segments() inserts each segment into reserved_sm.
     return mb_entt;
   }
   return entt::null;
@@ -251,12 +266,22 @@ void PlantSystem::player_plant_interact()
       // Prevent destroying a plant on fire
       if ( reg().any_of<Cmp::Plant::BurningTimer>( plant_entt ) ) continue;
 
-      auto plantleaves_particle_uuid = Cmp::UUID::generate();
-      Factory::Particle::add_plantleaves_ps( reg(), "graveyard.plant.particle.leaves", 50, 2.f, 50.f, 14.f, plantleaves_particle_uuid,
-                                             plant_mb_cmp.getCenter(), plant_mb_cmp.position.y );
-      auto planttwigs_particle_uuid = Cmp::UUID::generate();
-      Factory::Particle::add_planttwigs_ps( reg(), "graveyard.plant.particle.twigs", 10, 2.f, 50.f, 14.f, planttwigs_particle_uuid,
-                                            plant_mb_cmp.getCenter(), plant_mb_cmp.position.y );
+      // a cobweb tears into strands, other plants throw off leaves and twigs
+      if ( reg().all_of<Cmp::Ruin::Cobweb>( plant_entt ) )
+      {
+        auto strands_particle_uuid = Cmp::UUID::generate();
+        Factory::Particle::add_cobwebstrands_ps( reg(), std::string( kCobwebStrandsTag ), 30, 2.f, 50.f, 6.f, strands_particle_uuid,
+                                                 plant_mb_cmp.getCenter(), plant_mb_cmp.position.y );
+      }
+      else
+      {
+        auto plantleaves_particle_uuid = Cmp::UUID::generate();
+        Factory::Particle::add_plantleaves_ps( reg(), "graveyard.plant.particle.leaves", 50, 2.f, 50.f, 14.f, plantleaves_particle_uuid,
+                                               plant_mb_cmp.getCenter(), plant_mb_cmp.position.y );
+        auto planttwigs_particle_uuid = Cmp::UUID::generate();
+        Factory::Particle::add_planttwigs_ps( reg(), "graveyard.plant.particle.twigs", 10, 2.f, 50.f, 14.f, planttwigs_particle_uuid,
+                                              plant_mb_cmp.getCenter(), plant_mb_cmp.position.y );
+      }
 
       on_weapon_hit_event( Events::WeaponHitEvent( plant_entt, "item.shovel", plant_mb_cmp.getCenter() - Utils::Player::get_position( reg() ).getCenter() ) );
       return;
@@ -410,9 +435,9 @@ void PlantSystem::update_burning_plants( sf::Time dt )
   static const std::string kPlantFireTag = "graveyard.plant.particle.flame";
   static const std::string kPlantSmokeTag = "graveyard.plant.particle.smoke";
 
-  // negative burn time (-1) means plants burn forever
-  const float burn_time = Sys::PersistSystem::get<Cmp::Persist::PlantBurnTime>( reg() ).get_value();
-  const bool burns_forever = burn_time < 0.f;
+  // plants caught by spreading fire this frame: lit after the loop, since adding a BurningTimer while iterating could
+  // invalidate the burn_timer pointers held below
+  std::vector<entt::entity> catching_fire;
 
   for ( auto [plant_entt, plant_cmp, plant_uuid] : reg().view<Cmp::PlantMultiBlock, Cmp::UUID>().each() )
   {
@@ -422,7 +447,15 @@ void PlantSystem::update_burning_plants( sf::Time dt )
     // burn_action.sfx: "loop" plays while burning, "final" once burnt out (see items.json). Empty if the item has no
     // burn_action, or the plant entity has no Cmp::WorldItem.
     Cmp::ActionSfx burn_sfx;
-    if ( const auto *burn_item = reg().try_get<Cmp::WorldItem>( plant_entt ) ) { burn_sfx = burn_item->get_action<Cmp::BurnAction>().sfx(); }
+    // each plant burns for its own "burn_time" (items.json); negative (-1) means it burns forever. A plant entity without
+    // a Cmp::WorldItem has no burn time, so it burns out at once.
+    float burn_time = 0.f;
+    if ( const auto *burn_item = reg().try_get<Cmp::WorldItem>( plant_entt ) )
+    {
+      burn_sfx = burn_item->get_action<Cmp::BurnAction>().sfx();
+      burn_time = burn_item->burn_time();
+    }
+    const bool burns_forever = burn_time < 0.f;
 
     if ( burns_forever or *burn_timer < sf::seconds( burn_time ) )
     {
@@ -463,11 +496,16 @@ void PlantSystem::update_burning_plants( sf::Time dt )
       if ( not already_has_flame )
       {
         const sf::Vector2f flame_emitter_pos( plant_cmp.getCenter().x, plant_cmp.position.y + plant_cmp.size.y - 4.f );
-        constexpr auto ps_scale = 0.5f;
+        // the flame is sized for a 1x2 plant; scale its particle count and plume by the plant's footprint in grid cells,
+        // so a 1x1 plant (e.g. a cobweb) gets half the particles and a plume half the size
+        constexpr float kBaselineCells = 2.f;
+        const float footprint_cells = ( plant_cmp.size.x / Constants::kGridSizePxF.x ) * ( plant_cmp.size.y / Constants::kGridSizePxF.y );
+        const float flame_factor = footprint_cells / kBaselineCells;
+        const float ps_scale = 0.5f * flame_factor;
         constexpr auto particle_size = 3.f;
         constexpr auto particle_speed = 60.f;
         constexpr auto particle_lifetime = 2.f;
-        constexpr auto particle_count = 600;
+        const auto particle_count = static_cast<int>( 600.f * flame_factor );
         Factory::Particle::add_flame( reg(), kPlantFireTag, plant_uuid, flame_emitter_pos, plant_cmp.position.y + Constants::kGridSizePxF.y, ps_scale,
                                       particle_size, particle_speed, particle_lifetime, particle_count );
 
@@ -481,8 +519,12 @@ void PlantSystem::update_burning_plants( sf::Time dt )
         // flame, the ash pile is meant to outlive the plant (it's a permanent mark on the ground), so
         // the "all done" branch below stops it rather than destroying it, distinguishing it from the
         // flame by tag rather than by giving it a separate identity.
-        Factory::Particle::add_ashpile( reg(), kAshPileTag, plant_uuid, ash_emitter_pos, plant_cmp.position.y + 1, ash_scale, ash_particle_size,
-                                        ash_particle_speed, ash_particle_count );
+        // A cobweb burns away to nothing: no ash pile.
+        if ( not reg().all_of<Cmp::Ruin::Cobweb>( plant_entt ) )
+        {
+          Factory::Particle::add_ashpile( reg(), kAshPileTag, plant_uuid, ash_emitter_pos, plant_cmp.position.y + 1, ash_scale, ash_particle_size,
+                                          ash_particle_speed, ash_particle_count );
+        }
       }
 
       // burning yew trees throw off embers. Skip trees that are off screen: their particle sprites
@@ -501,6 +543,26 @@ void PlantSystem::update_burning_plants( sf::Time dt )
           const sf::Vector2f ember_emitter_pos( plant_cmp.getCenter().x, plant_cmp.position.y + plant_cmp.size.y - 4.f );
           Factory::Particle::add_ember_ps( reg(), std::string( Cmp::Particle::EmberParticleSprite::kYewTag ), 2, 2.f, 140.f, 1.5f, ember_uuid,
                                            ember_emitter_pos, plant_cmp.position.y + Constants::kGridSizePxF.y + 1.f );
+        }
+      }
+
+      // "burn_spread_delay" (items.json): once the plant has burned that long, its fire jumps to every plant of the same
+      // type touching it, diagonals included. Fires once, on the frame the burn time crosses the delay.
+      if ( plant_item and plant_item->burn_spread_delay() )
+      {
+        const float spread_delay = *plant_item->burn_spread_delay();
+        const float elapsed_before = burn_timer->asSeconds();
+        const float elapsed_after = elapsed_before + dt.asSeconds();
+        if ( elapsed_before <= spread_delay and elapsed_after > spread_delay )
+        {
+          const auto spread_bounds = Cmp::RectBounds::expanded( plant_cmp, 1 );
+          for ( auto [other_entt, other_mb_cmp, other_item_cmp] : reg().view<Cmp::PlantMultiBlock, Cmp::WorldItem>().each() )
+          {
+            if ( other_entt == plant_entt or other_item_cmp.item_type != plant_item->item_type ) continue;
+            if ( reg().any_of<Cmp::Plant::BurningTimer>( other_entt ) ) continue;
+            if ( not spread_bounds.findIntersection( other_mb_cmp ) ) continue;
+            catching_fire.push_back( other_entt );
+          }
         }
       }
 
@@ -539,6 +601,11 @@ void PlantSystem::update_burning_plants( sf::Time dt )
       destroy_plant_spawned_loot( plant_uuid );
       get_systems_event_queue().trigger( Events::DestroyPlantEvent( plant_entt ) );
     }
+  }
+
+  for ( auto plant_entt : catching_fire )
+  {
+    if ( reg().valid( plant_entt ) ) { reg().emplace_or_replace<Cmp::Plant::BurningTimer>( plant_entt ); }
   }
 }
 

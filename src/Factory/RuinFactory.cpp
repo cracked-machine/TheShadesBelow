@@ -7,7 +7,6 @@
 #include <Components/Player/NoPath.hpp>
 #include <Components/Position.hpp>
 #include <Components/Ruin/Bookcase.hpp>
-#include <Components/Ruin/Cobweb.hpp>
 #include <Components/Ruin/RuneMarking.hpp>
 #include <Components/UUID.hpp>
 #include <Components/ZOrderValue.hpp>
@@ -47,24 +46,6 @@ void create_bookcase( entt::registry &reg, sf::Vector2f spawn_position, const Sp
       break;
     }
   }
-}
-
-void create_cobweb( entt::registry &reg, entt::entity selected_entt, sf::Vector2f spawn_position, const Sprites::SpriteSheet &cobweb_ms,
-                    size_t sprite_idx )
-{
-  // auto cobweb_entt = reg.create();
-  Cmp::Position new_pos( spawn_position, cobweb_ms.sprite_size() );
-  reg.emplace_or_replace<Cmp::Position>( selected_entt, new_pos );
-  // clang-format off
-  reg.emplace_or_replace<Cmp::AnimData>( selected_entt, Cmp::AnimData::Config{
-        .sprite_type = cobweb_ms.type(),
-        .frame_index_offset = sprite_idx,
-        .enabled = true
-  });
-  // clang-format on
-  // a small positive RelativeZOrder draws it in front of an obstacle pushed into its cell
-  reg.emplace_or_replace<Cmp::ZOrderValue>( selected_entt, cobweb_ms.zorder( sprite_idx, spawn_position.y ) );
-  reg.emplace_or_replace<Cmp::Ruin::Cobweb>( selected_entt, 100 );
 }
 
 void create_shadow_hand( entt::registry &reg, sf::Vector2f scene_dimensions, const Sprites::SpriteSheet &hand_ms, size_t sprite_idx )

@@ -3,6 +3,7 @@
 
 #include <Components/Npc/Facing.hpp>
 #include <Components/Npc/HazardDamage.hpp>
+#include <Components/Npc/Wander.hpp>
 #include <Components/Stats/ActionSet.hpp>
 #include <Components/Stats/BaseActionFwd.hpp>
 #include <Components/WeaponDamage.hpp>
@@ -84,9 +85,17 @@ public:
   //! @brief Which way the NPC's sprite faces, see "facing" in npc.json. Unset: NpcSystem leaves its sprite alone.
   std::optional<Facing> facing;
 
-  //! @brief The longest straight walk of a wandering NPC, see "wander": { "walk_max" } in npc.json. Unset: the NPC
-  //! pathfinds as usual. Set: it gets a Cmp::Npc::Wander, which replaces its A* pathfinding.
-  std::optional<int> wander_walk_max;
+  //! @brief The NPC's wander settings, see "wander" in npc.json. Unset: the NPC pathfinds as usual. Set: it gets this
+  //! Cmp::Npc::Wander, which replaces its A* pathfinding while the player is out of chase_range.
+  std::optional<Wander> wander;
+
+  //! @brief Whether the NPC spins cobwebs on the cells it stops on, see "spins_webs" in npc.json (optional, absent = no).
+  //! Set: it gets a Cmp::Npc::WebSpinner.
+  bool spins_webs{ false };
+
+  //! @brief Whether light doesn't hold the NPC back, see "ignores_light" in npc.json (optional, absent = no).
+  //! Set: it gets a Cmp::Npc::IgnoresLight.
+  bool ignores_light{ false };
 
   //! @brief Get the action/time pair keyed by ActionT. Every action is optional in npc.json: if absent, a zeroed
   //! (no effect) action is inserted, so the returned timer is owned by this NPC. Use has_action() beforehand if

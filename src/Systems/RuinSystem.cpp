@@ -16,7 +16,6 @@
 #include <Components/Ruin/Bookcase.hpp>
 #include <Components/Ruin/BuildingMultiBlock.hpp>
 #include <Components/Ruin/BuildingSegment.hpp>
-#include <Components/Ruin/Cobweb.hpp>
 #include <Components/Ruin/Entrance.hpp>
 #include <Components/Ruin/FloorAccess.hpp>
 #include <Components/Ruin/GateSegment.hpp>
@@ -28,7 +27,6 @@
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
 
-#include <Components/Wall.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/CreateNpcEvent.hpp>
 #include <Events/DropInventoryEvent.hpp>
@@ -46,6 +44,7 @@
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
+#include <Utils/Maths.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Random.hpp>
 #include <Utils/Utils.hpp>
@@ -83,7 +82,11 @@ void RuinSystem::update( sf::Time dt, sf::Vector2f map_size_pixel )
     creaking_rope_update( dt );
     check_puzzle_status();
 
-    if ( check_activate_player_curse( map_size_pixel ) ) { create_spiders( sf::FloatRect( { 0, 0 }, map_size_pixel ) ); }
+    // the spiders, and the cobwebs they spin, only come with the curse
+    if ( check_activate_player_curse( map_size_pixel ) )
+    {
+      create_spiders( sf::FloatRect( { 0, 0 }, map_size_pixel ), Sys::PersistSystem::get<Cmp::Persist::RuinMaxSpiders>( m_reg ).get_value() );
+    }
 
     // `check_exit_collision()` may reset the player curse so it must be called after `check_activate_player_curse()`
     // or we incorrectly re-trigger the curse effects before we can leave this function and exit the scene.
@@ -396,31 +399,6 @@ void RuinSystem::gen_lowerfloor_bookcases( sf::FloatRect scene_dimensions )
   used_cols.insert( colpick );
 }
 
-void RuinSystem::remove_rune_markings_neighbouring_cobwebs( PathFinding::SpatialHashGrid &non_obstacle_spatialgrid )
-{
-  std::vector<std::pair<entt::entity, Cmp::Position>> kill_list;
-  for ( auto [rune_entt, rune_cmp, rune_pos_cmp] : reg().view<Cmp::RuneMarking, Cmp::Position>().each() )
-  {
-    int neighbour_count = 0;
-    auto neighbours_list = non_obstacle_spatialgrid.neighbours( rune_pos_cmp );
-    for ( auto &neighbour_entt : neighbours_list )
-    {
-      if ( not reg().any_of<Cmp::Ruin::Cobweb>( neighbour_entt ) ) continue;
-      if ( not reg().all_of<Cmp::Wall, Cmp::Player::NoPath>( neighbour_entt ) ) continue;
-      neighbour_count++;
-
-      // don't surround on four sides
-      if ( neighbour_count > 3 ) { kill_list.emplace_back( neighbour_entt, rune_pos_cmp ); }
-    }
-  }
-
-  for ( auto [entt, pos_cmp] : kill_list )
-  {
-    non_obstacle_spatialgrid.remove( entt, pos_cmp );
-    reg().destroy( entt );
-  }
-}
-
 void RuinSystem::creaking_rope_update( sf::Time dt )
 {
   m_creaking_rope_swing_timer += dt;
@@ -518,8 +496,9 @@ void RuinSystem::reset_player_curse()
   m_curse_activation_future = std::future<void>{}; // allow re-entrant scene to trigger the future again
 }
 
-void RuinSystem::create_spiders( sf::FloatRect scene_boundary )
+void RuinSystem::create_spiders( sf::FloatRect scene_boundary, uint16_t target_count )
 {
+  const sf::Vector2f player_position = Utils::Player::get_position( reg() ).position;
   auto reserved_sm = m_reserved_sm.lock();
   auto item_sm = m_item_sm.lock();
   auto has_collision = [&]( const Cmp::RectBounds &pos )
@@ -533,26 +512,27 @@ void RuinSystem::create_spiders( sf::FloatRect scene_boundary )
 
     // ensure spider is inside scene
     if ( not Cmp::RectBounds::scaled( pos.position(), pos.size(), 1.5f ).findIntersection( scene_boundary ) ) { return true; }
+
+    // not so close to the player that the spider starts out chasing
+    if ( Utils::Maths::getChebyshevDistance( pos.position(), player_position ) <=
+         static_cast<float>( kSpiderSpawnClearanceCells ) * Constants::kGridSizePxF.x )
+    {
+      return true;
+    }
     return false;
   };
 
-  const auto kMaxSpiderCount = Sys::PersistSystem::get<Cmp::Persist::RuinMaxSpiders>( m_reg ).get_value();
-
-  // keep tryng to add spiders until we hit our target or exceed max attempts.
-  int max_attempts = 100;
-  for ( auto attempt : std::views::iota( 0, max_attempts ) )
+  // keep trying to add spiders, one per attempt, until we hit our target or run out of attempts
+  constexpr int kMaxAttempts = 100;
+  for ( [[maybe_unused]] auto attempt : std::views::iota( 0, kMaxAttempts ) )
   {
-    if ( reg().view<Cmp::Npc::Spider>().size() >= kMaxSpiderCount ) break;
+    if ( reg().view<Cmp::Npc::Spider>().size() >= target_count ) break;
 
-    for ( auto _ : std::views::iota( uint16_t{ 0 }, kMaxSpiderCount ) )
-    {
-      auto [rnd_entt, rnd_pos_cmp] = Utils::Rnd::get_random_position( reg(), {}, {} );
-      SPDLOG_INFO( "Trying to spawn spider: {} of {}", attempt, max_attempts );
-      if ( has_collision( Cmp::RectBounds::scaled( rnd_pos_cmp.position, rnd_pos_cmp.size, 1 ) ) ) continue;
-      SPDLOG_INFO( "Spawning spider {},{}", rnd_pos_cmp.position.x, rnd_pos_cmp.position.y );
+    auto [rnd_entt, rnd_pos_cmp] = Utils::Rnd::get_random_position( reg(), {}, {} );
+    if ( has_collision( Cmp::RectBounds::scaled( rnd_pos_cmp.position, rnd_pos_cmp.size, 1 ) ) ) continue;
+    SPDLOG_DEBUG( "Spawning spider {},{}", rnd_pos_cmp.position.x, rnd_pos_cmp.position.y );
 
-      get_systems_event_queue().trigger( Events::CreateNpcEvent( "npc.ruinspider", rnd_pos_cmp ) );
-    }
+    get_systems_event_queue().trigger( Events::CreateNpcEvent( "npc.ruinspider", rnd_pos_cmp ) );
   }
 }
 

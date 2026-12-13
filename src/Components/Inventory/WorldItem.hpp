@@ -197,6 +197,15 @@ public:
   int spawn_count_per_quadrant() const { return m_spawn_count_per_quadrant; }
   void set_spawn_count_per_quadrant( int count ) { m_spawn_count_per_quadrant = count; }
 
+  //! @brief Seconds this plant burns for once set alight, see "burn_time" in items.json (plants only); negative = forever.
+  float burn_time() const { return m_burn_time; }
+  void set_burn_time( float seconds ) { m_burn_time = seconds; }
+
+  //! @brief Seconds after catching fire that this plant sets alight the plants of its own type touching it, see
+  //! "burn_spread_delay" in items.json (plants only, optional). Unset: its fire doesn't spread.
+  std::optional<float> burn_spread_delay() const { return m_burn_spread_delay; }
+  void set_burn_spread_delay( std::optional<float> seconds ) { m_burn_spread_delay = seconds; }
+
   //! @brief Whether the item can be eaten, drunk or neither.
   Consumable consumable_type() const { return m_consumable; }
 
@@ -267,6 +276,8 @@ private:
 
   //! @brief Number of this plant generated per level. Imported from items.json.
   int m_spawn_count_per_quadrant{ 0 };
+  float m_burn_time{ 0.f };
+  std::optional<float> m_burn_spread_delay;
 
   //! @brief Whether the item can be eaten, drunk or neither. Imported from items.json.
   Consumable m_consumable{ Consumable::NONE };

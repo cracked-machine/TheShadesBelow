@@ -1,12 +1,8 @@
 #include <Systems/Crypt/Variants/SpiderCryptVariant.hpp>
 
-#include <Components/LerpPosition.hpp>
-#include <Components/Npc/Spider.hpp>
 #include <Components/Persistent/CryptMaxSpiders.hpp>
-#include <Components/Position.hpp>
 #include <Systems/CryptSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
-#include <Utils/Utils.hpp>
 
 namespace Game::Sys::Crypt
 {
@@ -21,14 +17,7 @@ PassageConfig SpiderCryptVariant::passage_config() const
 void SpiderCryptVariant::update( sf::Time dt )
 {
   FixedCryptVariant::update( dt );
-
-  // a spider between cells is mid-step: web the cell once it arrives
-  auto &reg = m_crypt.reg();
-  for ( auto [spider_entt, spider_cmp, pos_cmp] : reg.view<Cmp::Npc::Spider, Cmp::Position>( entt::exclude<Cmp::LerpPosition> ).each() )
-  {
-    m_crypt.add_cobweb_at( Utils::snap_to_grid( pos_cmp.position ) );
-  }
-
+  // the spiders spin the cobwebs themselves (Cmp::Npc::WebSpinner, see NpcSystem::update_web_spinners)
   m_crypt.check_cobweb_slowdown();
 }
 

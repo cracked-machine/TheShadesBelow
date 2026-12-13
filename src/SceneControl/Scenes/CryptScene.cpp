@@ -39,7 +39,9 @@
 #include <Systems/InventorySystem.hpp>
 #include <Systems/ItemSystem.hpp>
 #include <Systems/LootSystem.hpp>
+#include <Systems/ActionSystem.hpp>
 #include <Systems/ParticleSystem.hpp>
+#include <Systems/PlantSystem.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/PlayerSystem.hpp>
@@ -235,6 +237,10 @@ void CryptScene::do_update( sf::Time dt )
     m_sys.find<Sys::Store::Type::FootstepSystem>().update( dt );
     m_sys.find<Sys::Store::Type::LootSystem>().check_loot_collision( dt );
     m_sys.find<Sys::Store::Type::CryptSystem>().update( dt );
+    m_sys.find<Sys::Store::Type::PlantSystem>().update( dt );
+    // advances the dig cooldown the shovel's cobweb hits start (see PlantSystem::player_plant_interact), and ends the
+    // melee grace of NPCs spawned under the cursor
+    m_sys.find<Sys::Store::Type::ActionSystem>().update( dt );
     m_sys.find<Sys::Store::Type::ShockwaveSystem>().update( dt );
     m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt );
     m_sys.find<Sys::Store::Type::PassageSystem>().update( dt );
@@ -259,6 +265,11 @@ void CryptScene::do_update( sf::Time dt )
 void CryptScene::reinit_navmesh()
 {
   m_sys.find<Sys::Store::Type::NpcSystem>().init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh }, nullptr, m_loot_sm, m_item_sm );
+  // this scene's own grids for shovel melee, otherwise ActionSystem keeps reading the previous scene's
+  m_sys.find<Sys::Store::Type::ActionSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm );
+  // cobwebs are plants: spun by the spiders, destroyed by shovel or torch fire
+  m_sys.find<Sys::Store::Type::PlantSystem>().init( m_reserved_sm, m_world_tile_sm, m_item_sm, m_hazard_sm, m_generic_npc_navmesh, m_player_navmesh,
+                                                    m_ghost_navmesh, m_loot_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, nullptr, m_loot_sm );
   m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PassageSystem>().init_nav_mesh( m_generic_npc_navmesh );

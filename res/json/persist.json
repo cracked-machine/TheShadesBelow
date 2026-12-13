@@ -341,14 +341,6 @@
     "detail": "Broom flight: vertical lift of the player sprite (px)",
     "format": "%.1f"
   },
-  "PlantBurnTime": {
-    "type": "float",
-    "value": 10.0,
-    "min_value": -1.0,
-    "max_value": 120.0,
-    "detail": "Plant burn time (s), -1 = forever",
-    "format": "%.1f"
-  },
   "GrassSlowFactor": {
     "type": "float",
     "value": 0,
@@ -431,7 +423,7 @@
   },
   "CryptMaxSpiders": {
     "type": "int",
-    "value": 3,
+    "value": 1,
     "min_value": 0,
     "max_value": 10,
     "detail": "Spiders per open room in the Spiders crypt",
@@ -1203,14 +1195,6 @@
       "b": 90,
       "a": 255
     }
-  },
-  "RuinMaxCobwebs": {
-    "type": "int",
-    "value": 25,
-    "min_value": 1,
-    "max_value": 50,
-    "detail": "RuinMaxCobwebs",
-    "format": "%d"
   },
   "RuinMaxSpiders": {
     "type": "int",

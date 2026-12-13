@@ -5,7 +5,7 @@
 namespace Game::Cmp::Plant
 {
 
-//! @brief Time a plant has been burning for. The burn duration comes from Cmp::Persist::PlantBurnTime.
+//! @brief Time a plant has been burning for. The burn duration is the plant's "burn_time" in items.json.
 class BurningTimer : public sf::Time
 {
 };

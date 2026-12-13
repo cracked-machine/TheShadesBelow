@@ -118,7 +118,6 @@
 #include <Components/Persistent/NpcDrKnoxSpeedMultiplier.hpp>
 #include <Components/Persistent/NpcFootstepFadeDelay.hpp>
 #include <Components/Persistent/PaidHealAmount.hpp>
-#include <Components/Persistent/PlantBurnTime.hpp>
 #include <Components/Persistent/PlantWearPerForage.hpp>
 #include <Components/Persistent/PlayerAnimStrideLength.hpp>
 #include <Components/Persistent/PlayerCornerAssistTolerance.hpp>
@@ -138,7 +137,6 @@
 #include <Components/Persistent/ReservedArmedBlockColourBorder.hpp>
 #include <Components/Persistent/ReservedArmedBlockColourFill.hpp>
 #include <Components/Persistent/ResetTutorial.hpp>
-#include <Components/Persistent/RuinMaxCobwebs.hpp>
 #include <Components/Persistent/RuinMaxSpiders.hpp>
 #include <Components/Persistent/RuinProcGenBirthThreshold.hpp>
 #include <Components/Persistent/RuinProcGenInitChance.hpp>
@@ -427,7 +425,6 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::ToxicImmunityMeterTint>();
     render_setting<Cmp::Persist::ToxicImmunityMeterShimmer>();
     render_setting<Cmp::Persist::StatChangeDisplayDuration>();
-    render_setting<Cmp::Persist::PlantBurnTime>();
     render_setting<Cmp::Persist::GrassSlowFactor>();
 
     begin_settings_section( "Weapon Wear Settings" );
@@ -491,7 +488,6 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::WormholeAbortThreshold>();
     render_setting<Cmp::Persist::CorruptionSeed>();
     render_setting<Cmp::Persist::SinkholeSeed>();
-    render_setting<Cmp::Persist::RuinMaxCobwebs>();
     render_setting<Cmp::Persist::RuinMaxSpiders>();
     render_setting<Cmp::Persist::CryptShuffleTimeout>();
 

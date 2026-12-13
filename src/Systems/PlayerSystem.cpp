@@ -358,8 +358,10 @@ void PlayerSystem::move_obstacle( const sf::FloatRect &target_position )
     auto obstacle_dest_position = Cmp::RectBounds::scaled( selected_pos_cmp.position + player_velocity.position(), Constants::kGridSizePxF, 1 );
 
     bool new_position_is_empty = true;
+    // a cobweb blocks the push too: clear it with a shovel or torch first
     new_position_is_empty = not Utils::Collision::any_intersects<Cmp::Obstacle>( reg(), obstacle_dest_position ) and
-                            not Utils::Collision::any_intersects<Cmp::NoMoveDest>( reg(), obstacle_dest_position );
+                            not Utils::Collision::any_intersects<Cmp::NoMoveDest>( reg(), obstacle_dest_position ) and
+                            not Utils::Collision::any_intersects<Cmp::Ruin::Cobweb>( reg(), obstacle_dest_position );
 
     // can we move player in the opposite direction if they are pulling?
     bool player_in_the_way = Utils::Collision::any_intersects<Cmp::Player::Character>( reg(), obstacle_dest_position );
@@ -409,12 +411,6 @@ void PlayerSystem::move_obstacle( const sf::FloatRect &target_position )
         {
           zorder_cmp->set( zorder_cmp->get() + player_velocity.position().y );
         }
-      }
-
-      // if we moved obstacle into cobweb it is now stuck :'(
-      for ( auto [cobweb_entt, cobweb_cmp, cobweb_pos_cmp] : reg().view<Cmp::Ruin::Cobweb, Cmp::Position>().each() )
-      {
-        if ( selected_pos_cmp.findIntersection( cobweb_pos_cmp ) ) { reg().remove<Cmp::Moveable>( selected_entt ); }
       }
 
       // if we moved obstacle onto rune marking then set it as activated.

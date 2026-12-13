@@ -1,10 +1,16 @@
 #ifndef SRC_COMPONENTS_RUIN_COBWEB_HPP__
 #define SRC_COMPONENTS_RUIN_COBWEB_HPP__
 
+#include <string_view>
+
 namespace Game::Cmp::Ruin
 {
 
-//! @brief Marks an entity as a cobweb obstacle. The player is slowed while colliding with an intact cobweb.
+//! @brief The cobweb world item (see res/json/items.json). Cobwebs are grass-like plants: spun by NPCs with
+//! Cmp::Npc::WebSpinner via Events::CreatePlantEvent, and destroyed by a shovel or torch fire like any other plant.
+inline constexpr std::string_view kCobwebItem = "item.plant.cobweb";
+
+//! @brief Marks a cobweb plant (Cmp::PlantMultiBlock). The player is slowed while colliding with an intact cobweb.
 class Cobweb
 {
 public:

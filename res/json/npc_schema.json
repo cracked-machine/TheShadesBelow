@@ -98,12 +98,21 @@
         },
         "wander": {
           "type": "object",
-          "description": "Optional. When present, replaces A* pathfinding for this NPC: it walks 1..walk_max cells straight in a random cardinal direction, then picks again. Omit it for an NPC that pathfinds to its target.",
-          "required": ["walk_max"],
+          "description": "Optional. The NPC wanders; it chases while the player is within chase_range cells. When present, replaces A* pathfinding while the player is out of chase_range: it walks 1..walk_max cells straight in a random cardinal direction, then picks again. Omit it for an NPC that always pathfinds to its target.",
+          "required": ["walk_max", "chase_range"],
           "additionalProperties": false,
           "properties": {
-            "walk_max": { "type": "integer", "minimum": 1, "description": "The longest straight walk, in cells." }
+            "walk_max": { "type": "integer", "minimum": 1, "description": "The longest straight walk, in cells." },
+            "chase_range": { "type": "integer", "minimum": 1, "description": "Chase while the player is within this many cells (Chebyshev); wander otherwise." }
           }
+        },
+        "ignores_light": {
+          "type": "boolean",
+          "description": "Optional, absent = false. Light (torches, lava, ...) doesn't hold the NPC back: it walks into lit cells and reaches a player standing in light."
+        },
+        "spins_webs": {
+          "type": "boolean",
+          "description": "Optional, absent = false. The NPC spins a cobweb on each walkable cell it stops on; cobwebs slow the player."
         },
         "actions": {
           "type": "array",

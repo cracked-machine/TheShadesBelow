@@ -3104,6 +3104,7 @@
     "sprite.ruin.cobweb": {
       "spritesheet": {
         "displayname": "sprite.ruin.cobweb",
+        "walking_collision_mask": [false],
         "RelativeZOrder": [1, 1, 1, 1],
         "texture_path": "res/textures/ruin.png",
         "sprite_indices": [40, 41, 42, 43],

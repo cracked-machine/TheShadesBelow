@@ -1,7 +1,6 @@
 #include <Audio/SoundBank.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
 #include <Components/Persistent/PlayerStartPosition.hpp>
-#include <Components/Persistent/RuinMaxCobwebs.hpp>
 #include <Components/Persistent/RuinProcGenInitChance.hpp>
 #include <Components/Persistent/RuinProcGenMaxIterations.hpp>
 #include <Components/Player/FootstepType.hpp>
@@ -97,8 +96,6 @@ void RuinSceneLowerFloor::on_init()
   level_gen.init( m_reserved_sm, m_item_sm );
   level_gen.build_scene_from_data( *m_scene_data );
   level_gen.add_ruin_rune_markers();
-  auto max_cobwebs = Sys::PersistSystem::get<Cmp::Persist::RuinMaxCobwebs>( m_reg ).get_value();
-  level_gen.add_cobwebs( max_cobwebs, sf::FloatRect( { 0.f, 0.f }, map_size_pixel ) );
   auto init_chance = Sys::PersistSystem::get<Cmp::Persist::RuinProcGenInitChance>( m_reg ).get_value();
   level_gen.add_ruin_interior_obstacles( init_chance );
 
@@ -111,7 +108,6 @@ void RuinSceneLowerFloor::on_init()
   // the interior obstacles are moveable puzzle blocks, not structures: their rules come from components that move with
   // them (Cmp::Moveable, Cmp::Npc::NoPathFinding, Cmp::ObstacleCap), so the generation claims are simply dropped
   level_gen.discard_claims();
-  m_sys.find<Sys::Store::Type::RuinSystem>().remove_rune_markings_neighbouring_cobwebs( level_gen.get_non_obstacle_sm() );
 
   // add access hitbox just above horizontal centerpoint
   sf::Vector2f flooraccess_position( map_size_pixel.x - ( 3 * gridsize.x ), 2 * gridsize.y );
@@ -133,6 +129,8 @@ void RuinSceneLowerFloor::on_init()
   m_generic_npc_navmesh = Factory::Pathfinding::create_npc_navmesh( m_reg );
   m_open_navmesh = Factory::Pathfinding::create_open_navmesh( m_reg );
   m_loot_sm = Factory::Pathfinding::create_loot_grid( m_reg );
+  // free floor cells, where PlantSystem grows the cobwebs the spiders spin
+  m_world_tile_sm = Factory::Pathfinding::create_world_tile_grid( m_reg );
   reinit_navmesh();
 
   Factory::Particle::add_flame_for_world_items( m_reg, "ruin.torch.particle.flame" );
@@ -264,6 +262,9 @@ void RuinSceneLowerFloor::reinit_navmesh()
   m_sys.find<Sys::Store::Type::ActionSystem>().init( m_generic_npc_navmesh, m_player_navmesh, nullptr, m_reserved_sm );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, nullptr );
   m_sys.find<Sys::Store::Type::RuinSystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm );
+  // cobwebs are plants: spun by the spiders, destroyed by shovel or torch fire
+  m_sys.find<Sys::Store::Type::PlantSystem>().init( m_reserved_sm, m_world_tile_sm, m_item_sm, nullptr, m_generic_npc_navmesh, m_player_navmesh,
+                                                    m_ghost_navmesh, m_loot_sm );
 }
 
 entt::registry &RuinSceneLowerFloor::registry() { return m_reg; }

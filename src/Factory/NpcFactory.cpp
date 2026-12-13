@@ -19,6 +19,7 @@
 #include <Components/Npc/Ghost.hpp>
 #include <Components/Npc/GrassSlowdown.hpp>
 #include <Components/Npc/IgnoreDowsingRod.hpp>
+#include <Components/Npc/IgnoresLight.hpp>
 #include <Components/Npc/LerpSpeed.hpp>
 #include <Components/Npc/Mimic.hpp>
 #include <Components/Npc/MoveCompass.hpp>
@@ -34,6 +35,7 @@
 #include <Components/Npc/Wander.hpp>
 #include <Components/Npc/Watchman.hpp>
 #include <Components/Npc/WatchmanSearchlight.hpp>
+#include <Components/Npc/WebSpinner.hpp>
 #include <Components/Npc/Wisp.hpp>
 #include <Components/Persistent/NpcRenderOffset.hpp>
 #include <Components/Persistent/NpcShockwaveFreq.hpp>
@@ -121,7 +123,9 @@ void add_traits( entt::registry &reg, entt::entity npc_entity, const Cmp::Npc::N
   if ( npc_cmp.damage_from_plants ) { reg.emplace_or_replace<Cmp::Npc::PlantDamage>( npc_entity ); }
   if ( npc_cmp.ignore_dowsingrod ) { reg.emplace_or_replace<Cmp::Npc::IgnoreDowsingRod>( npc_entity ); }
   if ( npc_cmp.facing ) { reg.emplace_or_replace<Cmp::Npc::Facing>( npc_entity, *npc_cmp.facing ); }
-  if ( npc_cmp.wander_walk_max ) { reg.emplace_or_replace<Cmp::Npc::Wander>( npc_entity, Cmp::Npc::Wander{ .walk_max = *npc_cmp.wander_walk_max, .direction = {}, .steps_remaining = 0 } ); }
+  if ( npc_cmp.wander ) { reg.emplace_or_replace<Cmp::Npc::Wander>( npc_entity, *npc_cmp.wander ); }
+  if ( npc_cmp.spins_webs ) { reg.emplace_or_replace<Cmp::Npc::WebSpinner>( npc_entity ); }
+  if ( npc_cmp.ignores_light ) { reg.emplace_or_replace<Cmp::Npc::IgnoresLight>( npc_entity ); }
 }
 
 namespace
