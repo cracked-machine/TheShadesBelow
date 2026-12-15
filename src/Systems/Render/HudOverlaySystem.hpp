@@ -141,8 +141,9 @@ private:
   //! Hidden when Cmp::Persist::ShowHealthBar is off. Must be called inside an overlay window.
   void render_world_health_bars();
 
-  //! @brief Render each Cmp::DamagePopup as a red "-N" rising and fading above where the hit landed, then destroy it once
-  //! it has faded. Hidden (but still aged) when Cmp::Persist::ShowDamageText is off. Must be called inside an overlay window.
+  //! @brief Render each Cmp::DamagePopup rising and fading, then destroy it once it has faded: a TARGET popup as a red "-N"
+  //! above where the hit landed, a PLAYER popup as its purple lines (health damage, toxidromes) above the player.
+  //! Hidden (but still aged) when Cmp::Persist::ShowDamageText is off. Must be called inside an overlay window.
   //! @param dt Frame time, to age the popups.
   void render_damage_popups( sf::Time dt );
 

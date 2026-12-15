@@ -5,7 +5,10 @@
 #include <entt/core/type_info.hpp>
 #include <entt/fwd.hpp>
 #include <optional>
+#include <string_view>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace Game::Cmp::Toxicity
 {
@@ -79,6 +82,11 @@ public:
   //! @param amount
   //! @return int
   int decay_all( int amount );
+
+  //! @brief The non-zero toxidromes by name ("tachycardia", "bradycardia", "hallucinogen", "hypoxia", "phototoxia", "venom",
+  //! "vertigo", in that order), each with its toxicity value, e.g. to list an action's toxidrome deltas.
+  //! @return std::vector<std::pair<std::string_view, int>>
+  [[nodiscard]] std::vector<std::pair<std::string_view, int>> named_values() const;
 
   [[nodiscard]] auto begin() const { return m_active.begin(); }
   [[nodiscard]] auto end() const { return m_active.end(); }

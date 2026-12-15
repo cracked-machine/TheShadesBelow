@@ -1,5 +1,8 @@
 #include <algorithm>
 #include <cmath>
+#include <format>
+#include <string>
+#include <vector>
 
 #include <Components/AbsoluteAlpha.hpp>
 #include <Components/AbsoluteRenderOffset.hpp>
@@ -799,11 +802,30 @@ bool apply_damage( entt::registry &reg, entt::entity target_entt, float damage )
 
   if ( Sys::PersistSystem::get<Cmp::Persist::ShowDamageText>( reg ).get_value() and health_lost > 0.f )
   {
-    reg.emplace<Cmp::DamagePopup>( reg.create(), Cmp::DamagePopup{ .world_pos = popup_pos, .amount = health_lost } );
+    reg.emplace<Cmp::DamagePopup>( reg.create(), Cmp::DamagePopup{ .world_pos = popup_pos, .amount = health_lost, .lines = {} } );
   }
   // re-fetch: the event handlers may have touched the storage
   const auto *after_cmp = reg.try_get<Cmp::Health>( target_entt );
   return after_cmp and after_cmp->m_level <= 0.f;
+}
+
+void spawn_player_action_popup( entt::registry &reg, const Cmp::BaseAction &action )
+{
+  if ( not Sys::PersistSystem::get<Cmp::Persist::ShowDamageText>( reg ).get_value() ) return;
+
+  std::vector<std::string> lines;
+  if ( action.health() < 0 ) lines.push_back( std::format( "{}", action.health() ) );
+  for ( const auto &[name, value] : action.toxidrome().named_values() )
+  {
+    lines.push_back( std::format( "{:+} {}", value, name ) );
+  }
+  if ( lines.empty() ) return;
+
+  // the popup rises from the top-centre of the player
+  const auto &player_pos = get_position( reg );
+  const sf::Vector2f popup_pos( player_pos.position.x + ( player_pos.size.x / 2.f ), player_pos.position.y );
+  reg.emplace<Cmp::DamagePopup>( reg.create(),
+                                 Cmp::DamagePopup{ .kind = Cmp::DamagePopup::Kind::PLAYER, .world_pos = popup_pos, .lines = std::move( lines ) } );
 }
 
 } // namespace Game::Utils::Player

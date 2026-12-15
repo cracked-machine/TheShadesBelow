@@ -38,6 +38,20 @@ bool Toxidrome::apply( entt::id_type id, int toxicity_delta )
   return true;
 }
 
+std::vector<std::pair<std::string_view, int>> Toxidrome::named_values() const
+{
+  const std::pair<std::string_view, std::optional<int>> all[] = { { "tachycardia", at<Tachycardia>() }, { "bradycardia", at<Bradycardia>() },
+                                                                  { "hallucinogen", at<Hallucinogen>() }, { "hypoxia", at<Hypoxia>() },
+                                                                  { "phototoxia", at<Phototoxia>() },     { "venom", at<Venom>() },
+                                                                  { "vertigo", at<Vertigo>() } };
+  std::vector<std::pair<std::string_view, int>> values;
+  for ( const auto &[name, value] : all )
+  {
+    if ( value.value_or( 0 ) != 0 ) values.emplace_back( name, *value );
+  }
+  return values;
+}
+
 int Toxidrome::decay_all( int amount )
 {
   int total_removed = 0;

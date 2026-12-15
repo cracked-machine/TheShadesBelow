@@ -574,20 +574,10 @@ bool GrimoireOverlaySystem::append_stat_lines( std::vector<std::string> &lines, 
   draw_stat( "luck", action.luck() );
   // only the toxidromes this action changes; when it changes every toxidrome (a "type": "all" cure, which shares one
   // toxicity) show a single "all" line instead
-  const Cmp::Toxicity::Toxidrome &toxidrome = action.toxidrome();
-  const std::pair<std::string_view, std::optional<int>> all_toxidromes[] = { { "tachycardia", toxidrome.at<Cmp::Toxicity::Tachycardia>() },
-                                                                             { "bradycardia", toxidrome.at<Cmp::Toxicity::Bradycardia>() },
-                                                                             { "hallucinogen", toxidrome.at<Cmp::Toxicity::Hallucinogen>() },
-                                                                             { "hypoxia", toxidrome.at<Cmp::Toxicity::Hypoxia>() },
-                                                                             { "phototoxia", toxidrome.at<Cmp::Toxicity::Phototoxia>() },
-                                                                             { "venom", toxidrome.at<Cmp::Toxicity::Venom>() },
-                                                                             { "vertigo", toxidrome.at<Cmp::Toxicity::Vertigo>() } };
-  std::vector<std::pair<std::string_view, int>> toxidrome_stats;
-  for ( const auto &[name, value] : all_toxidromes )
-  {
-    if ( value.value_or( 0 ) != 0 ) { toxidrome_stats.emplace_back( name, *value ); }
-  }
-  if ( toxidrome_stats.size() == std::size( all_toxidromes ) ) { draw_stat( "all", toxidrome_stats.front().second ); }
+  const auto toxidrome_stats = action.toxidrome().named_values();
+  // the number of toxidromes named by Cmp::Toxicity::Toxidrome::named_values()
+  constexpr std::size_t kToxidromeCount = 7;
+  if ( toxidrome_stats.size() == kToxidromeCount ) { draw_stat( "all", toxidrome_stats.front().second ); }
   else
   {
     for ( const auto &[name, value] : toxidrome_stats )

@@ -57,6 +57,7 @@
 #include <Utils/Utils.hpp>
 
 #include <SFML/Graphics/Color.hpp>
+#include <SFML/Graphics/Rect.hpp>
 #include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/System/Vector2.hpp>
 #include <SFML/Window/Mouse.hpp>
@@ -68,10 +69,12 @@
 #include <imgui-SFML.h>
 #include <imgui.h>
 #include <imgui_internal.h>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 namespace Game::Sys
 {
@@ -821,8 +824,10 @@ void HudOverlaySystem::render_world_health_bars()
 
 void HudOverlaySystem::render_damage_popups( sf::Time dt )
 {
-  // how long a number shows, how far it rises (world px) and its size (world px)
+  // how long a number shows, how far it rises (world px) and its size (world px). The player's popup lists its toxidromes
+  // by name, so it stays up longer to be read
   constexpr float kLifetimeSeconds = 0.8f;
+  constexpr float kPlayerLifetimeSeconds = 1.2f;
   constexpr float kWorldRise = 8.f;
   constexpr float kWorldFontSize = 8.f;
 
@@ -831,24 +836,82 @@ void HudOverlaySystem::render_damage_popups( sf::Time dt )
   // ImGui draws in window pixels
   const float px_per_world_unit = static_cast<float>( m_window.getSize().y ) / world_view.getSize().y;
 
-  // age every popup even while hidden, so turning the setting back on doesn't show stale numbers. Destroyed after the loop
+  const float line_height = kWorldFontSize * px_per_world_unit;
+  // gap (window px) kept between a player popup and a target popup it is moved clear of
+  const float kGap = 2.f * px_per_world_unit;
+
+  // age every popup even while hidden, so turning the setting back on doesn't show stale numbers. Destroyed after the loops.
+  // The target popups (red, on plants and NPCs) are drawn first and their rects kept, so the player popups drawn after
+  // them can be moved clear: the player chopping a plant stands beside it, so both popups can spawn overlapping
   std::vector<entt::entity> expired;
-  for ( auto [entity, popup_cmp] : reg().view<Cmp::DamagePopup>().each() )
+  std::vector<sf::FloatRect> target_rects;
+  const auto progress_of = [&]( entt::entity entity, Cmp::DamagePopup &popup_cmp, float lifetime ) -> std::optional<float>
   {
     popup_cmp.elapsed += dt;
-    const float progress = popup_cmp.elapsed.asSeconds() / kLifetimeSeconds;
+    const float progress = popup_cmp.elapsed.asSeconds() / lifetime;
     if ( progress >= 1.f )
     {
       expired.push_back( entity );
-      continue;
+      return std::nullopt;
     }
-    if ( not show ) continue;
+    if ( not show ) return std::nullopt;
+    return progress;
+  };
+  const auto screen_pos_of = [&]( const Cmp::DamagePopup &popup_cmp, float progress )
+  {
+    const sf::Vector2f world_pos( popup_cmp.world_pos.x + popup_cmp.x_shift, popup_cmp.world_pos.y - ( kWorldRise * progress ) );
+    return sf::Vector2f( m_window.mapCoordsToPixel( world_pos, world_view ) );
+  };
+  const auto alpha_of = []( float progress ) { return static_cast<std::uint8_t>( 255.f * ( 1.f - progress ) ); };
 
-    const sf::Vector2f world_pos( popup_cmp.world_pos.x, popup_cmp.world_pos.y - ( kWorldRise * progress ) );
-    const sf::Vector2f screen_pos( m_window.mapCoordsToPixel( world_pos, world_view ) );
-    const auto alpha = static_cast<std::uint8_t>( 255.f * ( 1.f - progress ) );
-    draw_text( std::format( "-{}", static_cast<int>( std::round( popup_cmp.amount ) ) ), kWorldFontSize * px_per_world_unit, screen_pos,
-               sf::Color( 255, 64, 64, alpha ), TextAlign::CENTER, sf::Color( 0, 0, 0, alpha ), px_per_world_unit );
+  for ( auto [entity, popup_cmp] : reg().view<Cmp::DamagePopup>().each() )
+  {
+    if ( popup_cmp.kind != Cmp::DamagePopup::Kind::TARGET ) continue;
+    const auto progress = progress_of( entity, popup_cmp, kLifetimeSeconds );
+    if ( not progress ) continue;
+
+    const auto text = std::format( "-{}", static_cast<int>( std::round( popup_cmp.amount ) ) );
+    const sf::Vector2f screen_pos = screen_pos_of( popup_cmp, *progress );
+    const sf::Vector2f size = measure_text( text, line_height );
+    target_rects.emplace_back( sf::Vector2f( screen_pos.x - ( size.x / 2.f ), screen_pos.y ), size );
+    const auto alpha = alpha_of( *progress );
+    draw_text( text, line_height, screen_pos, sf::Color( 255, 64, 64, alpha ), TextAlign::CENTER, sf::Color( 0, 0, 0, alpha ), px_per_world_unit );
+  }
+
+  for ( auto [entity, popup_cmp] : reg().view<Cmp::DamagePopup>().each() )
+  {
+    if ( popup_cmp.kind != Cmp::DamagePopup::Kind::PLAYER ) continue;
+    const auto progress = progress_of( entity, popup_cmp, kPlayerLifetimeSeconds );
+    if ( not progress ) continue;
+
+    // the lines' block, centred on the popup's position
+    float block_width = 0.f;
+    for ( const auto &line : popup_cmp.lines )
+    {
+      block_width = std::max( block_width, measure_text( line, line_height ).x );
+    }
+    const sf::Vector2f block_size( block_width, line_height * static_cast<float>( popup_cmp.lines.size() ) );
+    sf::Vector2f screen_pos = screen_pos_of( popup_cmp, *progress );
+
+    // move the block sideways off each target popup it overlaps, away from that popup's centre
+    for ( const auto &target_rect : target_rects )
+    {
+      const sf::FloatRect block_rect( sf::Vector2f( screen_pos.x - ( block_width / 2.f ), screen_pos.y ), block_size );
+      if ( not block_rect.findIntersection( target_rect ) ) continue;
+      const float shift = ( screen_pos.x >= target_rect.getCenter().x )
+                              ? ( target_rect.position.x + target_rect.size.x + kGap ) - block_rect.position.x
+                              : target_rect.position.x - kGap - ( block_rect.position.x + block_rect.size.x );
+      screen_pos.x += shift;
+      popup_cmp.x_shift += shift / px_per_world_unit;
+    }
+
+    // the damage to the player, in toxic purple so it reads apart from the red damage to plants and NPCs, one line under another
+    const auto alpha = alpha_of( *progress );
+    for ( std::size_t i = 0; i < popup_cmp.lines.size(); ++i )
+    {
+      draw_text( popup_cmp.lines[i], line_height, screen_pos + sf::Vector2f( 0.f, line_height * static_cast<float>( i ) ),
+                 sf::Color( 190, 90, 255, alpha ), TextAlign::CENTER, sf::Color( 0, 0, 0, alpha ), px_per_world_unit );
+    }
   }
   for ( auto entity : expired )
   {

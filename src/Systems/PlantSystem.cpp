@@ -405,6 +405,8 @@ void PlantSystem::on_plant_killed_event( const Events::PlantKilledEvent &event )
   // the weapon occupies the inventory, so an inventory reward is dropped nearby
   else if ( destroy_reward ) { grant_item_reward( *destroy_reward, plant_bounds, plant_entt, lay_plant_on_side ); }
   const auto destroy_action = Utils::Player::apply_action_from_world_item<Cmp::DestroyAction>( reg(), plant_entt );
+  // show the player what chopping the plant down cost them
+  Utils::Player::spawn_player_action_popup( reg(), destroy_action );
 
   // the NPCs the plant spawned while alive die with it; its loot is left for the player to collect. Done before the
   // destroy_action side effects, otherwise an NPC they spawn (e.g. a tick from grass) is linked to the plant and dies at once
