@@ -364,7 +364,7 @@ void PlantSystem::on_weapon_hit_event( const Events::WeaponHitEvent &event )
 
   if ( Utils::Player::apply_damage( reg(), plant_entt, damage ) )
   {
-    on_plant_killed_event( Events::PlantKilledEvent( plant_entt ) );
+    on_plant_killed_event( Events::PlantKilledEvent( plant_entt, event.m_weapon ) );
     return;
   }
   // intermediate hits play the destroy_action "oneshot" sfx, the final hit its "final" sfx
@@ -380,6 +380,7 @@ void PlantSystem::on_plant_killed_event( const Events::PlantKilledEvent &event )
   const auto plant_mb_cmp = reg().get<Cmp::PlantMultiBlock>( plant_entt );
   const auto plant_uuid_cmp = reg().get<Cmp::UUID>( plant_entt );
   const auto destroy_reward = reg().get<Cmp::WorldItem>( plant_entt ).get_reward<Cmp::DestroyAction>();
+  const auto forage_reward = reg().get<Cmp::WorldItem>( plant_entt ).get_reward<Cmp::ForageAction>();
   const Cmp::Position plant_bounds( plant_mb_cmp.position, plant_mb_cmp.size );
   const Cmp::Position plant_pos_cmp( plant_mb_cmp.position, Constants::kGridSizePxF );
 
@@ -404,6 +405,15 @@ void PlantSystem::on_plant_killed_event( const Events::PlantKilledEvent &event )
   }
   // the weapon occupies the inventory, so an inventory reward is dropped nearby
   else if ( destroy_reward ) { grant_item_reward( *destroy_reward, plant_bounds, plant_entt, lay_plant_on_side ); }
+
+  // digging the plant up with the shovel also drops exactly one of its forage items (e.g. elderberries for an elder),
+  // whatever the forage reward's target or quantity. Plants without a forage_action.reward.item drop none.
+  if ( event.m_weapon == "item.shovel" and forage_reward )
+  {
+    get_systems_event_queue().trigger( Events::CreateItemEvent( Cmp::Position( find_drop_pos( plant_mb_cmp ), Constants::kGridSizePxF ),
+                                                                Sys::ItemStore::instance().pick_reward_item( *forage_reward ), "drop_loot", 0.f,
+                                                                false, 0, entt::null, {}, /*sting=*/true, /*player_reward=*/true ) );
+  }
   const auto destroy_action = Utils::Player::apply_action_from_world_item<Cmp::DestroyAction>( reg(), plant_entt );
   // show the player what chopping the plant down cost them
   Utils::Player::spawn_player_action_popup( reg(), destroy_action );

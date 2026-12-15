@@ -13,6 +13,7 @@
 #include <Components/Inventory/FlashUIWealth.hpp>
 #include <Components/Inventory/InventoryDrag.hpp>
 #include <Components/Inventory/PlayerInventorySlot.hpp>
+#include <Components/Inventory/WorldItem.hpp>
 #include <Components/Inventory/WearLevel.hpp>
 #include <Components/NoRender.hpp>
 #include <Components/Particle/SpriteBase.hpp>
@@ -792,6 +793,22 @@ void HudOverlaySystem::render_world_health_bars()
   ImGui::PushStyleVar( ImGuiStyleVar_FrameRounding, 0.f );
   ImGui::PushStyleColor( ImGuiCol_PlotHistogram, kFill );
   ImGui::PushStyleColor( ImGuiCol_FrameBg, kBackground );
+
+  // draws one bar along the top of the world-space bounds, filled to level (0-100)
+  const auto render_bar = [&]( entt::entity entity, const sf::FloatRect &bounds, float level )
+  {
+    if ( not Utils::is_visible_in_view( world_view, bounds ) ) return;
+    const sf::Vector2f world_top_left( bounds.position.x + kWorldPadding, bounds.position.y + kWorldPadding );
+    const sf::Vector2f world_size( bounds.size.x - ( kWorldPadding * 2.f ), kWorldHeight );
+    const sf::Vector2f top_left( m_window.mapCoordsToPixel( world_top_left, world_view ) );
+    const sf::Vector2f bottom_right( m_window.mapCoordsToPixel( world_top_left + world_size, world_view ) );
+
+    ImGui::PushID( static_cast<int>( entity ) );
+    ImGui::SetCursorScreenPos( top_left );
+    ImGui::ProgressBar( std::clamp( level / 100.f, 0.f, 1.f ), ImVec2( bottom_right.x - top_left.x, bottom_right.y - top_left.y ), "" );
+    ImGui::PopID();
+  };
+
   for ( auto [entity, health_cmp] : reg().view<Cmp::Health>().each() )
   {
     // full health shows nothing, so undamaged plants and NPCs don't clutter the screen
@@ -806,17 +823,16 @@ void HudOverlaySystem::render_world_health_bars()
       if ( const auto *render_offset_cmp = reg().try_get<Cmp::AbsoluteRenderOffset>( entity ) ) bounds.position += render_offset_cmp->getOffset();
     }
     else { continue; }
-    if ( not Utils::is_visible_in_view( world_view, bounds ) ) continue;
+    render_bar( entity, bounds, health_cmp.m_level );
+  }
 
-    const sf::Vector2f world_top_left( bounds.position.x + kWorldPadding, bounds.position.y + kWorldPadding );
-    const sf::Vector2f world_size( bounds.size.x - ( kWorldPadding * 2.f ), kWorldHeight );
-    const sf::Vector2f top_left( m_window.mapCoordsToPixel( world_top_left, world_view ) );
-    const sf::Vector2f bottom_right( m_window.mapCoordsToPixel( world_top_left + world_size, world_view ) );
-
-    ImGui::PushID( static_cast<int>( entity ) );
-    ImGui::SetCursorScreenPos( top_left );
-    ImGui::ProgressBar( std::clamp( health_cmp.m_level / 100.f, 0.f, 1.f ), ImVec2( bottom_right.x - top_left.x, bottom_right.y - top_left.y ), "" );
-    ImGui::PopID();
+  // dropped items that rot in the world (items.json spawn_action.wear, e.g. foraged berries) show their wear level
+  // as it decays, see InventorySystem::update_item_expiry_damage(). Tools and other items without a world expiry don't.
+  for ( auto [entity, wear_cmp, pos_cmp, item_cmp] :
+        reg().view<Cmp::Inventory::WearLevel, Cmp::Position, Cmp::WorldItem>( entt::exclude<Cmp::Health, Cmp::PlantMultiBlock> ).each() )
+  {
+    if ( wear_cmp.m_level >= 100.f or item_cmp.world_expiry() == sf::Time::Zero ) continue;
+    render_bar( entity, pos_cmp, wear_cmp.m_level );
   }
   ImGui::PopStyleColor( 2 );
   ImGui::PopStyleVar( 2 );

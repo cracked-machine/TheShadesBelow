@@ -137,7 +137,8 @@ private:
   //! inside an overlay window.
   void render_altar_blood_meters();
 
-  //! @brief Render a red ImGui::ProgressBar along the top of each on-screen plant and NPC whose Cmp::Health is below 100.
+  //! @brief Render a red ImGui::ProgressBar along the top of each on-screen plant and NPC whose Cmp::Health is below 100,
+  //! and of each dropped world item whose Cmp::Inventory::WearLevel is decaying (items.json spawn_action.wear).
   //! Hidden when Cmp::Persist::ShowHealthBar is off. Must be called inside an overlay window.
   void render_world_health_bars();
 

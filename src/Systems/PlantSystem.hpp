@@ -81,7 +81,8 @@ private:
   void on_weapon_hit_event( const Events::WeaponHitEvent &event );
 
   //! @brief A weapon hit (see on_weapon_hit_event()) took the plant's health to zero:
-  //! drop one random item of its destroy_action reward, apply its destroy_action and side effects, then remove it.
+  //! drop one random item of its destroy_action reward and, if the shovel killed it, one of its forage_action reward
+  //! items, apply its destroy_action and side effects, then remove it.
   //! @param event
   void on_plant_killed_event( const Events::PlantKilledEvent &event );
 
@@ -93,7 +94,7 @@ private:
 
   //! @brief Uses Cmp::SelectedPosition to mark the mouse-selected Cmp::PlantMultiBlock the player is facing. With the shovel
   //! equipped, each hit takes its damage_from_weapon.shovel (items.json) from its health. At zero health the plant is
-  //! killed, see on_plant_killed_event(). With an empty hand, gloves or the
+  //! killed and drops one of its forage items, see on_plant_killed_event(). With an empty hand, gloves or the
   //! plant's own forage item (e.g. elderberries for an elder) the plant is foraged instead, see forage_plant().
   void player_plant_interact();
 
