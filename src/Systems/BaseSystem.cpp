@@ -102,15 +102,18 @@ void BaseSystem::trigger_side_effects( const Cmp::BaseAction &action, const Cmp:
     const auto &npc_effect = effects.movement->npc;
     if ( npc_effect and npc_effect->type == Cmp::MovementEffect::Npc::Type::REPEL )
     {
-      reg().emplace_or_replace<Cmp::Player::RepelNpc>( Utils::Player::get_entity( reg() ), sf::seconds( static_cast<float>( npc_effect->tick ) ) );
+      const auto player_entt = Utils::Player::get_entity( reg() );
+      const auto duration = sf::seconds( static_cast<float>( npc_effect->tick ) );
+      reg().emplace_or_replace<Cmp::Player::RepelNpc>( player_entt, duration );
     }
   }
   // applying again restarts the timer. PlayerSystem keeps the PlayerStats flag in sync, but set it now so immunity
   // applies from this frame
   if ( effects.toxic_immunity and effects.toxic_immunity->roll( player_luck ) )
   {
-    reg().emplace_or_replace<Cmp::Player::ToxicImmunity>( Utils::Player::get_entity( reg() ),
-                                                          sf::seconds( static_cast<float>( effects.toxic_immunity->tick ) ) );
+    const auto player_entt = Utils::Player::get_entity( reg() );
+    const auto duration = sf::seconds( static_cast<float>( effects.toxic_immunity->tick ) );
+    reg().emplace_or_replace<Cmp::Player::ToxicImmunity>( player_entt, duration );
     Utils::Player::get_stats( reg() ).set_toxic_immune( true );
   }
 }

@@ -62,9 +62,10 @@ void ItemSystem::on_create_item_event( Game::Events::CreateItemEvent ev )
     auto ghost_navmesh = m_ghost_navmesh.lock();
     auto loot_sm = m_loot_sm.lock();
     auto reserved_sm = m_reserved_sm.lock();
+    auto item_sm = m_item_sm.lock();
     const Utils::SpawnGrids grids{
         .navmesh = npc_navmesh.get(), .ghost_navmesh = ghost_navmesh.get(), .loot_sm = loot_sm.get(), .reserved_sm = reserved_sm.get(),
-        .item_sm = m_item_sm.lock().get() };
+        .item_sm = item_sm.get() };
     auto cell = Utils::find_random_cell_near( ev.m_pos, kItemDropSearchRadius, [&]( const sf::Vector2f &cell_pos )
     { return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell_pos, Constants::kGridSizePxF ), grids ); } );
     if ( not cell )

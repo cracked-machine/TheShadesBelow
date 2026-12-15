@@ -299,12 +299,13 @@ void NpcSystem::on_crow_delivery_event( const Events::CrowDeliveryEvent &event )
   auto ghost_navmesh = m_nav_grids.plant_permeable.lock();
   auto loot_sm = m_loot_sm.lock();
   auto reserved_sm = m_reserved_sm.lock();
+  auto item_sm = m_item_sm.lock();
   const Utils::SpawnGrids grids{
       .navmesh = npc_navmesh.get(),
       .ghost_navmesh = ghost_navmesh.get(),
       .loot_sm = loot_sm.get(),
       .reserved_sm = reserved_sm.get(),
-      .item_sm = m_item_sm.lock().get(),
+      .item_sm = item_sm.get(),
   };
   const Cmp::Position player_pos = Utils::Player::get_position( reg() );
   auto cell = Utils::find_random_cell_near( player_pos, kCrowDropRadius, [&]( const sf::Vector2f &cell_pos )
@@ -393,12 +394,13 @@ void NpcSystem::launch_guide_leg( entt::entity crow_entt, Cmp::Npc::Crow &crow_c
     auto ghost_navmesh = m_nav_grids.plant_permeable.lock();
     auto loot_sm = m_loot_sm.lock();
     auto reserved_sm = m_reserved_sm.lock();
+    auto item_sm = m_item_sm.lock();
     const Utils::SpawnGrids grids{
         .navmesh = npc_navmesh.get(),
         .ghost_navmesh = ghost_navmesh.get(),
         .loot_sm = loot_sm.get(),
         .reserved_sm = reserved_sm.get(),
-        .item_sm = m_item_sm.lock().get(),
+        .item_sm = item_sm.get(),
     };
     const sf::Vector2f half_grid = Constants::kGridSizePxF / 2.0f;
     const auto cell = Utils::find_random_cell_near( sf::FloatRect( *edge - half_grid, Constants::kGridSizePxF ), kCrowGuideLandingRadius,
@@ -436,12 +438,13 @@ void NpcSystem::drop_crow_item( Cmp::Npc::Crow &crow_cmp )
   auto ghost_navmesh = m_nav_grids.plant_permeable.lock();
   auto loot_sm = m_loot_sm.lock();
   auto reserved_sm = m_reserved_sm.lock();
+  auto item_sm = m_item_sm.lock();
   const Utils::SpawnGrids grids{
       .navmesh = npc_navmesh.get(),
       .ghost_navmesh = ghost_navmesh.get(),
       .loot_sm = loot_sm.get(),
       .reserved_sm = reserved_sm.get(),
-      .item_sm = m_item_sm.lock().get(),
+      .item_sm = item_sm.get(),
   };
   const auto is_free = [&]( const sf::Vector2f &cell_pos )
   { return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell_pos, Constants::kGridSizePxF ), grids ); };
@@ -489,12 +492,13 @@ std::optional<sf::Vector2f> NpcSystem::find_nearby_spawn_cell( const Cmp::Positi
   auto ghost_navmesh = m_nav_grids.plant_permeable.lock();
   auto loot_sm = m_loot_sm.lock();
   auto reserved_sm = m_reserved_sm.lock();
+  auto item_sm = m_item_sm.lock();
   const Utils::SpawnGrids grids{
       .navmesh = npc_navmesh.get(),
       .ghost_navmesh = ghost_navmesh.get(),
       .loot_sm = loot_sm.get(),
       .reserved_sm = reserved_sm.get(),
-      .item_sm = m_item_sm.lock().get(),
+      .item_sm = item_sm.get(),
   };
   // the NPC's whole footprint must be free, not just its top-left cell
   return Utils::find_random_cell_near( source, kNpcSpawnSearchRadius, [&]( const sf::Vector2f &cell )
@@ -1513,12 +1517,13 @@ void NpcSystem::drop_burryman_items( entt::entity burryman_entity, const Cmp::Po
   auto ghost_navmesh = m_nav_grids.plant_permeable.lock();
   auto loot_sm = m_loot_sm.lock();
   auto reserved_sm = m_reserved_sm.lock();
+  auto item_sm = m_item_sm.lock();
   const Utils::SpawnGrids grids{
       .navmesh = npc_navmesh.get(),
       .ghost_navmesh = ghost_navmesh.get(),
       .loot_sm = loot_sm.get(),
       .reserved_sm = reserved_sm.get(),
-      .item_sm = m_item_sm.lock().get(),
+      .item_sm = item_sm.get(),
   };
 
   // scatter the items: each one gets its own free cell around him

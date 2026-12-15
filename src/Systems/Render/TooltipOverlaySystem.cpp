@@ -78,7 +78,7 @@ std::optional<Cmp::SceneSettings::SceneId> parse_scene_id( std::string_view name
       { "village", SceneId::VILLAGE },
       { "school", SceneId::SCHOOL },
   } };
-  const auto *const it = std::ranges::find( kSceneNames, name, &std::pair<std::string_view, SceneId>::first );
+  const auto it = std::ranges::find( kSceneNames, name, &std::pair<std::string_view, SceneId>::first );
   if ( it == kSceneNames.end() ) return std::nullopt;
   return it->second;
 }

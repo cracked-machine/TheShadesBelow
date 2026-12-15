@@ -37,11 +37,6 @@ class LevelDepth;
 class HeartBeat;
 } // namespace Game::Cmp::Player
 
-namespace std
-{
-class source_location;
-}
-
 namespace Game::Utils::Player
 {
 

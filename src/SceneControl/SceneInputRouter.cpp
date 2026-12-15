@@ -792,7 +792,7 @@ void SceneInputRouter::process_inventory_slot_input( const sf::Event &event, boo
     using sf::Keyboard::Scancode;
     static constexpr std::array<Scancode, Cmp::kMaxInventorySlots> kSlotKeys{ Scancode::Num1, Scancode::Num2, Scancode::Num3, Scancode::Num4,
                                                                               Scancode::Num5 };
-    const auto *const it = std::ranges::find( kSlotKeys, keyPressed->scancode );
+    const auto it = std::ranges::find( kSlotKeys, keyPressed->scancode );
     if ( it == kSlotKeys.end() ) return;
     const auto idx = static_cast<uint8_t>( std::distance( kSlotKeys.begin(), it ) );
     get_systems_event_queue().trigger( Events::SelectInventorySlotEvent( Mode::INDEX, idx ) );

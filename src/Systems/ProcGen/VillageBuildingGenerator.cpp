@@ -97,7 +97,7 @@ void VillageBuildingGenerator::generate( sf::Vector2u map_grid_size )
       const sf::Vector2i shrink_w{ interior.x - 1, interior.y };
       const sf::Vector2i shrink_h{ interior.x, interior.y - 1 };
       const std::array<sf::Vector2i, 2> candidates = interior.x >= interior.y ? std::array{ shrink_w, shrink_h } : std::array{ shrink_h, shrink_w };
-      const auto *const next = std::ranges::find_if( candidates, [&]( sf::Vector2i c ) { return is_allowed_interior( c, min_area ); } );
+      const auto next = std::ranges::find_if( candidates, [&]( sf::Vector2i c ) { return is_allowed_interior( c, min_area ); } );
       if ( next == candidates.end() ) break;
       interior = *next;
       fits = can_place( footprint_cells( origin, interior ), clearance, start_cell );
@@ -323,7 +323,7 @@ void VillageBuildingGenerator::mark_school( sf::Vector2u map_grid_size )
 
   const sf::IntRect map_cells{ { 0, 0 }, { static_cast<int>( map_grid_size.x ), static_cast<int>( map_grid_size.y ) } };
   const std::optional<sf::Vector2i> knox_cell = knox_px ? std::optional{ Utils::Grid::px_to_cell( *knox_px ) } : std::nullopt;
-  const auto *const sign_cell = std::ranges::find_if( sign_cells, [&]( sf::Vector2i cell )
+  const auto sign_cell = std::ranges::find_if( sign_cells, [&]( sf::Vector2i cell )
   { return map_cells.contains( cell ) and cell != knox_cell and not is_area_blocked( sf::IntRect{ cell, { 1, 1 } } ); } );
   if ( sign_cell == sign_cells.end() )
   {

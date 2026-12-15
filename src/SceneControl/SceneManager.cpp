@@ -282,7 +282,18 @@ void SceneManager::handle_events( const Events::SceneManagerEvent &event )
     }
     case Events::SceneManagerEvent::Type::EXIT_RUIN_UPPER: {
       SPDLOG_DEBUG( "SceneManager: Events::SceneManagerEvent::Type::EXIT_RUIN_UPPER requested" );
-      static_cast<RuinSceneLowerFloor *>( m_scene_stack.previous() )->set_entry_mode( RuinSceneLowerFloor::EntryMode::FROM_UPPER_FLOOR );
+      if ( m_scene_stack.current().get_name() != "RuinSceneUpperFloor" )
+      {
+        SPDLOG_WARN( "Not in RuinSceneUpperFloor, ignoring EXIT_RUIN_UPPER" );
+        break;
+      }
+      auto *lower_floor = dynamic_cast<RuinSceneLowerFloor *>( m_scene_stack.previous() );
+      if ( not lower_floor )
+      {
+        SPDLOG_WARN( "No RuinSceneLowerFloor below RuinSceneUpperFloor, ignoring EXIT_RUIN_UPPER" );
+        break;
+      }
+      lower_floor->set_entry_mode( RuinSceneLowerFloor::EntryMode::FROM_UPPER_FLOOR );
       pop( RegCopyMode::ALL );
       break;
     }

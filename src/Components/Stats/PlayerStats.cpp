@@ -7,6 +7,15 @@
 namespace Game::Cmp
 {
 
+namespace
+{
+// a moved-from PlayerStats has no toxidrome: copy it as an empty one rather than dereferencing null
+std::unique_ptr<Cmp::Toxicity::Toxidrome> copy_toxidrome( const std::unique_ptr<Cmp::Toxicity::Toxidrome> &toxidrome )
+{
+  return std::make_unique<Cmp::Toxicity::Toxidrome>( toxidrome ? *toxidrome : Cmp::Toxicity::Toxidrome{} );
+}
+} // namespace
+
 PlayerStats::PlayerStats( Stats::Health health, Stats::Fear fear, Stats::Despair despair, Stats::Infamy infamy, Stats::Luck luck )
     : PlayerStats( health, fear, despair, infamy, luck, Cmp::Toxicity::Toxidrome{} )
 {
@@ -31,7 +40,7 @@ PlayerStats::PlayerStats( const PlayerStats &other )
       m_despair( other.m_despair ),
       m_infamy( other.m_infamy ),
       m_luck( other.m_luck ),
-      m_toxidrome( std::make_unique<Cmp::Toxicity::Toxidrome>( *other.m_toxidrome ) ),
+      m_toxidrome( copy_toxidrome( other.m_toxidrome ) ),
       m_toxic_immune( other.m_toxic_immune )
 {
 }
@@ -44,7 +53,7 @@ PlayerStats &PlayerStats::operator=( const PlayerStats &other )
   m_despair = other.m_despair;
   m_infamy = other.m_infamy;
   m_luck = other.m_luck;
-  m_toxidrome = std::make_unique<Cmp::Toxicity::Toxidrome>( *other.m_toxidrome );
+  m_toxidrome = copy_toxidrome( other.m_toxidrome );
   m_toxic_immune = other.m_toxic_immune;
   return *this;
 }

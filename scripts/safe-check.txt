@@ -3,8 +3,7 @@
 # Safe C++ is adopted one file at a time: add files here as they are cleaned up.
 
 # Pilot
-src/Components/Font.cpp
-src/Components/Particle/SpriteBase.cpp
+# src/Systems/BaseSystem.cpp
 
 # Whole project (noisy - expect many errors on a first run):
-# src/*.cpp
+src/*.cpp

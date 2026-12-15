@@ -250,7 +250,7 @@ void SchoolBuildingGenerator::place_antechambers( sf::Vector2i start_cell )
       const sf::Vector2i shrink_w{ interior.x - 1, interior.y };
       const sf::Vector2i shrink_h{ interior.x, interior.y - 1 };
       const std::array<sf::Vector2i, 2> candidates = interior.x >= interior.y ? std::array{ shrink_w, shrink_h } : std::array{ shrink_h, shrink_w };
-      const auto *const next = std::ranges::find_if( candidates, [&]( sf::Vector2i c ) { return is_allowed_interior( c, min_area ); } );
+      const auto next = std::ranges::find_if( candidates, [&]( sf::Vector2i c ) { return is_allowed_interior( c, min_area ); } );
       if ( next == candidates.end() ) break;
       interior = *next;
       fits = can_place( footprint_cells( outline_of( interior ) ), start_cell );

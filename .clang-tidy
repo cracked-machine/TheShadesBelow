@@ -17,7 +17,8 @@ Checks: >
   -modernize-use-trailing-return-type,
   -readability-braces-around-statements,
   -readability-function-cognitive-complexity,
-  -performance-enum-size
+  -performance-enum-size,
+  -readability-qualified-auto
 WarningsAsErrors: ''
 HeaderFilterRegex: '.*'
 FormatStyle: file
