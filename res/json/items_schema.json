@@ -273,6 +273,18 @@
                 "probability": { "$ref": "#/definitions/probability" }
               }
             },
+            "embers": {
+              "type": "object",
+              "description": "burn_action only. While the plant burns (and is on screen) it throws a burst of embers every interval seconds, each burst rolled against probability. Embers damage the player and NPCs they land on.",
+              "required": ["probability"],
+              "additionalProperties": false,
+              "properties": {
+                "probability": { "$ref": "#/definitions/probability" },
+                "interval": { "type": "number", "exclusiveMinimum": 0, "description": "Seconds between bursts. Defaults to 0.4." },
+                "count": { "type": "integer", "minimum": 1, "description": "Embers thrown per burst. Defaults to 2." },
+                "speed": { "type": "number", "exclusiveMinimum": 0, "description": "Launch speed (world px/s): higher throws embers higher and further. Defaults to 140." }
+              }
+            },
             "kill_npc": {
               "type": "object",
               "description": "proximity_action only. Kill NPCs within trigger_range of the item, rolled per NPC each tick, whether or not the player is near. The Burryman is immune and NPCs spawned by the item itself are spared.",

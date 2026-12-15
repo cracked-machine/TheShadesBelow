@@ -91,7 +91,7 @@ void PlantSystem::update( sf::Time dt )
   Factory::Particle::delete_expired_particle_sprites( reg(), "graveyard.plant.particle.leaves" );
   Factory::Particle::delete_expired_particle_sprites( reg(), "graveyard.plant.particle.twigs" );
   Factory::Particle::delete_expired_particle_sprites( reg(), std::string( kCobwebStrandsTag ) );
-  Factory::Particle::delete_expired_particle_sprites( reg(), std::string( Cmp::Particle::EmberParticleSprite::kYewTag ) );
+  Factory::Particle::delete_expired_particle_sprites( reg(), std::string( Cmp::Particle::EmberParticleSprite::kPlantTag ) );
 
   update_burning_plants( dt );
 }
@@ -532,22 +532,28 @@ void PlantSystem::update_burning_plants( sf::Time dt )
         }
       }
 
-      // burning yew trees throw off embers. Skip trees that are off screen: their particle sprites
-      // aren't simulated, so the embers would pile up unlaunched.
-      if ( ( plant_item != nullptr ) and plant_item->item_type == "item.plant.yew" and
-           Utils::is_visible_in_view( RenderSystem::get_world_view(), plant_cmp ) )
+      // plants with a burn_action "embers" side effect (items.json, e.g. yew) throw off embers while burning: a burst
+      // every `interval` seconds, each rolled against its probability. Skip plants that are off screen: their particle
+      // sprites aren't simulated, so the embers would pile up unlaunched.
+      std::optional<Cmp::EmbersEffect> embers;
+      if ( plant_item ) { embers = plant_item->get_action<Cmp::BurnAction>().side_effects().embers; }
+      if ( embers and Utils::is_visible_in_view( RenderSystem::get_world_view(), plant_cmp ) )
       {
-        constexpr float kEmberInterval = 0.4f;
         const float elapsed_before = burn_timer->asSeconds();
         const float elapsed_after = elapsed_before + dt.asSeconds();
-        if ( static_cast<int>( elapsed_before / kEmberInterval ) != static_cast<int>( elapsed_after / kEmberInterval ) )
+        if ( static_cast<int>( elapsed_before / embers->interval ) != static_cast<int>( elapsed_after / embers->interval ) and
+             embers->roll( Utils::Player::get_stats( reg() ).luck() ) )
         {
           // each burst needs its own UUID: particle sprites sharing the plant's UUID are treated as its
           // flame, and are destroyed when the plant has finished burning
           auto ember_uuid = Cmp::UUID::generate();
           const sf::Vector2f ember_emitter_pos( plant_cmp.getCenter().x, plant_cmp.position.y + plant_cmp.size.y - 4.f );
-          Factory::Particle::add_ember_ps( reg(), std::string( Cmp::Particle::EmberParticleSprite::kYewTag ), 2, 2.f, 140.f, 1.5f, ember_uuid,
-                                           ember_emitter_pos, plant_cmp.position.y + Constants::kGridSizePxF.y + 1.f );
+          // drawn just in front of the plant's top row, whatever its footprint (the top of a 1x1 plant, the middle of a 1x2 tree)
+          const float ember_zorder = plant_cmp.position.y + plant_cmp.size.y - Constants::kGridSizePxF.y + 1.f;
+          constexpr float kEmberLifetime = 2.f;
+          constexpr float kEmberSize = 1.5f;
+          Factory::Particle::add_ember_ps( reg(), std::string( Cmp::Particle::EmberParticleSprite::kPlantTag ), embers->count, kEmberLifetime,
+                                           embers->speed, kEmberSize, ember_uuid, ember_emitter_pos, ember_zorder );
         }
       }
 

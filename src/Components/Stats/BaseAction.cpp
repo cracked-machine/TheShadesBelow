@@ -30,6 +30,7 @@ float luck_chance( const Probability &probability, int player_luck, bool good_fo
 
 float SpawnNpcEffect::chance( int player_luck ) const { return luck_chance( probability, player_luck, /*good_for_player=*/false ); }
 float LightningEffect::chance( int player_luck ) const { return luck_chance( probability, player_luck, /*good_for_player=*/false ); }
+float EmbersEffect::chance( int player_luck ) const { return luck_chance( probability, player_luck, /*good_for_player=*/false ); }
 // npc-only effects (slow/drunk/repel) help the player; anything touching the player's own movement hinders them
 float MovementEffect::chance( int player_luck ) const { return luck_chance( probability, player_luck, /*good_for_player=*/not player ); }
 float ToxicImmunityEffect::chance( int player_luck ) const { return luck_chance( probability, player_luck, /*good_for_player=*/true ); }
@@ -67,6 +68,7 @@ bool SpawnNpcEffect::condition_met( const PlayerStats &stats ) const
   return current == condition->value;
 }
 bool LightningEffect::roll( int player_luck ) const { return Cmp::RandomFloat( 0.f, 1.f ).gen() < chance( player_luck ); }
+bool EmbersEffect::roll( int player_luck ) const { return Cmp::RandomFloat( 0.f, 1.f ).gen() < chance( player_luck ); }
 bool MovementEffect::roll( int player_luck ) const { return Cmp::RandomFloat( 0.f, 1.f ).gen() < chance( player_luck ); }
 bool ToxicImmunityEffect::roll( int player_luck ) const { return Cmp::RandomFloat( 0.f, 1.f ).gen() < chance( player_luck ); }
 bool KillNpcEffect::roll( int player_luck ) const { return Cmp::RandomFloat( 0.f, 1.f ).gen() < chance( player_luck ); }

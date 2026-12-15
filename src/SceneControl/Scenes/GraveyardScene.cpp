@@ -389,7 +389,7 @@ void GraveyardScene::do_update( sf::Time dt )
 
     // embers arc over obstacles rather than colliding with them
     auto excludes = { std::string( "graveyard.plant.particle.flame" ), std::string( Cmp::Particle::NoteParticleSprite::kPlayerNotesTag ),
-                      std::string( Cmp::Particle::EmberParticleSprite::kYewTag ) };
+                      std::string( Cmp::Particle::EmberParticleSprite::kPlantTag ) };
     m_sys.find<Sys::Store::Type::ParticleSystem>().check_collsion( excludes );
     PROFILED( m_sys.find<Sys::Store::Type::ParticleSystem>().update( dt ) );
   }

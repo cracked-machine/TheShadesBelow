@@ -4,6 +4,7 @@
 #include <Components/Crypt/RoomStart.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/Obstacle.hpp>
+#include <Components/Particle/EmberParticleSprite.hpp>
 #include <Components/Particle/FlameParticleSprite.hpp>
 #include <Components/Particle/LavaFireballParticleSprite.hpp>
 #include <Components/Particle/NoteParticleSprite.hpp>
@@ -248,9 +249,10 @@ void CryptScene::do_update( sf::Time dt )
     PROFILED( m_sys.find<Sys::Store::Type::DowsingGuideSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::InventorySystem>().update( dt ) );
 
-    // lava fireballs arc over the walls rather than colliding with them
+    // lava fireballs and burning plant embers arc over the walls rather than colliding with them
     auto excludes = { std::string( Cmp::Particle::NoteParticleSprite::kPlayerNotesTag ),
-                      std::string( Cmp::Particle::LavaFireballParticleSprite::kLavaPitTag ) };
+                      std::string( Cmp::Particle::LavaFireballParticleSprite::kLavaPitTag ),
+                      std::string( Cmp::Particle::EmberParticleSprite::kPlantTag ) };
     PROFILED( m_sys.find<Sys::Store::Type::ParticleSystem>().check_collsion( excludes ) );
     PROFILED( m_sys.find<Sys::Store::Type::ParticleSystem>().update( dt ) );
   }

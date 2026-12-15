@@ -117,6 +117,29 @@ struct LightningEffect
   [[nodiscard]] bool roll( int player_luck ) const;
 };
 
+//! @brief Optional side effect of a burn_action: the plant throws embers while it burns (see
+//! PlantSystem::update_burning_plants()). Unlike the other effects it isn't fired by BaseSystem::trigger_side_effects():
+//! every `interval` seconds of burning, the probability is rolled and on success a burst of `count` embers is thrown.
+struct EmbersEffect
+{
+  //! @brief How likely each burst is to be thrown.
+  Probability probability{};
+  //! @brief Seconds between bursts.
+  float interval{ 0.4f };
+  //! @brief Embers thrown per burst.
+  int count{ 2 };
+  //! @brief Launch speed (world px/s) of each ember: higher throws them higher and further.
+  float speed{ 140.f };
+  //! @brief This effect's chance of firing at the given player luck.
+  //! @param player_luck Player's luck stat, range [0, 100].
+  //! @return Chance in [0, 1].
+  [[nodiscard]] float chance( int player_luck ) const;
+  //! @brief Roll this effect's probability.
+  //! @param player_luck Player's luck stat, range [0, 100].
+  //! @return true if the effect should fire.
+  [[nodiscard]] bool roll( int player_luck ) const;
+};
+
 //! @brief Optional side effect of an action affecting player movement and/or NPC pathfinding.
 struct MovementEffect
 {
@@ -246,6 +269,8 @@ struct SideEffects
   std::optional<SpawnNpcEffect> spawn_npc;
   //! @brief Lightning strike.
   std::optional<LightningEffect> lightning;
+  //! @brief Embers thrown while burning (burn_action only).
+  std::optional<EmbersEffect> embers;
   //! @brief Movement/pathfinding effect.
   std::optional<MovementEffect> movement;
   //! @brief Toxic immunity.
@@ -256,7 +281,10 @@ struct SideEffects
   std::optional<DamageNpcEffect> damage_npc;
   //! @brief Whether there are no effects at all.
   //! @return true if no effect is set.
-  [[nodiscard]] bool empty() const { return not spawn_npc and not lightning and not movement and not toxic_immunity and not kill_npc and not damage_npc; }
+  [[nodiscard]] bool empty() const
+  {
+    return not spawn_npc and not lightning and not embers and not movement and not toxic_immunity and not kill_npc and not damage_npc;
+  }
 };
 
 } // namespace Game::Cmp

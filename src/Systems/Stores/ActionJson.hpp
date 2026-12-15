@@ -215,6 +215,19 @@ inline Cmp::SideEffects make_side_effects( const nlohmann::json &j )
     if ( spawn_npc.contains( "if" ) ) { effects.spawn_npc->condition = make_spawn_npc_condition( spawn_npc.at( "if" ) ); }
   }
   if ( fx.contains( "lightning" ) ) { effects.lightning = Cmp::LightningEffect{ .probability = get_probability( fx.at( "lightning" ) ) }; }
+  if ( fx.contains( "embers" ) )
+  {
+    const auto &embers = fx.at( "embers" );
+    Cmp::EmbersEffect embers_effect{ .probability = get_probability( embers ) };
+    if ( embers.contains( "interval" ) ) { embers_effect.interval = JsonDeserializer::get_float( embers, "interval" ); }
+    if ( embers.contains( "count" ) ) { embers_effect.count = JsonDeserializer::get_int( embers, "count" ); }
+    if ( embers.contains( "speed" ) ) { embers_effect.speed = JsonDeserializer::get_float( embers, "speed" ); }
+    if ( embers_effect.interval <= 0.f or embers_effect.count < 1 or embers_effect.speed <= 0.f )
+    {
+      throw std::runtime_error( "embers needs interval, speed > 0 and count >= 1" );
+    }
+    effects.embers = embers_effect;
+  }
   if ( fx.contains( "movement" ) )
   {
     const auto &movement = fx.at( "movement" );

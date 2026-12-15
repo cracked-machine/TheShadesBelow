@@ -601,6 +601,7 @@ bool GrimoireOverlaySystem::append_side_effect_lines( std::vector<std::string> &
     draw_effect( label, effects.spawn_npc->chance( player_luck ) );
   }
   if ( effects.lightning ) { draw_effect( "lightning", effects.lightning->chance( player_luck ) ); }
+  if ( effects.embers ) { draw_effect( "embers", effects.embers->chance( player_luck ) ); }
   if ( effects.movement )
   {
     using PlayerType = Cmp::MovementEffect::Player::Type;
