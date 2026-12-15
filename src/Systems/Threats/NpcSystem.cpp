@@ -13,6 +13,7 @@
 #include <Components/Grave/PlantSegment.hpp>
 #include <Components/Grave/Segment.hpp>
 #include <Components/Health.hpp>
+#include <Components/Inventory/BlastProof.hpp>
 #include <Components/Inventory/WearLevel.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/LerpPosition.hpp>
@@ -91,6 +92,7 @@
 #include <Components/Wall.hpp>
 #include <Components/WeaponDamage.hpp>
 #include <Components/ZOrderValue.hpp>
+#include <Events/CreateItemEvent.hpp>
 #include <Events/CreateNpcEvent.hpp>
 #include <Events/CreatePlantEvent.hpp>
 #include <Events/CrowDeliveryEvent.hpp>
@@ -117,6 +119,7 @@
 #include <Systems/FlyingSystem.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
+#include <Systems/Stores/ItemStore.hpp>
 #include <Systems/Stores/NpcStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
@@ -596,6 +599,9 @@ void NpcSystem::on_destroy_npc_event( const Events::DestroyNpcEvent &event )
     if ( event.m_cause != Cause::MELEE and event.m_cause != Cause::ARROW ) return;
     drop_burryman_items( npc_entity, *pos_cmp );
   }
+
+  // a skeleton leaves a body part behind, whatever killed it
+  if ( reg().all_of<Cmp::Npc::Skeleton>( npc_entity ) and event.m_cause != Cause::DESPAWN ) { drop_skeleton_body_part( *pos_cmp ); }
 
   // The bucket the NPC is in is the cell it last set off from, not wherever it has lerped to since. A step that
   // hasn't started yet (zero lerp factor) has no m_start: the NPC is still in the cell it is standing on.
@@ -1507,6 +1513,26 @@ void NpcSystem::update_burryman_pickup( sf::Time dt )
       burryman_cmp.sfx_cooldown = sf::Time::Zero;
     }
   }
+}
+
+void NpcSystem::drop_skeleton_body_part( const Cmp::Position &skeleton_pos )
+{
+  // any cadaver part will do, so new parts join the pool through items.json alone
+  const auto loot_pool = Sys::ItemStore::instance().get_item_matches( "item.cadaver*" );
+  if ( loot_pool.empty() )
+  {
+    SPDLOG_WARN( "Skeleton died but no item.cadaver* item exists in items.json" );
+    return;
+  }
+  Cmp::RandomInt loot_picker( 0, static_cast<int>( loot_pool.size() ) - 1 );
+  const auto &selected_item_type = loot_pool.at( static_cast<std::size_t>( loot_picker.gen() ) );
+
+  // drop where the skeleton fell: the nearest cell to where it was seen, as it may have died mid-step. Spare the
+  // drop from any blast that killed it
+  const Cmp::Position drop_pos( Utils::snap_to_grid( skeleton_pos.position ), Constants::kGridSizePxF );
+  get_systems_event_queue().trigger( Events::CreateItemEvent( drop_pos, selected_item_type, "drop_loot", 0.f, /*spawn_nearby=*/false, 0, entt::null,
+                                                              [this]( entt::entity item_entt )
+  { reg().emplace_or_replace<Cmp::Inventory::BlastProof>( item_entt ); }, /*sting=*/true, /*player_reward=*/false ) );
 }
 
 void NpcSystem::drop_burryman_items( entt::entity burryman_entity, const Cmp::Position &burryman_pos )

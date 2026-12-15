@@ -322,6 +322,10 @@ private:
   //! @param burryman_pos The Burryman's position.
   void drop_burryman_items( entt::entity burryman_entity, const Cmp::Position &burryman_pos );
 
+  //! @brief Drop a random cadaver part (item.cadaver.*) where a skeleton died, as a grave's cadaver loot.
+  //! @param skeleton_pos The skeleton's position.
+  void drop_skeleton_body_part( const Cmp::Position &skeleton_pos );
+
   //! @brief How many of the nearest world items a Burryman checks for a clear path each pathfinding tick.
   static constexpr std::size_t kBurrymanMaxCandidates = 4;
 
