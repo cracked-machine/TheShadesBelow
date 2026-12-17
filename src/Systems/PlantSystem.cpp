@@ -430,9 +430,8 @@ void PlantSystem::on_plant_killed_event( const Events::PlantKilledEvent &event )
                                                                 Sys::ItemStore::instance().pick_reward_item( *forage_reward ), "drop_loot", 0.f,
                                                                 false, 0, entt::null, {}, /*sting=*/true, /*player_reward=*/true ) );
   }
+  // what chopping the plant down cost the player is shown by PlayerSystem's stat popup
   const auto destroy_action = Utils::Player::apply_action_from_world_item<Cmp::DestroyAction>( reg(), plant_entt );
-  // show the player what chopping the plant down cost them
-  Utils::Player::spawn_player_action_popup( reg(), destroy_action );
 
   // the NPCs the plant spawned while alive die with it; its loot is left for the player to collect. Done before the
   // destroy_action side effects, otherwise an NPC they spawn (e.g. a tick from grass) is linked to the plant and dies at once

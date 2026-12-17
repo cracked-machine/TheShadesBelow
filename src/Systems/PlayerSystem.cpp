@@ -277,6 +277,7 @@ void PlayerSystem::update( sf::Time dt )
   PROFILED( update_note_particles() );
 
   PROFILED( update_heartbeat( dt ) );
+  PROFILED( update_stat_popup( dt ) );
 
   if ( auto *compass_cmp = reg().try_get<Cmp::Player::ArrowCompass>( Utils::Player::get_entity( reg() ) ) )
   {
@@ -964,6 +965,20 @@ void PlayerSystem::update_luck_drop( sf::Time dt )
     player_stats.apply( Cmp::BaseAction( {}, {}, {}, {}, Cmp::Stats::Luck{ -1 }, {} ) );
     m_luck_drop_timer -= interval;
   }
+}
+
+void PlayerSystem::update_stat_popup( sf::Time dt )
+{
+  // at most one popup per interval: an instant change (eating, chopping a plant) shows on the next frame, while
+  // continuous ones (grave damp, toxidrome damage, carried item modifiers) add up into one popup each interval
+  constexpr sf::Time kStatPopupInterval = sf::seconds( 1.f );
+  m_stat_popup_timer += dt;
+  if ( m_stat_popup_timer < kStatPopupInterval ) return;
+
+  auto &player_stats = Utils::Player::get_stats( reg() );
+  if ( not player_stats.has_pending() ) return;
+  Utils::Player::spawn_player_stat_popup( reg(), player_stats.take_pending_lines() );
+  m_stat_popup_timer = sf::Time::Zero;
 }
 
 bool PlayerSystem::is_player_in_light() { return Utils::Collision::is_position_illuminated( reg(), Utils::Player::get_position( reg() ) ); }

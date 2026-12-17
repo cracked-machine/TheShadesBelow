@@ -126,6 +126,8 @@ void ShopScene::on_enter()
     auto &stats = Utils::Player::get_stats( m_reg );
     stats.apply( { Cmp::Stats::Health{ +100 }, Cmp::Stats::Fear{ -100 }, Cmp::Stats::Despair{ -100 }, {}, {}, {} } );
     stats.decay_all_toxidrome( 100 );
+    // the between-level refill isn't shown as a popup
+    stats.clear_pending();
 
     m_just_spawned = false;
   }

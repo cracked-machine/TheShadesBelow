@@ -589,6 +589,8 @@ void reset_stats_to_starting( entt::registry &reg )
   stats.apply( Cmp::BaseAction( Cmp::Stats::Health{ target.health() - stats.health() }, Cmp::Stats::Fear{ target.fear() - stats.fear() },
                                 Cmp::Stats::Despair{ target.despair() - stats.despair() },
                                 Cmp::Stats::Infamy{ target.infamy() - stats.infamy() }, Cmp::Stats::Luck{ target.luck() - stats.luck() }, {} ) );
+  // a reset isn't something that happened to the player: don't show it as a popup
+  stats.clear_pending();
 }
 
 Cmp::Player::Footstep &get_footstep_type( entt::registry &reg )
@@ -812,16 +814,9 @@ bool apply_damage( entt::registry &reg, entt::entity target_entt, float damage )
   return after_cmp and after_cmp->m_level <= 0.f;
 }
 
-void spawn_player_action_popup( entt::registry &reg, const Cmp::BaseAction &action )
+void spawn_player_stat_popup( entt::registry &reg, std::vector<std::string> lines )
 {
   if ( not Sys::PersistSystem::get<Cmp::Persist::ShowDamageText>( reg ).get_value() ) return;
-
-  std::vector<std::string> lines;
-  if ( action.health() < 0 ) lines.push_back( std::format( "{}", action.health() ) );
-  for ( const auto &[name, value] : action.toxidrome().named_values() )
-  {
-    lines.push_back( std::format( "{:+} {}", value, name ) );
-  }
   if ( lines.empty() ) return;
 
   // the popup rises from the top-centre of the player

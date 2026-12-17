@@ -923,7 +923,7 @@ void HudOverlaySystem::render_damage_popups( sf::Time dt )
       popup_cmp.x_shift += shift / px_per_world_unit;
     }
 
-    // the damage to the player, in toxic purple so it reads apart from the red damage to plants and NPCs, one line under another
+    // the player's stat changes, in toxic purple so they read apart from the red damage to plants and NPCs, one line under another
     const auto alpha = alpha_of( *progress );
     for ( std::size_t i = 0; i < popup_cmp.lines.size(); ++i )
     {

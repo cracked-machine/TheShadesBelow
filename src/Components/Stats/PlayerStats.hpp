@@ -4,6 +4,10 @@
 #include <Components/Stats/StatDeltas.hpp>
 #include <algorithm>
 #include <memory>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace Game::Cmp::Toxicity
 {
@@ -86,7 +90,39 @@ public:
   //! @param action The stat modifier to apply.
   void apply( const BaseAction &action );
 
+  //! @brief Whether any stat changed since the last take_pending_lines() or clear_pending().
+  [[nodiscard]] bool has_pending() const;
+  //! @brief The stat changes applied since the last call (or clear_pending()), one line per stat, e.g. "-3 health",
+  //! "+2 fear", "+10 venom", then forget them. These are the actions' own deltas, not the clamped change: +10 health at
+  //! full health still gives "+10 health". Changes that cancel out give no line.
+  //! Shown above the player by Sys::PlayerSystem, see Utils::Player::spawn_player_stat_popup().
+  //! @return std::vector<std::string> The lines, empty if nothing changed.
+  [[nodiscard]] std::vector<std::string> take_pending_lines();
+  //! @brief Forget the recorded stat changes, e.g. after a reset that shouldn't be shown to the player.
+  void clear_pending();
+
 private:
+  //! @brief Change applied to each stat since the last take_pending_lines()/clear_pending(). Not copied: a copy starts clean.
+  struct PendingDeltas
+  {
+    int health{ 0 };
+    int fear{ 0 };
+    int despair{ 0 };
+    int infamy{ 0 };
+    int luck{ 0 };
+    //! @brief Toxidrome name and net change, in the order first changed.
+    std::vector<std::pair<std::string_view, int>> toxidrome;
+  };
+
+  //! @brief Add delta to the pending change of the named toxidrome.
+  void add_pending_toxidrome( std::string_view name, int delta );
+
+  //! @brief Add the difference between two Toxidrome::named_values() snapshots to m_pending (decay_all_toxidrome()).
+  void record_toxidrome_change( const std::vector<std::pair<std::string_view, int>> &before );
+
+  //! @brief See PendingDeltas.
+  PendingDeltas m_pending;
+
   //! @brief The player's current health, in [0, 100].
   int m_health{ 0 };
   //! @brief The player's current fear, in [0, 100].

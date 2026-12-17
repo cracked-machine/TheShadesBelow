@@ -10,8 +10,8 @@
 namespace Game::Cmp
 {
 
-//! @brief A floating damage number, shown when a weapon hit damages a plant or NPC, or when chopping down a plant harms the
-//! player through its destroy_action (Cmp::Persist::ShowDamageText). Lives on
+//! @brief A floating damage number, shown when a weapon hit damages a plant or NPC, or a list of the player's recent stat
+//! changes, see Sys::PlayerSystem::update_stat_popup() (Cmp::Persist::ShowDamageText). Lives on
 //! its own entity, so it outlives a target killed by the hit. It has no Cmp::Position, so systems scanning positions
 //! never see it. Drawn, aged and destroyed by HudOverlaySystem::render_damage_popups().
 struct DamagePopup

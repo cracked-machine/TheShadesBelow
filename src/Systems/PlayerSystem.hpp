@@ -108,6 +108,11 @@ private:
   //! @param dt
   void update_luck_drop( sf::Time dt );
 
+  //! @brief Show the player's stat changes (Cmp::PlayerStats::take_pending_lines()) in a popup above them, at most once
+  //! a second so continuous changes add up into one popup rather than one per frame.
+  //! @param dt
+  void update_stat_popup( sf::Time dt );
+
   //! @brief Is player position illuminated by a light source.
   //! @return true
   //! @return false
@@ -224,6 +229,9 @@ private:
 
   //! @brief Gameplay time accumulated towards the next 1 point luck drop. See Cmp::Persist::LuckDropRate.
   sf::Time m_luck_drop_timer;
+
+  //! @brief Time since the last stat popup. See update_stat_popup().
+  sf::Time m_stat_popup_timer{ sf::seconds( 1.f ) };
 
   //! @brief Weak pointer to the pathfinding navmesh.
   PathFinding::SpatialHashGridWeakPtr m_npc_navmesh;

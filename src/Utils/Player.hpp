@@ -432,11 +432,11 @@ void wear_held_weapon( entt::registry &reg, const Sys::ItemKey &weapon, const Cm
 //! @return bool True if the damage took the target's health to zero.
 bool apply_damage( entt::registry &reg, entt::entity target_entt, float damage );
 
-//! @brief Spawn a Cmp::DamagePopup above the player listing the health damage and toxidrome changes of an action just
-//! applied to them (e.g. chopping down a plant), if Cmp::Persist::ShowDamageText is on. Nothing if the action has neither.
+//! @brief Spawn a Cmp::DamagePopup above the player listing their recent stat changes, if Cmp::Persist::ShowDamageText is
+//! on. Nothing if lines is empty. See Cmp::PlayerStats::take_pending_lines() and Sys::PlayerSystem::update_stat_popup().
 //! @param reg reference to the entt registry
-//! @param action The action applied to the player.
-void spawn_player_action_popup( entt::registry &reg, const Cmp::BaseAction &action );
+//! @param lines The lines to show top to bottom, e.g. "-3 health", "+10 venom".
+void spawn_player_stat_popup( entt::registry &reg, std::vector<std::string> lines );
 
 } // namespace Game::Utils::Player
 
