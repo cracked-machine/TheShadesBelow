@@ -9,8 +9,14 @@ uniform vec2 viewSize;    // world-space size of the current view
 
 out vec4 outColor;
 
-// Improved noise function for smoother clouds
-float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453123 ); }
+// Integer hash: exact for integer lattice coords at any magnitude. The classic fract(sin(...)) hash
+// loses precision once the lattice coords reach the thousands, producing blocky repeated cells.
+float hash( vec2 p )
+{
+  uvec2 q = uvec2( ivec2( p ) ) * uvec2( 1597334673u, 3812015801u );
+  uint n = ( q.x ^ q.y ) * 1597334673u;
+  return float( n ) * ( 1.0 / 4294967295.0 );
+}
 
 float noise( vec2 p )
 {
@@ -32,13 +38,14 @@ float fbm( vec2 p )
 {
   float value = 0.0;
   float amplitude = 0.5;
-  float frequency = 1.0;
+  // rotate + shift each octave so the value-noise lattices don't all line up with the screen axes
+  const mat2 rot = mat2( 0.8, 0.6, -0.6, 0.8 );
 
   for ( int i = 0; i < 5; i++ )
   {
-    value += amplitude * noise( p * frequency );
+    value += amplitude * noise( p );
     amplitude *= 0.5;
-    frequency *= 2.0;
+    p = rot * p * 2.0 + vec2( 17.0, 9.2 );
   }
 
   return value;
