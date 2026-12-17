@@ -63,7 +63,9 @@
 #include <Systems/Stores/SystemStore.hpp>
 #include <Systems/TeleportSystem.hpp>
 #include <Systems/Threats/BombSystem.hpp>
-#include <Systems/Threats/HazardFieldSystemImpl.hpp>
+#include <Systems/Threats/CorruptionHazardSystem.hpp>
+#include <Systems/Threats/GraveDampSystem.hpp>
+#include <Systems/Threats/SinkHoleHazardSystem.hpp>
 #include <Systems/Threats/LightningSystem.hpp>
 #include <Systems/Threats/WatchmanSystem.hpp>
 #include <Systems/Threats/WispSystem.hpp>
@@ -140,6 +142,7 @@ void GraveyardScene::on_init()
   auto [map_size_grid, map_size_pixel] = m_scene_data->map_size();
 
   Factory::Shader::add_water( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
+  Factory::Shader::add_grave_damp( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
   Factory::Shader::add_night_static( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
   Factory::Shader::add_red_vignette( m_sys.find<Sys::Store::Type::ShaderSystem>(),
                                      Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );
@@ -352,7 +355,8 @@ void GraveyardScene::do_update( sf::Time dt )
     PROFILED( m_sys.find<Sys::Store::Type::FlyingSystem>().update( dt ) );
     {
       ZoneScopedN( "SinkHoleHazardSystem::update" );
-      if ( auto pos = m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().update( dt ); pos != sf::Vector2f{ 0, 0 } )
+      // each new sinkhole cell takes the floor tile under it
+      for ( const auto &pos : m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().update( dt ) )
       {
         for ( auto [floor_entt, floor_mesh] : m_reg.view<Sprites::FloorMesh>().each() )
         {
@@ -362,6 +366,7 @@ void GraveyardScene::do_update( sf::Time dt )
     }
 
     PROFILED( m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::GraveDampSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::BombSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::LootSystem>().check_loot_collision( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::LootSystem>().update_loot_container_particles() );
@@ -425,8 +430,9 @@ void GraveyardScene::reinit_system_spatial_maps()
   m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().init( m_reserved_sm, m_generic_npc_navmesh, m_world_tile_sm, m_loot_sm, m_item_sm,
                                                                m_hazard_sm );
   // the hazard systems are shared with the crypt: restore the graveyard rules and re-index this registry's cells
-  m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().configure( Sys::HazardFieldProfile::GRAVEYARD, {} );
-  m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().configure( Sys::HazardFieldProfile::GRAVEYARD, {} );
+  m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().configure( {} );
+  m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().configure( {} );
+  m_sys.find<Sys::Store::Type::GraveDampSystem>().init( m_world_tile_sm );
 }
 
 entt::registry &GraveyardScene::registry() { return m_reg; }

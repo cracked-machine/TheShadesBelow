@@ -6,6 +6,7 @@
 #include <Shaders/DollyZoomShader.hpp>
 #include <Shaders/DrippingBloodShader.hpp>
 #include <Shaders/FloodWaterShader.hpp>
+#include <Shaders/GraveDampShader.hpp>
 #include <Shaders/MistShader.hpp>
 #include <Shaders/NightStaticShader.hpp>
 #include <Shaders/RedVignetteShader.hpp>
@@ -49,6 +50,15 @@ void add_night_static( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixe
                                                                       map_size_pixel_2u.componentWiseMul( { 2, 2 } ) );
   pulsing_shader->set_tag( "NightStatic" );
   shader_sys.add( std::move( pulsing_shader ), Cmp::ZOrderValue( 40000.f ) );
+}
+
+void add_grave_damp( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel )
+{
+  sf::Vector2u map_size_pixel_2u( map_size_pixel );
+  auto grave_damp_shader = std::make_unique<Sprites::GraveDampShader>( "res/shaders/Generic.vert", "res/shaders/GraveDamp.frag",
+                                                                       map_size_pixel_2u.componentWiseMul( { 2, 2 } ) );
+  grave_damp_shader->set_tag( "GraveDamp" );
+  shader_sys.add( std::move( grave_damp_shader ), Cmp::ZOrderValue( 30000.f ) );
 }
 
 void add_dark( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel )

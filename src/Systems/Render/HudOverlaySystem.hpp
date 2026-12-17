@@ -139,7 +139,8 @@ private:
 
   //! @brief Render a red ImGui::ProgressBar along the top of each on-screen plant and NPC whose Cmp::Health is below 100,
   //! and of each dropped world item whose Cmp::Inventory::WearLevel is decaying (items.json spawn_action.wear).
-  //! Hidden when Cmp::Persist::ShowHealthBar is off. Must be called inside an overlay window.
+  //! Hidden when Cmp::Persist::ShowHealthBar is off, and for items with "show_damage_bar": false in items.json (e.g.
+  //! grass). Must be called inside an overlay window.
   void render_world_health_bars();
 
   //! @brief Render each Cmp::DamagePopup rising and fading, then destroy it once it has faded: a TARGET popup as a red "-N"

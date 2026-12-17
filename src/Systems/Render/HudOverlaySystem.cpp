@@ -798,6 +798,8 @@ void HudOverlaySystem::render_world_health_bars()
   const auto render_bar = [&]( entt::entity entity, const sf::FloatRect &bounds, float level )
   {
     if ( not Utils::is_visible_in_view( world_view, bounds ) ) return;
+    // an item can opt out of its bar, e.g. grass ("show_damage_bar" in items.json)
+    if ( const auto *item_cmp = reg().try_get<Cmp::WorldItem>( entity ); item_cmp and not item_cmp->shows_damage_bar() ) return;
     const sf::Vector2f world_top_left( bounds.position.x + kWorldPadding, bounds.position.y + kWorldPadding );
     const sf::Vector2f world_size( bounds.size.x - ( kWorldPadding * 2.f ), kWorldHeight );
     const sf::Vector2f top_left( m_window.mapCoordsToPixel( world_top_left, world_view ) );

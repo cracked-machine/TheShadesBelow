@@ -55,7 +55,8 @@
 #include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
-#include <Systems/Threats/HazardFieldSystemImpl.hpp>
+#include <Systems/Threats/CorruptionHazardSystem.hpp>
+#include <Systems/Threats/SinkHoleHazardSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/ShockwaveSystem.hpp>
 #include <Utils/Player.hpp>
@@ -291,10 +292,10 @@ void CryptScene::reinit_navmesh()
   const std::vector<sf::FloatRect> protected_areas{ start_room, end_room };
   auto &sinkhole_sys = m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>();
   sinkhole_sys.init( m_reserved_sm, m_generic_npc_navmesh, m_world_tile_sm, m_loot_sm, m_item_sm, m_hazard_sm );
-  sinkhole_sys.configure( Sys::HazardFieldProfile::CRYPT, protected_areas );
+  sinkhole_sys.configure( protected_areas );
   auto &corruption_sys = m_sys.find<Sys::Store::Type::CorruptionHazardSystem>();
   corruption_sys.init( m_reserved_sm, m_generic_npc_navmesh, m_world_tile_sm, m_loot_sm, m_item_sm, m_hazard_sm );
-  corruption_sys.configure( Sys::HazardFieldProfile::CRYPT, protected_areas );
+  corruption_sys.configure( protected_areas );
 }
 
 void CryptScene::seed_hazard_field()
@@ -337,8 +338,11 @@ void CryptScene::update_hazard_field( sf::Time dt )
     case Sys::Crypt::SpreadingHazard::NONE:
       break;
     case Sys::Crypt::SpreadingHazard::SINKHOLE:
-      // a new sinkhole cell takes the floor tile under it
-      if ( auto pos = m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().update( dt ); pos != sf::Vector2f{ 0, 0 } ) { remove_floor_tile( pos ); }
+      // each new sinkhole cell takes the floor tile under it
+      for ( const auto &pos : m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().update( dt ) )
+      {
+        remove_floor_tile( pos );
+      }
       break;
     case Sys::Crypt::SpreadingHazard::CORRUPTION:
       m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().update( dt );

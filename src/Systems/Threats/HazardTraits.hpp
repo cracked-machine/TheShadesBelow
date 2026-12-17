@@ -2,6 +2,7 @@
 #define SRC_SYSTEMS_THREATS_HAZARDTRAITS_HPP__
 
 #include <Components/Hazard/CorruptionCell.hpp>
+#include <Components/Hazard/Field.hpp>
 #include <Components/Hazard/SinkholeCell.hpp>
 #include <Components/Npc/HazardDamage.hpp>
 #include <Components/Persistent/CorruptionSeed.hpp>
@@ -26,9 +27,11 @@ struct HazardTraits<Cmp::SinkholeCell>
 {
   //! @brief Persisted RNG seed component used to pick this hazard's initial spawn position.
   using SeedType = Cmp::Persist::SinkholeSeed;
+  //! @brief Tag component on each sinkhole field entity.
+  using FieldType = Cmp::Hazard::SinkholeField;
   //! @brief Persisted seconds between spread ticks.
   using SpreadPeriodType = Cmp::Persist::SinkholeSpreadPeriod;
-  //! @brief Persisted seconds between spread ticks under HazardFieldProfile::CRYPT.
+  //! @brief Persisted seconds between spread ticks in the crypt.
   using CryptSpreadPeriodType = Cmp::Persist::CryptSinkholeSpreadPeriod;
   //! @brief Hazard component type that must not already be present on a cell for it to become a sinkhole.
   using ExcludeHazard = Cmp::CorruptionCell;
@@ -53,9 +56,11 @@ struct HazardTraits<Cmp::CorruptionCell>
 {
   //! @brief Persisted RNG seed component used to pick this hazard's initial spawn position.
   using SeedType = Cmp::Persist::CorruptionSeed;
+  //! @brief Tag component on each corruption field entity.
+  using FieldType = Cmp::Hazard::CorruptionField;
   //! @brief Persisted seconds between spread ticks.
   using SpreadPeriodType = Cmp::Persist::CorruptionSpreadPeriod;
-  //! @brief Persisted seconds between spread ticks under HazardFieldProfile::CRYPT.
+  //! @brief Persisted seconds between spread ticks in the crypt.
   using CryptSpreadPeriodType = Cmp::Persist::CryptCorruptionSpreadPeriod;
   //! @brief Hazard component type that must not already be present on a cell for it to become corrupted.
   using ExcludeHazard = Cmp::SinkholeCell;

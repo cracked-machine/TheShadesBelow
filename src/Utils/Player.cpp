@@ -800,7 +800,10 @@ bool apply_damage( entt::registry &reg, entt::entity target_entt, float damage )
   const float health_lost = std::min( damage, health_cmp->m_level );
   Sys::BaseSystem::get_systems_event_queue().trigger( Events::UpdateDmgEvent( target_entt, damage ) );
 
-  if ( Sys::PersistSystem::get<Cmp::Persist::ShowDamageText>( reg ).get_value() and health_lost > 0.f )
+  // an item can opt out of damage text, e.g. grass ("show_damage_text" in items.json)
+  const auto *item_cmp = reg.try_get<Cmp::WorldItem>( target_entt );
+  const bool item_shows_damage = not item_cmp or item_cmp->shows_damage_text();
+  if ( Sys::PersistSystem::get<Cmp::Persist::ShowDamageText>( reg ).get_value() and item_shows_damage and health_lost > 0.f )
   {
     reg.emplace<Cmp::DamagePopup>( reg.create(), Cmp::DamagePopup{ .world_pos = popup_pos, .amount = health_lost, .lines = {} } );
   }

@@ -8,10 +8,10 @@
 #include <SceneControl/Scenes/TitleScene.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
-#include <Systems/Threats/HazardFieldSystemImpl.hpp>
 #include <Utils/ImGuiTheme.hpp>
 #include <Utils/Utils.hpp>
 #include <imgui-SFML.h>
+#include <imgui.h>
 #include <tracy/Tracy.hpp>
 
 #include <memory>

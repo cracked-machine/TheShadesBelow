@@ -14,6 +14,8 @@ enum class HazardKind {
   SINKHOLE,
   //! @brief Corruption cells, Cmp::CorruptionCell. Applied once per cell entered.
   CORRUPTION,
+  //! @brief GraveDamp cells, Cmp::GraveDampCell. Applied once per cell entered.
+  GRAVE_DAMP,
 };
 
 //! @brief Health an NPC loses to each hazard, see "damage_from_hazard" in npc.json. Zero means the hazard ignores it.
@@ -23,6 +25,7 @@ struct HazardDamage
   int lava_particle{ 0 };
   int sinkhole{ 0 };
   int corruption{ 0 };
+  int grave_damp{ 0 };
 
   [[nodiscard]] int get( HazardKind kind ) const
   {
@@ -36,6 +39,8 @@ struct HazardDamage
         return sinkhole;
       case HazardKind::CORRUPTION:
         return corruption;
+      case HazardKind::GRAVE_DAMP:
+        return grave_damp;
     }
     return 0;
   }

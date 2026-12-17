@@ -61,6 +61,12 @@
 #include <Components/Persistent/GraveDropCurseTabletRank.hpp>
 #include <Components/Persistent/GraveDropNpcTrapRank.hpp>
 #include <Components/Persistent/GraveDropTalismanRank.hpp>
+#include <Components/Persistent/GraveDampPlantDamage.hpp>
+#include <Components/Persistent/GraveDampPlayerDamage.hpp>
+#include <Components/Persistent/GraveDampDuration.hpp>
+#include <Components/Persistent/GraveDampSpreadPeriod.hpp>
+#include <Components/Persistent/GraveDampSpreadRadius.hpp>
+#include <Components/Persistent/GraveDropGraveDampRank.hpp>
 #include <Components/Persistent/GraveDropTorchRank.hpp>
 #include <Components/Persistent/GraveyardProcGenBirthThreshold.hpp>
 #include <Components/Persistent/GraveyardProcGenInitChance.hpp>
@@ -258,6 +264,11 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::CorruptionSpreadPeriod>();
   add_component<Cmp::Persist::SinkholeSpreadPeriod>();
   add_component<Cmp::Persist::CryptCorruptionSpreadPeriod>();
+  add_component<Cmp::Persist::GraveDampDuration>();
+  add_component<Cmp::Persist::GraveDampSpreadPeriod>();
+  add_component<Cmp::Persist::GraveDampSpreadRadius>();
+  add_component<Cmp::Persist::GraveDampPlayerDamage>();
+  add_component<Cmp::Persist::GraveDampPlantDamage>();
   add_component<Cmp::Persist::CryptSinkholeSpreadPeriod>();
   add_component<Cmp::Persist::CryptShuffleTimeout>();
   add_component<Cmp::Persist::CryptNpcSpawnCount>();
@@ -283,6 +294,7 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::GraveDropBloodRank>();
   add_component<Cmp::Persist::GraveDropCadaverRank>();
   add_component<Cmp::Persist::GraveDropTalismanRank>();
+  add_component<Cmp::Persist::GraveDropGraveDampRank>();
   add_component<Cmp::Persist::GraveClusterGridSize>();
   add_component<Cmp::Persist::GraveClusterExternalPadding>();
   add_component<Cmp::Persist::VillageBuildingMaxCount>();

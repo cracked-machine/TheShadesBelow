@@ -82,7 +82,8 @@ private:
 
   //! @brief A weapon hit (see on_weapon_hit_event()) took the plant's health to zero:
   //! drop one random item of its destroy_action reward and, if the shovel killed it, one of its forage_action reward
-  //! items, apply its destroy_action and side effects, then remove it.
+  //! items, apply its destroy_action and side effects, then remove it. A plant withered by GraveDamp
+  //! (Events::PlantKilledEvent::Cause::GRAVE_DAMP) only drops its destroy_action reward and loses its spawned NPCs.
   //! @param event
   void on_plant_killed_event( const Events::PlantKilledEvent &event );
 

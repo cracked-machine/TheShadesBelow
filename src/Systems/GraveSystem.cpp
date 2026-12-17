@@ -23,6 +23,7 @@
 #include <Events/CreateNpcEvent.hpp>
 #include <Events/ExhumeGraveEvent.hpp>
 #include <Events/PlayerActionEvent.hpp>
+#include <Events/SpawnGraveDampEvent.hpp>
 #include <Events/UpdateDmgEvent.hpp>
 #include <Factory/ParticleFactory.hpp>
 #include <Systems/GraveSystem.hpp>
@@ -272,6 +273,11 @@ void GraveSystem::open_grave( entt::entity grave_entity, Cmp::AnimData &grave_an
       break;
     case Cmp::Grave::Consequence::Type::TALISMAN:
       spawn_grave_loot( Sys::ItemStore::instance().get_item_matches( "item.talisman*" ), grave_entity, by );
+      break;
+    case Cmp::Grave::Consequence::Type::GRAVE_DAMP:
+      SPDLOG_DEBUG( "Grave released GraveDamp." );
+      m_sound_bank.get_effect( "grave_damp_release" ).play();
+      get_systems_event_queue().trigger( Events::SpawnGraveDampEvent( grave_bounds( grave_entity ) ) );
       break;
   }
 }

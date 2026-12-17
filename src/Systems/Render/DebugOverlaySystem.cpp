@@ -24,6 +24,8 @@
 #include <Components/Grave/Segment.hpp>
 #include <Components/Grave/KeyGrave.hpp>
 #include <Components/Hazard/CorruptionCell.hpp>
+#include <Components/Hazard/Field.hpp>
+#include <Components/Hazard/GraveDampCell.hpp>
 #include <Components/Hazard/SinkholeCell.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/LastDirection.hpp>
@@ -443,8 +445,11 @@ void DebugOverlaySystem::render_ui_misc_stats()
     ImGui::Separator();
     ImGui::Text( "Entities - %u", static_cast<unsigned>( reg().view<entt::entity>().size() ) );
     ImGui::Text( "NPCs - %u", static_cast<unsigned>( reg().view<Cmp::Npc::NPC>().size() ) );
-    ImGui::Text( "Corruption - %u", static_cast<unsigned>( reg().view<Cmp::CorruptionCell>().size() ) );
-    ImGui::Text( "Sinkhole - %u", static_cast<unsigned>( reg().view<Cmp::SinkholeCell>().size() ) );
+    ImGui::Text( "Corruption - %u (%u fields)", static_cast<unsigned>( reg().view<Cmp::CorruptionCell>().size() ),
+                 static_cast<unsigned>( reg().view<Cmp::Hazard::CorruptionField>().size() ) );
+    ImGui::Text( "Sinkhole - %u (%u fields)", static_cast<unsigned>( reg().view<Cmp::SinkholeCell>().size() ),
+                 static_cast<unsigned>( reg().view<Cmp::Hazard::SinkholeField>().size() ) );
+    ImGui::Text( "GraveDamp - %u", static_cast<unsigned>( reg().view<Cmp::GraveDampCell>().size() ) );
     ImGui::Text( "CryptPassageBlocks - %u", static_cast<unsigned>( reg().view<Cmp::Crypt::PassageBlock>().size() ) );
   }
   ImGui::End();

@@ -7,7 +7,7 @@ namespace Game::Cmp::Npc
 {
 
 //! @brief The HazardType cell (e.g. Cmp::SinkholeCell) that last damaged this NPC, so hazard damage is applied once per
-//! cell entered. Removed once the NPC is clear of every HazardType cell. See HazardFieldSystem.
+//! cell entered. Removed once the NPC is clear of every HazardType cell. See Utils::Hazard::damage_npcs_entering().
 template <typename HazardType>
 struct HazardContact
 {

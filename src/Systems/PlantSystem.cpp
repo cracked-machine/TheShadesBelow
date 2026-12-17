@@ -397,6 +397,22 @@ void PlantSystem::on_plant_killed_event( const Events::PlantKilledEvent &event )
     reg().emplace_or_replace<Cmp::AbsoluteRotation>( item_entt, 90.f );
     reg().emplace_or_replace<Cmp::AbsoluteOffset>( item_entt, Constants::kGridSizePxF / 2.f );
   };
+
+  // withered by GraveDamp: the player wasn't involved, so the reward (e.g. a red campion's antivenom) is left beside the
+  // plant whatever its target, and nothing is applied to the player. The NPCs it spawned (its adders) still go with it.
+  if ( event.m_cause == Events::PlantKilledEvent::Cause::GRAVE_DAMP )
+  {
+    if ( destroy_reward and destroy_reward->has_item() )
+    {
+      get_systems_event_queue().trigger( Events::CreateItemEvent( Cmp::Position( find_drop_pos( plant_mb_cmp ), Constants::kGridSizePxF ),
+                                                                  Sys::ItemStore::instance().pick_reward_item( *destroy_reward ), "drop_loot",
+                                                                  0.f, false, 0, entt::null, lay_plant_on_side ) );
+    }
+    destroy_plant_spawned_npcs( plant_uuid_cmp, Sys::SpriteKey( "sprite.death.anim.bloodsplat" ) );
+    get_systems_event_queue().trigger( Events::DestroyPlantEvent( plant_entt ) );
+    return;
+  }
+
   if ( destroy_reward and destroy_reward->target == Cmp::ActionReward::Target::DEFAULT )
   {
     get_systems_event_queue().trigger( Events::CreateItemEvent( Cmp::Position( find_drop_pos( plant_mb_cmp ), Constants::kGridSizePxF ),

@@ -413,6 +413,46 @@
     "detail": "Seconds between corruption spread ticks (at most one new cell per tick)",
     "format": "%.1f seconds"
   },
+  "GraveDampDuration": {
+    "type": "float",
+    "value": 30.0,
+    "min_value": 5.0,
+    "max_value": 120.0,
+    "detail": "Seconds a GraveDamp cloud lingers after a grave releases it",
+    "format": "%.0f seconds"
+  },
+  "GraveDampSpreadPeriod": {
+    "type": "float",
+    "value": 0.35,
+    "min_value": 0.05,
+    "max_value": 5.0,
+    "detail": "Seconds between GraveDamp spread ticks",
+    "format": "%.2f seconds"
+  },
+  "GraveDampSpreadRadius": {
+    "type": "int",
+    "value": 4,
+    "min_value": 1,
+    "max_value": 12,
+    "detail": "Furthest a GraveDamp cloud spreads from its grave (grid cells)",
+    "format": "%d cells"
+  },
+  "GraveDampPlayerDamage": {
+    "type": "int",
+    "value": 5,
+    "min_value": 0,
+    "max_value": 50,
+    "detail": "GraveDamp Player Damage /s",
+    "format": "%d"
+  },
+  "GraveDampPlantDamage": {
+    "type": "int",
+    "value": 5,
+    "min_value": 0,
+    "max_value": 50,
+    "detail": "GraveDamp Plant Damage /s",
+    "format": "%d"
+  },
   "CryptCorruptionSpreadPeriod": {
     "type": "float",
     "value": 0.75,
@@ -618,6 +658,14 @@
     "min_value": -1,
     "max_value": 100,
     "detail": "Talisman",
+    "format": "%d"
+  },
+  "GraveDropGraveDampRank": {
+    "type": "int",
+    "value": 25,
+    "min_value": -1,
+    "max_value": 100,
+    "detail": "Damp",
     "format": "%d"
   },
   "GrassSpawnChance": {

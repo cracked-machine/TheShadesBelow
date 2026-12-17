@@ -61,6 +61,12 @@
 #include <Components/Persistent/GraveDropCurseTabletRank.hpp>
 #include <Components/Persistent/GraveDropNpcTrapRank.hpp>
 #include <Components/Persistent/GraveDropTalismanRank.hpp>
+#include <Components/Persistent/GraveDampPlantDamage.hpp>
+#include <Components/Persistent/GraveDampPlayerDamage.hpp>
+#include <Components/Persistent/GraveDampDuration.hpp>
+#include <Components/Persistent/GraveDampSpreadPeriod.hpp>
+#include <Components/Persistent/GraveDampSpreadRadius.hpp>
+#include <Components/Persistent/GraveDropGraveDampRank.hpp>
 #include <Components/Persistent/GraveDropTorchRank.hpp>
 #include <Components/Persistent/GraveyardProcGenBirthThreshold.hpp>
 #include <Components/Persistent/GraveyardProcGenInitChance.hpp>
@@ -472,6 +478,11 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::CorruptionSpreadPeriod>();
     render_setting<Cmp::Persist::SinkholeSpreadPeriod>();
     render_setting<Cmp::Persist::CryptCorruptionSpreadPeriod>();
+    render_setting<Cmp::Persist::GraveDampDuration>();
+    render_setting<Cmp::Persist::GraveDampSpreadPeriod>();
+    render_setting<Cmp::Persist::GraveDampSpreadRadius>();
+    render_setting<Cmp::Persist::GraveDampPlayerDamage>();
+    render_setting<Cmp::Persist::GraveDampPlantDamage>();
     render_setting<Cmp::Persist::CryptSinkholeSpreadPeriod>();
     render_setting<Cmp::Persist::HazardBalanceOverlap>();
     render_setting<Cmp::Persist::HazardBalanceTimeout>();
@@ -580,11 +591,11 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
 
     // Grave drop line, one vertical slider per consequence rank, off (-1), worst (0) to best (100)
     {
-      const std::array<Cmp::Persist::BasePersistent<int> *, 7> rank_settings{
+      const std::array<Cmp::Persist::BasePersistent<int> *, 8> rank_settings{
           &Sys::PersistSystem::get<Cmp::Persist::GraveDropCurseTabletRank>( reg() ), &Sys::PersistSystem::get<Cmp::Persist::GraveDropBombTrapRank>( reg() ),
           &Sys::PersistSystem::get<Cmp::Persist::GraveDropTorchRank>( reg() ),       &Sys::PersistSystem::get<Cmp::Persist::GraveDropNpcTrapRank>( reg() ),
           &Sys::PersistSystem::get<Cmp::Persist::GraveDropBloodRank>( reg() ),       &Sys::PersistSystem::get<Cmp::Persist::GraveDropTalismanRank>( reg() ),
-          &Sys::PersistSystem::get<Cmp::Persist::GraveDropCadaverRank>( reg() ),
+          &Sys::PersistSystem::get<Cmp::Persist::GraveDropCadaverRank>( reg() ),     &Sys::PersistSystem::get<Cmp::Persist::GraveDropGraveDampRank>( reg() ),
       };
       if ( block_matches( "Grave Drop Ranks", rank_settings ) )
       {

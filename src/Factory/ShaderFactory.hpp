@@ -30,6 +30,12 @@ void add_water( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel );
 //! @param map_size_pixel
 void add_night_static( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel );
 
+//! @brief Register the GraveDamp fumes overlay shader (see Sprites::GraveDampShader). Its z-order sits above the world
+//! sprites but below add_night_static's, so the night tints the fumes.
+//! @param shader_sys
+//! @param map_size_pixel
+void add_grave_damp( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel );
+
 //! @brief Register the dark mode overlay shader.
 //! @param shader_sys
 //! @param map_size_pixel

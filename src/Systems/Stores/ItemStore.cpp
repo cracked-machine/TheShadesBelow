@@ -77,6 +77,8 @@ void ItemStore::init_store()
                               sprite_random ? Sys::SpriteStore::instance().get( sprite_mtype ).sheet_size() : 0, damage_to_weapon, consumable );
     worlditem.set_stackable( item_value.at( "stackable" ).get<bool>() );
     worlditem.set_auto_pickup( item_value.at( "auto_pickup" ).get<bool>() );
+    worlditem.set_show_damage_text( item_value.value( "show_damage_text", true ) );
+    worlditem.set_show_damage_bar( item_value.value( "show_damage_bar", true ) );
     worlditem.set_requires_activation( item_value.value( "requires_activation", false ) );
     if ( worlditem.requires_activation() and consumable != Cmp::WorldItem::Consumable::NONE )
     {

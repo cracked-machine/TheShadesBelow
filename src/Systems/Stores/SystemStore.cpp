@@ -16,6 +16,7 @@
 #include <Systems/ItemSystem.hpp>
 #include <Systems/LootSystem.hpp>
 #include <Systems/ParticleSystem.hpp>
+#include <Systems/PersistSystem.hpp>
 #include <Systems/PlantSystem.hpp>
 #include <Systems/PlayerSystem.hpp>
 #include <Systems/ProcGen/CellAutomataSystem.hpp>
@@ -50,7 +51,9 @@
 #include <Systems/Stores/SystemStore.hpp>
 #include <Systems/TeleportSystem.hpp>
 #include <Systems/Threats/BombSystem.hpp>
-#include <Systems/Threats/HazardFieldSystemImpl.hpp>
+#include <Systems/Threats/CorruptionHazardSystem.hpp>
+#include <Systems/Threats/GraveDampSystem.hpp>
+#include <Systems/Threats/SinkHoleHazardSystem.hpp>
 #include <Systems/Threats/LightningSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/ShockwaveSystem.hpp>
@@ -86,6 +89,7 @@ Store::Store( sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::disp
   emplace<Type::CorruptionHazardSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::CryptSystem>( m_initial_reg, window, sound_bank, scenemanager_event_dispatcher );
   emplace<Type::FootstepSystem>( m_initial_reg, window, sound_bank );
+  emplace<Type::GraveDampSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::GraveSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::FlyingSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::GrimoireOverlaySystem>( m_initial_reg, window, sound_bank );

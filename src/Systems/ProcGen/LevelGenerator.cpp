@@ -29,6 +29,7 @@
 #include <Components/Persistent/GraveDropCadaverRank.hpp>
 #include <Components/Persistent/GraveDropCurseTabletRank.hpp>
 #include <Components/Persistent/GraveDropNpcTrapRank.hpp>
+#include <Components/Persistent/GraveDropGraveDampRank.hpp>
 #include <Components/Persistent/GraveDropTalismanRank.hpp>
 #include <Components/Persistent/GraveDropTorchRank.hpp>
 #include <Components/Persistent/MaxLevelDepth.hpp>
@@ -556,6 +557,7 @@ void LevelGenerator::gen_graveyard_exterior_multiblocks( const Scene::SceneData 
         Slot{ .type = ConsequenceType::BLOOD, .value = Sys::PersistSystem::get<Cmp::Persist::GraveDropBloodRank>( reg() ).get_value() },
         Slot{ .type = ConsequenceType::CADAVER, .value = Sys::PersistSystem::get<Cmp::Persist::GraveDropCadaverRank>( reg() ).get_value() },
         Slot{ .type = ConsequenceType::TALISMAN, .value = Sys::PersistSystem::get<Cmp::Persist::GraveDropTalismanRank>( reg() ).get_value() },
+        Slot{ .type = ConsequenceType::GRAVE_DAMP, .value = Sys::PersistSystem::get<Cmp::Persist::GraveDropGraveDampRank>( reg() ).get_value() },
     } );
     // a grave with no Consequence component is a plain grave: digging it open does nothing
     if ( consequence_line.empty() ) { SPDLOG_WARN( "Every grave drop rank is disabled (-1): graves will drop nothing" ); }

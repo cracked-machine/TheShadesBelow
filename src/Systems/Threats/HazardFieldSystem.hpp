@@ -4,6 +4,7 @@
 #include <Components/Npc/HazardDamage.hpp>
 #include <Components/Player/Mortality.hpp>
 #include <Components/Position.hpp>
+#include <Components/SceneSettings/CurrentScene.hpp>
 #include <PathFinding/SmartPointers.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Systems/BaseSystem.hpp>
@@ -13,8 +14,13 @@
 #include <SFML/System/Time.hpp>
 #include <entt/entity/fwd.hpp>
 
+#include <optional>
 #include <span>
 #include <vector>
+
+// clang-format off
+namespace Game::Cmp { class PlayerStats; }
+// clang-format on
 
 //! @brief HazardFields are environmental dangers that spread throughout the maze,
 //! posing threats to both the player and NPCs. Examples include sinkholes (composed of many
@@ -27,20 +33,12 @@ namespace Game::Sys
 template <typename T>
 struct HazardTraits;
 
-//! @brief Which scene's rules a HazardFieldSystem follows. The systems are shared by every scene, so each scene that
-//! uses them sets its profile through HazardFieldSystem::configure() whenever it (re)initialises its spatial maps.
-enum class HazardFieldProfile {
-  //! Spreads through obstacles and open floor at HazardTraits::SpreadPeriodType; GRASS footsteps off the field.
-  GRAVEYARD,
-  //! Spreads over open floor only (never crypt walls) at HazardTraits::CryptSpreadPeriodType; STONE footsteps off the field.
-  CRYPT
-};
-
 //! @brief Component requirements for a hazard field cell type: must provide a HazardTraits<T> specialization defining its seed component,
-//! mutually-exclusive hazard type, instant-kill flag, mortality state, sprite type and NPC damage kind.
+//! field entity tag component, mutually-exclusive hazard type, instant-kill flag, mortality state, sprite type and NPC damage kind.
 template <typename T>
 concept ValidHazard = requires {
   typename HazardTraits<T>::SeedType;
+  typename HazardTraits<T>::FieldType;
   typename HazardTraits<T>::SpreadPeriodType;
   typename HazardTraits<T>::CryptSpreadPeriodType;
   typename HazardTraits<T>::ExcludeHazard;
@@ -51,11 +49,19 @@ concept ValidHazard = requires {
   { HazardTraits<T>::kHazardKind } -> std::convertible_to<Cmp::Npc::HazardKind>;
 };
 
-//! @brief A templated system that manages the creation and spread of hazard
-//! fields in a procedural maze.
+//! @brief CRTP base that manages the creation and spread of terrain hazard fields (sinkholes, corruption) in a
+//! procedural maze. Shared mechanics live here, see HazardFieldSystemShared.hpp; behaviour that differs per hazard type
+//! lives in the concrete Derived class (SinkHoleHazardSystem, CorruptionHazardSystem) as hooks:
+//! - `bool on_player_contact( entt::entity pc_entt, Cmp::PlayerStats &stats, const Cmp::Position &player_pos,
+//!   entt::entity hazard_entt, const Cmp::Position &hazard_pos )` (required): handle the player over one hazard cell;
+//!   return true to stop checking further cells this tick.
+//! - `void before_player_contact_check( entt::entity pc_entt )` (optional): runs before the flying check each tick.
+//! - `void on_cell_promoted( entt::entity entity, const Cmp::Position &pos )` (optional): a new hazard cell was added.
+//! Derived classes declare this base a friend so it can reach protected hooks.
+//! @tparam Derived The concrete system deriving from this base.
 //! @tparam HazardType The type of hazard component that this system will manage.
 //! Must satisfy the ValidHazard concept.
-template <ValidHazard HazardType>
+template <typename Derived, ValidHazard HazardType>
 class HazardFieldSystem : public Sys::BaseSystem
 {
   //! @brief Convenience alias for the HazardTraits<HazardType> specialization backing this instantiation.
@@ -90,35 +96,74 @@ public:
     m_hazard_sm = hazard_sm;
   }
 
-  //! @brief Set the scene rules and the areas the field must never enter, then resync with the current registry:
-  //! rebuilds the cell index and restarts the spread timer, so nothing carries over from the previous scene.
-  //! @param profile The scene's rules, see HazardFieldProfile.
+  //! @brief Resync with the current scene: reads its Cmp::SceneSettings::CurrentScene (so call this after the scene has
+  //! set it), sets the areas the field must never enter, rebuilds the cell index and restarts the spread timer, so
+  //! nothing carries over from the previous scene. The systems are shared by every scene, so each scene that uses them
+  //! calls this whenever it (re)initialises its spatial maps.
+  //! In the crypt the field spreads over open floor only (never crypt walls) at HazardTraits::CryptSpreadPeriodType;
+  //! elsewhere it spreads through obstacles and open floor at HazardTraits::SpreadPeriodType.
   //! @param protected_areas Pixel rects the field may not seed or spread into, e.g. the crypt's start and end rooms.
-  void configure( HazardFieldProfile profile, std::vector<sf::FloatRect> protected_areas );
+  void configure( std::vector<sf::FloatRect> protected_areas );
 
-  //! @brief Spread the hazard field, then check for player and NPC collisions with it.
-  //! @return The position of any newly added hazard cell, or an empty vector if none was added.
-  sf::Vector2f update( sf::Time dt );
+  //! @brief Spread the hazard fields, then check for player and NPC collisions with them.
+  //! @return The positions of the hazard cells added this frame, at most one per field; empty if none were added.
+  std::vector<sf::Vector2f> update( sf::Time dt );
 
-  //! @brief Seed one hazard field per candidate set, unless this hazard type already has cells (e.g. re-entering the scene).
-  //! Each field starts at a random position from its set that has a world entity, is not a wall, exit or other hazard,
-  //! and is not reserved. If HazardTraits::SeedType is non-zero the choice is deterministic.
+  //! @brief Seed one hazard field per candidate set, unless this hazard type already has field entities (e.g.
+  //! re-entering the scene). Each seeded field gets its own entity tagged HazardTraits::FieldType, which its cells point
+  //! back to through Cmp::Hazard::FieldCell::field. Each field starts at a random position from its set that has a world
+  //! entity, is not a wall, exit or other hazard, and is not reserved. If HazardTraits::SeedType is non-zero the choice
+  //! is deterministic.
   //! @param candidate_sets One list of candidate pixel positions per field, e.g. the open tiles of one map quadrant.
-  //! @return The positions of the newly seeded hazard cells; empty if cells already existed.
+  //! @return The positions of the newly seeded hazard cells; empty if fields already existed.
   std::vector<sf::Vector2f> init_hazard_field( std::span<const std::vector<sf::Vector2f>> candidate_sets );
 
+protected:
+  //! @brief Default hook: nothing to do before the player is checked against the field.
+  //! @param pc_entt The player entity.
+  void before_player_contact_check( [[maybe_unused]] entt::entity pc_entt ) {}
+
+  //! @brief Default hook: nothing to do when a new hazard cell is added.
+  //! @param entity The new hazard cell entity.
+  //! @param pos The new cell's position.
+  void on_cell_promoted( [[maybe_unused]] entt::entity entity, [[maybe_unused]] const Cmp::Position &pos ) {}
+
+  //! @brief Check whether m_field_sm holds a valid HazardType entity at `pos` + `offset`.
+  //! @param pos The reference cell position.
+  //! @param offset Pixel offset from `pos` of the cell to check.
+  //! @return true if that cell is part of this hazard field.
+  bool has_hazard_at( const Cmp::Position &pos, sf::Vector2f offset ) const;
+
+  //! @brief The scene this system was last configured for, see configure().
+  Cmp::SceneSettings::SceneId m_scene{ Cmp::SceneSettings::SceneId::GRAVEYARD };
+
+  //! @brief Spatial index of this system's hazard cells (one bucket per grid cell), used to track the
+  //! structure of the field as it spreads.
+  PathFinding::SpatialHashGrid m_field_sm;
+
 private:
-  //! @brief Update the hazard field by spreading it to adjacent positions.
-  //! 1. Accumulate dt and check if the update interval has elapsed.
-  //! 2. Get a view of all entities with the hazard field component and position.
-  //! 3. For each hazard field entity:
+  //! @brief This object as the concrete Derived system, for calling its hooks.
+  Derived &derived() { return static_cast<Derived &>( *this ); }
+
+  //! @brief Once per spread period, grow every field of this hazard type (each HazardTraits::FieldType entity) by at
+  //! most one cell, see spread_field(). Fields grow independently, so one field can't starve another.
+  //! @param dt Frame delta, accumulated into m_spread_update_timer
+  //! @return The positions of the cells added, at most one per field.
+  std::vector<sf::Vector2f> update_hazard_field( sf::Time dt );
+
+  //! @brief Try to grow one field by one cell. For each active cell of the field (FieldCell::field == `field_entt`):
   //!   a. Check adjacent positions for candidate cells (obstacles, plus open floor if
   //!   HazardTraits::spreads_to_open_floor) that are not reserved and not already hazard cells.
-  //!   b. Use a random 1-in-HazardTraits::odds chance to convert an adjacent candidate into a new hazard cell.
-  //!   c. Count adjacent hazard fields; if surrounded by 2 or more, mark as inactive to stop
-  //!   further spreading.
-  //! @param dt Frame delta, accumulated into m_spread_update_timer
-  sf::Vector2f update_hazard_field( sf::Time dt );
+  //!   b. Use a random 1-in-(HazardTraits::odds + 1) chance to convert an adjacent candidate into a new hazard cell,
+  //!   and stop at the first one converted.
+  //!   c. Count adjacent hazard cells; if surrounded by 4 or more, mark the cell inactive to stop further spreading.
+  //! @param field_entt The field entity to grow.
+  //! @return The position of the new cell, or nullopt if the field didn't grow this tick.
+  std::optional<sf::Vector2f> spread_field( entt::entity field_entt );
+
+  //! @brief Log a warning, once per configure(), if any hazard cell's field entity no longer exists. Such a cell is
+  //! orphaned: it still harms whoever stands in it but never spreads again.
+  void warn_orphaned_cells();
 
   //! @brief View of the world tiles (Cmp::WorldTile) a field may start on or spread into, before the
   //! reserved-positions check: excludes obstacle caps, walls, loot/NPC containers and existing hazard cells.
@@ -129,7 +174,7 @@ private:
   bool in_candidate_view( entt::entity entity );
 
   //! @brief Whether a candidate_view() entity can become a hazard cell: an obstacle's main block, or open
-  //! floor when HazardTraits::spreads_to_open_floor. Under HazardFieldProfile::CRYPT obstacles are never candidates.
+  //! floor when HazardTraits::spreads_to_open_floor. In the crypt obstacles are never candidates.
   //! @param entity Entity from candidate_view().
   bool is_candidate( entt::entity entity );
 
@@ -147,12 +192,9 @@ private:
   //! @param pos The cell to test.
   bool in_protected_area( const Cmp::Position &pos ) const;
 
-  //! @brief Check for player collision with hazard fields.
-  //! If a collision is detected, apply damage or instant death based on hazard type.
+  //! @brief Check for player collision with hazard fields. Each overlapping cell is passed to the Derived
+  //! on_player_contact() hook, which applies damage or instant death for its hazard type.
   void check_player_hazard_field_collision();
-  //! @brief Damage NPCs on hazard field cells by their "damage_from_hazard" (npc.json), once per cell entered
-  //! (see Cmp::Npc::HazardContact). An NPC taken to zero health dies via Events::DestroyNpcEvent.
-  void check_npc_hazard_field_collision();
 
   //! @brief Convert an obstacle or open floor entity into an active hazard cell: transfers its spatial-hash reservation,
   //! removes the cell from the NPC navmesh and attaches the hazard/anim/z-order/pathfinding components.
@@ -160,32 +202,12 @@ private:
   //! @param pos The entity's current position. Taken by value: remove_obstacle() destroys cap entities, which can
   //! swap-and-pop the Cmp::Position storage a caller's reference points into.
   //! @param reserved_sm The locked reserved-positions grid, or nullptr if it has expired.
-  void promote_to_hazard_cell( entt::entity entity, const Cmp::Position pos, const PathFinding::SpatialHashGridSharedPtr &reserved_sm );
+  //! @param field_entt The field entity the new cell belongs to (see Cmp::Hazard::FieldCell::field).
+  void promote_to_hazard_cell( entt::entity entity, const Cmp::Position pos, const PathFinding::SpatialHashGridSharedPtr &reserved_sm,
+                               entt::entity field_entt );
 
   //! @brief Clear m_field_sm and repopulate it from every HazardType entity currently in the registry.
   void rebuild_field_sm();
-
-  //! @brief Check whether m_field_sm holds a valid HazardType entity at `pos` + `offset`.
-  //! @param pos The reference cell position.
-  //! @param offset Pixel offset from `pos` of the cell to check.
-  //! @return true if that cell is part of this hazard field.
-  bool has_hazard_at( const Cmp::Position &pos, sf::Vector2f offset ) const;
-
-  //! @brief Pick the sinkhole edge sprite for `entity` from which of its 4 cardinal neighbours are also
-  //! hazard cells (looked up in m_field_sm), and swap its AnimData sprite to match. Also sets/removes
-  //! Cmp::Hazard::SinkholeCorners for any inner corners (both adjacent sides open, diagonal not).
-  //! @param entity The hazard cell entity to re-sprite.
-  //! @param pos The entity's position.
-  void update_sinkhole_sprite( entt::entity entity, const Cmp::Position &pos );
-
-  //! @brief Re-sprite a newly added sinkhole cell and each of its 8 surrounding sinkhole neighbours so the
-  //! shared edges open up and the field reads as one continuous sinkhole.
-  //! @param entity The newly added hazard cell entity.
-  //! @param pos The entity's position.
-  void retile_sinkhole_cell_and_neighbours( entt::entity entity, const Cmp::Position &pos );
-
-  //! @brief The current scene's rules, see configure().
-  HazardFieldProfile m_profile{ HazardFieldProfile::GRAVEYARD };
 
   //! @brief Pixel rects the field may not seed or spread into, see configure().
   std::vector<sf::FloatRect> m_protected_areas;
@@ -195,6 +217,9 @@ private:
   sf::Time m_spread_update_timer{ sf::Time::Zero };
 
   sf::Time m_dmg_timer{ sf::Time::Zero };
+
+  //! @brief Whether warn_orphaned_cells() has already warned since the last configure().
+  bool m_warned_orphans{ false };
 
   //! @brief Positions occupied by entities that procgen/algorithmic code must not modify.
   PathFinding::SpatialHashGridWeakPtr m_reserved_sm;
@@ -213,10 +238,6 @@ private:
 
   //! @brief Sinkhole/corruption cells (see Scene::m_hazard_sm).
   PathFinding::SpatialHashGridWeakPtr m_hazard_sm;
-
-  //! @brief Spatial index of this system's hazard cells (one bucket per grid cell), used to track the
-  //! structure of the field as it spreads.
-  PathFinding::SpatialHashGrid m_field_sm;
 };
 
 } // namespace Game::Sys

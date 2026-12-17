@@ -424,6 +424,7 @@ Cmp::Player::Doglegs &get_doglegs( entt::registry &reg );
 void wear_held_weapon( entt::registry &reg, const Sys::ItemKey &weapon, const Cmp::WeaponDamage &damage_to_weapon );
 
 //! @brief Take damage from a plant's or NPC's Cmp::Health, spawning a Cmp::DamagePopup if Cmp::Persist::ShowDamageText is on.
+//! A world item can opt out of the popup with "show_damage_text": false in items.json (e.g. grass).
 //! @details Killing the target is left to the caller.
 //! @param reg reference to the entt registry
 //! @param target_entt The plant multiblock or NPC entity to damage.

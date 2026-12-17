@@ -40,6 +40,16 @@
           "type": "boolean",
           "description": "Whether this item, when dropped as a reward for the player (Events::CreateItemEvent::m_player_reward), is picked up straight into an empty inventory slot. Left on the ground if every slot is full."
         },
+        "show_damage_text": {
+          "type": "boolean",
+          "default": true,
+          "description": "Optional, default true. Whether damage this item takes (e.g. a plant hit by the shovel or withered by GraveDamp) floats up as damage text on the HUD. Cmp::Persist::ShowDamageText turns all damage text off."
+        },
+        "show_damage_bar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Optional, default true. Whether this item shows its health bar on the HUD when damaged (or, for a dropped item, its decaying wear bar). Cmp::Persist::ShowHealthBar turns all bars off."
+        },
         "shop": {
           "type": "object",
           "description": "Optional. Shop settings for the item. Omitted means the item is never stocked by the shop.",

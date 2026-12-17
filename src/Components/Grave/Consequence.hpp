@@ -29,6 +29,8 @@ public:
     CADAVER,
     //! @brief Drops a torch item.
     TORCH,
+    //! @brief Releases a cloud of GraveDamp (Cmp::GraveDampCell) around the grave, see Sys::GraveDampSystem.
+    GRAVE_DAMP,
   };
 
   //! @brief A consequence's rank on the line, 0 = worst and 100 = best. Below 50 is bad, above 50 is good. A negative
@@ -40,7 +42,7 @@ public:
   };
 
   //! @brief Number of consequence types, and so the number of slots given to make_line()
-  static constexpr std::size_t kNumTypes = 7;
+  static constexpr std::size_t kNumTypes = 8;
 
   //! @brief One slot per consequence type, in any order, as given to make_line()
   using Slots = std::array<Slot, kNumTypes>;

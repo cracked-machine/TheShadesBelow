@@ -228,6 +228,16 @@ public:
   bool is_auto_pickup() const { return m_auto_pickup; }
   void set_auto_pickup( bool auto_pickup ) { m_auto_pickup = auto_pickup; }
 
+  //! @brief Whether damage taken by this item (e.g. a plant hit by the shovel or withered by GraveDamp) floats up as a
+  //! Cmp::DamagePopup, see "show_damage_text" in items.json. Cmp::Persist::ShowDamageText turns them all off.
+  bool shows_damage_text() const { return m_show_damage_text; }
+  void set_show_damage_text( bool show_damage_text ) { m_show_damage_text = show_damage_text; }
+
+  //! @brief Whether this item shows its health (or decaying wear) bar on the HUD when damaged, see "show_damage_bar" in
+  //! items.json. Cmp::Persist::ShowHealthBar turns them all off.
+  bool shows_damage_bar() const { return m_show_damage_bar; }
+  void set_show_damage_bar( bool show_damage_bar ) { m_show_damage_bar = show_damage_bar; }
+
   //! @brief Shop base price, see "shop.base_price" in items.json. The shop price fluctuates +/-20% from this, biased by player luck.
   int get_shop_base_price() const { return m_shop_base_price; }
   void set_shop_base_price( int base_price ) { m_shop_base_price = base_price; }
@@ -293,6 +303,12 @@ private:
 
   //! @brief Whether a reward drop of this item is picked up straight into an empty slot. Imported from items.json.
   bool m_auto_pickup{ false };
+
+  //! @brief Whether damage taken by this item shows a Cmp::DamagePopup. Imported from items.json.
+  bool m_show_damage_text{ true };
+
+  //! @brief Whether this item shows its health/wear bar on the HUD. Imported from items.json.
+  bool m_show_damage_bar{ true };
 
   //! @brief Shop base price, fluctuated +/-20% by luck to get the shop price. Imported from items.json.
   int m_shop_base_price{ 0 };
