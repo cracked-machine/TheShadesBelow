@@ -32,7 +32,8 @@ void CircularDistortionShader::update( entt::registry &reg, sf::Time dt )
   // frag shader (e.g. CircularDistortion.frag) can place effects relative to the player without knowing
   // anything about the world/camera itself. Mirrors how NightStaticShader reconstructs world
   // positions from view_top_left/view_size, just inverted.
-  sf::Vector2f view_center = Sys::RenderSystem::get_world_view().getCenter();
+  // Uses the unclamped camera centre so the effect stays mid-screen when the camera is held at a map edge.
+  sf::Vector2f view_center = Sys::RenderSystem::get_camera_follow_center();
   sf::Vector2f view_size = Sys::RenderSystem::get_world_view().getSize();
   sf::Vector2f view_top_left = { view_center.x - ( view_size.x / 2.f ), view_center.y - ( view_size.y / 2.f ) };
   sf::Vector2f player_world_pos = Utils::Player::get_position( reg ).getCenter();

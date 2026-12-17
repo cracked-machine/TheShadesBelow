@@ -125,6 +125,7 @@ void RenderGameSystem::init_world_view()
 
   const auto &start_pos = Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( reg() );
   s_world_view.setCenter( start_pos );
+  s_camera_follow_center = start_pos;
 }
 
 void RenderGameSystem::render_zorder_queue()
@@ -176,7 +177,7 @@ void RenderGameSystem::render_zorder_queue()
   if ( shadow_z ) PROFILED( render_flight_shadow() );
 }
 
-void RenderGameSystem::update_camera( sf::Time dt, [[maybe_unused]] sf::Vector2f map_size_px )
+void RenderGameSystem::update_camera( sf::Time dt, sf::Vector2f map_size_px, CameraBounds bounds )
 {
 #ifndef NDEBUG
   // debug: show the whole map, keeping the normal view's aspect ratio
@@ -185,6 +186,7 @@ void RenderGameSystem::update_camera( sf::Time dt, [[maybe_unused]] sf::Vector2f
     const float scale = std::max( map_size_px.x / kWorldViewSizeF.x, map_size_px.y / kWorldViewSizeF.y );
     s_world_view.setSize( kWorldViewSizeF * std::max( scale, 1.f ) );
     s_world_view.setCenter( map_size_px / 2.f );
+    s_camera_follow_center = s_world_view.getCenter();
     return;
   }
   if ( s_world_view.getSize() != kWorldViewSizeF ) s_world_view.setSize( kWorldViewSizeF );
@@ -193,8 +195,23 @@ void RenderGameSystem::update_camera( sf::Time dt, [[maybe_unused]] sf::Vector2f
   if ( m_camera_lock )
   {
     s_world_view.setCenter( *m_camera_lock );
+    s_camera_follow_center = *m_camera_lock;
     return;
   }
+
+  // with CameraBounds::ClampToMap, keep the view inside the map: stop following the player once the view's far edge would pass the map edge.
+  // On an axis where the map is smaller than the view, centre the map instead. The map spans (0,0) to map_size_px.
+  const auto set_clamped_center = [&]( sf::Vector2f centre )
+  {
+    s_camera_follow_center = centre;
+    if ( bounds == CameraBounds::ClampToMap and map_size_px.x > 0.f and map_size_px.y > 0.f )
+    {
+      const sf::Vector2f half = s_world_view.getSize() / 2.f;
+      const auto clamp_axis = []( float c, float h, float m ) { return m <= 2.f * h ? m / 2.f : std::clamp( c, h, m - h ); };
+      centre = { clamp_axis( centre.x, half.x, map_size_px.x ), clamp_axis( centre.y, half.y, map_size_px.y ) };
+    }
+    s_world_view.setCenter( centre );
+  };
 
   // Use the player's current position as the target
   auto target_pos = Utils::Player::get_position( reg() );
@@ -209,7 +226,7 @@ void RenderGameSystem::update_camera( sf::Time dt, [[maybe_unused]] sf::Vector2f
   // hold the view in place, e.g. while a teleport's departure animation plays
   if ( not reg().view<Cmp::Player::CameraHold>().empty() )
   {
-    s_world_view.setCenter( m_camera_position + ( target_pos.size / 2.f ) );
+    set_clamped_center( m_camera_position + ( target_pos.size / 2.f ) );
     return;
   }
 
@@ -231,7 +248,7 @@ void RenderGameSystem::update_camera( sf::Time dt, [[maybe_unused]] sf::Vector2f
   // Update the view center: the player mid-point and not their top-left corner
   // (otherwise this makes views, shaders, etc look off-center)
   sf::Vector2f view_center = m_camera_position + ( target_pos.size / 2.f );
-  s_world_view.setCenter( view_center );
+  set_clamped_center( view_center );
 }
 
 bool RenderGameSystem::load_greyscale_shader()

@@ -76,13 +76,23 @@ public:
   //! @brief Destroy the Render Game System object
   ~RenderGameSystem();
 
+  //! @brief Whether update_camera() keeps the world view inside the map.
+  enum class CameraBounds
+  {
+    Free,      //!< Always centre on the player, even if the view shows past the map edge.
+    ClampToMap //!< Follow the player only while the view stays inside the map.
+  };
+
   //! @brief Update the camera center on the player using lerp for smooth transform. Call once per frame, before
   //! render_game() and anything else that needs this frame's world view.
   //! @param dt
-  //! @param map_size_px The current scene's map size in pixels, see SceneData::map_size(). Only used by the debug
-  //! full-map view (Cmp::SceneSettings::FullMapView); passed each frame because scenes resumed from the stack
-  //! (e.g. the graveyard) don't call init_world_view() again.
-  void update_camera( sf::Time dt, sf::Vector2f map_size_px );
+  //! @param map_size_px The current scene's map size in pixels, see SceneData::map_size(). Sizes the debug full-map
+  //! view (Cmp::SceneSettings::FullMapView) and, with CameraBounds::ClampToMap, bounds the camera; passed each frame
+  //! because scenes resumed from the stack (e.g. the graveyard) don't call init_world_view() again.
+  //! @param bounds CameraBounds::ClampToMap stops the view panning past the map edge (except when locked via
+  //! lock_camera()), so the player walks off-centre near the edges. Meant for the large outdoor/dungeon maps; small
+  //! interiors keep the default CameraBounds::Free so the player stays centred.
+  void update_camera( sf::Time dt, sf::Vector2f map_size_px, CameraBounds bounds = CameraBounds::Free );
 
   //! @brief Entrypoint for rendering the game world. Draws into the frame that SceneManager::update() clears beforehand
   //! and presents afterwards; OverlayArbitrationSystem::update draws the overlays on top of it.

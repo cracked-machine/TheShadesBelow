@@ -43,6 +43,13 @@ public:
   //! @return const sf::View&
   static const sf::View &get_world_view() { return s_world_view; }
 
+  //! @brief Where the world view would be centred if the camera were not held inside the map (see
+  //! RenderGameSystem::CameraBounds::ClampToMap). This is the same as get_world_view().getCenter() except when the
+  //! camera is clamped at a map edge. Screen-space effects centred on the player (e.g. CircularDistortionShader,
+  //! TunnelVisionShader) use it so they stay in the middle of the screen while the player walks off-centre.
+  //! @return sf::Vector2f
+  static sf::Vector2f get_camera_follow_center() { return s_camera_follow_center; }
+
   //! @brief Width, in world units, of the HUD panels down the left of the world view, so world-space overlays and
   //! guides can stay clear of them. Kept current by RenderGameSystem.
   //! @return float
@@ -192,6 +199,9 @@ protected:
 
   //! @brief Current view of the game world.
   static sf::View s_world_view;
+
+  //! @brief See get_camera_follow_center().
+  static sf::Vector2f s_camera_follow_center;
 
   //! @brief See get_hud_left_inset().
   static float s_hud_left_inset;

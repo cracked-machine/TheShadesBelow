@@ -45,7 +45,8 @@ void TunnelVisionShader::update( entt::registry &reg, sf::Time dt )
   // world -> screen UV, y flipped to match gl_FragCoord
   const auto &world_view = Sys::RenderSystem::get_world_view();
   sf::Vector2f view_size = world_view.getSize();
-  sf::Vector2f view_top_left = world_view.getCenter() - view_size / 2.f;
+  // the unclamped camera centre, so the aperture stays mid-screen when the camera is held at a map edge
+  sf::Vector2f view_top_left = Sys::RenderSystem::get_camera_follow_center() - view_size / 2.f;
   sf::Vector2f player_pos = Utils::Player::get_position( reg ).getCenter();
   sf::Vector2f player_uv{ ( player_pos.x - view_top_left.x ) / view_size.x, 1.f - ( ( player_pos.y - view_top_left.y ) / view_size.y ) };
 
