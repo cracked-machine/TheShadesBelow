@@ -65,8 +65,8 @@
 #include <Systems/Threats/BombSystem.hpp>
 #include <Systems/Threats/CorruptionHazardSystem.hpp>
 #include <Systems/Threats/GraveDampSystem.hpp>
-#include <Systems/Threats/SinkHoleHazardSystem.hpp>
 #include <Systems/Threats/LightningSystem.hpp>
+#include <Systems/Threats/SinkHoleHazardSystem.hpp>
 #include <Systems/Threats/WatchmanSystem.hpp>
 #include <Systems/Threats/WispSystem.hpp>
 #include <Systems/Threats/WormholeSystem.hpp>
@@ -142,6 +142,7 @@ void GraveyardScene::on_init()
   auto [map_size_grid, map_size_pixel] = m_scene_data->map_size();
 
   Factory::Shader::add_water( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
+  Factory::Shader::add_mist( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
   Factory::Shader::add_grave_damp( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
   Factory::Shader::add_night_static( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
   Factory::Shader::add_red_vignette( m_sys.find<Sys::Store::Type::ShaderSystem>(),
@@ -401,7 +402,8 @@ void GraveyardScene::do_update( sf::Time dt )
 
   // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
   PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused ) );
-  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second ) );
+  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second,
+                                                                            Sys::RenderGameSystem::CameraBounds::ClampToMap ) );
   // pass the static render grid, otherwise ZOrderQueue::queue_positioned() scans every positioned entity each frame
   PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt, m_render_position_sm ) );
   // HUD, shop, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
@@ -410,7 +412,9 @@ void GraveyardScene::do_update( sf::Time dt )
 
 void GraveyardScene::reinit_system_spatial_maps()
 {
-  m_sys.find<Sys::Store::Type::NpcSystem>().init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh, .plant_permeable = m_ghost_navmesh }, m_reserved_sm, m_loot_sm, m_item_sm );
+  m_sys.find<Sys::Store::Type::NpcSystem>().init(
+      Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh, .plant_permeable = m_ghost_navmesh }, m_reserved_sm,
+      m_loot_sm, m_item_sm );
   m_sys.find<Sys::Store::Type::WispSystem>().init( m_open_navmesh );
   m_sys.find<Sys::Store::Type::BombSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm, m_world_tile_sm,
                                                    m_hazard_sm );
