@@ -3,6 +3,7 @@
 #include <Components/Random.hpp>
 #include <Systems/Crypt/Variants/ClassicCryptVariant.hpp>
 #include <Systems/Crypt/Variants/CorruptionCryptVariant.hpp>
+#include <Systems/Crypt/Variants/FloodedCryptVariant.hpp>
 #include <Systems/Crypt/Variants/SinkholeCryptVariant.hpp>
 #include <Systems/Crypt/Variants/SpiderCryptVariant.hpp>
 
@@ -21,6 +22,7 @@ CryptVariantArbiter CryptVariantArbiter::with_default_variants()
   arbiter.register_variant<SinkholeCryptVariant>( "Sinkholes", 1 );    // index 1
   arbiter.register_variant<CorruptionCryptVariant>( "Corruption", 1 ); // index 2
   arbiter.register_variant<SpiderCryptVariant>( "Spiders", 1 );       // index 3
+  arbiter.register_variant<FloodedCryptVariant>( "Flooded", 1 );      // index 4
   return arbiter;
 }
 

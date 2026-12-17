@@ -276,6 +276,7 @@ float get_speed_penalty( entt::registry &reg )
   {
     penalty *= Utils::get_burr_speed_multiplier( reg, get_entity( reg ), get_position( reg ) );
     penalty *= Utils::get_grass_speed_multiplier( reg, get_position( reg ) );
+    penalty *= Utils::get_flood_speed_multiplier( reg, get_position( reg ) );
   }
   return penalty;
 }

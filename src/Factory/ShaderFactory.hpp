@@ -36,6 +36,13 @@ void add_night_static( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixe
 //! @param map_size_pixel
 void add_grave_damp( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel );
 
+//! @brief Register the Flooded crypt's water surface shader (see Sprites::CryptFloodShader). Its z-order sits just
+//! above the floor and below every sprite, so sprites stand in the water. It stays inactive unless the scene has a
+//! Cmp::Crypt::FloodMap.
+//! @param shader_sys
+//! @param map_size_pixel
+void add_crypt_flood( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel );
+
 //! @brief Register the dark mode overlay shader.
 //! @param shader_sys
 //! @param map_size_pixel

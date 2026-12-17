@@ -34,6 +34,11 @@ namespace Game::PathFinding
 class SpatialHashGrid;
 } // namespace Game::PathFinding
 
+namespace Game::Cmp::Crypt
+{
+struct FloodMap;
+} // namespace Game::Cmp::Crypt
+
 namespace Game::Cmp::SceneSettings
 {
 enum class SceneId;
@@ -203,6 +208,22 @@ float get_burr_speed_multiplier( entt::registry &reg, entt::entity entt, const C
 //! @return float Cmp::Persist::GrassSlowFactor if `pos` is in grass, else 1.f. Grass doesn't stack. Also 1.f while
 //! the factor is zero: grass then blocks the player instead of slowing (see is_blocked_by_grass()).
 float get_grass_speed_multiplier( entt::registry &reg, const Cmp::Position &pos );
+
+//! @brief The flooded crypt's water depths (see Sys::Crypt::FloodedCryptVariant), if this registry has any.
+//! @param reg reference to the entt registry
+//! @return The Cmp::Crypt::FloodMap, or nullptr when the scene is not flooded.
+[[nodiscard]] const Cmp::Crypt::FloodMap *get_flood_map( entt::registry &reg );
+
+//! @brief Where an entity's feet touch the water: the bottom-centre of its position, one pixel inside it.
+//! @param rect The entity's position/bounds.
+//! @return World position, in pixels.
+[[nodiscard]] sf::Vector2f flood_foot_position( const sf::FloatRect &rect );
+
+//! @brief Movement speed multiplier from wading through deep flood water (Cmp::Crypt::FloodDepth::HIGH) at `pos`.
+//! @param reg reference to the entt registry
+//! @param pos The moving entity's current position; the depth is taken under its feet, see flood_foot_position().
+//! @return float Cmp::Persist::CryptFloodDeepSlowFactor in deep water, else 1.f (also when the scene is not flooded).
+float get_flood_speed_multiplier( entt::registry &reg, const Cmp::Position &pos );
 
 //! @brief Whether `pos` is in grass (Cmp::Plant::Grass).
 //! @param reg reference to the entt registry

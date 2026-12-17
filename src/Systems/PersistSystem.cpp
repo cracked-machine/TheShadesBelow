@@ -26,6 +26,7 @@
 #include <Components/Persistent/BurrThrowCooldown.hpp>
 #include <Components/Persistent/CameraSmoothSpeed.hpp>
 #include <Components/Persistent/CobwebSlowFactor.hpp>
+#include <Components/Persistent/CryptFloodDeepSlowFactor.hpp>
 #include <Components/Persistent/CorruptionDamage.hpp>
 #include <Components/Persistent/CorruptionSeed.hpp>
 #include <Components/Persistent/CorruptionSpreadPeriod.hpp>
@@ -426,6 +427,7 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::WormholeAbortThreshold>();
   add_component<Cmp::Persist::GrassSlowFactor>();
   add_component<Cmp::Persist::CobwebSlowFactor>();
+  add_component<Cmp::Persist::CryptFloodDeepSlowFactor>();
   add_component<Cmp::Persist::GrassSpawnChance>();
   add_component<Cmp::Persist::PlantWearPerForage>();
   add_component<Cmp::Persist::GlovesWearPerForage>();

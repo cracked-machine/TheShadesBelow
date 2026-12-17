@@ -357,6 +357,14 @@
     "detail": "Grass: movement speed multiplier (0: grass blocks the player instead)",
     "format": "%.2f"
   },
+  "CryptFloodDeepSlowFactor": {
+    "type": "float",
+    "value": 0.5,
+    "min_value": 0.1,
+    "max_value": 1.0,
+    "detail": "Flooded crypt: movement speed multiplier in deep water",
+    "format": "%.2f"
+  },
   "PlantWearPerForage": {
     "type": "float",
     "value": 10.0,
@@ -513,8 +521,8 @@
     "type": "int",
     "value": -1,
     "min_value": -1,
-    "max_value": 3,
-    "detail": "Crypt Variant (-1 = random, 0 = Classic, 1 = Sinkholes, 2 = Corruption, 3 = Spiders)",
+    "max_value": 4,
+    "detail": "Crypt Variant (-1 = random, 0 = Classic, 1 = Sinkholes, 2 = Corruption, 3 = Spiders, 4 = Flooded)",
     "format": "%d"
   },
   "DespairHealthDmgPerSec": {

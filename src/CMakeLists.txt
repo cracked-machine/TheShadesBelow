@@ -36,6 +36,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Shaders/TitleScreenShader.cpp
     ${CMAKE_SOURCE_DIR}/src/Shaders/DarkModeShader.cpp
     ${CMAKE_SOURCE_DIR}/src/Shaders/DrippingBloodShader.cpp
+    ${CMAKE_SOURCE_DIR}/src/Shaders/CryptFloodShader.cpp
     ${CMAKE_SOURCE_DIR}/src/Shaders/FloodWaterShader.cpp
     ${CMAKE_SOURCE_DIR}/src/Shaders/NightStaticShader.cpp
     ${CMAKE_SOURCE_DIR}/src/Shaders/MistShader.cpp
@@ -114,6 +115,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/Crypt/Variants/ClassicCryptVariant.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Crypt/Variants/FixedCryptVariant.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Crypt/Variants/SpiderCryptVariant.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/Crypt/Variants/FloodedCryptVariant.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/HealingSpringSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/RuinSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ShopSystem.cpp

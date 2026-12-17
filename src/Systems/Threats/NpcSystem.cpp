@@ -1622,7 +1622,9 @@ void NpcSystem::update_movement_for( PathFinding::SpatialHashGrid &navmesh, entt
   {
     grass_multiplier = 1.f - grass_slowdown_cmp->get_value();
   }
-  lerp_pos_cmp->m_lerp_factor += lerp_pos_cmp->m_lerp_speed * burr_multiplier * grass_multiplier * dt.asSeconds();
+  // deep water in the Flooded crypt slows every NPC wading through it
+  const float flood_multiplier = Utils::get_flood_speed_multiplier( reg(), *pos_cmp );
+  lerp_pos_cmp->m_lerp_factor += lerp_pos_cmp->m_lerp_speed * burr_multiplier * grass_multiplier * flood_multiplier * dt.asSeconds();
 
   // lerp has completed
   if ( lerp_pos_cmp->m_lerp_factor >= 1.0f )

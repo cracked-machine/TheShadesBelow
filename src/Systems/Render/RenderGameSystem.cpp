@@ -8,6 +8,7 @@
 #include <Components/AnimData.hpp>
 #include <Components/Armed.hpp>
 #include <Components/BurrCount.hpp>
+#include <Components/Crypt/FloodMap.hpp>
 #include <Components/Crypt/RoomLavaPit.hpp>
 #include <Components/FractalCurve.hpp>
 #include <Components/Greyscale.hpp>
@@ -20,6 +21,7 @@
 #include <Components/Npc/Crow.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Npc/Shockwave.hpp>
+#include <Components/Obstacle.hpp>
 #include <Components/Particle/SpriteBase.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
 #include <Components/Persistent/ArmedBlinkFreq.hpp>
@@ -101,6 +103,8 @@ void RenderGameSystem::update_compass_left_inset()
 
 void RenderGameSystem::render_game( sf::Time dt, const PathFinding::SpatialHashGridSharedPtr &render_position_grid )
 {
+  m_flood_time += dt;
+
   // re-populate the z-order queue with the latest entity/component data
   PROFILED( s_zorder_queue.refresh( reg(), Utils::calculate_view_bounds( s_world_view ), render_position_grid ) );
 
@@ -295,6 +299,8 @@ void RenderGameSystem::draw_animated_sprite( entt::entity entity )
   if ( render_offset_cmp ) render_rect.position += render_offset_cmp->getOffset();
   // the entity's on-screen bounds, before any mirroring shift below
   const sf::FloatRect body_rect = render_rect;
+  // standing in flood water: sink it (takes over from greyscale)
+  if ( const sf::Shader *submerged = submerged_shader_for( entity, body_rect ) ) shader = submerged;
 
   // a negative scale mirrors the sprite about its origin, so shift it back to mirror it in place
   sf::Vector2f scale{ 1.f, 1.f };
@@ -336,6 +342,123 @@ void RenderGameSystem::draw_animated_sprite( entt::entity entity )
   if ( const auto *burryman_cmp = reg().try_get<Cmp::Npc::Burryman>( entity ) ) render_carried_items( *burryman_cmp, body_rect );
   if ( const auto *crow_cmp = reg().try_get<Cmp::Npc::Crow>( entity ) ) render_carried_items( *crow_cmp, body_rect );
   // if ( is_player and not held_item_behind ) render_held_item( body_rect, facing, held_item_scale, alpha );
+}
+
+bool RenderGameSystem::load_submerged_shader()
+{
+  if ( m_submerged_shader_ok ) return *m_submerged_shader_ok;
+
+  constexpr const char *kVertPath = "res/shaders/Submerged.vert";
+  constexpr const char *kFragPath = "res/shaders/Submerged.frag";
+  m_submerged_shader_ok = false;
+  if ( not sf::Shader::isAvailable() ) { SPDLOG_WARN( "Shaders unavailable, sprites are drawn without sinking into flood water" ); }
+  else if ( not std::filesystem::exists( kVertPath ) or not std::filesystem::exists( kFragPath ) )
+  {
+    SPDLOG_WARN( "Missing {} or {}, sprites are drawn without sinking into flood water", kVertPath, kFragPath );
+  }
+  else if ( not m_submerged_shader.loadFromFile( kVertPath, kFragPath ) )
+  {
+    SPDLOG_WARN( "Failed to load {}, sprites are drawn without sinking into flood water", kFragPath );
+  }
+  else
+  {
+    m_submerged_shader.setUniform( "texture", sf::Shader::CurrentTexture );
+    m_submerged_shader_ok = true;
+  }
+  return *m_submerged_shader_ok;
+}
+
+const sf::Shader *RenderGameSystem::submerged_shader_for( entt::entity entity, const sf::FloatRect &body_rect )
+{
+  //! @brief How a sprite sinks into water of one depth
+  struct Submersion
+  {
+    //! @brief Height of the waterline above the sprite's feet, in world pixels
+    float waterline_px;
+    //! @brief Tint toward the water's colour below the waterline, 0..1
+    float tint;
+    //! @brief Opacity lost below the waterline, 0..1
+    float fade;
+    //! @brief Waterline ripple speed, radians per second
+    float ripple_speed;
+    //! @brief How far the waterline rises and falls, in world pixels
+    float ripple_height_px;
+    //! @brief The water's colour, tinted in below the waterline
+    sf::Glsl::Vec3 water_color;
+  };
+  // the water's greens, as CryptFlood.frag's deep and shallow water
+  constexpr sf::Glsl::Vec3 kDeepWaterColor{ 0.10f, 0.38f, 0.22f };
+  constexpr sf::Glsl::Vec3 kShallowWaterColor{ 0.25f, 0.55f, 0.35f };
+  // the player, NPCs and items: shin-deep in the shallows, past the waist in deep water
+  constexpr Submersion kWaderShallow{
+      .waterline_px = 4.f,
+      .tint = 0.45f,
+      .fade = 0.5f,
+      .ripple_speed = 2.f,
+      .ripple_height_px = 0.6f,
+      .water_color = kDeepWaterColor,
+  };
+  constexpr Submersion kWaderDeep{
+      .waterline_px = 9.f,
+      .tint = 0.7f,
+      .fade = 0.75f,
+      .ripple_speed = 2.f,
+      .ripple_height_px = 0.6f,
+      .water_color = kDeepWaterColor,
+  };
+  // obstacles: the water meets them at the same 3px whatever its depth; deep water just tints them more strongly.
+  // Tinted but never faded: a see-through wall would look like a hole. The water laps against them at half the
+  // waders' ripple frequency and two thirds of their ripple height. Their depth is the water in front of them (the cell
+  // below), so an obstacle edging shallow water takes its lighter green
+  constexpr float kObstacleWaterlinePx = 3.f;
+  constexpr Submersion kObstacleShallow{
+      .waterline_px = kObstacleWaterlinePx,
+      .tint = 0.3f,
+      .fade = 0.f,
+      .ripple_speed = 1.f,
+      .ripple_height_px = 0.4f,
+      .water_color = kShallowWaterColor,
+  };
+  constexpr Submersion kObstacleDeep{
+      .waterline_px = kObstacleWaterlinePx,
+      .tint = 0.7f,
+      .fade = 0.f,
+      .ripple_speed = 1.f,
+      .ripple_height_px = 0.4f,
+      .water_color = kDeepWaterColor,
+  };
+
+  const auto *flood = Utils::get_flood_map( reg() );
+  if ( not flood ) return nullptr;
+
+  const bool is_obstacle = reg().all_of<Cmp::Obstacle>( entity );
+  const bool is_player = reg().all_of<Cmp::Player::Character>( entity );
+  if ( not is_obstacle and not is_player and not reg().any_of<Cmp::Npc::NPC, Cmp::WorldItem>( entity ) ) return nullptr;
+  if ( is_player and Utils::Player::is_flying( reg() ) ) return nullptr;
+
+  const sf::Vector2f feet = Utils::flood_foot_position( body_rect );
+  Cmp::Crypt::FloodDepth depth = flood->depth_at_px( feet );
+  // an obstacle stands at the edge of the water in front of it; at the map's edge, fall back to its own cell
+  if ( is_obstacle )
+  {
+    const Cmp::Crypt::FloodDepth below = flood->depth_at_px( feet + sf::Vector2f{ 0.f, Constants::kGridSizePxF.y } );
+    if ( below != Cmp::Crypt::FloodDepth::NONE ) depth = below;
+  }
+  if ( depth == Cmp::Crypt::FloodDepth::NONE ) return nullptr;
+  if ( not load_submerged_shader() ) return nullptr;
+
+  const bool deep = depth == Cmp::Crypt::FloodDepth::HIGH;
+  const Submersion &sink = is_obstacle ? ( deep ? kObstacleDeep : kObstacleShallow ) : ( deep ? kWaderDeep : kWaderShallow );
+
+  // set now: SFML draws immediately, so each sprite gets its own waterline
+  m_submerged_shader.setUniform( "waterline_y", feet.y + 1.f - sink.waterline_px );
+  m_submerged_shader.setUniform( "water_color", sink.water_color );
+  m_submerged_shader.setUniform( "tint_strength", sink.tint );
+  m_submerged_shader.setUniform( "fade_strength", sink.fade );
+  m_submerged_shader.setUniform( "time", m_flood_time.asSeconds() );
+  m_submerged_shader.setUniform( "ripple_speed", sink.ripple_speed );
+  m_submerged_shader.setUniform( "ripple_height_px", sink.ripple_height_px );
+  return &m_submerged_shader;
 }
 
 void RenderGameSystem::draw_shader_sprite( Cmp::Shader::SpriteOwner &shader_owner )

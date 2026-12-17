@@ -1,4 +1,5 @@
 #include <Components/BurrCount.hpp>
+#include <Components/Crypt/FloodMap.hpp>
 #include <Components/Health.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/Loot.hpp>
@@ -6,6 +7,7 @@
 #include <Components/Npc/Npc.hpp>
 #include <Components/Grave/PlantMultiBlock.hpp>
 #include <Components/Persistent/BurrSlowFactor.hpp>
+#include <Components/Persistent/CryptFloodDeepSlowFactor.hpp>
 #include <Components/Persistent/GrassSlowFactor.hpp>
 #include <Components/Plant/Grass.hpp>
 #include <Components/Position.hpp>
@@ -290,6 +292,27 @@ float get_grass_speed_multiplier( entt::registry &reg, const Cmp::Position &pos 
   // a zero factor means grass blocks the player (see is_blocked_by_grass), so nothing walking in it is slowed
   if ( slow_factor <= 0.f ) return 1.f;
   return is_in_grass( reg, pos ) ? slow_factor : 1.f;
+}
+
+const Cmp::Crypt::FloodMap *get_flood_map( entt::registry &reg )
+{
+  for ( auto [flood_entt, flood_cmp] : reg.view<Cmp::Crypt::FloodMap>().each() )
+  {
+    return &flood_cmp;
+  }
+  return nullptr;
+}
+
+sf::Vector2f flood_foot_position( const sf::FloatRect &rect )
+{
+  return { rect.position.x + ( rect.size.x / 2.f ), rect.position.y + rect.size.y - 1.f };
+}
+
+float get_flood_speed_multiplier( entt::registry &reg, const Cmp::Position &pos )
+{
+  const auto *flood = get_flood_map( reg );
+  if ( not flood or flood->depth_at_px( flood_foot_position( pos ) ) != Cmp::Crypt::FloodDepth::HIGH ) return 1.f;
+  return Sys::PersistSystem::get<Cmp::Persist::CryptFloodDeepSlowFactor>( reg ).get_value();
 }
 
 bool enters_grass( entt::registry &reg, const sf::FloatRect &from, const sf::FloatRect &to )

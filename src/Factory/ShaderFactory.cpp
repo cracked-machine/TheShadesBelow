@@ -1,6 +1,7 @@
 #include <Components/Persistent/DisplayResolution.hpp>
 #include <Factory/ShaderFactory.hpp>
 #include <Shaders/CircularDistortionShader.hpp>
+#include <Shaders/CryptFloodShader.hpp>
 #include <Shaders/DarkModeShader.hpp>
 #include <Shaders/DizzyEchoShader.hpp>
 #include <Shaders/DollyZoomShader.hpp>
@@ -13,6 +14,7 @@
 #include <Shaders/ScreenShudderShader.hpp>
 #include <Shaders/TitleScreenShader.hpp>
 #include <Shaders/TunnelVisionShader.hpp>
+#include <Sprites/FloorMesh.hpp>
 #include <Systems/ShaderSystem.hpp>
 
 namespace Game::Factory::Shader
@@ -59,6 +61,15 @@ void add_grave_damp( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel 
                                                                        map_size_pixel_2u.componentWiseMul( { 2, 2 } ) );
   grave_damp_shader->set_tag( "GraveDamp" );
   shader_sys.add( std::move( grave_damp_shader ), Cmp::ZOrderValue( 30000.f ) );
+}
+
+void add_crypt_flood( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel )
+{
+  sf::Vector2u map_size_pixel_2u( map_size_pixel );
+  auto crypt_flood_shader = std::make_unique<Sprites::CryptFloodShader>( "res/shaders/Generic.vert", "res/shaders/CryptFlood.frag",
+                                                                         map_size_pixel_2u.componentWiseMul( { 2, 2 } ) );
+  crypt_flood_shader->set_tag( "CryptFlood" );
+  shader_sys.add( std::move( crypt_flood_shader ), Cmp::ZOrderValue( Sprites::FloorMesh::kZOrder + 1.f ) );
 }
 
 void add_dark( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel )

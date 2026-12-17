@@ -107,6 +107,8 @@ void CryptScene::on_init()
   auto [map_size_grid, map_size_pixel] = m_scene_data->map_size();
 
   Factory::Shader::add_night_static( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
+  // the Flooded variant's water; inactive in every other crypt, which has no Cmp::Crypt::FloodMap
+  Factory::Shader::add_crypt_flood( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
 
   // Positions reserved from procgen/algorithmic changes. Must exist before generation starts,
   // since room/interior carving and passage caching below query and populate it.

@@ -126,6 +126,19 @@ private:
   //! @return true if the shader is usable, false if sprites should be drawn in colour instead
   bool load_greyscale_shader();
 
+  //! @brief Lazily load res/shaders/Submerged.vert/.frag (sprites standing in the Flooded crypt's water) on first use.
+  //! @return true if the shader is usable, false if sprites should be drawn without sinking into the water
+  bool load_submerged_shader();
+
+  //! @brief The submerged shader, its uniforms set for `entity`, if it stands in flood water (see Cmp::Crypt::FloodMap):
+  //! the player (unless flying), NPCs and world items sink below a waterline that rises with the depth; obstacles are
+  //! tinted (not faded) below a fixed 3px waterline by the depth of the cell below them: lighter and weaker in shallow
+  //! water, darker and stronger in deep water.
+  //! @param entity The entity being drawn
+  //! @param body_rect Its on-screen bounds
+  //! @return The shader to draw it with, or nullptr if it is not in water (or the shader is unavailable)
+  const sf::Shader *submerged_shader_for( entt::entity entity, const sf::FloatRect &body_rect );
+
   //! @brief Draws a shader sprite. Post-process shaders composite everything drawn before them in the queue;
   //! sprite-layer shaders composite a layer of just the player, NPC and world item sprites.
   void draw_shader_sprite( Cmp::Shader::SpriteOwner &shader_owner );
@@ -251,6 +264,13 @@ private:
   sf::Shader m_greyscale_shader;
   //! @brief Result of the lazy greyscale shader load; unset until first use
   std::optional<bool> m_greyscale_shader_ok;
+
+  //! @brief Sinks sprites into the Flooded crypt's water, see submerged_shader_for()
+  sf::Shader m_submerged_shader;
+  //! @brief Result of the lazy submerged shader load; unset until first use
+  std::optional<bool> m_submerged_shader_ok;
+  //! @brief Elapsed time driving the submerged shader's ripple, advanced in render_game()
+  sf::Time m_flood_time{ sf::Time::Zero };
 
   //! @brief The system store, to look up VisibilityMaskRenderSystem.
   Store &m_sys;

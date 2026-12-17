@@ -26,6 +26,7 @@
 #include <Components/Persistent/BurrThrowCooldown.hpp>
 #include <Components/Persistent/CameraSmoothSpeed.hpp>
 #include <Components/Persistent/CobwebSlowFactor.hpp>
+#include <Components/Persistent/CryptFloodDeepSlowFactor.hpp>
 #include <Components/Persistent/CorruptionDamage.hpp>
 #include <Components/Persistent/CorruptionSeed.hpp>
 #include <Components/Persistent/CorruptionSpreadPeriod.hpp>
@@ -435,6 +436,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::StatChangeDisplayDuration>();
     render_setting<Cmp::Persist::GrassSlowFactor>();
     render_setting<Cmp::Persist::CobwebSlowFactor>();
+    render_setting<Cmp::Persist::CryptFloodDeepSlowFactor>();
 
     begin_settings_section( "Weapon Wear Settings" );
 

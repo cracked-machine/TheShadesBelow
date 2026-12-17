@@ -6,6 +6,7 @@
 #include <Components/Cart/Barrel.hpp>
 #include <Components/Crypt/DarkTorch.hpp>
 #include <Components/Crypt/EnteredDoor.hpp>
+#include <Components/Crypt/FloodMap.hpp>
 #include <Components/Crypt/Lever.hpp>
 #include <Components/Crypt/ObjectiveMultiBlock.hpp>
 #include <Components/Crypt/PassageBlock.hpp>
@@ -142,7 +143,7 @@ RegistryTransfer::RegCopy RegistryTransfer::copy_reg( IScene &scene, Scene::RegC
       // Skip transfer on deny list components
       if ( source_registry.any_of<Cmp::Obstacle, Cmp::Armable, Cmp::WorldTile, Cmp::Npc::NoPathFinding, Cmp::FootStepTimer, Cmp::FootStepAlpha,
                                   Cmp::Crypt::RoomOpen, Cmp::Crypt::RoomClosed, Cmp::Crypt::RoomStart, Cmp::Crypt::RoomEnd, Cmp::Crypt::PassageBlock,
-                                  Cmp::Crypt::Lever, Cmp::Crypt::ObjectiveMultiBlock, Cmp::Crypt::DarkTorch, Cmp::Player::ArrowCompass, Cmp::PlantMultiBlock, Cmp::Health,
+                                  Cmp::Crypt::Lever, Cmp::Crypt::ObjectiveMultiBlock, Cmp::Crypt::DarkTorch, Cmp::Crypt::FloodMap, Cmp::Player::ArrowCompass, Cmp::PlantMultiBlock, Cmp::Health,
                                   Cmp::Plant::Grass>( entity ) )
       {
         skipped_cmp++;
