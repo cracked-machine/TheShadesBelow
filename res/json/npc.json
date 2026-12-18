@@ -273,6 +273,63 @@
       { "collision_action":   { "health": -4, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }}
     ]
   },
+  "npc.maggot": {
+    "sprites": [ "sprite.maggot"],
+    "lerpspeed": 1.0,
+    "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 100, "gun": 100 },
+    "damage_to_weapon": { "pickaxe": 0, "axe": 0, "shovel": 1, "bow": 0, "gun": 0 },
+    "damage_from_hazard": { "plant_embers": 100, "lava_particle": 100, "sinkhole": 100, "corruption": 10, "grave_damp": 10 },
+    "damage_from_plants": true,
+    "ignore_dowsingrod": false,
+    "movement": { "compass": "cardinal", "grass_slowdown": 0.0 },
+    "facing": { "moving": "target", "stationary": "target" },
+    "actions": [
+      { "destroy_action":     { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0,
+                                "sfx": { "oneshot": "tick_hit", "final": "tick_final" } }},
+      { "spawn_action":       { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "proximity_action":   { "health": 0, "fear": 1, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 5 }},
+      { "projectile_action":  { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "collision_action":   { "health": -4, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }}
+    ]
+  },
+  "npc.slug": {
+    "sprites": [ "sprite.slug"],
+    "lerpspeed": 1.0,
+    "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 100, "gun": 100 },
+    "damage_to_weapon": { "pickaxe": 0, "axe": 0, "shovel": 1, "bow": 0, "gun": 0 },
+    "damage_from_hazard": { "plant_embers": 100, "lava_particle": 100, "sinkhole": 100, "corruption": 10, "grave_damp": 10 },
+    "damage_from_plants": true,
+    "ignore_dowsingrod": false,
+    "movement": { "compass": "cardinal", "grass_slowdown": 0.0 },
+    "facing": { "moving": "target", "stationary": "target" },
+    "actions": [
+      { "destroy_action":     { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0,
+                                "sfx": { "oneshot": "tick_hit", "final": "tick_final" } }},
+      { "spawn_action":       { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "proximity_action":   { "health": 0, "fear": 1, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 5 }},
+      { "projectile_action":  { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "collision_action":   { "health": -4, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }}
+    ]
+  },
+  "npc.rat": {
+    "sprites": [ "sprite.rat"],
+    "lerpspeed": 1.0,
+    "damage_from_weapon": { "pickaxe": 0, "axe": 0, "shovel": 50, "bow": 100, "gun": 100 },
+    "damage_to_weapon": { "pickaxe": 0, "axe": 0, "shovel": 1, "bow": 0, "gun": 0 },
+    "damage_from_hazard": { "plant_embers": 100, "lava_particle": 100, "sinkhole": 100, "corruption": 10, "grave_damp": 10 },
+    "damage_from_plants": true,
+    "ignore_dowsingrod": false,
+    "movement": { "compass": "cardinal", "grass_slowdown": 0.0 },
+    "facing": { "moving": "target", "stationary": "target" },
+    "actions": [
+      { "destroy_action":     { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0,
+                                "sfx": { "oneshot": "tick_hit", "final": "tick_final" } }},
+      { "spawn_action":       { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "proximity_action":   { "health": 0, "fear": 1, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 5 }},
+      { "projectile_action":  { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }},
+      { "collision_action":   { "health": -4, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0 }}
+    ]
+  },
   "npc.wisp": {
     "sprites": [ "sprite.wisp.east",  "sprite.wisp.west"],
     "lerpspeed": 1.5,

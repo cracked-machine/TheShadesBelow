@@ -3465,6 +3465,48 @@
         }
       }
     },
+    "sprite.maggot": {
+      "spritesheet": {
+        "displayname": "Maggot",
+        "texture_path": "res/textures/npcmagoot.png",
+        "sprite_indices": [0, 1, 2, 3],
+        "walking_collision_mask": [true],
+        "indices_per_sequence": 4,
+        "framerate": 3,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.slug": {
+      "spritesheet": {
+        "displayname": "Slug",
+        "texture_path": "res/textures/npcslug.png",
+        "sprite_indices": [0, 1, 2, 3],
+        "walking_collision_mask": [true],
+        "indices_per_sequence": 4,
+        "framerate": 3,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.rat": {
+      "spritesheet": {
+        "displayname": "Rat",
+        "texture_path": "res/textures/npcrat.png",
+        "sprite_indices": [0, 1, 2, 3],
+        "walking_collision_mask": [true],
+        "indices_per_sequence": 4,
+        "framerate": 3,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
     "sprite.ui.icons": {
       "spritesheet": {
         "displayname": "sprite.ui.icons",
