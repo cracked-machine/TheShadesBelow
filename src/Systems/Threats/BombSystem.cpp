@@ -28,6 +28,7 @@
 #include <Components/Position.hpp>
 #include <Components/Stats/BaseAction.hpp>
 #include <Components/ZOrderValue.hpp>
+#include <Events/DestroyPlantEvent.hpp>
 #include <Events/DestroyLootContainerEvent.hpp>
 #include <Events/DestroyitemEvent.hpp>
 #include <Events/DestroyNpcEvent.hpp>
@@ -149,6 +150,20 @@ void BombSystem::update( sf::Time dt )
     Cmp::Position armed_pos_cmp = *armed_pos_cmp_ptr;
     bool is_epicenter = ( armed_cmp_ptr->m_epicenter == Cmp::Armed::EpiCenter::YES );
     const int blast_radius = armed_cmp_ptr->m_blast_radius;
+
+    // destroy plants caught in a detonating cell outright, segments and all: leaving them standing (even burning)
+    // would show the cell as detonated while their segments still block it. Reserved plant cells outside the
+    // epicentre only got a marker above, so those plants are just set alight. Collect first: the handler destroys
+    // the plant and its segment entities.
+    std::vector<entt::entity> detonated_plants;
+    for ( auto [plant_entt, plant_mb_cmp] : reg().view<Cmp::PlantMultiBlock>().each() )
+    {
+      if ( armed_pos_cmp.findIntersection( plant_mb_cmp ) ) detonated_plants.push_back( plant_entt );
+    }
+    for ( entt::entity plant_entt : detonated_plants )
+    {
+      get_systems_event_queue().trigger( Events::DestroyPlantEvent( plant_entt ) );
+    }
 
     // exhume every closed grave within the blast radius. Snapshot first: the handlers spawn loot/NPCs and can
     // arm further grave bombs, all of which reallocate the pools a live view would iterate.
@@ -283,6 +298,23 @@ void BombSystem::update( sf::Time dt )
 
     // finally delete the armed component
     Factory::Bomb::destroy_armed( reg(), armed_entt );
+
+    // Reserved and hazard cells are never detonated, only marked (see place_concentric_bomb_pattern()), and that has
+    // to hold for an epicentre that lands on one too, e.g. a bomb centred on a grave. A detonated decal there would show
+    // the cell as cleared while the grave segment still blocks. (Plants on the cell were destroyed above, which
+    // released their reservation.)
+    // The epicentre was a bare entity created just to hold the bomb, so it has nothing left to show.
+    if ( is_epicenter and not reg().all_of<Cmp::WorldItem>( armed_entt ) )
+    {
+      const bool on_reserved_cell = reserved_sm and not reserved_sm->at( armed_pos_cmp ).empty();
+      const auto hazard_sm = m_hazard_sm.lock();
+      const bool on_hazard_cell = hazard_sm and not hazard_sm->at( armed_pos_cmp ).empty();
+      if ( on_reserved_cell or on_hazard_cell )
+      {
+        reg().destroy( armed_entt );
+        continue;
+      }
+    }
 
     // Replace the armed position with a detonated sprite for visual effect - make sure its z-order is furthest back,
     // but skip if a detonated entity already occupies this position (e.g. overlapping blast patterns)

@@ -49,6 +49,7 @@ struct AnimData;
 class WorldItem;
 } // namespace Game::Cmp
 
+namespace Game::Cmp::Grave { struct TripWire; }
 namespace Game::Cmp::Hazard { struct SinkholeCorners; }
 
 namespace Game::Cmp::Npc { struct Burryman; struct Crow; }
@@ -221,6 +222,10 @@ private:
   //! @param main_thickness Thickness of the main line
   //! @param aux_thickness Thickness of the branch lines
   void render_fractal_curve( const Cmp::FractalCurve &curve );
+
+  //! @brief Draw a grave trip wire as a single pixel line (Cmp::Persist::GraveTripWireColour) between its two graves. Drawn from render_zorder_queue().
+  //! @param wire
+  void render_trip_wire( const Cmp::Grave::TripWire &wire );
 
   //! @brief Used by GraveyardScene when player is struck by lightning
   void render_lightning_strike( sf::Time dt );

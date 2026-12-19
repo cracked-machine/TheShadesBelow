@@ -88,6 +88,14 @@ public:
   void gen_graveyard_exterior_multiblocks( const Scene::SceneData &scene_data, std::span<const sf::Vector2f> crypt_positions,
                                            std::optional<sf::Vector2f> healing_pos, std::optional<sf::Vector2f> ruin_pos );
 
+  //! @brief String trip wires (Cmp::Grave::TripWire) between pairs of nearby graves. Two graves are a candidate pair
+  //!        when they line up horizontally or vertically (their footprints overlap on the other axis) and the gap between
+  //!        their footprints is 1 to Cmp::Persist::GraveTripWireMaxGap cells. Candidates are shuffled and picked greedily
+  //!        so each grave is in at most one wire. Each pair is then kept with a Cmp::Persist::GraveTripWireChance percent
+  //!        chance. A max gap or chance of 0 disables trip wires.
+  //! @param graves The grave multiblock entities to pair up.
+  void gen_grave_trip_wires( std::span<const entt::entity> graves );
+
   //! @brief Find a valid spawn location for a large obstacle given a seed.
   //! @param ms Sprite sheet of the object being placed, used to size its collision hitbox
   //! @param seed Seed for the random position search

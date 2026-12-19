@@ -1,5 +1,6 @@
 #include <Components/AnimData.hpp>
 #include <Components/Armed.hpp>
+#include <Components/Grave/TripWire.hpp>
 #include <Components/Inventory/PlayerInventorySlot.hpp>
 #include <Components/NoRender.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
@@ -33,6 +34,8 @@ void ZOrderQueue::refresh( entt::registry &reg, sf::FloatRect view_bounds, const
   PROFILED( queue_all<Cmp::School::VisibilityMask>( reg ) );
   // inventory slots only have a zorder when they draw something in the world, e.g. dowsing rod guide lines
   PROFILED( queue_all<Cmp::PlayerInventorySlot>( reg ) );
+  // grave trip wires are lines with no Position (and there are few of them), so no visibility test
+  PROFILED( queue_all<Cmp::Grave::TripWire>( reg ) );
   PROFILED( queue_positioned( reg, view_bounds, render_position_grid ) );
   // armed tiles with no sprite (open ground, Cmp::BlastMarker): queue_positioned() only takes sprites
   PROFILED( queue_unsprited_armed( reg, view_bounds ) );

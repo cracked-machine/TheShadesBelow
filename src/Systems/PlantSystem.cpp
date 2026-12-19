@@ -70,6 +70,8 @@ namespace
 {
 //! @brief Tag of the torn-strands burst a shovel leaves when it destroys a cobweb
 constexpr std::string_view kCobwebStrandsTag = "ruin.cobweb.particle.strands";
+//! @brief Tag of a burning plant's ash pile. Tagged with the plant's UUID like its flame, but outlives the plant.
+constexpr std::string_view kAshPileTag = "graveyard.plant.particle.ash";
 } // namespace
 
 PlantSystem::PlantSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
@@ -116,6 +118,22 @@ void PlantSystem::on_destroy_plant_event( const Events::DestroyPlantEvent &event
   const auto plant_entt = event.m_plant_entity;
   if ( not reg().valid( plant_entt ) or not reg().all_of<Cmp::PlantMultiBlock, Cmp::UUID>( plant_entt ) ) return;
   const auto plant_uuid_cmp = reg().get<Cmp::UUID>( plant_entt );
+
+  // a plant destroyed while still burning (e.g. caught in a bomb blast) never reaches the burnt-out branch of
+  // update_burning_plants(), so tidy up its fire here: destroy its flame and stop (but keep) its ash pile
+  if ( reg().all_of<Cmp::Plant::BurningTimer>( plant_entt ) )
+  {
+    if ( const auto *burn_item = reg().try_get<Cmp::WorldItem>( plant_entt ) ) stop_action_loop_sfx( burn_item->get_action<Cmp::BurnAction>().sfx() );
+    std::vector<entt::entity> flames;
+    for ( auto [ps_owner_entt, ps_owner_cmp, ps_owner_uuid] : reg().view<Cmp::Particle::SpriteOwner, Cmp::UUID>().each() )
+    {
+      if ( ps_owner_uuid != plant_uuid_cmp or not ps_owner_cmp.sprite ) continue;
+      if ( ps_owner_cmp.sprite->get_tag() == kAshPileTag ) { ps_owner_cmp.sprite->stop(); }
+      else { flames.push_back( ps_owner_entt ); }
+    }
+    for ( auto flame_entt : flames )
+      reg().destroy( flame_entt );
+  }
 
   auto npc_navmesh = m_npc_navmesh.lock();
   auto player_navmesh = m_player_navmesh.lock();
@@ -458,7 +476,6 @@ void PlantSystem::try_burn_plant()
 
 void PlantSystem::update_burning_plants( sf::Time dt )
 {
-  static const std::string kAshPileTag = "graveyard.plant.particle.ash";
   static const std::string kPlantFireTag = "graveyard.plant.particle.flame";
   static const std::string kPlantSmokeTag = "graveyard.plant.particle.smoke";
 
@@ -552,7 +569,7 @@ void PlantSystem::update_burning_plants( sf::Time dt )
         // A cobweb burns away to nothing: no ash pile.
         if ( not reg().all_of<Cmp::Ruin::Cobweb>( plant_entt ) )
         {
-          Factory::Particle::add_ashpile( reg(), kAshPileTag, plant_uuid, ash_emitter_pos, plant_cmp.position.y + 1, ash_scale, ash_particle_size,
+          Factory::Particle::add_ashpile( reg(), std::string( kAshPileTag ), plant_uuid, ash_emitter_pos, plant_cmp.position.y + 1, ash_scale, ash_particle_size,
                                           ash_particle_speed, ash_particle_count );
         }
       }

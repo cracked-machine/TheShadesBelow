@@ -11,6 +11,7 @@
 #include <Components/Crypt/FloodMap.hpp>
 #include <Components/Crypt/RoomLavaPit.hpp>
 #include <Components/FractalCurve.hpp>
+#include <Components/Grave/TripWire.hpp>
 #include <Components/Greyscale.hpp>
 #include <Components/Hazard/SinkholeCorners.hpp>
 #include <Components/Inventory/DowsingTarget.hpp>
@@ -27,6 +28,7 @@
 #include <Components/Persistent/ArmedBlinkFreq.hpp>
 #include <Components/Persistent/CameraSmoothSpeed.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
+#include <Components/Persistent/GraveTripWireColour.hpp>
 #include <Components/Persistent/HeldItemOffset.hpp>
 #include <Components/Persistent/HeldItemRotation.hpp>
 #include <Components/Persistent/HeldItemRotationSouth.hpp>
@@ -45,6 +47,7 @@
 #include <Components/Shader/SpriteOwner.hpp>
 #include <Components/Village/VisibilityMask.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
+#include <SFML/Graphics/VertexArray.hpp>
 #include <SFML/Graphics/CircleShape.hpp>
 #include <Shaders/IShaderSprite.hpp>
 #include <Sprites/FloorMesh.hpp>
@@ -164,6 +167,7 @@ void RenderGameSystem::render_zorder_queue()
     }
 
     else if ( const auto *floor_mesh = reg().try_get<Sprites::FloorMesh>( entity ) ) { PROFILED( draw_floor_mesh( *floor_mesh ) ); }
+    else if ( const auto *trip_wire = reg().try_get<Cmp::Grave::TripWire>( entity ) ) { PROFILED( render_trip_wire( *trip_wire ) ); }
     else if ( const auto *mask_cmp = reg().try_get<Cmp::Village::VisibilityMask>( entity ) )
     {
       PROFILED( m_sys.find<Store::Type::VisibilityMaskRenderSystem>().draw( *mask_cmp ) );
@@ -794,6 +798,17 @@ void RenderGameSystem::render_fractal_curve( const Cmp::FractalCurve &curve )
     const auto thickness = seg.is_main ? curve.m_main_line_thickness : curve.m_aux_line_thickness;
     draw_screen( Utils::Maths::thick_line_rect( world_to_screen( seg.start ), world_to_screen( seg.end ), color, thickness ) );
   }
+}
+
+void RenderGameSystem::render_trip_wire( const Cmp::Grave::TripWire &wire )
+{
+  // read every frame, so a colour change in the settings menu shows at once
+  const sf::Color colour = Sys::PersistSystem::get<Cmp::Persist::GraveTripWireColour>( reg() );
+  // SFML draws sf::PrimitiveType::Lines as 1 pixel hairlines
+  sf::VertexArray line( sf::PrimitiveType::Lines, 2 );
+  line[0] = sf::Vertex{ wire.start, colour };
+  line[1] = sf::Vertex{ wire.end, colour };
+  draw_world( line );
 }
 
 void RenderGameSystem::render_lightning_strike( sf::Time dt )

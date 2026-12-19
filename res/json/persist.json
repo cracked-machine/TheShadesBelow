@@ -692,6 +692,31 @@
     "detail": "Grave Cluster Grid Size",
     "format": "%d"
   },
+  "GraveTripWireMaxGap": {
+    "type": "int",
+    "value": 2,
+    "min_value": 0,
+    "max_value": 10,
+    "detail": "Grave trip wire: max gap between graves (cells, 0 = off)",
+    "format": "%d"
+  },
+  "GraveTripWireChance": {
+    "type": "int",
+    "value": 50,
+    "min_value": 0,
+    "max_value": 100,
+    "detail": "Grave trip wire: chance (%) each paired wire is kept",
+    "format": "%d"
+  },
+  "GraveTripWireColour": {
+    "type": "sf::Color",
+    "value" : {
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    }
+  },
   "VillageBuildingMaxCount": {
     "type": "int",
     "value": 100,

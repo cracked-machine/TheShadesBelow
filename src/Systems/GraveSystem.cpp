@@ -5,6 +5,7 @@
 #include <Components/Grave/Exhumed.hpp>
 #include <Components/Grave/KeyGrave.hpp>
 #include <Components/Grave/MultiBlock.hpp>
+#include <Components/Grave/TripWire.hpp>
 #include <Components/Inventory/BlastProof.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/Particle/GraveHaloParticleSprite.hpp>
@@ -16,6 +17,7 @@
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/RectBounds.hpp>
+#include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/SelectedPosition.hpp>
 #include <Components/Stats/SpawnAction.hpp>
 #include <Components/UUID.hpp>
@@ -56,6 +58,7 @@ void GraveSystem::update()
 {
   // must run before the digging early-outs below: the flute is not a digging tool
   update_grave_halo_particles();
+  update_trip_wires();
 
   // consume the dig request on the frame it arrives: leaving it latched across the early-outs below would
   // land a hit on a grave once the cooldown expires, long after the click that was aimed at something else
@@ -94,6 +97,39 @@ void GraveSystem::update()
     // continuing to iterate afterward would be undefined behaviour. Only one grave can match the mouse position
     // at a time anyway, so stop here rather than advancing the now-possibly-invalidated iterator.
 
+    break;
+  }
+}
+
+void GraveSystem::update_trip_wires()
+{
+  auto wire_view = reg().view<Cmp::Grave::TripWire>();
+  if ( wire_view.empty() or Utils::Player::is_flying( reg() ) ) return;
+  // collision detection toggled off (F1): the player passes through wires without tripping them
+  if ( not Utils::scene_setting<Cmp::SceneSettings::CollisionDetection>( reg() ).enabled ) return;
+
+  // reduce/centre the player hitbox, so brushing past the end of a wire doesn't set it off
+  sf::FloatRect player_hitbox = Utils::Player::get_position( reg() );
+  player_hitbox.position += player_hitbox.size * 0.25f;
+  player_hitbox.size *= 0.5f;
+
+  for ( auto [wire_entt, wire_cmp] : wire_view.each() )
+  {
+    if ( not Utils::Maths::segment_intersects_rect( wire_cmp.start, wire_cmp.end, player_hitbox ) ) continue;
+
+    const sf::Vector2f midpoint = wire_cmp.midpoint();
+    SPDLOG_INFO( "Player tripped the wire between graves {} and {}", static_cast<uint32_t>( wire_cmp.grave_a ),
+                 static_cast<uint32_t>( wire_cmp.grave_b ) );
+    reg().destroy( wire_entt );
+
+    // a cell centred on the midpoint, for BombSystem::arm_grave_bomb() to snap its epicentre to. It only needs the
+    // position while the event is handled (synchronously), it arms its own epicentre entity.
+    auto epicentre_entt = reg().create();
+    reg().emplace<Cmp::Position>( epicentre_entt, midpoint - ( Constants::kGridSizePxF * 0.5f ), Constants::kGridSizePxF );
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::TRIGGER_BOMB, epicentre_entt ) );
+    reg().destroy( epicentre_entt );
+
+    // arming the bomb created entities, which can reallocate the pools this view iterates: one wire per frame
     break;
   }
 }

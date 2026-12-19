@@ -55,6 +55,9 @@
 #include <Components/Persistent/GrassSpawnChance.hpp>
 #include <Components/Persistent/GraveClusterExternalPadding.hpp>
 #include <Components/Persistent/GraveClusterGridSize.hpp>
+#include <Components/Persistent/GraveTripWireChance.hpp>
+#include <Components/Persistent/GraveTripWireColour.hpp>
+#include <Components/Persistent/GraveTripWireMaxGap.hpp>
 #include <Components/Persistent/GraveNumMultiplier.hpp>
 #include <Components/Persistent/GraveDropBloodRank.hpp>
 #include <Components/Persistent/GraveDropBombTrapRank.hpp>
@@ -297,6 +300,9 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::GraveDropTalismanRank>();
   add_component<Cmp::Persist::GraveDropGraveDampRank>();
   add_component<Cmp::Persist::GraveClusterGridSize>();
+  add_component<Cmp::Persist::GraveTripWireMaxGap>();
+  add_component<Cmp::Persist::GraveTripWireChance>();
+  add_component<Cmp::Persist::GraveTripWireColour>();
   add_component<Cmp::Persist::GraveClusterExternalPadding>();
   add_component<Cmp::Persist::VillageBuildingMaxCount>();
   add_component<Cmp::Persist::VillageBuildingMinArea>();

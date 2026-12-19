@@ -52,6 +52,11 @@ private:
 
   void update_grave_halo_particles();
 
+  //! @brief Set off the first Cmp::Grave::TripWire the player is crossing: removes the wire and triggers a grave bomb
+  //! (Events::PlayerActionEvent::GameActions::TRIGGER_BOMB) centred on the wire's midpoint. A flying player can't trip them, and
+  //! nothing trips them while collision detection is disabled (Cmp::SceneSettings::CollisionDetection, F1).
+  void update_trip_wires();
+
   //! @brief Apply one dig hit: reduce tool wear and grave hp, then play the hit sound or open the grave
   //! @param grave_entity
   //! @param grave_cmp

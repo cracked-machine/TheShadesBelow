@@ -55,6 +55,9 @@
 #include <Components/Persistent/GrassSpawnChance.hpp>
 #include <Components/Persistent/GraveClusterExternalPadding.hpp>
 #include <Components/Persistent/GraveClusterGridSize.hpp>
+#include <Components/Persistent/GraveTripWireChance.hpp>
+#include <Components/Persistent/GraveTripWireColour.hpp>
+#include <Components/Persistent/GraveTripWireMaxGap.hpp>
 #include <Components/Persistent/GraveNumMultiplier.hpp>
 #include <Components/Persistent/GraveDropBloodRank.hpp>
 #include <Components/Persistent/GraveDropBombTrapRank.hpp>
@@ -608,6 +611,9 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
       }
     }
     render_setting<Cmp::Persist::GraveClusterGridSize>();
+    render_setting<Cmp::Persist::GraveTripWireMaxGap>();
+    render_setting<Cmp::Persist::GraveTripWireChance>();
+    render_setting<Cmp::Persist::GraveTripWireColour>();
     render_setting<Cmp::Persist::GrassSpawnChance>();
     render_setting<Cmp::Persist::GraveClusterExternalPadding>();
     render_setting<Cmp::Persist::VillageBuildingMaxCount>();

@@ -12,6 +12,7 @@
 #include <Components/Grave/KeyGrave.hpp>
 #include <Components/Grave/MultiBlock.hpp>
 #include <Components/Grave/Segment.hpp>
+#include <Components/Grave/TripWire.hpp>
 #include <Components/Horse/MultiBlock.hpp>
 #include <Components/Horse/Segment.hpp>
 #include <Components/LevelComplete/TableMultiBlock.hpp>
@@ -24,6 +25,8 @@
 #include <Components/Persistent/GrassSpawnChance.hpp>
 #include <Components/Persistent/GraveClusterExternalPadding.hpp>
 #include <Components/Persistent/GraveClusterGridSize.hpp>
+#include <Components/Persistent/GraveTripWireChance.hpp>
+#include <Components/Persistent/GraveTripWireMaxGap.hpp>
 #include <Components/Persistent/GraveDropBloodRank.hpp>
 #include <Components/Persistent/GraveDropBombTrapRank.hpp>
 #include <Components/Persistent/GraveDropCadaverRank.hpp>
@@ -57,6 +60,7 @@
 #include <Components/Spring/HealingSpringSegment.hpp>
 #include <Components/UUID.hpp>
 #include <Components/Wall.hpp>
+#include <Components/ZOrderValue.hpp>
 #include <Events/CreateItemEvent.hpp>
 #include <Events/CreateNpcEvent.hpp>
 #include <Events/CreatePlantEvent.hpp>
@@ -587,6 +591,7 @@ void LevelGenerator::gen_graveyard_exterior_multiblocks( const Scene::SceneData 
 
     std::map<Cmp::Grave::Consequence::Type, int> grave_consequences_distribution;
     std::size_t placed_num_graves = 0;
+    std::vector<entt::entity> all_grave_entts;
     for ( std::size_t quadrant = 0; quadrant < m_grave_cluster_padding.size(); ++quadrant )
     {
       // quadrant index is right + 2 * bottom, see SceneData::quadrant_of()
@@ -673,6 +678,7 @@ void LevelGenerator::gen_graveyard_exterior_multiblocks( const Scene::SceneData 
               }
               quadrant_graves++;
               quadrant_grave_entts.push_back( mb_entt );
+              all_grave_entts.push_back( mb_entt );
 
               placed_first_col = std::min( placed_first_col, slot_col );
               placed_first_row = std::min( placed_first_row, slot_row );
@@ -703,7 +709,98 @@ void LevelGenerator::gen_graveyard_exterior_multiblocks( const Scene::SceneData 
     }
     SPDLOG_INFO( "Added {} graves", placed_num_graves );
     SPDLOG_INFO( "Grave Consequences dist at current luck: {}", grave_consequences_distribution );
+    gen_grave_trip_wires( all_grave_entts );
   }
+}
+
+void LevelGenerator::gen_grave_trip_wires( std::span<const entt::entity> graves )
+{
+  const int max_gap = Sys::PersistSystem::get<Cmp::Persist::GraveTripWireMaxGap>( reg() ).get_value();
+  const int keep_chance_pct = std::clamp( Sys::PersistSystem::get<Cmp::Persist::GraveTripWireChance>( reg() ).get_value(), 0, 100 );
+  if ( max_gap <= 0 or keep_chance_pct <= 0 ) return;
+
+  // grave footprints in grid cells: [first, end) on each axis
+  struct Footprint
+  {
+    entt::entity entt;
+    sf::Vector2i first;
+    sf::Vector2i end;
+    sf::Vector2f centre;
+  };
+  std::vector<Footprint> footprints;
+  footprints.reserve( graves.size() );
+  for ( auto grave_entt : graves )
+  {
+    const auto *grave_cmp = reg().try_get<Cmp::Grave::MultiBlock>( grave_entt );
+    if ( not grave_cmp ) continue;
+    const sf::Vector2i first( static_cast<int>( std::round( grave_cmp->position.x / Constants::kGridSizePxF.x ) ),
+                              static_cast<int>( std::round( grave_cmp->position.y / Constants::kGridSizePxF.y ) ) );
+    const sf::Vector2i size( static_cast<int>( std::round( grave_cmp->size.x / Constants::kGridSizePxF.x ) ),
+                             static_cast<int>( std::round( grave_cmp->size.y / Constants::kGridSizePxF.y ) ) );
+    footprints.push_back( Footprint{ .entt = grave_entt, .first = first, .end = first + size, .centre = grave_cmp->getCenter() } );
+  }
+
+  // gap in cells from footprint a to footprint b along one axis (b after a), or nullopt when they don't line up on the other axis
+  const auto aligned_gap = []( const Footprint &a, const Footprint &b, bool horizontal ) -> std::optional<int>
+  {
+    const int along = horizontal ? 0 : 1;
+    const int across = horizontal ? 1 : 0;
+    const auto axis = []( const sf::Vector2i &v, int i ) { return i == 0 ? v.x : v.y; };
+    const bool overlap = axis( a.first, across ) < axis( b.end, across ) and axis( b.first, across ) < axis( a.end, across );
+    if ( not overlap ) return std::nullopt;
+    return axis( b.first, along ) - axis( a.end, along );
+  };
+
+  std::vector<std::pair<std::size_t, std::size_t>> candidates;
+  for ( std::size_t i = 0; i < footprints.size(); ++i )
+  {
+    for ( std::size_t j = 0; j < footprints.size(); ++j )
+    {
+      if ( i == j ) continue;
+      // only test b to the right of / below a, so each pair is found once
+      for ( bool horizontal : { true, false } )
+      {
+        const auto gap = aligned_gap( footprints[i], footprints[j], horizontal );
+        if ( gap and *gap >= 1 and *gap <= max_gap ) candidates.emplace_back( i, j );
+      }
+    }
+  }
+
+  Cmp::RandomInt wire_rng( 0, 1 );
+  std::ranges::shuffle( candidates, wire_rng );
+
+  // pair first, then roll each pair against the keep chance. Rolling while pairing would let a rejected pair free its
+  // graves for another pair, so far more than keep_chance_pct of the wires would survive.
+  std::unordered_set<entt::entity> used_graves;
+  std::vector<std::pair<std::size_t, std::size_t>> paired;
+  for ( const auto &[i, j] : candidates )
+  {
+    const auto &a = footprints[i];
+    const auto &b = footprints[j];
+    if ( used_graves.contains( a.entt ) or used_graves.contains( b.entt ) ) continue;
+    used_graves.insert( a.entt );
+    used_graves.insert( b.entt );
+    paired.emplace_back( i, j );
+  }
+
+  Cmp::RandomInt keep_roll( 1, 100 );
+  std::size_t wire_count = 0;
+  // floor decal level: above the floor (-16), detonation decals (-14) and dowsing guide lines (-12), below footsteps (-8)
+  // and every sprite, so the graves cover the wire's ends
+  constexpr float kTripWireZOrder = -10.f;
+  for ( const auto &[i, j] : paired )
+  {
+    if ( keep_roll.gen() > keep_chance_pct ) continue;
+    const auto &a = footprints[i];
+    const auto &b = footprints[j];
+
+    auto wire_entt = reg().create();
+    reg().emplace<Cmp::Grave::TripWire>( wire_entt, a.centre, b.centre, a.entt, b.entt );
+    reg().emplace<Cmp::ZOrderValue>( wire_entt, kTripWireZOrder );
+    wire_count++;
+  }
+  SPDLOG_INFO( "Added {} grave trip wires ({} paired of {} candidate pairs, max gap {}, keep chance {}%)", wire_count, paired.size(),
+               candidates.size(), max_gap, keep_chance_pct );
 }
 
 template <typename MULTIBLOCK, typename MBSEGMENT>
