@@ -243,9 +243,8 @@ void ShockwaveSystem::check_shockwave_obstacle_collision( [[maybe_unused]] entt:
 
   for ( auto [obstacle_entity, obstacle_cmp, obstacle_pos, sprite_anim] : obstacle_view.each() )
   {
-    // Check if this is the specific obstacle type and index we care about
-    if ( ( sprite_anim.m_sprite_type == "sprite.crypt.wall.int.main" && sprite_anim.getFrameIndexOffset() == 1 ) or
-         ( sprite_anim.m_sprite_type == "sprite.crypt.wall.int.main" && sprite_anim.getFrameIndexOffset() == 0 ) )
+    // every crypt interior wall: interior, border and rotten (see CryptSystem::kRottenWallSpriteIdx)
+    if ( sprite_anim.m_sprite_type == "sprite.crypt.wall.int.main" )
     {
       sf::FloatRect obstacle_rect( obstacle_pos.position, obstacle_pos.size );
 

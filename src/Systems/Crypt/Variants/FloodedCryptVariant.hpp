@@ -11,6 +11,9 @@ namespace Game::Sys::Crypt
 //! speed) and blobs of deep water (FloodDepth::HIGH), which slow the player and NPCs by
 //! Cmp::Persist::CryptFloodDeepSlowFactor. The depths are kept in a Cmp::Crypt::FloodMap, drawn by
 //! Sprites::CryptFloodShader; sprites standing in the water sink into it by its depth (see RenderGameSystem).
+//! Every open room has kRottenWallsPerRoom rotten walls (Cmp::Crypt::RottenWall) on its border, which crumble as the
+//! player comes near and release a slug, maggot or rat (see Sys::CryptSystem::crumble_nearby_rotten_walls()). They
+//! are the crypt's only NPCs, apart from the exit wave.
 class FloodedCryptVariant : public FixedCryptVariant
 {
 public:
@@ -22,7 +25,17 @@ public:
   //! @param map_size_grid Map size in grid cells
   void generate( sf::Vector2u map_size_grid ) override;
 
+  //! @brief As FixedCryptVariant, then crumble any rotten wall the player is near
+  //! @param dt Time elapsed since the last frame
+  void update( sf::Time dt ) override;
+
+protected:
+  //! @brief Place the rotten walls, once the passages and navmesh are settled
+  void on_passages_connected() override;
+
 private:
+  //! @brief Rotten walls placed on each open room's border
+  static constexpr int kRottenWallsPerRoom{ 2 };
   //! @brief Noise value above which a cell is deep water: around a third of the map
   static constexpr float kHighWaterThreshold{ 0.58f };
   //! @brief Spacing in grid cells of the coarse noise lattice: roughly the size of a deep-water blob

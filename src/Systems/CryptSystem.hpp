@@ -37,6 +37,14 @@ public:
     BORDER = 1
   };
 
+  //! @brief Frame of "sprite.crypt.wall.int.main"/".cap" drawing a rotten wall (Cmp::Crypt::RottenWall), after the
+  //! RoomWallType frames
+  static constexpr std::size_t kRottenWallSpriteIdx{ 2 };
+
+  //! @brief How close the player must come to a rotten wall to make it crumble: their hitbox scaled to this many grid
+  //! cells (see Utils::Player::is_player_near()), i.e. within about a cell
+  static constexpr float kRottenWallTriggerScale{ 3.f };
+
   //! @brief Construct a new Crypt System object
   //! @param reg
   //! @param window
@@ -201,6 +209,17 @@ public:
   //! @brief Slow the player while they stand on an intact cobweb, playing the cobweb movement sound.
   void check_cobweb_slowdown();
 
+  //! @brief Turn up to `per_room` random border walls of every open room into rotten walls (Cmp::Crypt::RottenWall,
+  //! drawn with kRottenWallSpriteIdx, cap included). Only walls with walkable floor of the room beside them, so the
+  //! player can reach them; corners are skipped. Call once the passage network has settled.
+  //! @param per_room Rotten walls per open room; a room with fewer candidate walls gets fewer
+  void add_rotten_walls( int per_room );
+
+  //! @brief Crumble every rotten wall the player is near (see kRottenWallTriggerScale): dig particles, the pickaxe
+  //! smash, rubble in its place, and a random NPC from `spawns` crawls out.
+  //! @param spawns Pool of NPC types; each crumbled wall picks one at random
+  void crumble_nearby_rotten_walls( std::span<const Sys::NpcKey> spawns );
+
   //! @brief Get the single Cmp::Crypt::RoomStart component
   //! @return Pair of entt::entity and Cmp::Crypt::RoomStart&
   std::pair<entt::entity, Cmp::Crypt::RoomStart &> get_crypt_room_start();
@@ -242,7 +261,7 @@ private:
   //! @brief Activate/deactivate the lava pit if player is close
   void check_lava_pit_activation_by_proximity();
 
-  //! @brief Check player collision with the spike traps
+  //! @brief Check player and NPC collision with the extended spike traps: the player is skewered, NPCs are killed
   void check_spike_trap_collision();
 
   //! @brief Activate/deactivate the spike trap if player is close

@@ -487,6 +487,14 @@ void PassageSystem::create_uncached_passages()
   }
 }
 
+void PassageSystem::finish_connecting_all_rooms()
+{
+  while ( m_connect_all_rooms )
+  {
+    create_cached_passages();
+  }
+}
+
 void PassageSystem::create_cached_passages()
 {
 

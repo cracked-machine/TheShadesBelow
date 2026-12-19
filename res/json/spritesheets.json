@@ -430,7 +430,7 @@
         "displayname": "crypt.wall.int.cap",
         "RelativeZOrder": [-5,5],
         "texture_path": "res/textures/crypt.png",
-        "sprite_indices": [8,9],
+        "sprite_indices": [8,9,7],
         "indices_per_sequence": 1,
         "framerate": 0,
         "grid_size": {
@@ -444,7 +444,7 @@
         "displayname": "crypt.wall.int.main",
         "RelativeZOrder": [-5,5],
         "texture_path": "res/textures/crypt.png",
-        "sprite_indices": [18,19],
+        "sprite_indices": [18,19,17],
         "indices_per_sequence": 1,
         "framerate": 0,
         "grid_size": {
@@ -3468,7 +3468,7 @@
     "sprite.maggot": {
       "spritesheet": {
         "displayname": "Maggot",
-        "texture_path": "res/textures/npcmagoot.png",
+        "texture_path": "res/textures/npcmaggot.png",
         "sprite_indices": [0, 1, 2, 3],
         "walking_collision_mask": [true],
         "indices_per_sequence": 4,

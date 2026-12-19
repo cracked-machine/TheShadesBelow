@@ -282,6 +282,8 @@
     "damage_from_plants": true,
     "ignore_dowsingrod": false,
     "movement": { "compass": "cardinal", "grass_slowdown": 0.0 },
+    "wander": { "walk_max": 4, "chase_range": 4 },
+    "ignores_light": true,
     "facing": { "moving": "target", "stationary": "target" },
     "actions": [
       { "destroy_action":     { "health": 0, "fear": 0, "despair": 0, "infamy": 0, "luck": 0, "toxidrome": { "type": "none", "toxicity": 0 }, "tick": 0,
@@ -300,6 +302,8 @@
     "damage_from_hazard": { "plant_embers": 100, "lava_particle": 100, "sinkhole": 100, "corruption": 10, "grave_damp": 10 },
     "damage_from_plants": true,
     "ignore_dowsingrod": false,
+    "wander": { "walk_max": 4, "chase_range": 4 },
+    "ignores_light": true,
     "movement": { "compass": "cardinal", "grass_slowdown": 0.0 },
     "facing": { "moving": "target", "stationary": "target" },
     "actions": [
@@ -319,6 +323,8 @@
     "damage_from_hazard": { "plant_embers": 100, "lava_particle": 100, "sinkhole": 100, "corruption": 10, "grave_damp": 10 },
     "damage_from_plants": true,
     "ignore_dowsingrod": false,
+    "wander": { "walk_max": 4, "chase_range": 4 },
+    "ignores_light": true,
     "movement": { "compass": "cardinal", "grass_slowdown": 0.0 },
     "facing": { "moving": "target", "stationary": "target" },
     "actions": [

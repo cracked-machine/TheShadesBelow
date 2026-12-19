@@ -15,16 +15,18 @@
 #include <Components/Crypt/RoomLavaPitCell.hpp>
 #include <Components/Crypt/RoomOpen.hpp>
 #include <Components/Crypt/RoomStart.hpp>
+#include <Components/Crypt/RottenWall.hpp>
 #include <Components/Direction.hpp>
 #include <Components/Exit.hpp>
 #include <Components/FootStepAlpha.hpp>
 #include <Components/FootStepTimer.hpp>
+#include <Components/Npc/Npc.hpp>
 #include <Components/Obstacle.hpp>
+#include <Components/ObstacleCap.hpp>
 #include <Components/Particle/LavaFireballParticleSprite.hpp>
 #include <Components/Persistent/CobwebSlowFactor.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/HazardBalance.hpp>
-#include <Components/Npc/Npc.hpp>
 #include <Components/Player/NoPath.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
@@ -41,7 +43,9 @@
 #include <Events/CreateNpcEvent.hpp>
 #include <Events/CrowDeliveryEvent.hpp>
 #include <Events/CryptRoomEvent.hpp>
+#include <Events/DestroyNpcEvent.hpp>
 #include <Events/PlayerMortalityEvent.hpp>
+#include <Factory/BombFactory.hpp>
 #include <Factory/CryptFactory.hpp>
 #include <Factory/ObstacleFactory.hpp>
 #include <Factory/ParticleFactory.hpp>
@@ -59,6 +63,7 @@
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Stores/StoreKey.hpp>
+#include <Utils/Cardinal.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Crypt.hpp>
@@ -71,8 +76,8 @@
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
 #include <Systems/Stores/ItemStore.hpp>
-#include <entt/entity/fwd.hpp>
 #include <algorithm>
+#include <entt/entity/fwd.hpp>
 #include <stdexcept>
 
 namespace Game::Sys
@@ -107,6 +112,7 @@ void CryptSystem::update( sf::Time dt )
     }
 
     check_lever_activation();
+    //! TODO should these be BEFORE we check for collisions above?
     check_lava_pit_activation_by_proximity();
     do_lava_pit_animation( dt );
     check_spike_trap_activation_by_proximity( dt );
@@ -344,7 +350,8 @@ void CryptSystem::check_objective_activation( Events::PlayerActionEvent::GameAct
       // drop a random preserved jar on a free cell beside the objective, at most once per objective. It is the player's
       // reward, so it goes straight into an empty slot if items.json "auto_pickup" allows (else it stays on the ground)
       const Cmp::Position objective_bounds( objective_cmp.position, objective_cmp.size );
-      get_systems_event_queue().trigger( Events::CreateItemEvent( objective_bounds, Sys::ItemStore::instance().pick_item( kObjectiveItems ), "drop_loot", 0.f, /*spawn_nearby=*/true,
+      get_systems_event_queue().trigger( Events::CreateItemEvent( objective_bounds, Sys::ItemStore::instance().pick_item( kObjectiveItems ),
+                                                                  "drop_loot", 0.f, /*spawn_nearby=*/true,
                                                                   /*max_instances=*/1, objective_entity, {}, /*sting=*/false,
                                                                   /*player_reward=*/true ) );
       objective_cmp.increment_activation_count();
@@ -465,7 +472,7 @@ void CryptSystem::gen_crypt_initial_interior()
     if ( reg().all_of<Cmp::Wall>( pos_entt ) ) continue;
     const auto reserved = pre_existing_reserved.at( pos_cmp );
     const bool reserved_by_non_wall = std::ranges::any_of( reserved, [&]( entt::entity e )
-                                                           { return not reg().valid( e ) or not reg().all_of<Cmp::Wall>( e ); } );
+    { return not reg().valid( e ) or not reg().all_of<Cmp::Wall>( e ); } );
     if ( reserved_by_non_wall ) continue;
     if ( item_sm and not item_sm->at( pos_cmp ).empty() ) continue;
     bool add_interior_wall = true;
@@ -663,13 +670,15 @@ void CryptSystem::create_end_room()
 {
   // the end room follows the objective wherever it was placed in the scene's multiblock layer
   auto objective_view = reg().view<Cmp::Crypt::ObjectiveMultiBlock>();
-  if ( objective_view.front() == entt::null ) throw std::runtime_error( "CryptSystem::create_end_room - Unable to get Cmp::Crypt::ObjectiveMultiBlock" );
+  if ( objective_view.front() == entt::null )
+    throw std::runtime_error( "CryptSystem::create_end_room - Unable to get Cmp::Crypt::ObjectiveMultiBlock" );
   const sf::FloatRect objective_bounds = reg().get<Cmp::Crypt::ObjectiveMultiBlock>( objective_view.front() );
 
   // cover the objective plus a 2-tile approach area below it
   auto end_room_entity = reg().create();
-  reg().emplace_or_replace<Cmp::Crypt::RoomEnd>( end_room_entity, objective_bounds.position,
-                                                 sf::Vector2f{ objective_bounds.size.x, objective_bounds.size.y + ( Constants::kGridSizePxF.y * 2.f ) } );
+  reg().emplace_or_replace<Cmp::Crypt::RoomEnd>(
+      end_room_entity, objective_bounds.position,
+      sf::Vector2f{ objective_bounds.size.x, objective_bounds.size.y + ( Constants::kGridSizePxF.y * 2.f ) } );
 }
 
 /// PRIVATE FUNCTIONS
@@ -940,18 +949,36 @@ void CryptSystem::check_lava_pit_activation_by_proximity()
 
 void CryptSystem::check_spike_trap_collision()
 {
-  if ( Utils::Player::get_mortality( reg() ).state == Cmp::Player::Mortality::State::DEAD ) return;
-
+  const bool player_alive = Utils::Player::get_mortality( reg() ).state != Cmp::Player::Mortality::State::DEAD;
   Cmp::Position player_pos = Utils::Player::get_position( reg() );
   auto player_hitbox = Cmp::RectBounds::scaled( player_pos.position, player_pos.size, 0.5f );
+
+  // gathered first: killing an NPC destroys its entity
+  std::vector<entt::entity> skewered_npcs;
   for ( auto [spike_trap_entt, spike_trap_cmp, spike_trap_anim_cmp] : reg().view<Cmp::Crypt::PassageSpikeTrap, Cmp::AnimData>().each() )
   {
     if ( not spike_trap_anim_cmp.m_enabled ) continue;
-
     Cmp::Position spike_trap_hitbox( spike_trap_cmp, Constants::kGridSizePxF );
-    if ( not player_hitbox.findIntersection( spike_trap_hitbox ) ) continue;
-    Utils::Crypt::reset_crypt_shuffle_timer( reg() );
-    get_systems_event_queue().enqueue( Events::PlayerMortalityEvent( Cmp::Player::Mortality::State::SKEWERED, spike_trap_hitbox ) );
+
+    if ( player_alive and player_hitbox.findIntersection( spike_trap_hitbox ) )
+    {
+      Utils::Crypt::reset_crypt_shuffle_timer( reg() );
+      get_systems_event_queue().enqueue( Events::PlayerMortalityEvent( Cmp::Player::Mortality::State::SKEWERED, spike_trap_hitbox ) );
+    }
+
+    // the extended spikes skewer any NPC on them too, with the same centred half-size hitbox as the player
+    for ( auto [npc_entt, npc_cmp, npc_pos_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Position>().each() )
+    {
+      if ( not Cmp::RectBounds::scaled( npc_pos_cmp.position, npc_pos_cmp.size, 0.5f ).findIntersection( spike_trap_hitbox ) ) continue;
+      if ( std::ranges::find( skewered_npcs, npc_entt ) == skewered_npcs.end() ) skewered_npcs.push_back( npc_entt );
+    }
+  }
+
+  for ( entt::entity npc_entt : skewered_npcs )
+  {
+    SPDLOG_DEBUG( "NPC entity {} skewered by a spike trap", static_cast<int>( npc_entt ) );
+    // the same splat as a skewered player (see PlayerSystem's SKEWERED death)
+    get_systems_event_queue().trigger( Events::DestroyNpcEvent( npc_entt, Sys::SpriteKey( "sprite.death.anim.bloodsplat" ), "player_blood_splat" ) );
   }
 }
 
@@ -1256,7 +1283,103 @@ void CryptSystem::spawn_npc_per_open_room( const Sys::NpcKey &npc_type, int per_
 void CryptSystem::check_cobweb_slowdown()
 {
   const float cobweb_factor = Sys::PersistSystem::get<Cmp::Persist::CobwebSlowFactor>( reg() ).get_value();
-  Utils::Player::set_speed_penalty( reg(), Utils::Player::is_on_cobweb( reg() ) ? cobweb_factor : 0.0f, m_sound_bank.get_effect( "cobweb_movement" ) );
+  Utils::Player::set_speed_penalty( reg(), Utils::Player::is_on_cobweb( reg() ) ? cobweb_factor : 0.0f,
+                                    m_sound_bank.get_effect( "cobweb_movement" ) );
+}
+
+void CryptSystem::add_rotten_walls( int per_room )
+{
+  if ( per_room <= 0 ) return;
+  auto npc_navmesh = m_npc_navmesh.lock();
+  if ( not npc_navmesh )
+  {
+    SPDLOG_WARN( "No NPC navmesh: cannot place rotten walls" );
+    return;
+  }
+
+  const Sprites::SpriteSheet &ss_main = Sys::SpriteStore::instance().get( "sprite.crypt.wall.int.main" );
+  const Sprites::SpriteSheet &ss_cap = Sys::SpriteStore::instance().get( "sprite.crypt.wall.int.cap" );
+
+  Cmp::RandomInt rng( 0, 1 );
+  int placed_total = 0;
+  for ( auto [open_room_entt, open_room_cmp] : reg().view<Cmp::Crypt::RoomOpen>().each() )
+  {
+    // border walls still standing (passages break through some), with walkable floor of this room beside them
+    std::vector<entt::entity> candidates;
+    for ( const auto &[wall_entt, wall_pos_cmp] : open_room_cmp.m_border_position_list )
+    {
+      if ( not reg().valid( wall_entt ) or not reg().all_of<Cmp::Obstacle, Cmp::UUID>( wall_entt ) ) continue;
+      if ( reg().all_of<Cmp::Crypt::RottenWall>( wall_entt ) ) continue;
+      const auto *anim_cmp = reg().try_get<Cmp::AnimData>( wall_entt );
+      if ( not anim_cmp or anim_cmp->m_sprite_type != ss_main.type() ) continue;
+
+      bool beside_floor = false;
+      for ( auto c : Utils::Cardinal() )
+      {
+        const Cmp::Position next( wall_pos_cmp.position + c.vector().componentWiseMul( Constants::kGridSizePxF ), wall_pos_cmp.size );
+        if ( open_room_cmp.contains( next.getCenter() ) and PathFinding::is_walkable( reg(), *npc_navmesh, next ) )
+        {
+          beside_floor = true;
+          break;
+        }
+      }
+      if ( beside_floor ) candidates.push_back( wall_entt );
+    }
+    std::shuffle( candidates.begin(), candidates.end(), rng );
+    if ( candidates.size() > static_cast<std::size_t>( per_room ) ) candidates.resize( static_cast<std::size_t>( per_room ) );
+
+    for ( entt::entity wall_entt : candidates )
+    {
+      const auto &wall_pos_cmp = reg().get<Cmp::Position>( wall_entt );
+      const auto &wall_uuid_cmp = reg().get<Cmp::UUID>( wall_entt );
+      // re-skin in place, keeping the z-order the wall was given when it was built
+      Factory::Obstacle::decorate_obstacle( reg(), wall_entt, wall_pos_cmp, ss_main, kRottenWallSpriteIdx,
+                                            reg().get<Cmp::ZOrderValue>( wall_entt ).get() );
+      for ( auto [cap_entt, cap_cmp, cap_uuid_cmp, cap_pos_cmp, cap_zorder_cmp] :
+            reg().view<Cmp::ObstacleCap, Cmp::UUID, Cmp::Position, Cmp::ZOrderValue>().each() )
+      {
+        if ( cap_uuid_cmp != wall_uuid_cmp ) continue;
+        Factory::Obstacle::decorate_obstacle( reg(), cap_entt, cap_pos_cmp, ss_cap, kRottenWallSpriteIdx, cap_zorder_cmp.get(), false );
+      }
+      reg().emplace_or_replace<Cmp::Crypt::RottenWall>( wall_entt );
+      ++placed_total;
+    }
+  }
+  SPDLOG_INFO( "Placed {} rotten walls", placed_total );
+}
+
+void CryptSystem::crumble_nearby_rotten_walls( std::span<const Sys::NpcKey> spawns )
+{
+  // gather first: crumbling changes the views
+  std::vector<entt::entity> crumbling;
+  for ( auto [wall_entt, wall_pos_cmp] : reg().view<Cmp::Crypt::RottenWall, Cmp::Position>().each() )
+  {
+    if ( Utils::Player::is_player_near( reg(), wall_pos_cmp, kRottenWallTriggerScale ) ) crumbling.push_back( wall_entt );
+  }
+  if ( crumbling.empty() ) return;
+
+  auto reserved_sm = m_reserved_sm.lock();
+  for ( entt::entity wall_entt : crumbling )
+  {
+    Cmp::Position wall_pos_cmp = reg().get<Cmp::Position>( wall_entt );
+    reg().remove<Cmp::Crypt::RottenWall>( wall_entt );
+
+    m_sound_bank.get_effect( "pickaxe_final" ).play();
+    auto dig_particle_uuid = Cmp::UUID::generate();
+    Factory::Particle::add_obstacledig_ps( reg(), "crypt.obstacle.particle.dig", 50, 2.f, 50.f, 14.f, dig_particle_uuid, wall_pos_cmp.position,
+                                           wall_pos_cmp.y() );
+
+    // the wall and its cap go, leaving rubble as if it had been dug out
+    Factory::Obstacle::remove_obstacle( reg(), wall_entt, Factory::Obstacle::DeleteExtras::Yes, reserved_sm );
+    Factory::Bomb::add_detonated( reg(), wall_entt, wall_pos_cmp );
+    if ( auto npc_navmesh = m_npc_navmesh.lock() ) { npc_navmesh->insert( wall_entt, wall_pos_cmp ); }
+    if ( auto player_navmesh = m_player_navmesh.lock() ) { player_navmesh->remove( wall_entt, wall_pos_cmp ); }
+
+    if ( spawns.empty() ) continue;
+    const auto &npc_type = spawns[static_cast<std::size_t>( Cmp::RandomInt( 0, static_cast<int>( spawns.size() ) - 1 ).gen() )];
+    get_systems_event_queue().trigger( Events::CreateNpcEvent( npc_type, Cmp::Position( wall_pos_cmp.position, Constants::kGridSizePxF ) ) );
+    SPDLOG_DEBUG( "Rotten wall crumbled at ({}, {}), releasing {}", wall_pos_cmp.position.x, wall_pos_cmp.position.y, npc_type );
+  }
 }
 
 std::pair<entt::entity, Cmp::Crypt::RoomStart &> CryptSystem::get_crypt_room_start()

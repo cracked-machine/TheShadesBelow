@@ -88,6 +88,10 @@ public:
   //! @return true until the last cached region has spawned and the passages are open.
   [[nodiscard]] bool is_connecting_all_rooms() const { return m_connect_all_rooms; }
 
+  //! @brief Spawn every remaining cached region now, rather than one per update(), then open the passages and add
+  //! spike traps as connect_all_rooms() would. For use behind a loading screen.
+  void finish_connecting_all_rooms();
+
   //! @brief Add spike traps along each already-carved passage, one per passage ID.
   void add_spike_traps();
 

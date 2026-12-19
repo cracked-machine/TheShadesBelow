@@ -9,6 +9,7 @@
 
 #include <spdlog/spdlog.h>
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -89,6 +90,20 @@ void FloodedCryptVariant::generate( sf::Vector2u map_size_grid )
 
   SPDLOG_INFO( "Flooded crypt: {} of {} cells are deep water", high_cells, flood.depth.size() );
   reg.emplace_or_replace<Cmp::Crypt::FloodMap>( reg.create(), std::move( flood ) );
+}
+
+void FloodedCryptVariant::update( sf::Time dt )
+{
+  FixedCryptVariant::update( dt );
+  // what crawls out of a crumbled rotten wall
+  static const std::array<Sys::NpcKey, 3> kRottenWallSpawns{ "npc.slug", "npc.maggot", "npc.rat" };
+  m_crypt.crumble_nearby_rotten_walls( kRottenWallSpawns );
+}
+
+void FloodedCryptVariant::on_passages_connected()
+{
+  // the only NPCs in this crypt crawl out of these walls
+  m_crypt.add_rotten_walls( kRottenWallsPerRoom );
 }
 
 } // namespace Game::Sys::Crypt

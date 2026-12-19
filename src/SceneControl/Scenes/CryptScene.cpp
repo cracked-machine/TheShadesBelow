@@ -56,9 +56,9 @@
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
 #include <Systems/Threats/CorruptionHazardSystem.hpp>
-#include <Systems/Threats/SinkHoleHazardSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/ShockwaveSystem.hpp>
+#include <Systems/Threats/SinkHoleHazardSystem.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Profiling.hpp>
 
@@ -155,6 +155,9 @@ void CryptScene::on_init()
   m_player_navmesh = Factory::Pathfinding::create_player_navmesh( m_reg );
   reinit_navmesh();
 
+  // finish the variant's layout (passages, chests, NPCs...) now the navmeshes exist, still behind the loading screen
+  m_variant->post_generate();
+
   auto floor_entity = m_reg.create();
   m_reg.emplace<Sprites::FloorMesh>( floor_entity, random_level_sys.get_void_sm(), m_scene_data, "sprite.crypt.floor" );
   m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
@@ -169,6 +172,9 @@ void CryptScene::on_init()
         { worlditem_pos_cmp.getCenter().x, worlditem_pos_cmp.getCenter().y - Cmp::Particle::FlameParticleSprite::kVerticalOffset },
         worlditem_zorder_cmp.get() + 1.f, Cmp::Particle::kWorldScalePreset );
   }
+
+  // Hide the init behind a forced loading screen.
+  std::this_thread::sleep_for( std::chrono::seconds( 1 ) );
 }
 
 void CryptScene::on_enter()
@@ -262,7 +268,8 @@ void CryptScene::do_update( sf::Time dt )
 
   // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
   PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused ) );
-  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second, Sys::RenderGameSystem::CameraBounds::ClampToMap ) );
+  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second,
+                                                                            Sys::RenderGameSystem::CameraBounds::ClampToMap ) );
   PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt ) );
   // HUD, shop, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
   PROFILED( m_sys.find<Sys::Store::Type::OverlayArbitrationSystem>().update( dt, world_dt ) );

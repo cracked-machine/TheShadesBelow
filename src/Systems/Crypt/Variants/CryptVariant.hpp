@@ -62,6 +62,10 @@ public:
   //! @param map_size_grid Map size in grid cells
   virtual void generate( sf::Vector2u map_size_grid );
 
+  //! @brief Finish the layout behind the loading screen. CryptScene::on_init() calls it after generate(), once the
+  //! navmeshes are built and handed to the systems, so passages can be carved and NPCs spawned. Default: nothing.
+  virtual void post_generate() {}
+
   //! @brief The hazard field CryptScene seeds at the map centre after on_first_enter() and spreads every frame.
   //! The variant owns the choice; the scene owns the hazard systems. Default: none.
   [[nodiscard]] virtual SpreadingHazard spreading_hazard() const { return SpreadingHazard::NONE; }

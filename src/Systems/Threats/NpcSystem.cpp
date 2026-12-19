@@ -628,8 +628,11 @@ void NpcSystem::on_destroy_npc_event( const Events::DestroyNpcEvent &event )
 entt::entity NpcSystem::create_death_anim( const Cmp::Position &npc_pos_cmp, const Sys::SpriteKey &death_anim )
 {
   auto npc_death_entity = reg().create();
-  // anchor the animation on the middle cell of the NPC's body (a no-op for single-block NPCs)
-  const sf::Vector2f death_pos = npc_pos_cmp.position + ( npc_pos_cmp.size - Constants::kGridSizePxF ) * 0.5f;
+  // centre the animation on the NPC's body: death anims can be bigger than a cell (the bloodsplat is 3x3 cells), and
+  // drawing one from the NPC's top-left corner would push it down and to the right
+  const sf::Vector2f body_centre = npc_pos_cmp.position + npc_pos_cmp.size * 0.5f;
+  const sf::Vector2f anim_size = Sys::SpriteStore::instance().get( death_anim ).sprite_size();
+  const sf::Vector2f death_pos = body_centre - anim_size * 0.5f;
   reg().emplace<Cmp::Position>( npc_death_entity, death_pos, Constants::kGridSizePxF );
   reg().emplace_or_replace<Cmp::DeathPosition>( npc_death_entity, death_pos, Constants::kGridSizePxF );
 

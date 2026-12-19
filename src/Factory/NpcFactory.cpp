@@ -234,6 +234,11 @@ entt::entity create_npc( entt::registry &reg, Cmp::Position pos_cmp, const Sys::
     reg.emplace_or_replace<Cmp::Npc::LerpSpeed>( new_pos_entity, npc_cmp.m_lerp_speed );
     reg.emplace_or_replace<Cmp::Direction>( new_pos_entity, sf::Vector2f{ 1, 1 } );
   }
+  // crypt vermin: plain wanderers (see "wander" in npc.json), with no behaviour of their own
+  else if ( npc_type == "npc.maggot" or npc_type == "npc.slug" or npc_type == "npc.rat" )
+  {
+    reg.emplace_or_replace<Cmp::Npc::LerpSpeed>( new_pos_entity, npc_cmp.m_lerp_speed );
+  }
   else if ( npc_type == "npc.tick" )
   {
     reg.emplace_or_replace<Cmp::Npc::Tick>( new_pos_entity );
