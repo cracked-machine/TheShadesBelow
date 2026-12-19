@@ -280,9 +280,22 @@ private:
   //! @param npc_entity the NPC
   //! @param cardinal the direction to step
   //! @param lights light snapshot for this tick
+  //! @param lerp_speed step speed; defaults to the NPC's Cmp::Npc::LerpSpeed
+  //! @param ignore_occupied step even if another NPC occupies the target cells, e.g. NPCs pulled into a wormhole together
   //! @return true if the step was started
   bool step_straight( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Utils::Cardinal cardinal,
-                      const Utils::Collision::LightSources &lights );
+                      const Utils::Collision::LightSources &lights, std::optional<float> lerp_speed = std::nullopt,
+                      bool ignore_occupied = false );
+
+  //! @brief Whether a wormhole's gravity well holds the NPC (see WormholeSystem::find_gravity_well_containing). Flying NPCs
+  //! (wisps, crows) never are.
+  //! @param npc_entity the NPC
+  //! @return bool true if the NPC is pulled instead of pathfinding
+  bool is_in_gravity_well( entt::entity npc_entity );
+
+  //! @brief Step each NPC inside a wormhole's gravity well one cell towards its singularity, at
+  //! Cmp::Persist::GravityWellForce px/s and ignoring light. NPCs mid-step or already pending a teleport are left alone.
+  void update_gravity_well_pull();
 
   //! @brief Update pathfinding for specific NPC entities and navmesh.
   //! @param navmesh

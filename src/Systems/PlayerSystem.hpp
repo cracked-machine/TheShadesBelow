@@ -13,7 +13,7 @@
 #include <optional>
 
 // clang-format off
-namespace Game::Events { class DropInventoryEvent; class PlayerActionEvent; class PlayerMortalityEvent; class UpdatePlayerPositionEvent; class WeaponHitEvent; }
+namespace Game::Events { class DropInventoryEvent; class PlayerActionEvent; class PlayerMortalityEvent; class PlayerPullEvent; class UpdatePlayerPositionEvent; class WeaponHitEvent; }
 namespace Game::Sprites { class SpriteSheet; }
 namespace Game::Cmp { class LerpPosition; class Position; class AnimData; class RectBounds; class BaseAction; struct ActionReward; }
 namespace Game::Cmp::Npc { class Shockwave; }
@@ -211,6 +211,12 @@ private:
   //! pathfinding. Everything else triggers Events::UpdatePlayerPositionEvent.
   //! @param event Holds the player's new top-left world position.
   void on_update_player_position_event( const Game::Events::UpdatePlayerPositionEvent &event );
+
+  //! @brief Drag the player by an external force (e.g. a wormhole's gravity well). Each axis is applied only if
+  //! is_valid_move() allows it, so the player is never pulled into walls, obstacles or lethal hazards.
+  //! Ignored while the player is flying, balancing on a hazard edge, or collision detection is off.
+  //! @param event Holds the displacement to apply.
+  void on_player_pull_event( const Game::Events::PlayerPullEvent &event );
 
   //! @brief Move the player's entry in the NPC and open navmeshes from the bucket for `old_position` to the
   //! bucket for the player's current position, and record that position in m_last_written_pos.

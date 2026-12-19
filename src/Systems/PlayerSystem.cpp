@@ -92,6 +92,7 @@
 #include <Events/GrimoireItemUpdateEvent.hpp>
 #include <Events/NpcProjectileEvent.hpp>
 #include <Events/PlayerMortalityEvent.hpp>
+#include <Events/PlayerPullEvent.hpp>
 #include <Events/UpdateDmgEvent.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
 #include <Events/WeaponHitEvent.hpp>
@@ -136,6 +137,7 @@ PlayerSystem::PlayerSystem( entt::registry &reg, sf::RenderWindow &window, Audio
   std::ignore = get_systems_event_queue().sink<Events::PlayerMortalityEvent>().connect<&PlayerSystem::on_player_mortality_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::UpdatePlayerPositionEvent>().connect<&PlayerSystem::on_update_player_position_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::WeaponHitEvent>().connect<&PlayerSystem::on_weapon_hit_event>( this );
+  std::ignore = get_systems_event_queue().sink<Events::PlayerPullEvent>().connect<&PlayerSystem::on_player_pull_event>( this );
 }
 
 void PlayerSystem::on_weapon_hit_event( const Events::WeaponHitEvent &event )
@@ -169,6 +171,31 @@ void PlayerSystem::on_update_player_position_event( const Events::UpdatePlayerPo
   const sf::Vector2f old_position = m_last_written_pos.value_or( player_pos.position );
   player_pos.position = event.m_position;
   sync_player_navmesh( old_position );
+}
+
+void PlayerSystem::on_player_pull_event( const Events::PlayerPullEvent &event )
+{
+  const auto player_entt = Utils::Player::get_entity( reg() );
+  if ( Utils::Player::is_flying( reg() ) or reg().all_of<Cmp::Player::HazardBalance>( player_entt ) ) return;
+  // with collision detection off (noclip) the player is not pulled either
+  if ( not Utils::scene_setting<Cmp::SceneSettings::CollisionDetection>( reg() ).enabled ) return;
+
+  const Cmp::Position &player_pos = Utils::Player::get_position( reg() );
+  sf::Vector2f target = player_pos.position;
+
+  // resolve each axis on its own so the player slides along whatever blocks the other one
+  const sf::Vector2f horizontal( target.x + event.m_displacement.x, target.y );
+  if ( event.m_displacement.x != 0.f and is_valid_move( sf::FloatRect( horizontal, player_pos.size ) ) )
+  {
+    target = horizontal;
+  }
+  const sf::Vector2f vertical( target.x, target.y + event.m_displacement.y );
+  if ( event.m_displacement.y != 0.f and is_valid_move( sf::FloatRect( vertical, player_pos.size ) ) )
+  {
+    target = vertical;
+  }
+
+  if ( target != player_pos.position ) on_update_player_position_event( Events::UpdatePlayerPositionEvent( target ) );
 }
 
 void PlayerSystem::sync_player_navmesh( sf::Vector2f old_position )

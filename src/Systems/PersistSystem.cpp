@@ -76,6 +76,8 @@
 #include <Components/Persistent/GraveyardProcGenInitChance.hpp>
 #include <Components/Persistent/GraveyardProcGenMaxIterations.hpp>
 #include <Components/Persistent/GraveyardProcGenSurvivalThreshold.hpp>
+#include <Components/Persistent/GravityWellDiameter.hpp>
+#include <Components/Persistent/GravityWellForce.hpp>
 #include <Components/Persistent/GrimoireHover.hpp>
 #include <Components/Persistent/HallucinogenHealthDmgPerSec.hpp>
 #include <Components/Persistent/HazardBalanceOverlap.hpp>
@@ -200,6 +202,7 @@
 #include <Components/Persistent/VillageBuildingMinArea.hpp>
 #include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
+#include <Components/Persistent/WormHoleWaitForPlayer.hpp>
 #include <Components/Persistent/WormholeSeed.hpp>
 #include <Events/LoadSettingsEvent.hpp>
 #include <Events/SaveSettingsEvent.hpp>
@@ -431,6 +434,9 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::FlyingTransitionTime>();
   add_component<Cmp::Persist::FlyingLandingOverlap>();
   add_component<Cmp::Persist::WormholeAbortThreshold>();
+  add_component<Cmp::Persist::GravityWellDiameter>();
+  add_component<Cmp::Persist::GravityWellForce>();
+  add_component<Cmp::Persist::WormHoleWaitForPlayer>();
   add_component<Cmp::Persist::GrassSlowFactor>();
   add_component<Cmp::Persist::CobwebSlowFactor>();
   add_component<Cmp::Persist::CryptFloodDeepSlowFactor>();

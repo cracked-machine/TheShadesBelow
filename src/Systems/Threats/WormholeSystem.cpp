@@ -12,16 +12,21 @@
 #include <Components/Obstacle.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
 #include <Components/PendingTeleport.hpp>
+#include <Components/Persistent/GravityWellDiameter.hpp>
+#include <Components/Persistent/GravityWellForce.hpp>
+#include <Components/Persistent/WormHoleWaitForPlayer.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
 #include <Components/Persistent/WormholeSeed.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/Flying.hpp>
+#include <Components/Player/Mortality.hpp>
 #include <Components/RectBounds.hpp>
 #include <Components/UUID.hpp>
 #include <Components/Wall.hpp>
 #include <Components/Wormhole/MultiBlock.hpp>
 #include <Components/Wormhole/Singularity.hpp>
 #include <Components/ZOrderValue.hpp>
+#include <Events/PlayerPullEvent.hpp>
 #include <Events/TeleportEntityEvent.hpp>
 #include <Factory/ObstacleFactory.hpp>
 #include <Factory/ParticleFactory.hpp>
@@ -40,6 +45,7 @@
 #include <SFML/System/Vector2.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 namespace Game::Sys
@@ -58,6 +64,15 @@ void WormholeSystem::check_player_wormhole_collision()
 
   // a flying player over the singularity aborts the whole sequence before the point of no return
   if ( abort_jump_if_flying_over() ) return;
+
+  // a wormhole waiting for the player only starts its jump sequence (and sfx) once the player is a candidate
+  const bool wait_for_player = Sys::PersistSystem::get<Cmp::Persist::WormHoleWaitForPlayer>( reg() ).get_value();
+  const entt::entity player_entity = Utils::Player::get_entity( reg() );
+  const auto player_is_jump_candidate = [&]()
+  {
+    const auto *player_jump_cmp = reg().try_get<Cmp::PendingTeleport>( player_entity );
+    return player_jump_cmp and not player_jump_cmp->event;
+  };
 
   // First, check for any jump candidates that are NOT colliding. TeleportSystem ticks the PendingTeleport timers;
   // candidates with an event are other (non-wormhole) teleports in flight, so leave them alone
@@ -89,7 +104,8 @@ void WormholeSystem::check_player_wormhole_collision()
     {
       SPDLOG_WARN( "Entity {} has PendingTeleport but is NO LONGER colliding - removing jump component", static_cast<uint32_t>( entity ) );
       reg().remove<Cmp::PendingTeleport>( entity );
-      m_sound_bank.get_effect( "wormhole_jump" ).stop();
+      // while waiting, only the player leaving stops the sequence; the sfx isn't playing until they join
+      if ( not wait_for_player or entity == player_entity ) m_sound_bank.get_effect( "wormhole_jump" ).stop();
     }
   }
 
@@ -114,7 +130,11 @@ void WormholeSystem::check_player_wormhole_collision()
         SPDLOG_INFO( "Entity {} is jump candidate.", static_cast<uint32_t>( actor_entity ) );
         // restart the jump sfx for each actor processed so that it is heard by the last actor.
         // There is adequate lead time on the sfx (~2secs) to prevent restart stuttering.
-        m_sound_bank.get_effect( "wormhole_jump" ).play();
+        // A waiting wormhole stays quiet until the player joins: NPCs dragged in before then aren't jumping yet.
+        if ( not wait_for_player or actor_entity == player_entity or player_is_jump_candidate() )
+        {
+          m_sound_bank.get_effect( "wormhole_jump" ).play();
+        }
       }
     }
   }
@@ -122,12 +142,26 @@ void WormholeSystem::check_player_wormhole_collision()
   // Count how many wormhole jump candidates there are, and how many are ready to teleport
   std::size_t jump_candidate_count = 0;
   std::size_t teleport_ready_count = 0;
+  bool player_is_candidate = false;
   for ( auto [entity, jump_cmp] : jump_view.each() )
   {
     if ( jump_cmp.event ) continue;
     jump_candidate_count++;
+    if ( entity == player_entity ) player_is_candidate = true;
     // Check if cooldown complete
     if ( jump_cmp.elapsed >= jump_cmp.duration ) { teleport_ready_count++; }
+  }
+
+  // the wormhole can be told to hold its NPCs until the player joins them
+  if ( wait_for_player and not player_is_candidate )
+  {
+    // stop the waiting NPCs half way through their fade so they don't sit invisible in the singularity
+    for ( auto [entity, jump_cmp] : jump_view.each() )
+    {
+      if ( jump_cmp.event ) continue;
+      jump_cmp.elapsed = std::min( jump_cmp.elapsed, jump_cmp.duration * kWaitingNpcFadeCap );
+    }
+    return;
   }
 
   // Commence teleportation if all entities are ready to jump
@@ -151,7 +185,7 @@ void WormholeSystem::check_player_wormhole_collision()
       }
 
       Factory::Obstacle::remove_obstacle( reg(), new_spawn_entity, Factory::Obstacle::DeleteExtras::Yes, m_reserved_sm.lock() );
-      if ( auto teleport_navmesh = m_npc_navmesh.lock() ) teleport_navmesh->insert( new_spawn_entity, new_spawn_pos_cmp );
+      for_each_npc_navmesh( [&]( PathFinding::SpatialHashGrid &navmesh ) { navmesh.insert( new_spawn_entity, new_spawn_pos_cmp ); } );
       // clang-format off
       reg().emplace_or_replace<Cmp::AnimData>( new_spawn_entity, Cmp::AnimData::Config{ .sprite_type = "sprite.graveyard.detonated", .enabled = true });
       // clang-format on
@@ -172,6 +206,14 @@ void WormholeSystem::check_player_wormhole_collision()
 
 sf::Time WormholeSystem::jump_sequence_elapsed( entt::registry &reg )
 {
+  // waiting NPCs may have been in the singularity long before the player: time the sequence from the player's arrival
+  if ( Sys::PersistSystem::get<Cmp::Persist::WormHoleWaitForPlayer>( reg ).get_value() )
+  {
+    const auto *player_jump_cmp = reg.try_get<Cmp::PendingTeleport>( Utils::Player::get_entity( reg ) );
+    if ( not player_jump_cmp or player_jump_cmp->event ) return sf::Time::Zero;
+    return player_jump_cmp->elapsed;
+  }
+
   sf::Time elapsed = sf::Time::Zero;
   for ( auto [entity, jump_cmp] : reg.view<Cmp::PendingTeleport>().each() )
   {
@@ -205,6 +247,19 @@ bool WormholeSystem::abort_jump_if_flying_over()
   const float threshold = Sys::PersistSystem::get<Cmp::Persist::WormholeAbortThreshold>( reg() ).get_value();
   if ( jump_sequence_elapsed( reg() ).asSeconds() >= threshold ) return false;
 
+  // a wormhole waiting for the player only loses the player: its NPCs carry on waiting, so keep processing them
+  if ( Sys::PersistSystem::get<Cmp::Persist::WormHoleWaitForPlayer>( reg() ).get_value() )
+  {
+    const entt::entity player_entity = Utils::Player::get_entity( reg() );
+    if ( const auto *player_jump_cmp = reg().try_get<Cmp::PendingTeleport>( player_entity ); player_jump_cmp and not player_jump_cmp->event )
+    {
+      SPDLOG_INFO( "Flying player left the waiting wormhole's jump sequence" );
+      reg().remove<Cmp::PendingTeleport>( player_entity );
+      m_sound_bank.get_effect( "wormhole_jump" ).stop();
+    }
+    return false;
+  }
+
   std::vector<entt::entity> abort_list;
   for ( auto [entity, jump_cmp] : reg().view<Cmp::PendingTeleport>().each() )
   {
@@ -217,6 +272,42 @@ bool WormholeSystem::abort_jump_if_flying_over()
     m_sound_bank.get_effect( "wormhole_jump" ).stop();
   }
   return true;
+}
+
+void WormholeSystem::update_gravity_well( sf::Time dt )
+{
+  if ( Utils::Player::get_mortality( reg() ).state != Cmp::Player::Mortality::State::ALIVE ) return;
+  // a flying player hovers over the wormhole, out of its reach
+  if ( Utils::Player::is_flying( reg() ) ) return;
+
+  const auto &player_pos = Utils::Player::get_position( reg() );
+  const auto centre = find_gravity_well_containing( reg(), player_pos );
+  if ( not centre ) return;
+
+  const sf::Vector2f to_centre = *centre - player_pos.getCenter();
+  const float distance = to_centre.length();
+  if ( distance < kGravityWellDeadZonePx ) return;
+
+  // never overshoot the centre, or the player would jitter back and forth across it
+  const float force = Sys::PersistSystem::get<Cmp::Persist::GravityWellForce>( reg() ).get_value();
+  const float step = std::min( force * dt.asSeconds(), distance );
+  get_systems_event_queue().trigger( Events::PlayerPullEvent( to_centre / distance * step ) );
+}
+
+std::optional<sf::Vector2f> WormholeSystem::find_gravity_well_containing( entt::registry &reg, const Cmp::Position &pos )
+{
+  const float diameter = Sys::PersistSystem::get<Cmp::Persist::GravityWellDiameter>( reg ).get_value();
+  const float force = Sys::PersistSystem::get<Cmp::Persist::GravityWellForce>( reg ).get_value();
+  if ( diameter <= 0.f or force <= 0.f ) return std::nullopt;
+
+  const float radius = diameter * 0.5f * Constants::kGridSizePxF.x;
+  const sf::Vector2f actor_centre = pos.getCenter();
+  for ( auto [wormhole_entity, wormhole_cmp, wh_pos_cmp] : reg.view<Cmp::Wormhole::Singularity, Cmp::Position>().each() )
+  {
+    const sf::Vector2f wh_centre = wh_pos_cmp.getCenter();
+    if ( ( actor_centre - wh_centre ).lengthSquared() <= radius * radius ) return wh_centre;
+  }
+  return std::nullopt;
 }
 
 void WormholeSystem::spawn_wormhole( SpawnPhase phase )
@@ -274,36 +365,42 @@ void WormholeSystem::clear_footprint( const sf::FloatRect &bounds )
 {
   auto reserved_sm = m_reserved_sm.lock();
   auto world_tile_sm = m_world_tile_sm.lock();
-  std::vector<std::pair<entt::entity, sf::Vector2f>> kill_list;
+  std::vector<std::pair<entt::entity, Cmp::Position>> kill_list;
   for ( auto [entity, occupant_pos] : reg().view<Cmp::Position>().each() )
   {
     if ( not occupant_pos.findIntersection( bounds ) ) continue;
     // never destroy actors - e.g. a player flying over the wormhole isn't teleported, so can still be inside the footprint
     if ( reg().any_of<Cmp::Player::Character, Cmp::Npc::NPC>( entity ) ) continue;
     SPDLOG_DEBUG( "WH: #{}: {},{}", static_cast<uint32_t>( entity ), occupant_pos.x(), occupant_pos.y() );
-    kill_list.emplace_back( entity, occupant_pos.position );
+    kill_list.emplace_back( entity, occupant_pos );
     SPDLOG_DEBUG( "Wormhole: clearing item at ({}, {})", occupant_pos.position.x, occupant_pos.position.y );
   }
 
-  for ( auto [entity, pos] : kill_list )
+  for ( const auto &[entity, occupant_pos] : kill_list )
   {
     if ( not reg().valid( entity ) ) continue;
     Factory::Obstacle::remove_obstacle( reg(), entity, Factory::Obstacle::DeleteExtras::Yes, reserved_sm );
-    if ( world_tile_sm ) world_tile_sm->remove( entity, Cmp::Position( pos, Constants::kGridSizePxF ) );
+    if ( world_tile_sm ) world_tile_sm->remove( entity, Cmp::Position( occupant_pos.position, Constants::kGridSizePxF ) );
+    // a destroyed entity left in a navmesh makes its cell unwalkable (see PathFinding::is_walkable)
+    for_each_npc_navmesh( [&]( PathFinding::SpatialHashGrid &navmesh ) { navmesh.remove( entity, occupant_pos ); } );
     // e.g. a dropped torch's flame, which would otherwise keep burning in the wormhole
     if ( reg().all_of<Cmp::WorldItem>( entity ) ) Factory::Particle::destroy_bound_particles( reg(), entity );
     reg().destroy( entity );
   }
 
   std::vector<sf::Vector2f> new_list;
-  for ( auto [_, pos] : kill_list )
+  for ( const auto &[_, occupant_pos] : kill_list )
   {
     // only add unique positions
+    const sf::Vector2f pos = occupant_pos.position;
     auto it = std::ranges::find( new_list, pos );
     if ( it == new_list.end() )
     {
       auto tile_entt = Factory::Obstacle::create_world_pos( reg(), pos );
-      if ( world_tile_sm ) world_tile_sm->insert( tile_entt, Cmp::Position( pos, Constants::kGridSizePxF ) );
+      const Cmp::Position tile_pos( pos, Constants::kGridSizePxF );
+      if ( world_tile_sm ) world_tile_sm->insert( tile_entt, tile_pos );
+      // NPCs can only step onto a cell their navmesh holds an entity for, so the wormhole's footprint stays reachable
+      for_each_npc_navmesh( [&]( PathFinding::SpatialHashGrid &navmesh ) { navmesh.insert( tile_entt, tile_pos ); } );
       new_list.push_back( pos );
     }
   }

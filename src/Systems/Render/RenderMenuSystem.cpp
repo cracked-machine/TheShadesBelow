@@ -76,6 +76,8 @@
 #include <Components/Persistent/GraveyardProcGenInitChance.hpp>
 #include <Components/Persistent/GraveyardProcGenMaxIterations.hpp>
 #include <Components/Persistent/GraveyardProcGenSurvivalThreshold.hpp>
+#include <Components/Persistent/GravityWellDiameter.hpp>
+#include <Components/Persistent/GravityWellForce.hpp>
 #include <Components/Persistent/GrimoireHover.hpp>
 #include <Components/Persistent/HallucinogenHealthDmgPerSec.hpp>
 #include <Components/Persistent/HazardBalanceOverlap.hpp>
@@ -195,6 +197,7 @@
 #include <Components/Persistent/VillageBuildingMinArea.hpp>
 #include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
+#include <Components/Persistent/WormHoleWaitForPlayer.hpp>
 #include <Components/Persistent/WormholeSeed.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
 #include <Systems/PersistSystem.hpp>
@@ -505,6 +508,9 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::LightningRodDebrisDamage>();
     render_setting<Cmp::Persist::WormholeSeed>();
     render_setting<Cmp::Persist::WormholeAbortThreshold>();
+    render_setting<Cmp::Persist::GravityWellDiameter>();
+    render_setting<Cmp::Persist::GravityWellForce>();
+    render_setting<Cmp::Persist::WormHoleWaitForPlayer>();
     render_setting<Cmp::Persist::CorruptionSeed>();
     render_setting<Cmp::Persist::SinkholeSeed>();
     render_setting<Cmp::Persist::RuinMaxSpiders>();

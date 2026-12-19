@@ -196,6 +196,27 @@
     "detail": "Wormhole: seconds into a jump after which flying can no longer abort it",
     "format": "%.1f"
   },
+  "GravityWellDiameter": {
+    "type": "float",
+    "value": 7.0,
+    "min_value": 0.0,
+    "max_value": 20.0,
+    "detail": "Wormhole: gravity well diameter in grid cells (0 disables the pull)",
+    "format": "%.1f cells"
+  },
+  "GravityWellForce": {
+    "type": "float",
+    "value": 30.0,
+    "min_value": 0.0,
+    "max_value": 120.0,
+    "detail": "Wormhole: gravity well pull speed",
+    "format": "%.0f px/s"
+  },
+  "WormHoleWaitForPlayer": {
+    "type": "bool",
+    "value": true,
+    "detail": "Wormhole: wait for the player to enter the singularity before jumping"
+  },
   "FlyingLandingOverlap": {
     "type": "float",
     "value": 0.1,

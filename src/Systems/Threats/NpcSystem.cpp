@@ -57,6 +57,7 @@
 #include <Components/Persistent/AzazelFireballColour.hpp>
 #include <Components/Persistent/AzazelFireballCooldown.hpp>
 #include <Components/Persistent/AzazelFireballSpeed.hpp>
+#include <Components/Persistent/GravityWellForce.hpp>
 #include <Components/Persistent/NpcActivateScale.hpp>
 #include <Components/Persistent/NpcCrowFlightSpeed.hpp>
 #include <Components/Persistent/NpcCrowGuideApproachDistance.hpp>
@@ -123,6 +124,7 @@
 #include <Systems/Stores/NpcStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
+#include <Systems/Threats/WormholeSystem.hpp>
 #include <Utils/Cardinal.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
@@ -683,6 +685,7 @@ void NpcSystem::update( sf::Time dt )
   }
 
   PROFILED( update_ghost_compass() );
+  PROFILED( update_gravity_well_pull() );
   PROFILED( update_pathfinding( dt ) );
   PROFILED( update_web_spinners() );
 
@@ -1218,6 +1221,9 @@ void NpcSystem::update_pathfinding( sf::Time dt )
     const auto lights = Utils::Collision::collect_light_sources( reg() );
     for ( auto [npc_entt, npc_cmp] : reg().view<Cmp::Npc::NPC>().each() )
     {
+      // a wormhole's gravity well has the NPC, see update_gravity_well_pull
+      if ( is_in_gravity_well( npc_entt ) ) continue;
+
       // a wandering NPC ("wander" in npc.json) walks at random, whatever else it is, until the player comes within its
       // chase range: then it falls through to the usual pathfinding below, and wanders again once the player is out of range
       if ( auto *wander_cmp = reg().try_get<Cmp::Npc::Wander>( npc_entt ) )
@@ -1382,7 +1388,7 @@ void NpcSystem::update_web_spinners()
 }
 
 bool NpcSystem::step_straight( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Utils::Cardinal cardinal,
-                               const Utils::Collision::LightSources &lights )
+                               const Utils::Collision::LightSources &lights, std::optional<float> lerp_speed, bool ignore_occupied )
 {
   const auto *pos_cmp = reg().try_get<Cmp::Position>( npc_entity );
   const auto *footprint_cmp = reg().try_get<Cmp::Npc::Footprint>( npc_entity );
@@ -1398,11 +1404,59 @@ bool NpcSystem::step_straight( PathFinding::SpatialHashGrid &navmesh, entt::enti
     return PathFinding::is_walkable( reg(), navmesh, cell ) and ( ignores_light or not lights.blocks( cell, {} ) ) and
            not( avoids_spawn and Utils::Player::is_in_spawn( reg(), cell ) );
   } );
-  if ( not cells_free or Utils::Npc::next_cells_occupied( reg(), npc_entity, *footprint_cmp, target ) ) return false;
+  if ( not cells_free ) return false;
+  if ( not ignore_occupied and Utils::Npc::next_cells_occupied( reg(), npc_entity, *footprint_cmp, target ) ) return false;
 
   reg().emplace_or_replace<Cmp::Direction>( npc_entity, Cmp::Direction( direction ) );
-  reg().emplace_or_replace<Cmp::LerpPosition>( npc_entity, Cmp::LerpPosition( target, lerp_speed_cmp->speed ) );
+  reg().emplace_or_replace<Cmp::LerpPosition>( npc_entity, Cmp::LerpPosition( target, lerp_speed.value_or( lerp_speed_cmp->speed ) ) );
   return true;
+}
+
+bool NpcSystem::is_in_gravity_well( entt::entity npc_entity )
+{
+  // flying NPCs pass over the wormhole
+  if ( reg().any_of<Cmp::Npc::Wisp, Cmp::Npc::Crow>( npc_entity ) ) return false;
+  const auto *pos_cmp = reg().try_get<Cmp::Position>( npc_entity );
+  return pos_cmp and WormholeSystem::find_gravity_well_containing( reg(), *pos_cmp ).has_value();
+}
+
+void NpcSystem::update_gravity_well_pull()
+{
+  // an NPC mid-step finishes it first; one already in the singularity is held there by update_movement_for
+  std::vector<std::pair<entt::entity, sf::Vector2f>> pull_list;
+  for ( auto [npc_entt, npc_cmp, pos_cmp] :
+        reg().view<Cmp::Npc::NPC, Cmp::Position>( entt::exclude<Cmp::LerpPosition, Cmp::PendingTeleport, Cmp::Npc::Wisp, Cmp::Npc::Crow> ).each() )
+  {
+    if ( auto centre = WormholeSystem::find_gravity_well_containing( reg(), pos_cmp ) ) pull_list.emplace_back( npc_entt, *centre );
+  }
+  if ( pull_list.empty() ) return;
+
+  // pulled at the same px/s as the player
+  const float force = Sys::PersistSystem::get<Cmp::Persist::GravityWellForce>( reg() ).get_value();
+  const float pull_lerp_speed = force / Constants::kGridSizePxF.x;
+  // gravity ignores light
+  const Utils::Collision::LightSources no_lights{};
+
+  for ( const auto &[npc_entt, centre] : pull_list )
+  {
+    auto navmesh = navmesh_for( npc_entt );
+    if ( not navmesh ) continue;
+    const auto &pos_cmp = reg().get<Cmp::Position>( npc_entt );
+
+    // step one cell towards the singularity's cell, along the longer axis first
+    const sf::Vector2f singularity_cell = centre - Constants::kGridSizePxF * 0.5f;
+    const sf::Vector2f delta = singularity_cell - Utils::snap_to_grid( pos_cmp.position );
+    const Utils::Cardinal x_step( delta.x > 0.f ? Utils::Cardinal::East : Utils::Cardinal::West );
+    const Utils::Cardinal y_step( delta.y > 0.f ? Utils::Cardinal::South : Utils::Cardinal::North );
+    const bool x_first = std::abs( delta.x ) >= std::abs( delta.y );
+    const auto try_step = [&]( bool horizontal )
+    {
+      if ( ( horizontal ? delta.x : delta.y ) == 0.f ) return false;
+      // NPCs caught in the well pile into the singularity together, so they may share cells
+      return step_straight( *navmesh, npc_entt, horizontal ? x_step : y_step, no_lights, pull_lerp_speed, true );
+    };
+    if ( not try_step( x_first ) ) try_step( not x_first );
+  }
 }
 
 void NpcSystem::update_pathfinding_for( PathFinding::SpatialHashGrid &navmesh, const Cmp::Position &target_pos, entt::entity npc_entity,
