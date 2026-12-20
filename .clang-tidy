@@ -15,6 +15,7 @@ Checks: >
   performance-unnecessary-value-param,
   cppcoreguidelines-avoid-const-or-ref-data-members,
   -modernize-use-trailing-return-type,
+  -modernize-raw-string-literal,
   -readability-braces-around-statements,
   -readability-function-cognitive-complexity,
   -performance-enum-size,

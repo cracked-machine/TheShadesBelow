@@ -14,7 +14,7 @@ public:
   sf::Time timeout() { return cooldown_timeout; }
 
 private:
-  sf::Time cooldown_timeout{ sf::seconds( 1.f ) };
+  sf::Time cooldown_timeout{ sf::seconds( 0.3f ) };
 };
 
 } // namespace Game::Cmp

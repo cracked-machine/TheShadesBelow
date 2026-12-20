@@ -16,6 +16,7 @@
 #include <Utils/JsonDeserializer.hpp>
 
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <stdexcept>
 #include <string>
 
@@ -80,7 +81,11 @@ inline Cmp::Probability make_probability( const nlohmann::json &probability )
   else if ( probability.is_number_integer() )
   {
     const int percent = probability.get<int>();
-    if ( percent >= 1 and percent <= 100 ) return Cmp::Probability{ .kind = Kind::PERCENT, .percent = percent };
+    if ( percent >= 1 and percent <= 100 )
+      return Cmp::Probability{
+          .kind = Kind::PERCENT,
+          .percent = percent,
+      };
   }
   throw std::runtime_error( "Unknown side effect probability: " + probability.dump() + " (expected \"always\", \"player_luck\" or 1-100)" );
 }
@@ -101,21 +106,17 @@ inline Cmp::SpawnNpcEffect::Condition make_spawn_npc_condition( const nlohmann::
 {
   using Game::Utils::JsonDeserializer;
   using Stat = Cmp::SpawnNpcEffect::Condition::Stat;
-  Cmp::SpawnNpcEffect::Condition condition{ .stat_name = JsonDeserializer::get_string( cond, "stat" ),
-                                            .value = JsonDeserializer::get_int( cond, "value" ) };
+  Cmp::SpawnNpcEffect::Condition condition{
+      .stat_name = JsonDeserializer::get_string( cond, "stat" ),
+      .value = JsonDeserializer::get_int( cond, "value" ),
+  };
   const auto &stat = condition.stat_name;
-  if ( stat == "health" )
-    condition.stat = Stat::HEALTH;
-  else if ( stat == "fear" )
-    condition.stat = Stat::FEAR;
-  else if ( stat == "despair" )
-    condition.stat = Stat::DESPAIR;
-  else if ( stat == "infamy" )
-    condition.stat = Stat::INFAMY;
-  else if ( stat == "luck" )
-    condition.stat = Stat::LUCK;
-  else if ( stat == "all" )
-    condition.stat = Stat::ALL_TOXIDROMES;
+  if ( stat == "health" ) { condition.stat = Stat::HEALTH; }
+  else if ( stat == "fear" ) { condition.stat = Stat::FEAR; }
+  else if ( stat == "despair" ) { condition.stat = Stat::DESPAIR; }
+  else if ( stat == "infamy" ) { condition.stat = Stat::INFAMY; }
+  else if ( stat == "luck" ) { condition.stat = Stat::LUCK; }
+  else if ( stat == "all" ) { condition.stat = Stat::ALL_TOXIDROMES; }
   else if ( const auto id = Game::Factory::Toxicity::toxidrome_id( stat ) )
   {
     condition.stat = Stat::TOXIDROME;
@@ -200,8 +201,7 @@ inline Cmp::SideEffects make_side_effects( const nlohmann::json &j )
   if ( not j.contains( "side_effects" ) ) return effects;
   const auto &fx = j.at( "side_effects" );
 
-  const auto get_probability = []( const nlohmann::json &effect )
-  { return make_probability( effect.at( "probability" ) ); };
+  const auto get_probability = []( const nlohmann::json &effect ) { return make_probability( effect.at( "probability" ) ); };
   if ( fx.contains( "spawn_npc" ) )
   {
     const auto &spawn_npc = fx.at( "spawn_npc" );
@@ -211,7 +211,9 @@ inline Cmp::SideEffects make_side_effects( const nlohmann::json &j )
                                                      : Cmp::SpawnNpcEffect::Location::NEARBY,
         .probability = get_probability( spawn_npc ),
         .max_instances = spawn_npc.contains( "max_instances" ) ? JsonDeserializer::get_int( spawn_npc, "max_instances" ) : 0,
-        .trigger_range = spawn_npc.contains( "trigger_range" ) ? JsonDeserializer::get_int( spawn_npc, "trigger_range" ) : 1 };
+        .trigger_range = spawn_npc.contains( "trigger_range" ) ? JsonDeserializer::get_int( spawn_npc, "trigger_range" ) : 1,
+        .condition = {},
+    };
     if ( spawn_npc.contains( "if" ) ) { effects.spawn_npc->condition = make_spawn_npc_condition( spawn_npc.at( "if" ) ); }
   }
   if ( fx.contains( "lightning" ) ) { effects.lightning = Cmp::LightningEffect{ .probability = get_probability( fx.at( "lightning" ) ) }; }
@@ -231,18 +233,26 @@ inline Cmp::SideEffects make_side_effects( const nlohmann::json &j )
   if ( fx.contains( "movement" ) )
   {
     const auto &movement = fx.at( "movement" );
-    Cmp::MovementEffect movement_effect{ .probability = get_probability( movement ) };
+    Cmp::MovementEffect movement_effect{
+        .player = {},
+        .npc = {},
+        .probability = get_probability( movement ),
+    };
     if ( movement.contains( "player" ) )
     {
       const auto &player = movement.at( "player" );
-      movement_effect.player = Cmp::MovementEffect::Player{ .type = make_player_movement_type( JsonDeserializer::get_string( player, "type" ) ),
-                                                            .tick = JsonDeserializer::get_int( player, "tick" ) };
+      movement_effect.player = Cmp::MovementEffect::Player{
+          .type = make_player_movement_type( JsonDeserializer::get_string( player, "type" ) ),
+          .tick = JsonDeserializer::get_int( player, "tick" ),
+      };
     }
     if ( movement.contains( "npc" ) )
     {
       const auto &npc = movement.at( "npc" );
-      movement_effect.npc = Cmp::MovementEffect::Npc{ .type = make_npc_movement_type( JsonDeserializer::get_string( npc, "type" ) ),
-                                                      .tick = JsonDeserializer::get_int( npc, "tick" ) };
+      movement_effect.npc = Cmp::MovementEffect::Npc{
+          .type = make_npc_movement_type( JsonDeserializer::get_string( npc, "type" ) ),
+          .tick = JsonDeserializer::get_int( npc, "tick" ),
+      };
     }
     if ( not movement_effect.player and not movement_effect.npc ) throw std::runtime_error( "movement must set at least one of player or npc" );
     effects.movement = movement_effect;
@@ -250,28 +260,31 @@ inline Cmp::SideEffects make_side_effects( const nlohmann::json &j )
   if ( fx.contains( "toxic_immunity" ) )
   {
     const auto &toxic_immunity = fx.at( "toxic_immunity" );
-    effects.toxic_immunity = Cmp::ToxicImmunityEffect{ .tick = JsonDeserializer::get_int( toxic_immunity, "tick" ),
-                                                       .probability = get_probability( toxic_immunity ) };
+    effects.toxic_immunity = Cmp::ToxicImmunityEffect{
+        .tick = JsonDeserializer::get_int( toxic_immunity, "tick" ),
+        .probability = get_probability( toxic_immunity ),
+    };
   }
   if ( fx.contains( "kill_npc" ) )
   {
     const auto &kill_npc = fx.at( "kill_npc" );
-    Cmp::KillNpcEffect kill_npc_effect{ .trigger_range = kill_npc.contains( "trigger_range" ) ? JsonDeserializer::get_int( kill_npc, "trigger_range" )
-                                                                                              : 1,
-                                        .probability = get_probability( kill_npc ) };
+    std::vector<Sys::NpcKey> npc_types;
     if ( kill_npc.contains( "npc_types" ) )
     {
       for ( const auto &npc_type : JsonDeserializer::get_string_or_list( kill_npc, "npc_types" ) )
       {
-        kill_npc_effect.npc_types.emplace_back( npc_type );
+        npc_types.emplace_back( npc_type );
       }
     }
-    if ( kill_npc.contains( "wear_per_kill" ) ) { kill_npc_effect.wear_per_kill = JsonDeserializer::get_float( kill_npc, "wear_per_kill" ); }
-    if ( kill_npc.contains( "death_anim" ) )
-    {
-      kill_npc_effect.death_anim = Sys::SpriteKey( JsonDeserializer::get_string( kill_npc, "death_anim" ) );
-    }
-    effects.kill_npc = kill_npc_effect;
+    std::optional<Sys::SpriteKey> death_anim;
+    if ( kill_npc.contains( "death_anim" ) ) { death_anim = Sys::SpriteKey( JsonDeserializer::get_string( kill_npc, "death_anim" ) ); }
+    effects.kill_npc = Cmp::KillNpcEffect{
+        .npc_types = std::move( npc_types ),
+        .trigger_range = kill_npc.contains( "trigger_range" ) ? JsonDeserializer::get_int( kill_npc, "trigger_range" ) : 1,
+        .death_anim = std::move( death_anim ),
+        .probability = get_probability( kill_npc ),
+        .wear_per_kill = kill_npc.contains( "wear_per_kill" ) ? JsonDeserializer::get_float( kill_npc, "wear_per_kill" ) : 0.f,
+    };
   }
   if ( fx.contains( "damage_npc" ) )
   {
@@ -280,10 +293,13 @@ inline Cmp::SideEffects make_side_effects( const nlohmann::json &j )
     Cmp::DamageNpcEffect damage_npc_effect;
     for ( const auto &[npc_type, entry] : damage_npc.items() )
     {
-      Cmp::DamageNpcEffect::Entry damage_entry{ .npc_type = Sys::NpcKey( npc_type ),
-                                                .range = JsonDeserializer::get_int( entry, "range" ),
-                                                .amount = JsonDeserializer::get_float( entry, "amount" ),
-                                                .tick = JsonDeserializer::get_float( entry, "tick" ) };
+      Cmp::DamageNpcEffect::Entry damage_entry{
+          .npc_type = Sys::NpcKey( npc_type ),
+          .range = JsonDeserializer::get_int( entry, "range" ),
+          .amount = JsonDeserializer::get_float( entry, "amount" ),
+          .tick = JsonDeserializer::get_float( entry, "tick" ),
+          .death_anim = std::nullopt,
+      };
       if ( damage_entry.range < 1 or damage_entry.amount <= 0.f or damage_entry.tick <= 0.f )
       {
         throw std::runtime_error( "damage_npc " + npc_type + " needs range >= 1 and amount, tick > 0" );
@@ -305,15 +321,16 @@ template <typename Action>
   const auto &tox = j.contains( "toxidrome" ) ? j.at( "toxidrome" ) : j;
   Action action(
       { JsonDeserializer::get_int( j, "health" ) }, { JsonDeserializer::get_int( j, "fear" ) }, { JsonDeserializer::get_int( j, "despair" ) },
-      { JsonDeserializer::get_int( j, "infamy" ) }, { JsonDeserializer::get_int( j, "luck" ) },
-      { JsonDeserializer::get_float( j, "tick" ) },
+      { JsonDeserializer::get_int( j, "infamy" ) }, { JsonDeserializer::get_int( j, "luck" ) }, { JsonDeserializer::get_float( j, "tick" ) },
       Game::Factory::Toxicity::create_toxidrome( JsonDeserializer::get_string_or_list( tox, "type" ), JsonDeserializer::get_int( tox, "toxicity" ) ),
       make_side_effects( j ), make_reward( j ) );
   if ( j.contains( "wear" ) )
   {
     const auto &wear = j.at( "wear" );
-    action.set_wear( Cmp::ActionWear{ .expiry_seconds = JsonDeserializer::get_float( wear, "expiryseconds" ),
-                                      .active_only = wear.at( "active_only" ).get<bool>() } );
+    action.set_wear( Cmp::ActionWear{
+        .expiry_seconds = JsonDeserializer::get_float( wear, "expiryseconds" ),
+        .active_only = wear.at( "active_only" ).get<bool>(),
+    } );
   }
   // sfx is optional, but when present "final" is required. "loop" and "oneshot" are optional and mutually exclusive
   if ( j.contains( "sfx" ) )
@@ -323,9 +340,11 @@ template <typename Action>
     {
       throw std::runtime_error( "sfx can't have both \"loop\" and \"oneshot\": " + sfx.dump() );
     }
-    action.set_sfx( Cmp::ActionSfx{ .loop = sfx.value( "loop", std::string{} ),
-                                    .oneshot = sfx.value( "oneshot", std::string{} ),
-                                    .final = sfx.at( "final" ).get<std::string>() } );
+    action.set_sfx( Cmp::ActionSfx{
+        .loop = sfx.value( "loop", std::string{} ),
+        .oneshot = sfx.value( "oneshot", std::string{} ),
+        .final = sfx.at( "final" ).get<std::string>(),
+    } );
   }
   // anim is optional, e.g. the offering_action animation played above the altar
   if ( j.contains( "anim" ) ) { action.set_anim( Sys::SpriteKey( JsonDeserializer::get_string( j, "anim" ) ) ); }
@@ -335,11 +354,13 @@ template <typename Action>
 //! @brief Convert a "damage_to_weapon" or "damage_from_weapon" object: { "pickaxe", "axe", "shovel", "bow", "gun" }, all required.
 inline Cmp::WeaponDamage make_weapon_damage( const nlohmann::json &j )
 {
-  return Cmp::WeaponDamage{ .pickaxe = j.at( "pickaxe" ).get<int>(),
-                            .axe = j.at( "axe" ).get<int>(),
-                            .shovel = j.at( "shovel" ).get<int>(),
-                            .bow = j.at( "bow" ).get<int>(),
-                            .gun = j.at( "gun" ).get<int>() };
+  return Cmp::WeaponDamage{
+      .pickaxe = j.at( "pickaxe" ).get<int>(),
+      .axe = j.at( "axe" ).get<int>(),
+      .shovel = j.at( "shovel" ).get<int>(),
+      .bow = j.at( "bow" ).get<int>(),
+      .gun = j.at( "gun" ).get<int>(),
+  };
 }
 
 } // namespace Game::Sys::Detail

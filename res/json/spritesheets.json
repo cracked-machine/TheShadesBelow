@@ -3722,10 +3722,10 @@
         "displayname": "sprite.village.interior.fireplace",
         "texture_path": "res/textures/village.png",
         "sprite_indices": [ 100,101,102,103 ],
-        "RelativeZOrder": [16],
+        "RelativeZOrder": [-16],
         "walking_collision_mask": [ true ],
         "indices_per_sequence": 4,
-        "framerate": 1.0,
+        "framerate": 10.0,
         "grid_size": {
           "x": 1,
           "y": 1
