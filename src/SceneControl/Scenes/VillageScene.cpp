@@ -5,6 +5,7 @@
 #include <Components/Player/Character.hpp>
 #include <Components/Player/FootstepType.hpp>
 #include <Components/Player/LevelDepth.hpp>
+#include <Components/Position.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/SceneSettings/Footsteps.hpp>
@@ -17,7 +18,6 @@
 #include <Components/Stats/BaseAction.hpp>
 #include <Components/Village/Path.hpp>
 #include <Components/Village/VisibilityMask.hpp>
-#include <Components/Position.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
 #include <Factory/ParticleFactory.hpp>
@@ -34,8 +34,8 @@
 #include <Systems/FlyingSystem.hpp>
 #include <Systems/FootstepSystem.hpp>
 #include <Systems/InventorySystem.hpp>
-#include <Systems/LootSystem.hpp>
 #include <Systems/ItemSystem.hpp>
+#include <Systems/LootSystem.hpp>
 #include <Systems/ParticleSystem.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
@@ -47,8 +47,8 @@
 #include <Systems/Render/DebugOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
-#include <Systems/Render/TooltipOverlaySystem.hpp>
 #include <Systems/Render/RenderGameSystem.hpp>
+#include <Systems/Render/TooltipOverlaySystem.hpp>
 #include <Systems/Render/VisibilityMaskRenderSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
@@ -189,10 +189,10 @@ void VillageScene::on_enter()
 
   // no village track yet: reuse the graveyard music
   m_sound_bank.stop_all();
-  if ( m_sound_bank.get_music( "graveyard_music" ).getStatus() != sf::Sound::Status::Playing )
+  if ( m_sound_bank.get_music( "chase_music" ).getStatus() != sf::Sound::Status::Playing )
   {
-    m_sound_bank.get_music( "graveyard_music" ).play();
-    m_sound_bank.get_music( "graveyard_music" ).setLooping( true );
+    m_sound_bank.get_music( "chase_music" ).play();
+    m_sound_bank.get_music( "chase_music" ).setLooping( true );
   }
 
   // prevent residual lerp movements from previous scene causing havoc in the new one
@@ -291,7 +291,8 @@ void VillageScene::do_update( sf::Time dt )
 
   // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
   PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused ) );
-  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second, Sys::RenderGameSystem::CameraBounds::ClampToMap ) );
+  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second,
+                                                                            Sys::RenderGameSystem::CameraBounds::ClampToMap ) );
   PROFILED( m_sys.find<Sys::Store::Type::VisibilityMaskRenderSystem>().update( world_dt ) );
   PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt ) );
   // HUD, tooltip, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
@@ -300,7 +301,10 @@ void VillageScene::do_update( sf::Time dt )
 
 void VillageScene::reinit_system_spatial_maps()
 {
-  m_sys.find<Sys::Store::Type::NpcSystem>().init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh, .plant_permeable = m_ghost_navmesh, .paths_only = m_watchman_navmesh }, m_reserved_sm, m_loot_sm, m_item_sm );
+  m_sys.find<Sys::Store::Type::NpcSystem>().init(
+      Factory::Npc::NavGrids{
+          .blocked = m_generic_npc_navmesh, .open = m_open_navmesh, .plant_permeable = m_ghost_navmesh, .paths_only = m_watchman_navmesh },
+      m_reserved_sm, m_loot_sm, m_item_sm );
   // Watchmen spawn on the village paths
   std::vector<sf::Vector2f> path_positions;
   for ( auto [path_entt, pos_cmp] : m_reg.view<Cmp::Village::Path, Cmp::Position>().each() )

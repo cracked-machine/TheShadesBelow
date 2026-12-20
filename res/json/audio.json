@@ -101,6 +101,7 @@
     { "name": "healing_spring", "path": "res/audio/HealingSpring.mp3" },
     { "name": "ruin_creaking_rope", "path": "res/audio/rope.mp3" },
     { "name": "ruin_music", "path": "res/audio/PhaseTones.mp3" },
-    { "name": "title_music", "path": "res/audio/EerieScifi.mp3" }
+    { "name": "title_music", "path": "res/audio/EerieScifi.mp3" },
+    { "name": "chase_music", "path": "res/audio/FourOnTheFourthFloor.mp3" }
   ]
 }
