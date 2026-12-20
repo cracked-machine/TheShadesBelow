@@ -17,7 +17,7 @@
 // clang-format off
 namespace sf { class VertexArray; }
 namespace Game::Cmp::Village { class Building; struct VisibilityMask; }
-namespace Game::Cmp::School { struct VisibilityMask; }
+namespace Game::Cmp::University { struct VisibilityMask; }
 // clang-format on
 
 namespace Game::Sys
@@ -26,8 +26,8 @@ namespace Game::Sys
 class Store;
 
 //! @brief Builds and draws the visibility masks: Cmp::Village::VisibilityMask (black cells hiding village building
-//! interiors while the player is outside, and everything else while they are inside) and Cmp::School::VisibilityMask
-//! (black cells hiding every school region the player is not in).
+//! interiors while the player is outside, and everything else while they are inside) and Cmp::University::VisibilityMask
+//! (black cells hiding every university region the player is not in).
 //! @details The mask entity is sorted by the z-order queue like any other. RenderGameSystem calls draw() when it reaches it.
 class VisibilityMaskRenderSystem : public RenderSystem
 {
@@ -48,9 +48,9 @@ public:
   //! @param mask_cmp
   void draw( const Cmp::Village::VisibilityMask &mask_cmp );
 
-  //! @brief Draw the school mask. A player flying over it is redrawn on top.
+  //! @brief Draw the university mask. A player flying over it is redrawn on top.
   //! @param mask_cmp
-  void draw( const Cmp::School::VisibilityMask &mask_cmp );
+  void draw( const Cmp::University::VisibilityMask &mask_cmp );
 
 private:
   //! @brief Find the building the player is in, and store it in the mask. The mask keeps its last building if there is none.
@@ -60,12 +60,12 @@ private:
   //! @brief Step the mask's fade towards the inside or outside mask.
   static void update_fade( Cmp::Village::VisibilityMask &mask_cmp, bool inside, sf::Time dt );
 
-  //! @brief Fade each school region (the corridor/antechamber network and each room) in while the player's bounds
+  //! @brief Fade each university region (the corridor/antechamber network and each room) in while the player's bounds
   //! overlap it, and out otherwise; the network also stays in while the player stands squarely in a doorway. Then
   //! rebuild the mask's vertices over the regions' cells (only the strip above a wall cap in a capped cell). With
-  //! Cmp::Persist::SchoolMaskHidesWalls, also mask walls, caps and doorways as much as the most visible region they
-  //! border, except the scene's own walls (the map's outer wall). No-op without a Cmp::School::RoomLayout.
-  void update_school_mask( Cmp::School::VisibilityMask &mask_cmp, sf::Time dt );
+  //! Cmp::Persist::UniversityMaskHidesWalls, also mask walls, caps and doorways as much as the most visible region they
+  //! border, except the scene's own walls (the map's outer wall). No-op without a Cmp::University::RoomLayout.
+  void update_university_mask( Cmp::University::VisibilityMask &mask_cmp, sf::Time dt );
 
   //! @brief Set m_view_cells from the world view: the cells in view, padded by one.
   void set_view_cells();
@@ -125,8 +125,8 @@ private:
   //! @brief A world position as a fraction of the view, clamped to 0..1.
   [[nodiscard]] static sf::Vector2f view_fraction( const sf::FloatRect &view_bounds, sf::Vector2f world_px );
 
-  //! @brief Height in pixels of the transparent strip at the top of the current scene's wall cap sprite (the school's
-  //! in the school scene, otherwise the village's), read from its texture on first use.
+  //! @brief Height in pixels of the transparent strip at the top of the current scene's wall cap sprite (the university's
+  //! in the university scene, otherwise the village's), read from its texture on first use.
   float cap_gap();
 
   //! @brief The system store, to look up RenderGameSystem.

@@ -3,18 +3,18 @@
 #include <SceneControl/IScene.hpp>
 #include <SceneControl/RegistryTransfer.hpp>
 #include <SceneControl/SceneManager.hpp>
+#include <SceneControl/Scenes/BarberSurgeonScene.hpp>
 #include <SceneControl/Scenes/CryptScene.hpp>
 #include <SceneControl/Scenes/GameCompleteScene.hpp>
 #include <SceneControl/Scenes/GameOverScene.hpp>
 #include <SceneControl/Scenes/GraveyardScene.hpp>
-#include <SceneControl/Scenes/BarberSurgeonScene.hpp>
 #include <SceneControl/Scenes/LevelCompleteScene.hpp>
 #include <SceneControl/Scenes/RuinSceneLowerFloor.hpp>
 #include <SceneControl/Scenes/RuinSceneUpperFloor.hpp>
-#include <SceneControl/Scenes/SchoolScene.hpp>
 #include <SceneControl/Scenes/SettingsMenuScene.hpp>
 #include <SceneControl/Scenes/ShopScene.hpp>
 #include <SceneControl/Scenes/TitleScene.hpp>
+#include <SceneControl/Scenes/UniversityScene.hpp>
 #include <SceneControl/Scenes/VillageScene.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/Render/TooltipOverlaySystem.hpp>
@@ -341,15 +341,15 @@ void SceneManager::handle_events( const Events::SceneManagerEvent &event )
       replace( std::move( village_scene ), RegCopyMode::ALL );
       break;
     }
-    case Events::SceneManagerEvent::Type::ENTER_SCHOOL: {
-      SPDLOG_DEBUG( "SceneManager: Events::SceneManagerEvent::Type::ENTER_SCHOOL requested" );
-      auto school_scene = std::make_unique<SchoolScene>( m_sound_bank, m_system_store, m_nav_event_dispatcher );
+    case Events::SceneManagerEvent::Type::ENTER_UNIVERSITY: {
+      SPDLOG_DEBUG( "SceneManager: Events::SceneManagerEvent::Type::ENTER_UNIVERSITY requested" );
+      auto university_scene = std::make_unique<UniversityScene>( m_sound_bank, m_system_store, m_nav_event_dispatcher );
       // keep the village underneath: the player returns to it after confronting Dr Knox
-      push_no_exit( std::move( school_scene ), RegCopyMode::ALL );
+      push_no_exit( std::move( university_scene ), RegCopyMode::ALL );
       break;
     }
-    case Events::SceneManagerEvent::Type::EXIT_SCHOOL: {
-      SPDLOG_DEBUG( "SceneManager: Events::SceneManagerEvent::Type::EXIT_SCHOOL requested" );
+    case Events::SceneManagerEvent::Type::EXIT_UNIVERSITY: {
+      SPDLOG_DEBUG( "SceneManager: Events::SceneManagerEvent::Type::EXIT_UNIVERSITY requested" );
       pop( RegCopyMode::ALL );
       break;
     }

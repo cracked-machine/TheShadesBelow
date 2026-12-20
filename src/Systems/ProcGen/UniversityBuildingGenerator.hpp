@@ -1,5 +1,5 @@
-#ifndef SRC_SYSTEMS_PROCGEN_SCHOOLBUILDINGGENERATOR_HPP__
-#define SRC_SYSTEMS_PROCGEN_SCHOOLBUILDINGGENERATOR_HPP__
+#ifndef SRC_SYSTEMS_PROCGEN_UNIVERSITYBUILDINGGENERATOR_HPP__
+#define SRC_SYSTEMS_PROCGEN_UNIVERSITYBUILDINGGENERATOR_HPP__
 
 #include <PathFinding/SmartPointers.hpp>
 #include <Systems/BaseSystem.hpp>
@@ -16,38 +16,38 @@
 namespace Game::Sys::ProcGen
 {
 
-//! @brief Generates the school scene's building: antechambers linked by corridors, with rooms filling the space around them.
+//! @brief Generates the university scene's building: antechambers linked by corridors, with rooms filling the space around them.
 //! @details Generation runs in phases over a per-cell mask of the map:
 //!          0. Scene structures. The scene's own walls (the boundary, and the walls of any authored room) are marked, and
 //!             every scene-reserved cell (levelgen "reserved" tile) becomes part of an authored room that nothing below
 //!             touches. Each gap in an authored room's wall ring (an open cell next to its interior) is a doorway.
-//!          1. Antechambers. The spawn area becomes the first one. Up to Cmp::Persist::SchoolAntechamberMaxCount more
-//!             are placed at random, each with an interior area within [Cmp::Persist::SchoolAntechamberMinArea,
-//!             Cmp::Persist::SchoolAntechamberMaxArea], kept Cmp::Persist::SchoolAntechamberClearance cells from each
+//!          1. Antechambers. The spawn area becomes the first one. Up to Cmp::Persist::UniversityAntechamberMaxCount more
+//!             are placed at random, each with an interior area within [Cmp::Persist::UniversityAntechamberMinArea,
+//!             Cmp::Persist::UniversityAntechamberMaxArea], kept Cmp::Persist::UniversityAntechamberClearance cells from each
 //!             other, the scene's walls, the authored rooms and the approach to their doorways.
-//!          2. Corridors, Cmp::Persist::SchoolCorridorWidth cells wide, carved as L-shapes. The spawn antechamber gets
+//!          2. Corridors, Cmp::Persist::UniversityCorridorWidth cells wide, carved as L-shapes. The spawn antechamber gets
 //!             one corridor out of each of its N, E and S sides to the nearest antechamber that way. The others are
-//!             joined by a minimum spanning tree over their centres, plus Cmp::Persist::SchoolCorridorExtraLinks
+//!             joined by a minimum spanning tree over their centres, plus Cmp::Persist::UniversityCorridorExtraLinks
 //!             percent extra links to make loops. Every authored room doorway gets a straight stub out of it, then a
 //!             corridor to the nearest antechamber that way, so the room is always reachable. Corridors never cross an
 //!             authored room: if neither L-shape is clear they are routed around it.
 //!          3. Walls. Every cell bordering an antechamber or corridor floor (8-neighbourhood) that is not already a
 //!             scene (boundary) wall becomes a wall.
 //!          4. Rooms. The space left over is split by straight partition walls into rooms no larger than
-//!             Cmp::Persist::SchoolRoomMaxArea; pieces smaller than Cmp::Persist::SchoolRoomMinArea, or too narrow,
+//!             Cmp::Persist::UniversityRoomMaxArea; pieces smaller than Cmp::Persist::UniversityRoomMinArea, or too narrow,
 //!             and one-cell slivers are walled in. Every room gets a doorway into the corridor/antechamber network or
-//!             into an already connected room, plus extra doorways up to Cmp::Persist::SchoolRoomMaxDoorways. A room
+//!             into an already connected room, plus extra doorways up to Cmp::Persist::UniversityRoomMaxDoorways. A room
 //!             no doorway can reach is walled in.
-//!          5. Every wall cell becomes a blocking "sprite.school.building.wall.main" wall, with a
-//!             "sprite.school.building.wall.cap" in the cell above (same scheme as VillageBuildingGenerator). Walls
+//!          5. Every wall cell becomes a blocking "sprite.university.building.wall.main" wall, with a
+//!             "sprite.university.building.wall.cap" in the cell above (same scheme as VillageBuildingGenerator). Walls
 //!             and caps are added to the scene's reserved grid.
-//!          The finished rooms are published as a Cmp::School::RoomLayout on a new entity; each authored room gets a room
+//!          The finished rooms are published as a Cmp::University::RoomLayout on a new entity; each authored room gets a room
 //!          number after the generated ones, and its interior and doorway cells are flagged as reserved.
-class SchoolBuildingGenerator : public BaseSystem
+class UniversityBuildingGenerator : public BaseSystem
 {
 public:
-  //! @brief Construct a new SchoolBuildingGenerator object
-  SchoolBuildingGenerator( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
+  //! @brief Construct a new UniversityBuildingGenerator object
+  UniversityBuildingGenerator( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
       : BaseSystem( reg, window, sound_bank )
   {
   }
@@ -148,7 +148,7 @@ private:
   //! @brief Create the wall and cap entities of every building wall cell.
   void build_wall_entities();
 
-  //! @brief Create the scene's Cmp::School::RoomLayout from the finished mask, for the visibility mask.
+  //! @brief Create the scene's Cmp::University::RoomLayout from the finished mask, for the visibility mask.
   void publish_room_layout();
 
   //! @brief Log a warning if any authored room cell can't be reached over the floor from the spawn antechamber.
@@ -240,12 +240,12 @@ private:
   std::vector<std::vector<sf::Vector2i>> m_reserved_room_cells;
   //! @brief Doorways of every authored room.
   std::vector<ReservedDoorway> m_reserved_doorways;
-  //! @brief Cmp::Persist::SchoolAntechamberClearance for the current generate() call.
+  //! @brief Cmp::Persist::UniversityAntechamberClearance for the current generate() call.
   int m_clearance{ 0 };
-  //! @brief Cmp::Persist::SchoolCorridorWidth for the current generate() call.
+  //! @brief Cmp::Persist::UniversityCorridorWidth for the current generate() call.
   int m_corridor_width{ 1 };
 };
 
 } // namespace Game::Sys::ProcGen
 
-#endif // SRC_SYSTEMS_PROCGEN_SCHOOLBUILDINGGENERATOR_HPP__
+#endif // SRC_SYSTEMS_PROCGEN_UNIVERSITYBUILDINGGENERATOR_HPP__

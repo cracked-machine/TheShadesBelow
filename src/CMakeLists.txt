@@ -56,7 +56,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/LevelGenerator.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/VillageBuildingGenerator.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/VillagePathwayGenerator.cpp
-    ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/SchoolBuildingGenerator.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/UniversityBuildingGenerator.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/CellAutomataSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/DLASystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/PassageSystem.cpp
@@ -146,7 +146,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/RuinSceneLowerFloor.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/RuinSceneUpperFloor.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/ShopScene.cpp
-    ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/SchoolScene.cpp
+    ${CMAKE_SOURCE_DIR}/src/SceneControl/Scenes/UniversityScene.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/SceneData.cpp
     ${CMAKE_SOURCE_DIR}/src/SceneControl/RegistryTransfer.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/PlayerFactory.cpp

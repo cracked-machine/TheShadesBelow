@@ -76,7 +76,7 @@ std::optional<Cmp::SceneSettings::SceneId> parse_scene_id( std::string_view name
       { "game_over", SceneId::GAME_OVER },
       { "level_complete", SceneId::LEVEL_COMPLETE },
       { "village", SceneId::VILLAGE },
-      { "school", SceneId::SCHOOL },
+      { "university", SceneId::UNIVERSITY },
   } };
   const auto it = std::ranges::find( kSceneNames, name, &std::pair<std::string_view, SceneId>::first );
   if ( it == kSceneNames.end() ) return std::nullopt;

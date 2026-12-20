@@ -7,7 +7,7 @@
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/Village/Building.hpp>
-#include <Components/Village/SchoolEntrance.hpp>
+#include <Components/Village/UniversityEntrance.hpp>
 #include <Components/Wall.hpp>
 #include <Components/WorldTile.hpp>
 #include <Factory/ObstacleFactory.hpp>
@@ -251,24 +251,24 @@ void VillageBuildingGenerator::build( const sf::IntRect &outline )
   }
 }
 
-void VillageBuildingGenerator::mark_school( sf::Vector2u map_grid_size )
+void VillageBuildingGenerator::mark_university( sf::Vector2u map_grid_size )
 {
   // the building reaching furthest to the right
-  entt::entity school_entt = entt::null;
-  float school_right = std::numeric_limits<float>::lowest();
+  entt::entity university_entt = entt::null;
+  float university_right = std::numeric_limits<float>::lowest();
   for ( const auto &[building_entt, building_cmp] : reg().view<Cmp::Village::Building>().each() )
   {
     const float right = building_cmp.position.x + building_cmp.size.x;
-    if ( right <= school_right ) continue;
-    school_right = right;
-    school_entt = building_entt;
+    if ( right <= university_right ) continue;
+    university_right = right;
+    university_entt = building_entt;
   }
-  if ( school_entt == entt::null )
+  if ( university_entt == entt::null )
   {
-    SPDLOG_WARN( "No village building to mark as the school" );
+    SPDLOG_WARN( "No village building to mark as the university" );
     return;
   }
-  auto &building_cmp = reg().get<Cmp::Village::Building>( school_entt );
+  auto &building_cmp = reg().get<Cmp::Village::Building>( university_entt );
 
   // Dr Knox runs for the doorway nearest him; without him, the leftmost one (facing the rest of the village)
   std::optional<sf::Vector2f> knox_px;
@@ -318,8 +318,8 @@ void VillageBuildingGenerator::mark_school( sf::Vector2u map_grid_size )
     inward = { 0, -1 };
     sign_cells = { sf::Vector2i{ door.x - 1, bottom + 1 }, sf::Vector2i{ door.x + 1, bottom + 1 } };
   }
-  reg().emplace<Cmp::Village::SchoolEntrance>( school_entt, doorway_index, Utils::Grid::cell_to_px( door + inward ) );
-  SPDLOG_INFO( "School building at ({}, {}), doorway ({}, {})", left, top, door.x, door.y );
+  reg().emplace<Cmp::Village::UniversityEntrance>( university_entt, doorway_index, Utils::Grid::cell_to_px( door + inward ) );
+  SPDLOG_INFO( "University building at ({}, {}), doorway ({}, {})", left, top, door.x, door.y );
 
   const sf::IntRect map_cells{ { 0, 0 }, { static_cast<int>( map_grid_size.x ), static_cast<int>( map_grid_size.y ) } };
   const std::optional<sf::Vector2i> knox_cell = knox_px ? std::optional{ Utils::Grid::px_to_cell( *knox_px ) } : std::nullopt;
@@ -327,12 +327,12 @@ void VillageBuildingGenerator::mark_school( sf::Vector2u map_grid_size )
   { return map_cells.contains( cell ) and cell != knox_cell and not is_area_blocked( sf::IntRect{ cell, { 1, 1 } } ); } );
   if ( sign_cell == sign_cells.end() )
   {
-    SPDLOG_WARN( "No free cell for the school sign beside doorway ({}, {})", door.x, door.y );
+    SPDLOG_WARN( "No free cell for the university sign beside doorway ({}, {})", door.x, door.y );
     return;
   }
 
   // a blocking obstacle, like the building walls
-  const Sprites::SpriteSheet &ss_sign = Sys::SpriteStore::instance().get( "sprite.village.school.sign.complete" );
+  const Sprites::SpriteSheet &ss_sign = Sys::SpriteStore::instance().get( "sprite.village.university.sign.complete" );
   const auto sign_entt = world_tile_at( *sign_cell );
   const Cmp::Position sign_pos_cmp = reg().get<Cmp::Position>( sign_entt );
   Factory::Obstacle::add_obstacle( reg(), sign_entt );

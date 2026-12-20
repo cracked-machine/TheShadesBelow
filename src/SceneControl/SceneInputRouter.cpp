@@ -40,10 +40,10 @@
 #include <SceneControl/Events/ProcessLevelCompleteSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessRuinSceneLowerInputEvent.hpp>
 #include <SceneControl/Events/ProcessRuinSceneUpperInputEvent.hpp>
-#include <SceneControl/Events/ProcessSchoolSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessSettingsMenuSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessShopSceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessTitleSceneInputEvent.hpp>
+#include <SceneControl/Events/ProcessUniversitySceneInputEvent.hpp>
 #include <SceneControl/Events/ProcessVillageSceneInputEvent.hpp>
 #include <SceneControl/Events/SceneManagerEvent.hpp>
 #include <SceneControl/SceneInputRouter.hpp>
@@ -75,7 +75,7 @@ SceneInputRouter::SceneInputRouter( entt::registry &reg, sf::RenderWindow &m_win
   m_nav_event_dispatcher.sink<Events::ProcessSettingsMenuSceneInputEvent>().connect<&SceneInputRouter::settings_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessGraveyardSceneInputEvent>().connect<&SceneInputRouter::graveyard_scene_state_handler>(this );
   m_nav_event_dispatcher.sink<Events::ProcessVillageSceneInputEvent>().connect<&SceneInputRouter::village_scene_state_handler>( this );
-  m_nav_event_dispatcher.sink<Events::ProcessSchoolSceneInputEvent>().connect<&SceneInputRouter::school_scene_state_handler>( this );
+  m_nav_event_dispatcher.sink<Events::ProcessUniversitySceneInputEvent>().connect<&SceneInputRouter::university_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessGameoverSceneInputEvent>().connect<&SceneInputRouter::game_over_scene_state_handler>(this );
   m_nav_event_dispatcher.sink<Events::ProcessGameCompleteSceneInputEvent>().connect<&SceneInputRouter::game_complete_scene_state_handler>( this );
   m_nav_event_dispatcher.sink<Events::ProcessLevelCompleteSceneInputEvent>().connect<&SceneInputRouter::level_complete_scene_state_handler>( this );
@@ -268,7 +268,7 @@ void SceneInputRouter::village_scene_state_handler()
   }
 }
 
-void SceneInputRouter::school_scene_state_handler()
+void SceneInputRouter::university_scene_state_handler()
 {
   if ( is_paused() )
   {
@@ -926,7 +926,7 @@ void SceneInputRouter::try_handle_debug_key( [[maybe_unused]] sf::Keyboard::Scan
   else if ( scancode == Scancode::F10 and Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ) )
   {
     Factory::Player::remove_player_last_graveyard_pos( reg() );
-    enqueue( Events::SceneManagerEvent::Type::ENTER_SCHOOL );
+    enqueue( Events::SceneManagerEvent::Type::ENTER_UNIVERSITY );
   }
   else if ( scancode == Scancode::F11 ) { toggle_setting<Cmp::SceneSettings::FullMapView>( "Full map view is" ); }
   else if ( scancode == Scancode::Numpad3 ) { Utils::Player::get_stats( reg() ).apply( { {}, {}, {}, Cmp::Stats::Infamy{ 10 }, {}, {} } ); }

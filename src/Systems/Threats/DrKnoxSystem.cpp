@@ -12,7 +12,7 @@
 #include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/Path.hpp>
-#include <Components/Village/SchoolEntrance.hpp>
+#include <Components/Village/UniversityEntrance.hpp>
 #include <Events/DrKnoxConfrontedEvent.hpp>
 #include <Events/DrKnoxFleeEvent.hpp>
 #include <Events/TooltipClosedEvent.hpp>
@@ -72,7 +72,7 @@ void DrKnoxSystem::reset()
   m_phase = Phase::ANNOUNCE;
   m_head_start_remaining.reset();
   m_pathfinding_timer = sf::Time::Zero;
-  m_school_entered = false;
+  m_university_entered = false;
   m_confronted = false;
   m_route.clear();
 }
@@ -83,9 +83,9 @@ void DrKnoxSystem::update( sf::Time dt )
   {
     case Phase::ANNOUNCE:
     {
-      // nowhere to flee to without a school, so Dr Knox stays put
+      // nowhere to flee to without a university, so Dr Knox stays put
       const auto knox_entt = find_knox();
-      if ( knox_entt == entt::null or find_school() == entt::null ) break;
+      if ( knox_entt == entt::null or find_university() == entt::null ) break;
       // the tooltip doesn't pause the game: Dr Knox and the player are both held for as long as it is shown
       get_systems_event_queue().trigger( Events::DrKnoxFleeEvent{ reg().get<Cmp::Position>( knox_entt ) } );
       start_flee( knox_entt );
@@ -110,20 +110,20 @@ entt::entity DrKnoxSystem::find_knox()
   return entt::null;
 }
 
-entt::entity DrKnoxSystem::find_school()
+entt::entity DrKnoxSystem::find_university()
 {
-  for ( auto [school_entt, building_cmp, entrance_cmp] : reg().view<Cmp::Village::Building, Cmp::Village::SchoolEntrance>().each() )
+  for ( auto [university_entt, building_cmp, entrance_cmp] : reg().view<Cmp::Village::Building, Cmp::Village::UniversityEntrance>().each() )
   {
-    return school_entt;
+    return university_entt;
   }
   return entt::null;
 }
 
 void DrKnoxSystem::start_flee( entt::entity knox_entt )
 {
-  SPDLOG_INFO( "Dr Knox is fleeing to the school" );
+  SPDLOG_INFO( "Dr Knox is fleeing to the university" );
   reg().emplace_or_replace<Cmp::Npc::LerpSpeed>( knox_entt, flee_speed() );
-  plan_route( knox_entt, find_school() );
+  plan_route( knox_entt, find_university() );
 
   // hold both Dr Knox and the player still for as long as his tooltip is shown
   reg().emplace_or_replace<Cmp::Player::MovementLock>( knox_entt );
@@ -134,7 +134,7 @@ void DrKnoxSystem::start_flee( entt::entity knox_entt )
   m_pathfinding_timer = sf::seconds( kPathfindingInterval ); // first step straight away
 }
 
-void DrKnoxSystem::plan_route( entt::entity knox_entt, entt::entity school_entt )
+void DrKnoxSystem::plan_route( entt::entity knox_entt, entt::entity university_entt )
 {
   m_route.clear();
   const auto navmesh = m_path_navmesh.lock();
@@ -144,8 +144,8 @@ void DrKnoxSystem::plan_route( entt::entity knox_entt, entt::entity school_entt 
     return;
   }
 
-  const auto &[building_cmp, entrance_cmp] = reg().get<Cmp::Village::Building, Cmp::Village::SchoolEntrance>( school_entt );
-  const sf::IntRect school_interior = building_cmp.interior_cells();
+  const auto &[building_cmp, entrance_cmp] = reg().get<Cmp::Village::Building, Cmp::Village::UniversityEntrance>( university_entt );
+  const sf::IntRect university_interior = building_cmp.interior_cells();
   const sf::Vector2i start = Utils::Grid::px_to_cell( reg().get<Cmp::Position>( knox_entt ).position );
   const sf::Vector2i goal = Utils::Grid::px_to_cell( entrance_cmp.get_inside_px() );
 
@@ -162,7 +162,7 @@ void DrKnoxSystem::plan_route( entt::entity knox_entt, entt::entity school_entt 
     for ( const sf::Vector2i offset : kNeighbours )
     {
       const sf::Vector2i next = cell + offset;
-      if ( parents.contains( cell_key( next ) ) or not is_route_cell( *navmesh, school_interior, next ) ) continue;
+      if ( parents.contains( cell_key( next ) ) or not is_route_cell( *navmesh, university_interior, next ) ) continue;
       parents.emplace( cell_key( next ), cell );
       if ( next == goal )
       {
@@ -174,7 +174,7 @@ void DrKnoxSystem::plan_route( entt::entity knox_entt, entt::entity school_entt 
   }
   if ( not found )
   {
-    SPDLOG_WARN( "Dr Knox ({}, {}) has no path to the school: he ignores the paths", start.x, start.y );
+    SPDLOG_WARN( "Dr Knox ({}, {}) has no path to the university: he ignores the paths", start.x, start.y );
     return;
   }
 
@@ -185,11 +185,11 @@ void DrKnoxSystem::plan_route( entt::entity knox_entt, entt::entity school_entt 
   }
 }
 
-bool DrKnoxSystem::is_route_cell( const PathFinding::SpatialHashGrid &navmesh, const sf::IntRect &school_interior, sf::Vector2i cell )
+bool DrKnoxSystem::is_route_cell( const PathFinding::SpatialHashGrid &navmesh, const sf::IntRect &university_interior, sf::Vector2i cell )
 {
   const Cmp::Position cell_pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
   if ( not PathFinding::is_walkable( reg(), navmesh, cell_pos ) ) return false;
-  if ( school_interior.contains( cell ) ) return true;
+  if ( university_interior.contains( cell ) ) return true;
   return std::ranges::any_of( navmesh.at( cell_pos ), [&]( entt::entity entt ) { return reg().all_of<Cmp::Village::Path>( entt ); } );
 }
 
@@ -229,9 +229,9 @@ void DrKnoxSystem::update_flee( sf::Time dt )
   m_pathfinding_timer = sf::Time::Zero;
 
   const auto knox_entt = find_knox();
-  const auto school_entt = find_school();
+  const auto university_entt = find_university();
   const auto navmesh = m_npc_navmesh.lock();
-  if ( knox_entt == entt::null or school_entt == entt::null or not navmesh ) return;
+  if ( knox_entt == entt::null or university_entt == entt::null or not navmesh ) return;
 
   // stay slightly faster than the player, whatever their current speed (e.g. tachycardia)
   reg().get<Cmp::Npc::LerpSpeed>( knox_entt ).speed = flee_speed();
@@ -239,14 +239,14 @@ void DrKnoxSystem::update_flee( sf::Time dt )
   // let any step in progress finish first
   if ( const auto *lerp_cmp = reg().try_get<Cmp::LerpPosition>( knox_entt ); lerp_cmp and lerp_cmp->m_lerp_factor < 1.f ) return;
 
-  const auto &[building_cmp, entrance_cmp] = reg().get<Cmp::Village::Building, Cmp::Village::SchoolEntrance>( school_entt );
+  const auto &[building_cmp, entrance_cmp] = reg().get<Cmp::Village::Building, Cmp::Village::UniversityEntrance>( university_entt );
   const Cmp::Position &knox_pos_cmp = reg().get<Cmp::Position>( knox_entt );
 
   // through the doorway, then on into the building: he only vanishes once he is wholly inside it
   const auto inside = building_cmp.interior().findIntersection( knox_pos_cmp );
   if ( inside and inside->size == knox_pos_cmp.size )
   {
-    despawn( knox_entt, school_entt );
+    despawn( knox_entt, university_entt );
     return;
   }
 
@@ -260,7 +260,7 @@ void DrKnoxSystem::update_flee( sf::Time dt )
   if ( not m_route.empty() )
   {
     const sf::Vector2i step = m_route.front() - knox_cell;
-    if ( std::max( std::abs( step.x ), std::abs( step.y ) ) != 1 ) { plan_route( knox_entt, school_entt ); }
+    if ( std::max( std::abs( step.x ), std::abs( step.y ) ) != 1 ) { plan_route( knox_entt, university_entt ); }
   }
   if ( not m_route.empty() )
   {
@@ -291,23 +291,23 @@ void DrKnoxSystem::add_footstep( entt::entity knox_entt )
   if ( footstep_entt != entt::null ) { reg().emplace<Cmp::Npc::NpcFootstep>( footstep_entt ); }
 }
 
-void DrKnoxSystem::despawn( entt::entity knox_entt, entt::entity school_entt )
+void DrKnoxSystem::despawn( entt::entity knox_entt, entt::entity university_entt )
 {
-  SPDLOG_INFO( "Dr Knox has reached the school" );
+  SPDLOG_INFO( "Dr Knox has reached the university" );
   if ( auto navmesh = m_npc_navmesh.lock() ) { navmesh->remove( knox_entt, reg().get<Cmp::Position>( knox_entt ) ); }
   reg().destroy( knox_entt );
-  reg().get<Cmp::Village::SchoolEntrance>( school_entt ).set_open( true );
+  reg().get<Cmp::Village::UniversityEntrance>( university_entt ).set_open( true );
   m_phase = Phase::GONE;
 }
 
 void DrKnoxSystem::check_entrance_collision()
 {
-  if ( m_school_entered ) return;
+  if ( m_university_entered ) return;
   // no scene transitions mid-flight - the player must land and walk in
   if ( Utils::Player::is_flying( reg() ) ) return;
-  const auto school_entt = find_school();
-  if ( school_entt == entt::null ) return;
-  const auto &[building_cmp, entrance_cmp] = reg().get<Cmp::Village::Building, Cmp::Village::SchoolEntrance>( school_entt );
+  const auto university_entt = find_university();
+  if ( university_entt == entt::null ) return;
+  const auto &[building_cmp, entrance_cmp] = reg().get<Cmp::Village::Building, Cmp::Village::UniversityEntrance>( university_entt );
   if ( not entrance_cmp.is_open() ) return;
 
   // shrink the doorway bounds slightly for better UX
@@ -315,8 +315,8 @@ void DrKnoxSystem::check_entrance_collision()
   const auto doorway_bounds = Cmp::RectBounds::scaled( doorway_px, Constants::kGridSizePxF, 0.1f, Cmp::RectBounds::ScaleAxis::XY );
   if ( not Utils::Player::get_position( reg() ).findIntersection( doorway_bounds.getBounds() ) ) return;
 
-  m_school_entered = true;
-  m_scenemanager_event_dispatcher.enqueue<Events::SceneManagerEvent>( Events::SceneManagerEvent::Type::ENTER_SCHOOL );
+  m_university_entered = true;
+  m_scenemanager_event_dispatcher.enqueue<Events::SceneManagerEvent>( Events::SceneManagerEvent::Type::ENTER_UNIVERSITY );
 }
 
 void DrKnoxSystem::check_confrontation()
@@ -335,21 +335,21 @@ void DrKnoxSystem::on_tooltip_closed( const Events::TooltipClosedEvent &event )
   if ( event.id != "drknox_confronted" or m_confronted ) return;
   SPDLOG_INFO( "Dr Knox has been confronted: returning to the village" );
   m_confronted = true;
-  m_scenemanager_event_dispatcher.enqueue<Events::SceneManagerEvent>( Events::SceneManagerEvent::Type::EXIT_SCHOOL );
+  m_scenemanager_event_dispatcher.enqueue<Events::SceneManagerEvent>( Events::SceneManagerEvent::Type::EXIT_UNIVERSITY );
 }
 
-void DrKnoxSystem::close_school_entrance()
+void DrKnoxSystem::close_university_entrance()
 {
-  const auto school_entt = find_school();
-  if ( school_entt == entt::null ) return;
-  reg().get<Cmp::Village::SchoolEntrance>( school_entt ).set_open( false );
+  const auto university_entt = find_university();
+  if ( university_entt == entt::null ) return;
+  reg().get<Cmp::Village::UniversityEntrance>( university_entt ).set_open( false );
 }
 
-std::optional<sf::Vector2f> DrKnoxSystem::get_school_exit_px()
+std::optional<sf::Vector2f> DrKnoxSystem::get_university_exit_px()
 {
-  const auto school_entt = find_school();
-  if ( school_entt == entt::null ) return std::nullopt;
-  const auto &[building_cmp, entrance_cmp] = reg().get<Cmp::Village::Building, Cmp::Village::SchoolEntrance>( school_entt );
+  const auto university_entt = find_university();
+  if ( university_entt == entt::null ) return std::nullopt;
+  const auto &[building_cmp, entrance_cmp] = reg().get<Cmp::Village::Building, Cmp::Village::UniversityEntrance>( university_entt );
   // the inside cell is one step through the doorway: the outside cell is one step back the other way
   const sf::Vector2f doorway_px = building_cmp.m_doorways.at( entrance_cmp.get_doorway_index() );
   return doorway_px + ( doorway_px - entrance_cmp.get_inside_px() );

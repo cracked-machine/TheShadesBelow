@@ -5,8 +5,8 @@
 #include <Components/Npc/NoPathFinding.hpp>
 #include <Components/Player/NoPath.hpp>
 #include <Components/Position.hpp>
-#include <Components/School/RoomLayout.hpp>
 #include <Components/UUID.hpp>
+#include <Components/University/RoomLayout.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/Path.hpp>
 #include <Components/WorldTile.hpp>
@@ -108,11 +108,11 @@ PathFinding::SpatialHashGridSharedPtr create_village_watchman_navmesh( entt::reg
   return navmesh;
 }
 
-PathFinding::SpatialHashGridSharedPtr create_school_watchman_navmesh( entt::registry &reg )
+PathFinding::SpatialHashGridSharedPtr create_university_watchman_navmesh( entt::registry &reg )
 {
   PathFinding::SpatialHashGridSharedPtr navmesh = create_npc_navmesh( reg );
   // the authored rooms (e.g. the final room) and their doorways are off limits: no patrols, no chases inside
-  for ( auto [layout_entt, layout_cmp] : reg.view<Cmp::School::RoomLayout>().each() )
+  for ( auto [layout_entt, layout_cmp] : reg.view<Cmp::University::RoomLayout>().each() )
   {
     for ( auto [pos_entt, pos_cmp] : reg.view<Cmp::Position>().each() )
     {

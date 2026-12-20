@@ -30,8 +30,8 @@ enum class SceneId {
   LEVEL_COMPLETE,
   //! @brief The village scene: the final level
   VILLAGE,
-  //! @brief The school scene
-  SCHOOL
+  //! @brief The university scene
+  UNIVERSITY
 };
 
 //! @brief Identifies which scene an entity/context belongs to.

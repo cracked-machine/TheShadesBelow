@@ -318,10 +318,10 @@
     "value": false,
     "detail": "Village: visibility mask hides building walls"
   },
-  "SchoolMaskHidesWalls": {
+  "UniversityMaskHidesWalls": {
     "type": "bool",
     "value": true,
-    "detail": "School: visibility mask hides walls of hidden rooms"
+    "detail": "University: visibility mask hides walls of hidden rooms"
   },
   "InventorySlotRollover": {
     "type": "bool",
@@ -818,76 +818,76 @@
     "detail": "Village: max path width (cells)",
     "format": "%d"
   },
-  "SchoolAntechamberMaxCount": {
+  "UniversityAntechamberMaxCount": {
     "type": "int",
     "value": 60,
     "min_value": 1,
     "max_value": 60,
-    "detail": "School: max antechamber count",
+    "detail": "University: max antechamber count",
     "format": "%d"
   },
-  "SchoolAntechamberMinArea": {
+  "UniversityAntechamberMinArea": {
     "type": "int",
     "value": 9,
     "min_value": 9,
     "max_value": 50,
-    "detail": "School: min antechamber interior area (cells)",
+    "detail": "University: min antechamber interior area (cells)",
     "format": "%d"
   },
-  "SchoolAntechamberMaxArea": {
+  "UniversityAntechamberMaxArea": {
     "type": "int",
     "value": 120,
     "min_value": 50,
     "max_value": 400,
-    "detail": "School: max antechamber interior area (cells)",
+    "detail": "University: max antechamber interior area (cells)",
     "format": "%d"
   },
-  "SchoolAntechamberClearance": {
+  "UniversityAntechamberClearance": {
     "type": "int",
     "value": 2,
     "min_value": 2,
     "max_value": 10,
-    "detail": "School: min clearance between antechambers (cells)",
+    "detail": "University: min clearance between antechambers (cells)",
     "format": "%d"
   },
-  "SchoolCorridorWidth": {
+  "UniversityCorridorWidth": {
     "type": "int",
     "value": 2,
     "min_value": 1,
     "max_value": 4,
-    "detail": "School: corridor width (cells)",
+    "detail": "University: corridor width (cells)",
     "format": "%d"
   },
-  "SchoolCorridorExtraLinks": {
+  "UniversityCorridorExtraLinks": {
     "type": "int",
     "value": 15,
     "min_value": 0,
     "max_value": 100,
-    "detail": "School: extra corridor links (% of antechambers)",
+    "detail": "University: extra corridor links (% of antechambers)",
     "format": "%d"
   },
-  "SchoolRoomMinArea": {
+  "UniversityRoomMinArea": {
     "type": "int",
     "value": 12,
     "min_value": 4,
     "max_value": 100,
-    "detail": "School: min room area (cells)",
+    "detail": "University: min room area (cells)",
     "format": "%d"
   },
-  "SchoolRoomMaxArea": {
+  "UniversityRoomMaxArea": {
     "type": "int",
     "value": 150,
     "min_value": 30,
     "max_value": 600,
-    "detail": "School: max room area before splitting (cells)",
+    "detail": "University: max room area before splitting (cells)",
     "format": "%d"
   },
-  "SchoolRoomMaxDoorways": {
+  "UniversityRoomMaxDoorways": {
     "type": "int",
     "value": 2,
     "min_value": 1,
     "max_value": 4,
-    "detail": "School: max doorways per room",
+    "detail": "University: max doorways per room",
     "format": "%d"
   },
   "GraveClusterExternalPadding": {

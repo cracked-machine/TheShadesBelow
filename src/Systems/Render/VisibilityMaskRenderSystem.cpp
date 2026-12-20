@@ -1,11 +1,11 @@
 #include <Components/AnimData.hpp>
 #include <Components/NoRender.hpp>
-#include <Components/Persistent/SchoolMaskHidesWalls.hpp>
+#include <Components/Persistent/UniversityMaskHidesWalls.hpp>
 #include <Components/Persistent/VillageMaskHidesWalls.hpp>
 #include <Components/Position.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
-#include <Components/School/RoomLayout.hpp>
-#include <Components/School/VisibilityMask.hpp>
+#include <Components/University/RoomLayout.hpp>
+#include <Components/University/VisibilityMask.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/VisibilityMask.hpp>
 #include <Sprites/SpriteSheet.hpp>
@@ -49,9 +49,9 @@ void VisibilityMaskRenderSystem::update( sf::Time dt )
     fill_inside_spans( mask_cmp );
     rebuild_vertices( mask_cmp );
   }
-  for ( auto [mask_entt, mask_cmp] : reg().view<Cmp::School::VisibilityMask>().each() )
+  for ( auto [mask_entt, mask_cmp] : reg().view<Cmp::University::VisibilityMask>().each() )
   {
-    update_school_mask( mask_cmp, dt );
+    update_university_mask( mask_cmp, dt );
   }
 }
 
@@ -70,7 +70,7 @@ void VisibilityMaskRenderSystem::draw( const Cmp::Village::VisibilityMask &mask_
   }
 }
 
-void VisibilityMaskRenderSystem::draw( const Cmp::School::VisibilityMask &mask_cmp )
+void VisibilityMaskRenderSystem::draw( const Cmp::University::VisibilityMask &mask_cmp )
 {
   draw_world( mask_cmp.vertices );
   if ( Utils::Player::is_flying_elevated( reg() ) )
@@ -79,12 +79,12 @@ void VisibilityMaskRenderSystem::draw( const Cmp::School::VisibilityMask &mask_c
   }
 }
 
-void VisibilityMaskRenderSystem::update_school_mask( Cmp::School::VisibilityMask &mask_cmp, sf::Time dt )
+void VisibilityMaskRenderSystem::update_university_mask( Cmp::University::VisibilityMask &mask_cmp, sf::Time dt )
 {
   mask_cmp.vertices.clear();
-  auto layout_view = reg().view<Cmp::School::RoomLayout>();
+  auto layout_view = reg().view<Cmp::University::RoomLayout>();
   if ( layout_view.empty() ) return;
-  const auto &layout = layout_view.get<Cmp::School::RoomLayout>( layout_view.front() );
+  const auto &layout = layout_view.get<Cmp::University::RoomLayout>( layout_view.front() );
   mask_cmp.room_visibility.resize( static_cast<std::size_t>( layout.get_room_count() ) + 1, 0.f );
 
   // every region the player's bounds overlap is shown, so stepping through a doorway never hides part of them
@@ -97,14 +97,14 @@ void VisibilityMaskRenderSystem::update_school_mask( Cmp::School::VisibilityMask
 
   auto overlaps = [&]( int region ) { return std::ranges::any_of( corners, [&]( sf::Vector2i c ) { return layout.room_at( c ) == region; } ); };
   // standing squarely in a doorway (in no region): show the corridors and antechambers
-  const bool in_doorway = overlaps( Cmp::School::RoomLayout::kNoRoom ) and
-                          std::ranges::all_of( corners, [&]( sf::Vector2i c ) { return layout.room_at( c ) == Cmp::School::RoomLayout::kNoRoom; } );
+  const bool in_doorway = overlaps( Cmp::University::RoomLayout::kNoRoom ) and std::ranges::all_of( corners, [&]( sf::Vector2i c )
+  { return layout.room_at( c ) == Cmp::University::RoomLayout::kNoRoom; } );
 
-  const float step = dt.asSeconds() / Cmp::School::VisibilityMask::kFadeSeconds;
+  const float step = dt.asSeconds() / Cmp::University::VisibilityMask::kFadeSeconds;
   for ( std::size_t region = 0; region < mask_cmp.room_visibility.size(); ++region )
   {
     const int region_id = static_cast<int>( region );
-    const bool shown = overlaps( region_id ) or ( region_id == Cmp::School::RoomLayout::kNetwork and in_doorway );
+    const bool shown = overlaps( region_id ) or ( region_id == Cmp::University::RoomLayout::kNetwork and in_doorway );
     float &visibility = mask_cmp.room_visibility.at( region );
     if ( not mask_cmp.initialised ) { visibility = shown ? 1.f : 0.f; }
     else { visibility = std::clamp( visibility + ( shown ? step : -step ), 0.f, 1.f ); }
@@ -112,11 +112,11 @@ void VisibilityMaskRenderSystem::update_school_mask( Cmp::School::VisibilityMask
   mask_cmp.initialised = true;
 
   set_view_cells();
-  const bool hide_walls = Sys::PersistSystem::get<Cmp::Persist::SchoolMaskHidesWalls>( reg() ).get_value();
+  const bool hide_walls = Sys::PersistSystem::get<Cmp::Persist::UniversityMaskHidesWalls>( reg() ).get_value();
   auto region_visibility = [&]( sf::Vector2i cell )
   {
     const int region = layout.room_at( cell );
-    return region == Cmp::School::RoomLayout::kNoRoom ? 0.f : mask_cmp.room_visibility.at( static_cast<std::size_t>( region ) );
+    return region == Cmp::University::RoomLayout::kNoRoom ? 0.f : mask_cmp.room_visibility.at( static_cast<std::size_t>( region ) );
   };
   // a wall or doorway cell is as visible as the most visible region it borders, so the walls of the shown regions stay
   // shown. Without hide_walls, walls are never masked; the scene's own walls (the map's outer wall) never are.
@@ -145,7 +145,8 @@ void VisibilityMaskRenderSystem::update_school_mask( Cmp::School::VisibilityMask
     {
       const sf::Vector2i cell{ cx, cy };
       // what the cell itself holds: a region's floor, or a wall/doorway
-      const float content_alpha = layout.room_at( cell ) == Cmp::School::RoomLayout::kNoRoom ? wall_alpha( cell ) : 1.f - region_visibility( cell );
+      const float content_alpha = layout.room_at( cell ) == Cmp::University::RoomLayout::kNoRoom ? wall_alpha( cell )
+                                                                                                 : 1.f - region_visibility( cell );
       const sf::Vector2f cell_px = Utils::Grid::cell_to_px( cell );
       const float right = cell_px.x + Constants::kGridSizePxF.x;
       float &above = above_alpha.at( static_cast<std::size_t>( cx - m_view_cells.position.x ) );
@@ -398,8 +399,8 @@ sf::Vector2f VisibilityMaskRenderSystem::view_fraction( const sf::FloatRect &vie
 
 float VisibilityMaskRenderSystem::cap_gap()
 {
-  const char *sprite = Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::SCHOOL ) ? "sprite.school.building.wall.cap"
-                                                                                                   : "sprite.village.building.wall.cap";
+  const char *sprite = Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::UNIVERSITY ) ? "sprite.university.building.wall.cap"
+                                                                                                 : "sprite.village.building.wall.cap";
   if ( auto it = m_cap_gaps.find( sprite ); it != m_cap_gaps.end() ) return it->second;
   const auto gap = static_cast<float>( Sys::SpriteStore::instance().get( sprite ).top_gap( 0 ) );
   m_cap_gaps.emplace( sprite, gap );

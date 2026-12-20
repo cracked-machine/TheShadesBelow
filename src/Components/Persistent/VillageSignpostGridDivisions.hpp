@@ -6,7 +6,7 @@ namespace Game::Cmp::Persist
 {
 
 //! @brief The village map is divided into this many sections per side (a grid of N x N sections), each holding at most one
-//! signpost pointing to the school. See Sys::VillageSignpostSystem::plan().
+//! signpost pointing to the university. See Sys::VillageSignpostSystem::plan().
 class VillageSignpostGridDivisions : public BasePersistent<int>
 {
 public:

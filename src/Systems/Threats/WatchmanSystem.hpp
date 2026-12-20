@@ -32,7 +32,7 @@ public:
 
   //! @brief Set the cells Watchmen may spawn on and the grids that veto a spawn cell.
   //! @param path_positions Cells (pixels) Watchmen may spawn on, e.g. levelgen 'path' cells (see SceneData::path_tile_id()),
-  //! village paths or school floor.
+  //! village paths or university floor.
   //! @param item_sm Ground world items (see Scene::m_item_sm).
   //! @param hazard_sm Sinkhole/corruption cells (see Scene::m_hazard_sm).
   void init( std::vector<sf::Vector2f> path_positions, const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr,

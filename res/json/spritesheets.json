@@ -453,9 +453,9 @@
         }
       }
     },
-    "sprite.village.school.sign.complete": {
+    "sprite.village.university.sign.complete": {
       "spritesheet": {
-        "displayname": "sprite.village.school.sign.complete",
+        "displayname": "sprite.village.university.sign.complete",
         "RelativeZOrder": [5],
         "texture_path": "res/textures/village.png",
         "sprite_indices": [1],
@@ -467,9 +467,9 @@
         }
       }
     },
-    "sprite.village.school.sign.post": {
+    "sprite.village.university.sign.post": {
       "spritesheet": {
-        "displayname": "sprite.village.school.sign.post",
+        "displayname": "sprite.village.university.sign.post",
         "RelativeZOrder": [5],
         "texture_path": "res/textures/village.png",
         "sprite_indices": [2],
@@ -481,9 +481,9 @@
         }
       }
     },
-    "sprite.village.school.sign.panel": {
+    "sprite.village.university.sign.panel": {
       "spritesheet": {
-        "displayname": "sprite.village.school.sign.panel",
+        "displayname": "sprite.village.university.sign.panel",
         "RelativeZOrder": [6],
         "texture_path": "res/textures/village.png",
         "sprite_indices": [3],
@@ -545,15 +545,15 @@
         }
       }
     },
-    "sprite.school.boundary.ext": {
+    "sprite.university.boundary.ext": {
       "spritesheet": {
-        "displayname": "sprite.school.boundary.ext",
+        "displayname": "sprite.university.boundary.ext",
         "RelativeZOrder": [
           0, 0, 0,
           0, 0, 0,
           0, 0, 0
         ],
-        "texture_path": "res/textures/schoolboundary.png",
+        "texture_path": "res/textures/universityboundary.png",
         "sprite_indices": [
           0, 1, 2,
           3, 4, 5,
@@ -1142,10 +1142,10 @@
         }
       }
     },
-    "sprite.school.floor": {
+    "sprite.university.floor": {
       "spritesheet": {
-        "displayname": "sprite.school.floor",
-        "texture_path": "res/textures/schoolfloor.png",
+        "displayname": "sprite.university.floor",
+        "texture_path": "res/textures/universityfloor.png",
         "sprite_indices": [0, 1, 2, 3],
         "framerate": 0,
         "indices_per_sequence": 1,
@@ -3540,11 +3540,11 @@
         }
       }
     },
-    "sprite.school.building.wall.cap": {
+    "sprite.university.building.wall.cap": {
       "spritesheet": {
-        "displayname": "sprite.school.building.wall.cap",
+        "displayname": "sprite.university.building.wall.cap",
         "RelativeZOrder": [5],
-        "texture_path": "res/textures/school.png",
+        "texture_path": "res/textures/university.png",
         "sprite_indices": [0],
         "indices_per_sequence": 1,
         "framerate": 0,
@@ -3554,11 +3554,11 @@
         }
       }
     },
-    "sprite.school.building.wall.main": {
+    "sprite.university.building.wall.main": {
       "spritesheet": {
-        "displayname": "sprite.school.building.wall.main",
+        "displayname": "sprite.university.building.wall.main",
         "RelativeZOrder": [-5],
-        "texture_path": "res/textures/school.png",
+        "texture_path": "res/textures/university.png",
         "sprite_indices": [10],
         "indices_per_sequence": 1,
         "framerate": 0,

@@ -18,11 +18,11 @@
 #include <Components/Exit.hpp>
 #include <Components/FootStepTimer.hpp>
 #include <Components/Grave/Consequence.hpp>
+#include <Components/Grave/KeyGrave.hpp>
 #include <Components/Grave/MultiBlock.hpp>
 #include <Components/Grave/PlantMultiBlock.hpp>
 #include <Components/Grave/PlantSegment.hpp>
 #include <Components/Grave/Segment.hpp>
-#include <Components/Grave/KeyGrave.hpp>
 #include <Components/Hazard/CorruptionCell.hpp>
 #include <Components/Hazard/Field.hpp>
 #include <Components/Hazard/GraveDampCell.hpp>
@@ -51,14 +51,14 @@
 #include <Components/Ruin/Entrance.hpp>
 #include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
-#include <Components/School/VisibilityMask.hpp>
-#include <Components/Shader/SpriteOwner.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
 #include <Components/SceneSettings/ShowPathFinding.hpp>
 #include <Components/SelectedPosition.hpp>
+#include <Components/Shader/SpriteOwner.hpp>
 #include <Components/Spring/HealingSpringBuildingMultiBlock.hpp>
 #include <Components/Spring/HealingSpringBuildingSegment.hpp>
 #include <Components/Spring/HealingSpringEntrance.hpp>
+#include <Components/University/VisibilityMask.hpp>
 #include <Components/Village/VisibilityMask.hpp>
 #include <Components/Wall.hpp>
 #include <Components/WorldTile.hpp>
@@ -67,10 +67,10 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/Render/DebugOverlaySystem.hpp>
-#include <Systems/ShaderSystem.hpp>
 #include <Systems/Render/HudOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
+#include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Optimizations.hpp>
@@ -416,9 +416,9 @@ void DebugOverlaySystem::render_ui_visibilitymask_options()
     {
       row( "Village mask", mask_entt );
     }
-    for ( auto mask_entt : reg().view<Cmp::School::VisibilityMask>() )
+    for ( auto mask_entt : reg().view<Cmp::University::VisibilityMask>() )
     {
-      row( "School mask", mask_entt );
+      row( "University mask", mask_entt );
     }
     if ( not any_mask ) ImGui::TextDisabled( "No visibility mask in this scene" );
     ImGui::PopStyleColor();

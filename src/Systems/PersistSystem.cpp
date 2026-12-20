@@ -26,17 +26,17 @@
 #include <Components/Persistent/BurrThrowCooldown.hpp>
 #include <Components/Persistent/CameraSmoothSpeed.hpp>
 #include <Components/Persistent/CobwebSlowFactor.hpp>
-#include <Components/Persistent/CryptFloodDeepSlowFactor.hpp>
 #include <Components/Persistent/CorruptionDamage.hpp>
 #include <Components/Persistent/CorruptionSeed.hpp>
 #include <Components/Persistent/CorruptionSpreadPeriod.hpp>
 #include <Components/Persistent/CryptCorruptionSpreadPeriod.hpp>
 #include <Components/Persistent/CryptDarkTorchRadiusScale.hpp>
+#include <Components/Persistent/CryptFloodDeepSlowFactor.hpp>
 #include <Components/Persistent/CryptMaxSpiders.hpp>
-#include <Components/Persistent/CryptSpiderChaseRange.hpp>
-#include <Components/Persistent/CryptSinkholeSpreadPeriod.hpp>
 #include <Components/Persistent/CryptNpcSpawnCount.hpp>
 #include <Components/Persistent/CryptShuffleTimeout.hpp>
+#include <Components/Persistent/CryptSinkholeSpreadPeriod.hpp>
+#include <Components/Persistent/CryptSpiderChaseRange.hpp>
 #include <Components/Persistent/CryptVariantOverride.hpp>
 #include <Components/Persistent/DespairHealthDmgPerSec.hpp>
 #include <Components/Persistent/DiggingCooldownThreshold.hpp>
@@ -55,23 +55,23 @@
 #include <Components/Persistent/GrassSpawnChance.hpp>
 #include <Components/Persistent/GraveClusterExternalPadding.hpp>
 #include <Components/Persistent/GraveClusterGridSize.hpp>
-#include <Components/Persistent/GraveTripWireChance.hpp>
-#include <Components/Persistent/GraveTripWireColour.hpp>
-#include <Components/Persistent/GraveTripWireMaxGap.hpp>
-#include <Components/Persistent/GraveNumMultiplier.hpp>
+#include <Components/Persistent/GraveDampDuration.hpp>
+#include <Components/Persistent/GraveDampPlantDamage.hpp>
+#include <Components/Persistent/GraveDampPlayerDamage.hpp>
+#include <Components/Persistent/GraveDampSpreadPeriod.hpp>
+#include <Components/Persistent/GraveDampSpreadRadius.hpp>
 #include <Components/Persistent/GraveDropBloodRank.hpp>
 #include <Components/Persistent/GraveDropBombTrapRank.hpp>
 #include <Components/Persistent/GraveDropCadaverRank.hpp>
 #include <Components/Persistent/GraveDropCurseTabletRank.hpp>
+#include <Components/Persistent/GraveDropGraveDampRank.hpp>
 #include <Components/Persistent/GraveDropNpcTrapRank.hpp>
 #include <Components/Persistent/GraveDropTalismanRank.hpp>
-#include <Components/Persistent/GraveDampPlantDamage.hpp>
-#include <Components/Persistent/GraveDampPlayerDamage.hpp>
-#include <Components/Persistent/GraveDampDuration.hpp>
-#include <Components/Persistent/GraveDampSpreadPeriod.hpp>
-#include <Components/Persistent/GraveDampSpreadRadius.hpp>
-#include <Components/Persistent/GraveDropGraveDampRank.hpp>
 #include <Components/Persistent/GraveDropTorchRank.hpp>
+#include <Components/Persistent/GraveNumMultiplier.hpp>
+#include <Components/Persistent/GraveTripWireChance.hpp>
+#include <Components/Persistent/GraveTripWireColour.hpp>
+#include <Components/Persistent/GraveTripWireMaxGap.hpp>
 #include <Components/Persistent/GraveyardProcGenBirthThreshold.hpp>
 #include <Components/Persistent/GraveyardProcGenInitChance.hpp>
 #include <Components/Persistent/GraveyardProcGenMaxIterations.hpp>
@@ -102,12 +102,14 @@
 #include <Components/Persistent/MusicVolume.hpp>
 #include <Components/Persistent/NpcActivateScale.hpp>
 #include <Components/Persistent/NpcCrowFlightSpeed.hpp>
-#include <Components/Persistent/NpcGhostDiagonalMovement.hpp>
 #include <Components/Persistent/NpcCrowGuideApproachDistance.hpp>
 #include <Components/Persistent/NpcCrowMaxPerchWait.hpp>
 #include <Components/Persistent/NpcCrowPerchRange.hpp>
 #include <Components/Persistent/NpcCrowPerchSpeed.hpp>
 #include <Components/Persistent/NpcDamageTextOffset.hpp>
+#include <Components/Persistent/NpcDrKnoxSpeedMultiplier.hpp>
+#include <Components/Persistent/NpcFootstepFadeDelay.hpp>
+#include <Components/Persistent/NpcGhostDiagonalMovement.hpp>
 #include <Components/Persistent/NpcMimicTint.hpp>
 #include <Components/Persistent/NpcPushBack.hpp>
 #include <Components/Persistent/NpcRenderOffset.hpp>
@@ -123,14 +125,12 @@
 #include <Components/Persistent/NpcWatchmanGunShotCount.hpp>
 #include <Components/Persistent/NpcWatchmanIdlePause.hpp>
 #include <Components/Persistent/NpcWatchmanIdleWalkMax.hpp>
-#include <Components/Persistent/NpcWatchmanSpottedMemory.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnCooldown.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnInfamy.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnMax.hpp>
+#include <Components/Persistent/NpcWatchmanSpottedMemory.hpp>
 #include <Components/Persistent/NpcWatchmanSweepAmplitude.hpp>
 #include <Components/Persistent/NpcWatchmanSweepSpeed.hpp>
-#include <Components/Persistent/NpcDrKnoxSpeedMultiplier.hpp>
-#include <Components/Persistent/NpcFootstepFadeDelay.hpp>
 #include <Components/Persistent/PaidHealAmount.hpp>
 #include <Components/Persistent/PlantWearPerForage.hpp>
 #include <Components/Persistent/PlayerAnimStrideLength.hpp>
@@ -174,38 +174,38 @@
 #include <Components/Persistent/StartingLuck.hpp>
 #include <Components/Persistent/StatChangeDisplayDuration.hpp>
 #include <Components/Persistent/StowedTorchLit.hpp>
-#include <Components/Persistent/VillageMaskHidesWalls.hpp>
-#include <Components/Persistent/SchoolMaskHidesWalls.hpp>
 #include <Components/Persistent/TachycardiaHealthDmgPerSec.hpp>
 #include <Components/Persistent/TachycardiaMovementSpeed.hpp>
 #include <Components/Persistent/TooltipsSeen.hpp>
 #include <Components/Persistent/ToxicImmunityMeterFill.hpp>
 #include <Components/Persistent/ToxicImmunityMeterShimmer.hpp>
 #include <Components/Persistent/ToxicImmunityMeterTint.hpp>
+#include <Components/Persistent/UniversityAntechamberClearance.hpp>
+#include <Components/Persistent/UniversityAntechamberMaxArea.hpp>
+#include <Components/Persistent/UniversityAntechamberMaxCount.hpp>
+#include <Components/Persistent/UniversityAntechamberMinArea.hpp>
+#include <Components/Persistent/UniversityCorridorExtraLinks.hpp>
+#include <Components/Persistent/UniversityCorridorWidth.hpp>
+#include <Components/Persistent/UniversityMaskHidesWalls.hpp>
+#include <Components/Persistent/UniversityRoomMaxArea.hpp>
+#include <Components/Persistent/UniversityRoomMaxDoorways.hpp>
+#include <Components/Persistent/UniversityRoomMinArea.hpp>
 #include <Components/Persistent/VenomHealthDmgPerSec.hpp>
 #include <Components/Persistent/VertigoHealthDmgPerSec.hpp>
-#include <Components/Persistent/SchoolAntechamberMaxCount.hpp>
-#include <Components/Persistent/SchoolAntechamberMinArea.hpp>
-#include <Components/Persistent/SchoolAntechamberMaxArea.hpp>
-#include <Components/Persistent/SchoolAntechamberClearance.hpp>
-#include <Components/Persistent/SchoolRoomMinArea.hpp>
-#include <Components/Persistent/SchoolRoomMaxArea.hpp>
-#include <Components/Persistent/SchoolRoomMaxDoorways.hpp>
-#include <Components/Persistent/SchoolCorridorWidth.hpp>
-#include <Components/Persistent/SchoolCorridorExtraLinks.hpp>
 #include <Components/Persistent/VillageBuildingClearance.hpp>
-#include <Components/Persistent/VillageSignpostGridDivisions.hpp>
-#include <Components/Persistent/VillagePathMaxWidth.hpp>
-#include <Components/Persistent/VillagePathMinWidth.hpp>
 #include <Components/Persistent/VillageBuildingMaxArea.hpp>
 #include <Components/Persistent/VillageBuildingMaxCount.hpp>
 #include <Components/Persistent/VillageBuildingMinArea.hpp>
+#include <Components/Persistent/VillageMaskHidesWalls.hpp>
+#include <Components/Persistent/VillagePathMaxWidth.hpp>
+#include <Components/Persistent/VillagePathMinWidth.hpp>
+#include <Components/Persistent/VillageSignpostGridDivisions.hpp>
 #include <Components/Persistent/WhirlpoolMaxCount.hpp>
 #include <Components/Persistent/WhirlpoolWellDiameter.hpp>
 #include <Components/Persistent/WhirlpoolWellForce.hpp>
 #include <Components/Persistent/WorldLightRadius.hpp>
-#include <Components/Persistent/WormholeAbortThreshold.hpp>
 #include <Components/Persistent/WormHoleWaitForPlayer.hpp>
+#include <Components/Persistent/WormholeAbortThreshold.hpp>
 #include <Components/Persistent/WormholeSeed.hpp>
 #include <Events/LoadSettingsEvent.hpp>
 #include <Events/SaveSettingsEvent.hpp>
@@ -317,15 +317,15 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::VillageSignpostGridDivisions>();
   add_component<Cmp::Persist::VillagePathMinWidth>();
   add_component<Cmp::Persist::VillagePathMaxWidth>();
-  add_component<Cmp::Persist::SchoolAntechamberMaxCount>();
-  add_component<Cmp::Persist::SchoolAntechamberMinArea>();
-  add_component<Cmp::Persist::SchoolAntechamberMaxArea>();
-  add_component<Cmp::Persist::SchoolAntechamberClearance>();
-  add_component<Cmp::Persist::SchoolCorridorWidth>();
-  add_component<Cmp::Persist::SchoolCorridorExtraLinks>();
-  add_component<Cmp::Persist::SchoolRoomMinArea>();
-  add_component<Cmp::Persist::SchoolRoomMaxArea>();
-  add_component<Cmp::Persist::SchoolRoomMaxDoorways>();
+  add_component<Cmp::Persist::UniversityAntechamberMaxCount>();
+  add_component<Cmp::Persist::UniversityAntechamberMinArea>();
+  add_component<Cmp::Persist::UniversityAntechamberMaxArea>();
+  add_component<Cmp::Persist::UniversityAntechamberClearance>();
+  add_component<Cmp::Persist::UniversityCorridorWidth>();
+  add_component<Cmp::Persist::UniversityCorridorExtraLinks>();
+  add_component<Cmp::Persist::UniversityRoomMinArea>();
+  add_component<Cmp::Persist::UniversityRoomMaxArea>();
+  add_component<Cmp::Persist::UniversityRoomMaxDoorways>();
   add_component<Cmp::Persist::GraveyardProcGenInitChance>();
   add_component<Cmp::Persist::GraveyardProcGenMaxIterations>();
   add_component<Cmp::Persist::GraveyardProcGenBirthThreshold>();
@@ -426,7 +426,7 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::InventoryStackSize>();
   add_component<Cmp::Persist::StowedTorchLit>();
   add_component<Cmp::Persist::VillageMaskHidesWalls>();
-  add_component<Cmp::Persist::SchoolMaskHidesWalls>();
+  add_component<Cmp::Persist::UniversityMaskHidesWalls>();
   add_component<Cmp::Persist::InventorySlotRollover>();
   add_component<Cmp::Persist::ShowHealthBar>();
   add_component<Cmp::Persist::ShowDamageText>();

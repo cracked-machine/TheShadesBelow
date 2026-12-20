@@ -12,12 +12,12 @@
 namespace Game::Sys
 {
 
-//! @brief Signposts beside the village pathways, their panels rotated toward the player's current goal: the school
-//!        once Dr Knox has gone in, then the player's horse once they're back from the school.
+//! @brief Signposts beside the village pathways, their panels rotated toward the player's current goal: the university
+//!        once Dr Knox has gone in, then the player's horse once they're back from the university.
 //! @details plan() decides where every signpost goes up front at scene init: the map is divided into a grid of
 //!          Cmp::Persist::VillageSignpostGridDivisions sections per side, and each section gets at most one signpost, on a
 //!          free ground cell next to a pathway (never on the path itself, nor where a wall or other obstacle is). Once
-//!          Dr Knox has despawned inside the school (Cmp::Village::SchoolEntrance is open) the school doorway becomes the
+//!          Dr Knox has despawned inside the university (Cmp::Village::UniversityEntrance is open) the university doorway becomes the
 //!          target, and once every NPC footprint (Cmp::Npc::NpcFootstep) has faded, update() places them all at once as
 //!          blocking obstacles (Cmp::Village::Signpost, the post), each with a
 //!          non-blocking Cmp::Village::SignpostPanel over it. A signpost whose cell is occupied at that moment waits until it
@@ -45,12 +45,12 @@ public:
              const PathFinding::SpatialHashGridSharedPtr &player_navmesh, const PathFinding::SpatialHashGridSharedPtr &reserved_sm,
              const PathFinding::SpatialHashGridSharedPtr &item_sm );
 
-  //! @brief Decide where every signpost goes. Call once per village, after the buildings, the school
-  //! (ProcGen::VillageBuildingGenerator::mark_school()), the pathways and the navmeshes exist.
+  //! @brief Decide where every signpost goes. Call once per village, after the buildings, the university
+  //! (ProcGen::VillageBuildingGenerator::mark_university()), the pathways and the navmeshes exist.
   //! @param map_grid_size Map size in grid cells.
   void plan( sf::Vector2u map_grid_size );
 
-  //! @brief Once Dr Knox has gone in, point at the school; once he and his footprints are gone, place every planned
+  //! @brief Once Dr Knox has gone in, point at the university; once he and his footprints are gone, place every planned
   //! signpost whose cell is free.
   void update();
 
@@ -59,8 +59,8 @@ public:
   void set_target_px( sf::Vector2f target_px );
 
 private:
-  //! @brief Whether Dr Knox has despawned inside the school: the school doorway is open.
-  [[nodiscard]] bool school_open();
+  //! @brief Whether Dr Knox has despawned inside the university: the university doorway is open.
+  [[nodiscard]] bool university_open();
 
   //! @brief Whether Dr Knox is gone and every NPC footprint has faded.
   [[nodiscard]] bool knox_gone();
@@ -97,7 +97,7 @@ private:
   //! @brief Top-left world pixel positions of the signposts decided by plan() and not yet placed.
   std::vector<sf::Vector2f> m_planned;
 
-  //! @brief Where the signposts point: unset until Dr Knox has gone into the school, see update() and set_target_px().
+  //! @brief Where the signposts point: unset until Dr Knox has gone into the university, see update() and set_target_px().
   std::optional<sf::Vector2f> m_target_px;
 };
 

@@ -6,7 +6,7 @@
 namespace Game::Events
 {
 
-//! @brief Notification that the player has cornered Dr Knox in the school's final room.
+//! @brief Notification that the player has cornered Dr Knox in the university's final room.
 //! @note Sent by Sys::DrKnoxSystem. See Sys::TooltipOverlaySystem.
 struct DrKnoxConfrontedEvent
 {

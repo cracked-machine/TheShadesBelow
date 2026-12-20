@@ -12,9 +12,9 @@
 #include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/Position.hpp>
-#include <Components/School/RoomLayout.hpp>
-#include <Components/School/VisibilityMask.hpp>
-#include <Components/School/Wall.hpp>
+#include <Components/University/RoomLayout.hpp>
+#include <Components/University/VisibilityMask.hpp>
+#include <Components/University/Wall.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/VisibilityMask.hpp>
 #include <Components/ZOrderValue.hpp>
@@ -52,8 +52,8 @@ const sf::Glsl::Vec4 COOL_WHITE{ 0.8f, 0.85f, 1.0f, 1.0f };
 const sf::Time kGhostGraveFadeIn = sf::seconds( 1.5f );
 
 //! @brief How visible a Watchman's searchlight is, given where the Watchman stands: a Watchman inside a village building
-//! or any school region (a room, or the corridors and antechambers) is only lit while the visibility mask shows that
-//! building/region, fading with the mask. Watchmen outside village buildings or in school doorways are always fully visible.
+//! or any university region (a room, or the corridors and antechambers) is only lit while the visibility mask shows that
+//! building/region, fading with the mask. Watchmen outside village buildings or in university doorways are always fully visible.
 //! @param reg The entt registry
 //! @param npc_centre The Watchman's centre, in world pixels
 //! @return 0 fully hidden, 1 fully shown
@@ -68,12 +68,12 @@ float searchlight_visibility( entt::registry &reg, sf::Vector2f npc_centre )
       return mask_cmp.building == building_entt ? mask_cmp.inside_fraction : 0.f;
     }
   }
-  for ( auto [mask_entt, mask_cmp] : reg.view<Cmp::School::VisibilityMask>().each() )
+  for ( auto [mask_entt, mask_cmp] : reg.view<Cmp::University::VisibilityMask>().each() )
   {
-    for ( auto [layout_entt, layout_cmp] : reg.view<Cmp::School::RoomLayout>().each() )
+    for ( auto [layout_entt, layout_cmp] : reg.view<Cmp::University::RoomLayout>().each() )
     {
       const int region = layout_cmp.room_at( Utils::Grid::px_to_cell( npc_centre ) );
-      if ( region == Cmp::School::RoomLayout::kNoRoom ) continue;
+      if ( region == Cmp::University::RoomLayout::kNoRoom ) continue;
       const auto idx = static_cast<std::size_t>( region );
       return idx < mask_cmp.room_visibility.size() ? mask_cmp.room_visibility.at( idx ) : 0.f;
     }
@@ -247,13 +247,13 @@ void NightStaticShader::update_blocker_texture( entt::registry &reg, const sf::F
   const std::vector<sf::FloatRect> caps = Utils::Sight::collect_caps( reg );
   mark_cells( Utils::Sight::collect_blockers( reg ), 0 );
   mark_cells( caps, 1 );
-  // the school's caps use their own sprite; a scene has either village or school caps, never both
-  const bool school_caps = not reg.view<Cmp::School::WallCap>().empty();
-  std::optional<float> &cap_gap = school_caps ? m_school_cap_gap : m_cap_gap;
+  // the university's caps use their own sprite; a scene has either village or university caps, never both
+  const bool university_caps = not reg.view<Cmp::University::WallCap>().empty();
+  std::optional<float> &cap_gap = university_caps ? m_university_cap_gap : m_cap_gap;
   if ( not caps.empty() and not cap_gap )
   {
-    const Sprites::SpriteSheet &cap_ss = school_caps ? Sys::SpriteStore::instance().get( "sprite.school.building.wall.cap" )
-                                                     : Sys::SpriteStore::instance().get( "sprite.village.building.wall.cap" );
+    const Sprites::SpriteSheet &cap_ss = university_caps ? Sys::SpriteStore::instance().get( "sprite.university.building.wall.cap" )
+                                                         : Sys::SpriteStore::instance().get( "sprite.village.building.wall.cap" );
     cap_gap = static_cast<float>( cap_ss.top_gap( 0 ) );
   }
   m_blocker_texture.update( m_blocker_pixels.data() );

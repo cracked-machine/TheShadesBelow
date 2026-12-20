@@ -48,7 +48,7 @@ float cap_zorder_over_walls( const entt::registry &registry, const PathFinding::
 
 //! @brief Turn a world tile into a blocking building wall ("main" sprite) and create its cap entity in the cell above,
 //!        drawn over any wall there. Wall and cap share a Cmp::UUID and are both inserted into reserved_sm.
-//! @note Shared by the village and school building generators.
+//! @note Shared by the village and university building generators.
 //! @param registry
 //! @param reserved_sm Scene reserved grid; may be null.
 //! @param main_entt The world tile entity (with a Cmp::Position) that becomes the wall.

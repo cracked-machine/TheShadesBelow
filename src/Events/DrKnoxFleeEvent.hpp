@@ -6,7 +6,7 @@
 namespace Game::Events
 {
 
-//! @brief Notification that Dr Knox has been spotted in the village and is about to flee to the school.
+//! @brief Notification that Dr Knox has been spotted in the village and is about to flee to the university.
 //! @note Sent by Sys::DrKnoxSystem. See Sys::TooltipOverlaySystem.
 struct DrKnoxFleeEvent
 {

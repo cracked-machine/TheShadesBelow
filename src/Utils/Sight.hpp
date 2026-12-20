@@ -10,14 +10,15 @@ namespace Game::Utils::Sight
 {
 
 //! @brief The rects of every wall a Watchman's searchlight beam can't pass: scene walls (Cmp::Wall), village
-//! building walls (Cmp::Village::Building::m_wall_entities) and school building walls (Cmp::School::Wall). Other obstacles and multiblocks don't block the beam.
+//! building walls (Cmp::Village::Building::m_wall_entities) and university building walls (Cmp::University::Wall). Other obstacles and multiblocks
+//! don't block the beam.
 //! @note Shared by Sys::WatchmanSystem (detection) and Sprites::NightStaticShader (the drawn beam) so they agree.
 //! @param reg The entt registry
 //! @return One rect per wall, each exactly one grid cell
 [[nodiscard]] std::vector<sf::FloatRect> collect_blockers( entt::registry &reg );
 
-//! @brief The rects of every village building wall cap (Cmp::Village::Building::m_cap_entities) and school wall cap
-//! (Cmp::School::WallCap). Caps don't block the
+//! @brief The rects of every village building wall cap (Cmp::Village::Building::m_cap_entities) and university wall cap
+//! (Cmp::University::WallCap). Caps don't block the
 //! beam, but it must not be drawn over them.
 //! @param reg The entt registry
 //! @return One rect per cap, each exactly one grid cell. Caps of destroyed walls are left out.

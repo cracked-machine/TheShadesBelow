@@ -1246,7 +1246,7 @@ void NpcSystem::update_pathfinding( sf::Time dt )
       if ( reg().any_of<Cmp::Npc::Wisp>( npc_entt ) ) continue;
       // crows never chase: they pace their grave, then fly straight off screen, see update_crows
       if ( reg().any_of<Cmp::Npc::Crow>( npc_entt ) ) continue;
-      // Dr Knox never chases: he flees to the school, see DrKnoxSystem
+      // Dr Knox never chases: he flees to the university, see DrKnoxSystem
       if ( reg().any_of<Cmp::Npc::Drknox>( npc_entt ) ) continue;
 
       // Watchmen patrol in short idle walks (paced by WatchmanSystem), sweeping their searchlight, until they

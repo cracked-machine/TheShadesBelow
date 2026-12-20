@@ -7,8 +7,7 @@ namespace Game::Events
 struct SceneManagerEvent
 {
   //! @brief The scene transition being requested.
-  enum class Type
-  {
+  enum class Type {
     //! @brief Close the application entirely.
     EXIT_GAME,
     //! @brief Open the settings menu scene.
@@ -47,11 +46,11 @@ struct SceneManagerEvent
     RETURN_TO_TITLE,
     //! @brief Jump to the village scene (final level). Debug shortcut.
     ENTER_VILLAGE,
-    //! @brief Enter the school scene: through the village school doorway once Dr Knox has gone in (see
+    //! @brief Enter the university scene: through the village university doorway once Dr Knox has gone in (see
     //! Sys::DrKnoxSystem), or the debug shortcut. Pushed over the village, which is kept for the return.
-    ENTER_SCHOOL,
-    //! @brief Exit the school scene, returning to the village scene: after confronting Dr Knox (see Sys::DrKnoxSystem).
-    EXIT_SCHOOL,
+    ENTER_UNIVERSITY,
+    //! @brief Exit the university scene, returning to the village scene: after confronting Dr Knox (see Sys::DrKnoxSystem).
+    EXIT_UNIVERSITY,
     //! @brief Enter the game-complete scene at the end of the game: leaving it returns to the title scene.
     GAME_COMPLETE
   };

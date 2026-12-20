@@ -10,9 +10,9 @@
 #include <Components/SceneSettings/ShowDebugStats.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
 #include <Components/SceneSettings/ShowPathFinding.hpp>
-#include <Components/School/RoomLayout.hpp>
-#include <Components/School/VisibilityMask.hpp>
 #include <Components/Stats/BaseAction.hpp>
+#include <Components/University/RoomLayout.hpp>
+#include <Components/University/VisibilityMask.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
 #include <Factory/ParticleFactory.hpp>
@@ -20,7 +20,7 @@
 #include <Factory/ShaderFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <SceneControl/SceneData.hpp>
-#include <SceneControl/Scenes/SchoolScene.hpp>
+#include <SceneControl/Scenes/UniversityScene.hpp>
 #include <Sprites/FloorMesh.hpp>
 #include <Systems/AnimSystem.hpp>
 #include <Systems/BaseSystem.hpp>
@@ -32,7 +32,7 @@
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/PlayerSystem.hpp>
 #include <Systems/ProcGen/LevelGenerator.hpp>
-#include <Systems/ProcGen/SchoolBuildingGenerator.hpp>
+#include <Systems/ProcGen/UniversityBuildingGenerator.hpp>
 #include <Systems/Render/DebugOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
@@ -51,16 +51,16 @@
 namespace Game::Scene
 {
 
-void SchoolScene::on_init()
+void UniversityScene::on_init()
 {
   auto &m_persistent_sys = m_sys.find<Sys::Store::Type::PersistSystem>();
   m_persistent_sys.initialize_component_registry();
   m_persistent_sys.load_state();
 
-  m_scene_data = std::make_shared<SceneData>( "res/scenes/school.json" );
+  m_scene_data = std::make_shared<SceneData>( "res/scenes/university.json" );
 
   auto scene_settings_entt = m_reg.create();
-  m_reg.emplace_or_replace<Cmp::SceneSettings::CurrentScene>( scene_settings_entt, Cmp::SceneSettings::SceneId::SCHOOL );
+  m_reg.emplace_or_replace<Cmp::SceneSettings::CurrentScene>( scene_settings_entt, Cmp::SceneSettings::SceneId::UNIVERSITY );
   m_reg.emplace_or_replace<Cmp::SceneSettings::CollisionDetection>( scene_settings_entt, true );
   m_reg.emplace_or_replace<Cmp::SceneSettings::ShowPathFinding>( scene_settings_entt, false );
   m_reg.emplace_or_replace<Cmp::SceneSettings::ShowNavmesh>( scene_settings_entt, false );
@@ -96,7 +96,7 @@ void SchoolScene::on_init()
   {
     reserved_cells.push_back( Utils::Grid::px_to_cell( pos ) );
   }
-  auto &building_gen = m_sys.find<Sys::Store::Type::SchoolBuildingGenerator>();
+  auto &building_gen = m_sys.find<Sys::Store::Type::UniversityBuildingGenerator>();
   building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm );
   building_gen.generate( map_size_grid, spawn_cells, reserved_cells );
 
@@ -104,14 +104,14 @@ void SchoolScene::on_init()
   // antechamber, so none appears on top of the arriving player, nor in the authored rooms, which they never enter
   const sf::IntRect spawn_clear{ spawn_cells.position - sf::Vector2i{ 1, 1 }, spawn_cells.size + sf::Vector2i{ 2, 2 } };
   m_watchman_spawn_positions.clear();
-  for ( auto [layout_entt, layout_cmp] : m_reg.view<Cmp::School::RoomLayout>().each() )
+  for ( auto [layout_entt, layout_cmp] : m_reg.view<Cmp::University::RoomLayout>().each() )
   {
     for ( int cy = 0; cy < static_cast<int>( map_size_grid.y ); ++cy )
     {
       for ( int cx = 0; cx < static_cast<int>( map_size_grid.x ); ++cx )
       {
         const sf::Vector2i cell{ cx, cy };
-        if ( layout_cmp.room_at( cell ) == Cmp::School::RoomLayout::kNoRoom or spawn_clear.contains( cell ) or layout_cmp.is_reserved_at( cell ) )
+        if ( layout_cmp.room_at( cell ) == Cmp::University::RoomLayout::kNoRoom or spawn_clear.contains( cell ) or layout_cmp.is_reserved_at( cell ) )
         {
           continue;
         }
@@ -125,17 +125,17 @@ void SchoolScene::on_init()
 
   // hides every region the player is not in: other rooms, and the corridors/antechambers while in a room
   const auto mask_entt = m_reg.create();
-  m_reg.emplace<Cmp::School::VisibilityMask>( mask_entt );
-  m_reg.emplace<Cmp::ZOrderValue>( mask_entt, Cmp::School::VisibilityMask::kZOrder );
+  m_reg.emplace<Cmp::University::VisibilityMask>( mask_entt );
+  m_reg.emplace<Cmp::ZOrderValue>( mask_entt, Cmp::University::VisibilityMask::kZOrder );
 
   auto floor_entity = m_reg.create();
-  m_reg.emplace<Sprites::FloorMesh>( floor_entity, random_level_sys.get_void_sm(), m_scene_data, "sprite.school.floor" );
+  m_reg.emplace<Sprites::FloorMesh>( floor_entity, random_level_sys.get_void_sm(), m_scene_data, "sprite.university.floor" );
   m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
 
   // create navmeshes for pathfinding
   m_generic_npc_navmesh = Factory::Pathfinding::create_npc_navmesh( m_reg );
   m_open_navmesh = Factory::Pathfinding::create_open_navmesh( m_reg );
-  m_watchman_navmesh = Factory::Pathfinding::create_school_watchman_navmesh( m_reg );
+  m_watchman_navmesh = Factory::Pathfinding::create_university_watchman_navmesh( m_reg );
   m_loot_sm = Factory::Pathfinding::create_loot_grid( m_reg );
   reinit_navmesh();
 
@@ -143,7 +143,7 @@ void SchoolScene::on_init()
   std::this_thread::sleep_for( std::chrono::seconds( 1 ) );
 }
 
-void SchoolScene::on_enter()
+void UniversityScene::on_enter()
 {
   SPDLOG_DEBUG( "Entering {}", get_name() );
   m_sound_bank.stop_all();
@@ -165,7 +165,7 @@ void SchoolScene::on_enter()
     m_just_spawned = false;
   }
 
-  // as the village: the school knows the player, so full infamy and every Watchman already out patrolling.
+  // as the village: the university knows the player, so full infamy and every Watchman already out patrolling.
   // After the player is placed, so the spawns avoid the player's cell.
   Utils::Player::get_stats( m_reg ).apply(
       Cmp::BaseAction( Cmp::Stats::Health{}, Cmp::Stats::Fear{}, Cmp::Stats::Despair{}, Cmp::Stats::Infamy{ 100 }, {}, {} ) );
@@ -182,7 +182,7 @@ void SchoolScene::on_enter()
   Factory::Particle::add_flame_for_player_inventory_slot( m_reg );
 }
 
-void SchoolScene::on_exit()
+void UniversityScene::on_exit()
 {
   // never leave the scene paused, e.g. with its sound effects still paused
   m_sys.find<Sys::Store::Type::PauseOverlaySystem>().force_resume();
@@ -194,7 +194,7 @@ void SchoolScene::on_exit()
   std::this_thread::sleep_for( std::chrono::seconds( 1 ) );
 }
 
-void SchoolScene::do_update( sf::Time dt )
+void UniversityScene::do_update( sf::Time dt )
 {
   // the pause menu and pausing tooltips pause gameplay: the world is still drawn, but nothing in it advances
   const bool paused = Sys::OverlayArbitrationSystem::active_modal( m_reg ) != Sys::OverlayArbitrationSystem::Modal::NONE;
@@ -215,17 +215,20 @@ void SchoolScene::do_update( sf::Time dt )
 
   // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
   m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused );
-  m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second, Sys::RenderGameSystem::CameraBounds::ClampToMap );
+  m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second,
+                                                                  Sys::RenderGameSystem::CameraBounds::ClampToMap );
   m_sys.find<Sys::Store::Type::VisibilityMaskRenderSystem>().update( world_dt );
   m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt );
   // HUD, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
   m_sys.find<Sys::Store::Type::OverlayArbitrationSystem>().update( dt, world_dt );
 }
 
-void SchoolScene::reinit_navmesh()
+void UniversityScene::reinit_navmesh()
 {
-  // Watchmen walk the building floor, minus the authored rooms (see create_school_watchman_navmesh)
-  m_sys.find<Sys::Store::Type::NpcSystem>().init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh, .paths_only = m_watchman_navmesh }, nullptr, m_loot_sm, m_item_sm );
+  // Watchmen walk the building floor, minus the authored rooms (see create_university_watchman_navmesh)
+  m_sys.find<Sys::Store::Type::NpcSystem>().init(
+      Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh, .paths_only = m_watchman_navmesh }, nullptr, m_loot_sm,
+      m_item_sm );
   // Watchmen spawn anywhere in the building except the authored rooms
   m_sys.find<Sys::Store::Type::WatchmanSystem>().init( m_watchman_spawn_positions, m_item_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, nullptr, m_loot_sm );
@@ -235,6 +238,6 @@ void SchoolScene::reinit_navmesh()
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, nullptr );
 }
 
-entt::registry &SchoolScene::registry() { return m_reg; }
+entt::registry &UniversityScene::registry() { return m_reg; }
 
 } // namespace Game::Scene

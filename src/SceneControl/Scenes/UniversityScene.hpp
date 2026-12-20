@@ -1,7 +1,7 @@
-#ifndef SRC_SCENECONTROL_SCENES_SCHOOLSCENE_HPP__
-#define SRC_SCENECONTROL_SCENES_SCHOOLSCENE_HPP__
+#ifndef SRC_SCENECONTROL_SCENES_UNIVERSITYSCENE_HPP__
+#define SRC_SCENECONTROL_SCENES_UNIVERSITYSCENE_HPP__
 
-#include <SceneControl/Events/ProcessSchoolSceneInputEvent.hpp>
+#include <SceneControl/Events/ProcessUniversitySceneInputEvent.hpp>
 #include <SceneControl/Scene.hpp>
 
 #include <SFML/System/Time.hpp>
@@ -17,24 +17,25 @@ namespace Game::Audio { class SoundBank; }
 namespace Game::Scene
 {
 
-//! @brief The school scene: the hand-authored res/scenes/school.json boundary, containing a procedurally generated
+//! @brief The university scene: the hand-authored res/scenes/university.json boundary, containing a procedurally generated
 //! building of antechambers linked by corridors, with rooms filling the space around them (see
-//! Sys::ProcGen::SchoolBuildingGenerator).
-class SchoolScene : public Scene<Events::ProcessSchoolSceneInputEvent>
+//! Sys::ProcGen::UniversityBuildingGenerator).
+class UniversityScene : public Scene<Events::ProcessUniversitySceneInputEvent>
 {
 public:
-  //! @brief Construct a new SchoolScene object
-  //! @param sound_bank Shared sound bank used to play/stop school-related audio
+  //! @brief Construct a new UniversityScene object
+  //! @param sound_bank Shared sound bank used to play/stop university-related audio
   //! @param system_store Store of game systems the scene drives each update
   //! @param nav_event_dispatcher Used to notify the SceneInputRouter when new input events are available
-  SchoolScene( Audio::SoundBank &sound_bank, Sys::Store &system_store, entt::dispatcher &nav_event_dispatcher )
+  UniversityScene( Audio::SoundBank &sound_bank, Sys::Store &system_store, entt::dispatcher &nav_event_dispatcher )
       : Scene( nav_event_dispatcher ),
         m_sound_bank( sound_bank ),
         m_sys( system_store )
   {
   }
 
-  //! @brief Builds the school from its scene data (walls, floor tiles), generates the building, builds the navmeshes and initializes persistent state
+  //! @brief Builds the university from its scene data (walls, floor tiles), generates the building, builds the navmeshes and initializes persistent
+  //! state
   void on_init() override;
 
   //! @brief Places the player at the start position on first spawn, starts the music and lights the player's torch if carried
@@ -44,8 +45,8 @@ public:
   void on_exit() override;
 
   //! @brief Get the name of the scene
-  //! @return std::string "SchoolScene"
-  [[nodiscard]] std::string get_name() const override { return "SchoolScene"; }
+  //! @return std::string "UniversityScene"
+  [[nodiscard]] std::string get_name() const override { return "UniversityScene"; }
 
   //! @brief Get the registry object owned by the scene
   //! @return entt::registry&
@@ -67,7 +68,7 @@ private:
   //! @brief Watchman navmesh: the building floor minus the authored rooms, so Watchmen never enter them. Set by on_init().
   PathFinding::SpatialHashGridSharedPtr m_watchman_navmesh;
 
-  //! @brief Shared sound bank used to play/stop school-related audio
+  //! @brief Shared sound bank used to play/stop university-related audio
   Audio::SoundBank &m_sound_bank;
 
   //! @brief Store of game systems the scene drives each update
@@ -76,4 +77,4 @@ private:
 
 } // namespace Game::Scene
 
-#endif // SRC_SCENECONTROL_SCENES_SCHOOLSCENE_HPP__
+#endif // SRC_SCENECONTROL_SCENES_UNIVERSITYSCENE_HPP__

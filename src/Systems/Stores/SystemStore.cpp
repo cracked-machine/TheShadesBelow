@@ -23,20 +23,20 @@
 #include <Systems/ProcGen/DLASystem.hpp>
 #include <Systems/ProcGen/DowsingGuideSystem.hpp>
 #include <Systems/ProcGen/LevelGenerator.hpp>
-#include <Systems/ProcGen/SchoolBuildingGenerator.hpp>
+#include <Systems/ProcGen/PassageSystem.hpp>
+#include <Systems/ProcGen/UniversityBuildingGenerator.hpp>
 #include <Systems/ProcGen/VillageBuildingGenerator.hpp>
 #include <Systems/ProcGen/VillagePathwayGenerator.hpp>
-#include <Systems/ProcGen/PassageSystem.hpp>
 #include <Systems/Render/BarberOverlaySystem.hpp>
 #include <Systems/Render/CartOverlaySystem.hpp>
+#include <Systems/Render/CompleteGraveyardPromptOverlaySystem.hpp>
 #include <Systems/Render/DebugOverlaySystem.hpp>
 #include <Systems/Render/GrimoireOverlaySystem.hpp>
 #include <Systems/Render/HudOverlaySystem.hpp>
-#include <Systems/Render/CompleteGraveyardPromptOverlaySystem.hpp>
-#include <Systems/Render/QuitGamePromptOverlaySystem.hpp>
 #include <Systems/Render/LevelCompleteOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
+#include <Systems/Render/QuitGamePromptOverlaySystem.hpp>
 #include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/Render/RenderMenuSystem.hpp>
 #include <Systems/Render/ShopOverlaySystem.hpp>
@@ -52,18 +52,18 @@
 #include <Systems/TeleportSystem.hpp>
 #include <Systems/Threats/BombSystem.hpp>
 #include <Systems/Threats/CorruptionHazardSystem.hpp>
+#include <Systems/Threats/DrKnoxSystem.hpp>
 #include <Systems/Threats/GraveDampSystem.hpp>
-#include <Systems/Threats/SinkHoleHazardSystem.hpp>
 #include <Systems/Threats/LightningSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/ShockwaveSystem.hpp>
-#include <Systems/Threats/DrKnoxSystem.hpp>
+#include <Systems/Threats/SinkHoleHazardSystem.hpp>
+#include <Systems/Threats/WatchmanSystem.hpp>
+#include <Systems/Threats/WhirlpoolSystem.hpp>
+#include <Systems/Threats/WispSystem.hpp>
+#include <Systems/Threats/WormholeSystem.hpp>
 #include <Systems/VillageHorseSystem.hpp>
 #include <Systems/VillageSignpostSystem.hpp>
-#include <Systems/Threats/WatchmanSystem.hpp>
-#include <Systems/Threats/WispSystem.hpp>
-#include <Systems/Threats/WhirlpoolSystem.hpp>
-#include <Systems/Threats/WormholeSystem.hpp>
 
 namespace Game::Sys
 {
@@ -110,7 +110,7 @@ Store::Store( sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::disp
   emplace<Type::LevelGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::VillageBuildingGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::VillagePathwayGenerator>( m_initial_reg, window, sound_bank );
-  emplace<Type::SchoolBuildingGenerator>( m_initial_reg, window, sound_bank );
+  emplace<Type::UniversityBuildingGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::DebugOverlaySystem>( m_initial_reg, window, sound_bank, *this );
   emplace<Type::RenderGameSystem>( m_initial_reg, window, sound_bank, *this );
   emplace<Type::VisibilityMaskRenderSystem>( m_initial_reg, window, sound_bank, *this );

@@ -4,7 +4,7 @@
 namespace Game::Cmp::Village
 {
 
-//! @brief Tags the non-blocking "sprite.village.school.sign.panel" drawn over a Cmp::Village::Signpost's post, on the
+//! @brief Tags the non-blocking "sprite.village.university.sign.panel" drawn over a Cmp::Village::Signpost's post, on the
 //! same cell. Sys::VillageSignpostSystem rotates it (Cmp::AbsoluteRotation, about the cell centre) to point toward the
 //! player's current goal.
 struct SignpostPanel

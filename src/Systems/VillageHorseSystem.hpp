@@ -20,9 +20,9 @@ struct TooltipClosedEvent;
 namespace Game::Sys
 {
 
-//! @brief The end of the game: the player's horse, left somewhere in the village, found once they're back from the school.
+//! @brief The end of the game: the player's horse, left somewhere in the village, found once they're back from the university.
 //! @details spawn() places the horse (Cmp::Horse::MultiBlock, "sprite.graveyard.horse") on a random patch of free
-//!          ground beside a village path when the player comes out of the school (see Scene::VillageScene::on_enter()).
+//!          ground beside a village path when the player comes out of the university (see Scene::VillageScene::on_enter()).
 //!          Pressing E while facing it raises Events::HorseFoundEvent, whose pausing tooltip ("horse_found") ends the
 //!          game once it closes: Events::SceneManagerEvent::Type::GAME_COMPLETE.
 class VillageHorseSystem : public BaseSystem

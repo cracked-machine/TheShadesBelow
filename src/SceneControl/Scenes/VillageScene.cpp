@@ -123,9 +123,9 @@ void VillageScene::on_init()
   auto &building_gen = m_sys.find<Sys::Store::Type::VillageBuildingGenerator>();
   building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm );
   building_gen.generate( map_size_grid );
-  // the far-right building is the school: Dr Knox flees there (see DrKnoxSystem). Before the pathways, which route
+  // the far-right building is the university: Dr Knox flees there (see DrKnoxSystem). Before the pathways, which route
   // around its sign.
-  building_gen.mark_school( map_size_grid );
+  building_gen.mark_university( map_size_grid );
   auto &drknox_sys = m_sys.find<Sys::Store::Type::DrKnoxSystem>();
   drknox_sys.reset();
   m_sys.find<Sys::Store::Type::VillageHorseSystem>().reset();
@@ -156,7 +156,7 @@ void VillageScene::on_init()
 
   reinit_system_spatial_maps();
 
-  // signposts pointing to the school, placed once Dr Knox has gone in. After the navmeshes, which rule out blocked cells.
+  // signposts pointing to the university, placed once Dr Knox has gone in. After the navmeshes, which rule out blocked cells.
   m_sys.find<Sys::Store::Type::VillageSignpostSystem>().plan( map_size_grid );
 
   // create floor background
@@ -195,16 +195,16 @@ void VillageScene::on_enter()
     SPDLOG_INFO( "Player entered village at position ({}, {})", player_pos.position.x, player_pos.position.y );
     m_just_spawned = false;
   }
-  else if ( auto &drknox_sys = m_sys.find<Sys::Store::Type::DrKnoxSystem>(); drknox_sys.get_school_entered() )
+  else if ( auto &drknox_sys = m_sys.find<Sys::Store::Type::DrKnoxSystem>(); drknox_sys.get_university_entered() )
   {
-    // back from confronting Dr Knox: the player comes out of the school doorway, which closes behind them, and must
+    // back from confronting Dr Knox: the player comes out of the university doorway, which closes behind them, and must
     // find their horse to end the game
-    if ( const auto exit_px = drknox_sys.get_school_exit_px() )
+    if ( const auto exit_px = drknox_sys.get_university_exit_px() )
     {
       Sys::BaseSystem::get_systems_event_queue().trigger( Events::UpdatePlayerPositionEvent( *exit_px ) );
-      SPDLOG_INFO( "Player came out of the school at position ({}, {})", exit_px->x, exit_px->y );
+      SPDLOG_INFO( "Player came out of the university at position ({}, {})", exit_px->x, exit_px->y );
     }
-    drknox_sys.close_school_entrance();
+    drknox_sys.close_university_entrance();
     // after the player is placed, so the horse avoids the player's cell
     auto &horse_sys = m_sys.find<Sys::Store::Type::VillageHorseSystem>();
     horse_sys.spawn( m_scene_data->map_size().first );

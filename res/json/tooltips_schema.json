@@ -75,7 +75,7 @@
           "pause": {"type": "boolean", "description": "Optional, default false. If true, gameplay is paused while the tooltip is shown; it resumes when the tooltip expires or is dismissed with Enter. Omit \"duration_s\" to pause until Enter is pressed"},
           "scenes": {
             "type": "array",
-            "items": {"type": "string", "enum": ["graveyard", "shop", "barber_surgeon", "ruin_upper_floor", "ruin_lower_floor", "crypt", "title", "settings_menu", "game_over", "level_complete", "village", "school"]},
+            "items": {"type": "string", "enum": ["graveyard", "shop", "barber_surgeon", "ruin_upper_floor", "ruin_lower_floor", "crypt", "title", "settings_menu", "game_over", "level_complete", "village", "university"]},
             "minItems": 1,
             "uniqueItems": true,
             "description": "Optional. The scenes the tooltip is shown in; omit to show it in every scene"

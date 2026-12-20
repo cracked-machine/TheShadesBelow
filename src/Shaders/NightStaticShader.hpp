@@ -70,8 +70,8 @@ private:
   std::vector<std::uint8_t> m_blocker_pixels;
   //! @brief Height in pixels of the transparent strip at the top of the village wall cap sprite; unset until first use.
   std::optional<float> m_cap_gap;
-  //! @brief As m_cap_gap, for the school wall cap sprite (used while the scene has school wall caps).
-  std::optional<float> m_school_cap_gap;
+  //! @brief As m_cap_gap, for the university wall cap sprite (used while the scene has university wall caps).
+  std::optional<float> m_university_cap_gap;
 
   //! @brief Darkness opacity outside the lights, see set_blackout(). 0 leaves every scene's night as normal.
   float m_blackout{ 0.f };

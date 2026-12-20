@@ -10,9 +10,9 @@
 #include <Components/Random.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/Path.hpp>
-#include <Components/Village/SchoolEntrance.hpp>
 #include <Components/Village/Signpost.hpp>
 #include <Components/Village/SignpostPanel.hpp>
+#include <Components/Village/UniversityEntrance.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Factory/ObstacleFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
@@ -53,8 +53,8 @@ void VillageSignpostSystem::plan( sf::Vector2u map_grid_size )
   m_planned.clear();
   m_target_px.reset();
 
-  // the signposts first point to the school; no school, nothing to point to
-  if ( reg().view<Cmp::Village::SchoolEntrance>().empty() ) return;
+  // the signposts first point to the university; no university, nothing to point to
+  if ( reg().view<Cmp::Village::UniversityEntrance>().empty() ) return;
 
   const auto reserved_sm = m_reserved_sm.lock();
   const auto player_navmesh = m_player_navmesh.lock();
@@ -114,10 +114,10 @@ void VillageSignpostSystem::plan( sf::Vector2u map_grid_size )
 
 void VillageSignpostSystem::update()
 {
-  // the school only opens once Dr Knox has despawned inside it: tells "gone" from "never spawned"
-  if ( not m_target_px and school_open() )
+  // the university only opens once Dr Knox has despawned inside it: tells "gone" from "never spawned"
+  if ( not m_target_px and university_open() )
   {
-    for ( const auto &[school_entt, building_cmp, entrance_cmp] : reg().view<Cmp::Village::Building, Cmp::Village::SchoolEntrance>().each() )
+    for ( const auto &[university_entt, building_cmp, entrance_cmp] : reg().view<Cmp::Village::Building, Cmp::Village::UniversityEntrance>().each() )
     {
       set_target_px( building_cmp.m_doorways.at( entrance_cmp.get_doorway_index() ) + Constants::kGridSizePxF / 2.f );
     }
@@ -146,9 +146,9 @@ void VillageSignpostSystem::set_target_px( sf::Vector2f target_px )
   }
 }
 
-bool VillageSignpostSystem::school_open()
+bool VillageSignpostSystem::university_open()
 {
-  for ( const auto &[school_entt, entrance_cmp] : reg().view<Cmp::Village::SchoolEntrance>().each() )
+  for ( const auto &[university_entt, entrance_cmp] : reg().view<Cmp::Village::UniversityEntrance>().each() )
   {
     if ( entrance_cmp.is_open() ) return true;
   }
@@ -193,12 +193,12 @@ bool VillageSignpostSystem::is_cell_free( sf::Vector2f pos_px )
 
 void VillageSignpostSystem::place( sf::Vector2f pos_px )
 {
-  const Sprites::SpriteSheet &ss = Sys::SpriteStore::instance().get( "sprite.village.school.sign.post" );
+  const Sprites::SpriteSheet &ss = Sys::SpriteStore::instance().get( "sprite.village.university.sign.post" );
   const Cmp::Position pos_cmp( pos_px, Constants::kGridSizePxF );
   const auto signpost_entt = reg().create();
   reg().emplace<Cmp::Position>( signpost_entt, pos_cmp );
   reg().emplace<Cmp::Village::Signpost>( signpost_entt );
-  // a blocking obstacle, like the school sign; plan() already checked the cell is free in the reserved grid
+  // a blocking obstacle, like the university sign; plan() already checked the cell is free in the reserved grid
   Factory::Obstacle::add_obstacle( reg(), signpost_entt );
   Factory::Obstacle::decorate_obstacle( reg(), signpost_entt, pos_cmp, ss, 0, ss.zorder( 0, pos_cmp.y() ) );
 
@@ -210,7 +210,7 @@ void VillageSignpostSystem::place( sf::Vector2f pos_px )
 
   // the panel: decoration only, rotated about the cell centre toward the target; its offset on the post is baked into
   // its sprite
-  const Sprites::SpriteSheet &ss_panel = Sys::SpriteStore::instance().get( "sprite.village.school.sign.panel" );
+  const Sprites::SpriteSheet &ss_panel = Sys::SpriteStore::instance().get( "sprite.village.university.sign.panel" );
   const auto panel_entt = reg().create();
   reg().emplace<Cmp::Position>( panel_entt, pos_cmp );
   reg().emplace<Cmp::Village::SignpostPanel>( panel_entt );

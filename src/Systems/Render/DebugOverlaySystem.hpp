@@ -96,7 +96,7 @@ private:
   void render_ui_shader_options();
 
   //! @brief Render the debug "Visibility masks" ImGui window: one checkbox per visibility mask in the current scene
-  //! (Cmp::Village::VisibilityMask, Cmp::School::VisibilityMask), unchecked to stop drawing it (adds Cmp::NoRender,
+  //! (Cmp::Village::VisibilityMask, Cmp::University::VisibilityMask), unchecked to stop drawing it (adds Cmp::NoRender,
   //! which ZOrderQueue skips). The mask still updates, so anything else that reads it is unaffected.
   void render_ui_visibilitymask_options();
 
