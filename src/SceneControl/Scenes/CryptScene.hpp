@@ -4,11 +4,10 @@
 #include <SceneControl/Events/ProcessCryptSceneInputEvent.hpp>
 #include <SceneControl/Scene.hpp>
 
-
-#include <SFML/System/Clock.hpp>
 #include <SFML/System/Vector2.hpp>
 
 #include <memory>
+#include <string>
 
 // clang-format off
 namespace Game::Sys { class Store; }
@@ -41,7 +40,7 @@ public:
   //! the scene has loaded
   void on_enter() override;
 
-  //! @brief Destroys the crypt shuffle timer, stops footstep audio, removes the player's extra life, and delays for a forced loading screen
+  //! @brief Destroys the crypt shuffle timer, stops footstep audio, and delays for a forced loading screen
   void on_exit() override;
 
   //! @brief Get the name of the scene
@@ -56,7 +55,7 @@ protected:
   //! @brief Advances all crypt-related systems (animation, NPCs, footsteps, loot, shockwaves, player, passages,
   //! particles) for one frame and renders the game
   //! @param dt The time elapsed since the last update
-  void do_update( [[maybe_unused]] sf::Time dt ) override;
+  void do_update( sf::Time dt ) override;
 
 private:
   //! @brief Re-wires the freshly (re)created navmeshes into the systems that depend on them, and switches the shared

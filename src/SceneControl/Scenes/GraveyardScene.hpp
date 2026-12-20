@@ -39,7 +39,7 @@ public:
   //! starts graveyard music, and relocks the crypt door the player came out of
   void on_enter() override;
 
-  //! @brief Clears the registry, stops graveyard music/footstep audio, and clears floor tiles
+  //! @brief Clears the registry, and stops graveyard music/footstep audio
   void on_exit() override;
 
   //! @brief Get the name of the scene
@@ -62,9 +62,6 @@ private:
 
   //! @brief Store of game systems the scene drives each update
   Sys::Store &m_sys;
-
-  //! @brief Whether the grimoire overlay UI is currently open
-  bool m_grimoire_overlay_open{ false };
 
   //! @brief Re-wires the freshly (re)created navmeshes into the systems that depend on them
   void reinit_system_spatial_maps();

@@ -1,11 +1,9 @@
-
 #include <Audio/SoundBank.hpp>
 #include <Components/Crypt/RoomEnd.hpp>
 #include <Components/Crypt/RoomStart.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/Obstacle.hpp>
 #include <Components/Particle/EmberParticleSprite.hpp>
-#include <Components/Particle/FlameParticleSprite.hpp>
 #include <Components/Particle/LavaFireballParticleSprite.hpp>
 #include <Components/Particle/NoteParticleSprite.hpp>
 #include <Components/Persistent/CryptVariantOverride.hpp>
@@ -64,11 +62,59 @@
 #include <Utils/Profiling.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
+#include <span>
+#include <string>
+#include <thread>
 #include <vector>
 
 namespace Game::Scene
 {
+
+namespace
+{
+
+//! @brief The rooms the crypt's hazard field never enters: the start room (spawn/exit) and the end room (objective).
+//! @param crypt_sys The crypt system holding the rooms
+//! @return std::vector<sf::FloatRect>
+std::vector<sf::FloatRect> protected_rooms( Sys::CryptSystem &crypt_sys )
+{
+  return { crypt_sys.get_crypt_room_start().second, crypt_sys.get_crypt_room_end().second };
+}
+
+//! @brief The candidate seed cells of a crypt hazard field: open floor (world tiles without an obstacle) outside the
+//!        protected areas and off reserved cells, the few nearest the map centre. A small pool, so the seed cell varies
+//!        between crypts.
+//! @param reg The crypt registry
+//! @param reserved_sm Reserved cells, which are skipped
+//! @param protected_areas Areas the field never enters
+//! @param map_centre Pixel position of the map centre
+//! @return std::vector<sf::Vector2f> Nearest first
+std::vector<sf::Vector2f> hazard_seed_pool( entt::registry &reg, const PathFinding::SpatialHashGrid &reserved_sm,
+                                            std::span<const sf::FloatRect> protected_areas, sf::Vector2f map_centre )
+{
+  static constexpr std::size_t kSeedPoolSize = 9;
+
+  std::vector<sf::Vector2f> open_floor;
+  for ( auto [tile_entt, pos_cmp] : reg.view<Cmp::WorldTile, Cmp::Position>( entt::exclude<Cmp::Obstacle> ).each() )
+  {
+    if ( std::ranges::any_of( protected_areas, [&]( const sf::FloatRect &area ) { return pos_cmp.findIntersection( area ).has_value(); } ) )
+    {
+      continue;
+    }
+    if ( not reserved_sm.at( pos_cmp ).empty() ) continue;
+    open_floor.push_back( pos_cmp.position );
+  }
+
+  const auto dist_sq = [&]( sf::Vector2f pos ) { return ( pos + Constants::kGridSizePxF / 2.f - map_centre ).lengthSquared(); };
+  const auto pool_end = open_floor.begin() + static_cast<std::ptrdiff_t>( std::min( open_floor.size(), kSeedPoolSize ) );
+  std::ranges::partial_sort( open_floor, pool_end, {}, dist_sq );
+  open_floor.erase( pool_end, open_floor.end() );
+  return open_floor;
+}
+
+} // namespace
 
 CryptScene::CryptScene( Audio::SoundBank &sound_bank, Sys::Store &system_store, entt::dispatcher &nav_event_dispatcher )
     : Scene( nav_event_dispatcher ),
@@ -81,10 +127,11 @@ CryptScene::~CryptScene() = default;
 
 void CryptScene::on_init()
 {
+  SPDLOG_DEBUG( "Init {}", get_name() );
 
-  auto &m_persistent_sys = m_sys.find<Sys::Store::Type::PersistSystem>();
-  m_persistent_sys.initialize_component_registry();
-  m_persistent_sys.load_state();
+  auto &persist_sys = m_sys.find<Sys::Store::Type::PersistSystem>();
+  persist_sys.initialize_component_registry();
+  persist_sys.load_state();
 
   m_scene_data = std::make_shared<SceneData>( "res/scenes/crypt.json" );
   SPDLOG_DEBUG( "levelgen_tilelayer size: {}", m_scene_data->levelgen_tilelayer().size() );
@@ -107,9 +154,10 @@ void CryptScene::on_init()
 
   auto [map_size_grid, map_size_pixel] = m_scene_data->map_size();
 
-  Factory::Shader::add_night_static( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
+  auto &shader_sys = m_sys.find<Sys::Store::Type::ShaderSystem>();
+  Factory::Shader::add_night_static( shader_sys, map_size_pixel );
   // the Flooded variant's water; inactive in every other crypt, which has no Cmp::Crypt::FloodMap
-  Factory::Shader::add_crypt_flood( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
+  Factory::Shader::add_crypt_flood( shader_sys, map_size_pixel );
 
   // Positions reserved from procgen/algorithmic changes. Must exist before generation starts,
   // since room/interior carving and passage caching below query and populate it.
@@ -120,7 +168,6 @@ void CryptScene::on_init()
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm );
 
   // create the empty game area
-  auto player_start_area = m_scene_data->get_spawn_area_bounds();
   auto &random_level_sys = m_sys.find<Sys::Store::Type::LevelGenerator>();
   random_level_sys.init( m_reserved_sm, m_item_sm );
   random_level_sys.build_scene_from_data( *m_scene_data );
@@ -134,15 +181,15 @@ void CryptScene::on_init()
   passage_sys.set_config( m_variant->passage_config() );
   crypt_sys.set_variant( m_variant.get() );
 
-  // intialise the game area
+  // initialise the game area
+  const auto player_start_area = m_scene_data->get_spawn_area_bounds();
   auto start_room_entity = m_reg.create();
   m_reg.emplace_or_replace<Cmp::Crypt::RoomStart>( start_room_entity, player_start_area.position, player_start_area.size );
   m_variant->generate( map_size_grid );
 
-  Factory::Shader::add_red_vignette( m_sys.find<Sys::Store::Type::ShaderSystem>(),
-                                     Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );
-  Factory::Shader::add_screen_shudder( m_sys.find<Sys::Store::Type::ShaderSystem>(),
-                                       Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );
+  const auto &display_res = Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg );
+  Factory::Shader::add_red_vignette( shader_sys, display_res );
+  Factory::Shader::add_screen_shudder( shader_sys, display_res );
 
   // hazard cells as a spreading-hazard variant's field grows; world tiles for its 3x3 spread lookups. World tiles
   // survive the room/passage carving (obstacles are components on them), so the grid can be built now.
@@ -163,16 +210,8 @@ void CryptScene::on_init()
   m_reg.emplace<Sprites::FloorMesh>( floor_entity, random_level_sys.get_void_sm(), m_scene_data, "sprite.crypt.floor" );
   m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
 
-  // The player has not been moved to the start position yet, so take the flame zorder from the torch (not the player).
-  for ( auto [worlditem_entt, worlditem_cmp, worlditem_pos_cmp, worlditem_uuid_cmp, worlditem_zorder_cmp] :
-        m_reg.view<Cmp::WorldItem, Cmp::Position, Cmp::UUID, Cmp::ZOrderValue>().each() )
-  {
-    if ( worlditem_cmp.item_type != "item.torch" ) continue;
-    Factory::Particle::add_flame(
-        m_reg, "crypt.torch.particle.flame", worlditem_uuid_cmp,
-        { worlditem_pos_cmp.getCenter().x, worlditem_pos_cmp.getCenter().y - Cmp::Particle::FlameParticleSprite::kVerticalOffset },
-        worlditem_zorder_cmp.get() + 1.f, Cmp::Particle::kWorldScalePreset );
-  }
+  // the flame z-order comes from each torch, not the player (who has not been moved to the start position yet)
+  Factory::Particle::add_flame_for_world_items( m_reg, "crypt.torch.particle.flame" );
 
   // Hide the init behind a forced loading screen.
   std::this_thread::sleep_for( std::chrono::seconds( 1 ) );
@@ -183,9 +222,9 @@ void CryptScene::on_enter()
   // Initialize entities specific to the CryptScene
   SPDLOG_DEBUG( "Entering {}", get_name() );
 
-  auto &m_persistent_sys = m_sys.find<Sys::Store::Type::PersistSystem>();
-  m_persistent_sys.initialize_component_registry();
-  m_persistent_sys.load_state();
+  auto &persist_sys = m_sys.find<Sys::Store::Type::PersistSystem>();
+  persist_sys.initialize_component_registry();
+  persist_sys.load_state();
 
   m_sys.find<Sys::Store::Type::RenderGameSystem>().init_world_view();
 
@@ -223,10 +262,9 @@ void CryptScene::on_enter()
 
 void CryptScene::on_exit()
 {
+  SPDLOG_DEBUG( "Exiting {}", get_name() );
   // never leave the scene paused, e.g. with its sound effects still paused
   m_sys.find<Sys::Store::Type::PauseOverlaySystem>().force_resume();
-  // Cleanup any resources or entities specific to the CryptScene
-  SPDLOG_DEBUG( "Exiting {}", get_name() );
   Factory::Crypt::destroy_crypt_shuffle_timer( m_reg );
   m_sys.find<Sys::Store::Type::CryptSystem>().set_variant( nullptr );
   m_sys.find<Sys::Store::Type::FootstepSystem>().stop_footsteps_sound();
@@ -300,9 +338,7 @@ void CryptScene::reinit_navmesh()
 
   // the hazard systems are shared with the graveyard: switch them to the crypt rules. The field never enters the
   // start room (spawn/exit) or the end room (objective).
-  const auto &start_room = m_sys.find<Sys::Store::Type::CryptSystem>().get_crypt_room_start().second;
-  const auto &end_room = m_sys.find<Sys::Store::Type::CryptSystem>().get_crypt_room_end().second;
-  const std::vector<sf::FloatRect> protected_areas{ start_room, end_room };
+  const auto protected_areas = protected_rooms( m_sys.find<Sys::Store::Type::CryptSystem>() );
   auto &sinkhole_sys = m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>();
   sinkhole_sys.init( m_reserved_sm, m_generic_npc_navmesh, m_world_tile_sm, m_loot_sm, m_item_sm, m_hazard_sm );
   sinkhole_sys.configure( protected_areas );
@@ -316,23 +352,9 @@ void CryptScene::seed_hazard_field()
   const auto hazard = m_variant->spreading_hazard();
   if ( hazard == Sys::Crypt::SpreadingHazard::NONE ) return;
 
-  // open floor (world tiles without an obstacle) outside the start/end rooms and off reserved cells, nearest the map centre first
-  const sf::Vector2f map_centre = m_scene_data->map_size().second / 2.f;
-  const auto &start_room = m_sys.find<Sys::Store::Type::CryptSystem>().get_crypt_room_start().second;
-  const auto &end_room = m_sys.find<Sys::Store::Type::CryptSystem>().get_crypt_room_end().second;
-  std::vector<sf::Vector2f> open_floor;
-  for ( auto [tile_entt, pos_cmp] : m_reg.view<Cmp::WorldTile, Cmp::Position>( entt::exclude<Cmp::Obstacle> ).each() )
-  {
-    if ( pos_cmp.findIntersection( start_room ) or pos_cmp.findIntersection( end_room ) ) continue;
-    if ( not m_reserved_sm->at( pos_cmp ).empty() ) continue;
-    open_floor.push_back( pos_cmp.position );
-  }
-  const auto dist_sq = [&]( sf::Vector2f pos ) { return ( pos + Constants::kGridSizePxF / 2.f - map_centre ).lengthSquared(); };
-  std::ranges::sort( open_floor, {}, dist_sq );
-  // a small pool around the centre, so the seed cell varies between crypts
-  static constexpr std::size_t kSeedPoolSize = 9;
-  open_floor.resize( std::min( open_floor.size(), kSeedPoolSize ) );
-  const std::vector<std::vector<sf::Vector2f>> candidate_sets{ std::move( open_floor ) };
+  const auto protected_areas = protected_rooms( m_sys.find<Sys::Store::Type::CryptSystem>() );
+  const std::vector<std::vector<sf::Vector2f>> candidate_sets{
+      hazard_seed_pool( m_reg, *m_reserved_sm, protected_areas, m_scene_data->map_size().second / 2.f ) };
 
   if ( hazard == Sys::Crypt::SpreadingHazard::SINKHOLE )
   {

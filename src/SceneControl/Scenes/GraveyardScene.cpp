@@ -72,17 +72,100 @@
 #include <Systems/Threats/WormholeSystem.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Profiling.hpp>
-#include <algorithm>
 
+#include <algorithm>
 #include <array>
-#include <cmath>
-#include <optional>
+#include <cstddef>
+#include <ranges>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 namespace Game::Scene
 {
+
+namespace
+{
+
+//! @brief The graveyard's points of interest, one 'poi' marker per map quadrant.
+struct GraveyardPoiGroup
+{
+  std::array<sf::Vector2f, 2> crypts;
+  sf::Vector2f healing;
+  sf::Vector2f ruin;
+};
+
+//! @brief Assign the per-quadrant 'poi' markers to buildings: one random quadrant is always the barber surgeon, a different
+//!        random quadrant is always the ruin, and the remaining two are crypts.
+//! @param by_quadrant The 'poi' marker positions, indexed by quadrant (see SceneData::poi_positions_by_quadrant()).
+//! @return GraveyardPoiGroup
+GraveyardPoiGroup assign_pois( const std::array<sf::Vector2f, 4> &by_quadrant )
+{
+  constexpr int kQuadrants = 4;
+  const auto barber_q = static_cast<std::size_t>( Cmp::RandomInt( 0, kQuadrants - 1 ).gen() );
+  // offset of 1..3 guarantees a different quadrant, uniformly chosen among the other three
+  const auto ruin_q = ( barber_q + static_cast<std::size_t>( Cmp::RandomInt( 1, kQuadrants - 1 ).gen() ) ) % kQuadrants;
+
+  GraveyardPoiGroup pois{
+      .crypts = {},
+      .healing = by_quadrant.at( barber_q ),
+      .ruin = by_quadrant.at( ruin_q ),
+  };
+  std::size_t next_crypt = 0;
+  for ( std::size_t q = 0; q < by_quadrant.size(); ++q )
+  {
+    if ( q != barber_q and q != ruin_q ) { pois.crypts.at( next_crypt++ ) = by_quadrant.at( q ); }
+  }
+  return pois;
+}
+
+//! @brief The round map leaves less room near the edge: log an error if a marker has been moved where its building no
+//!        longer fits.
+//! @param scene_data Scene data holding the levelgen tiles
+//! @param pos Top-left pixel position of the building
+//! @param sprite_type Sprite of the building, used for its footprint size
+void check_poi_footprint( const SceneData &scene_data, sf::Vector2f pos, std::string_view sprite_type )
+{
+  const auto &ss = Sys::SpriteStore::instance().get( Sys::SpriteKey( std::string( sprite_type ) ) );
+  if ( not scene_data.is_open_footprint( pos, sf::Vector2u( ss.get_grid_size() ) ) )
+  {
+    SPDLOG_ERROR( "{} at 'poi' marker ({}, {}) overlaps non-open levelgen tiles", sprite_type, pos.x, pos.y );
+  }
+}
+
+//! @brief The candidate seed tiles of the graveyard's hazard fields, one set of open tiles per field.
+struct GraveyardHazardGroup
+{
+  std::vector<std::vector<sf::Vector2f>> sinkholes;
+  std::vector<std::vector<sf::Vector2f>> corruption;
+};
+
+//! @brief One hazard field per map quadrant: two sinkholes and two corruption fields, shuffled across the quadrants. Each
+//!        field gets the open levelgen tiles of its quadrant as candidates; the reserved path cross keeps it there.
+//! @param scene_data Scene data used to find the open levelgen tiles and split the map into quadrants
+//! @return GraveyardHazardGroup
+GraveyardHazardGroup assign_hazard_quadrants( const SceneData &scene_data )
+{
+  std::array<std::vector<sf::Vector2f>, 4> open_by_quadrant;
+  for ( const auto &pos : scene_data.levelgen_positions( scene_data.open_tile_id() ) )
+  {
+    open_by_quadrant.at( scene_data.quadrant_of( pos ) ).push_back( pos );
+  }
+
+  std::array<bool, 4> quadrant_is_sinkhole{ true, true, false, false };
+  Cmp::RandomInt hazard_rng( 0, 1 );
+  std::ranges::shuffle( quadrant_is_sinkhole, hazard_rng );
+
+  GraveyardHazardGroup hazards;
+  for ( std::size_t q = 0; q < open_by_quadrant.size(); ++q )
+  {
+    ( quadrant_is_sinkhole.at( q ) ? hazards.sinkholes : hazards.corruption ).push_back( std::move( open_by_quadrant.at( q ) ) );
+  }
+  return hazards;
+}
+
+} // namespace
 
 void GraveyardScene::on_init()
 {
@@ -141,19 +224,17 @@ void GraveyardScene::on_init()
 
   auto [map_size_grid, map_size_pixel] = m_scene_data->map_size();
 
-  Factory::Shader::add_water( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
-  Factory::Shader::add_mist( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
-  Factory::Shader::add_grave_damp( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
-  Factory::Shader::add_night_static( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
-  Factory::Shader::add_red_vignette( m_sys.find<Sys::Store::Type::ShaderSystem>(),
-                                     Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );
-  Factory::Shader::add_circular_distortion( m_sys.find<Sys::Store::Type::ShaderSystem>(),
-                                            Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );
-  Factory::Shader::add_tunnel_vision( m_sys.find<Sys::Store::Type::ShaderSystem>(),
-                                      Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );
-  Factory::Shader::add_dolly_zoom( m_sys.find<Sys::Store::Type::ShaderSystem>(), Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );
-  Factory::Shader::add_screen_shudder( m_sys.find<Sys::Store::Type::ShaderSystem>(),
-                                       Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );
+  auto &shader_sys = m_sys.find<Sys::Store::Type::ShaderSystem>();
+  const auto &display_res = Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg );
+  Factory::Shader::add_water( shader_sys, map_size_pixel );
+  Factory::Shader::add_mist( shader_sys, map_size_pixel );
+  Factory::Shader::add_grave_damp( shader_sys, map_size_pixel );
+  Factory::Shader::add_night_static( shader_sys, map_size_pixel );
+  Factory::Shader::add_red_vignette( shader_sys, display_res );
+  Factory::Shader::add_circular_distortion( shader_sys, display_res );
+  Factory::Shader::add_tunnel_vision( shader_sys, display_res );
+  Factory::Shader::add_dolly_zoom( shader_sys, display_res );
+  Factory::Shader::add_screen_shudder( shader_sys, display_res );
 
   // Create the level contents - "reserved" spatial map prevents overlap
   auto &level_gen = m_sys.find<Sys::Store::Type::LevelGenerator>();
@@ -163,42 +244,14 @@ void GraveyardScene::on_init()
   m_world_tile_sm = Factory::Pathfinding::create_world_tile_grid( m_reg );
   level_gen.set_world_tile_sm( m_world_tile_sm );
   m_sys.find<Sys::Store::Type::PlantSystem>().init( m_reserved_sm, m_world_tile_sm, m_item_sm, m_hazard_sm );
-  // one point of interest per map quadrant: one random quadrant is always the barber surgeon, a different random
-  // quadrant is always the ruin, and the remaining two are crypts
-  const auto poi_positions = m_scene_data->poi_positions_by_quadrant();
-  const auto barber_quadrant = static_cast<std::size_t>( Cmp::RandomInt( 0, 3 ).gen() );
-  // offset of 1..3 guarantees a different quadrant, uniformly chosen among the other three
-  const auto ruin_quadrant = ( barber_quadrant + static_cast<std::size_t>( Cmp::RandomInt( 1, 3 ).gen() ) ) % poi_positions.size();
-  std::vector<sf::Vector2f> crypt_positions;
-  std::optional<sf::Vector2f> healing_pos;
-  std::optional<sf::Vector2f> ruin_pos;
-  for ( std::size_t quadrant = 0; quadrant < poi_positions.size(); ++quadrant )
+  const auto pois = assign_pois( m_scene_data->poi_positions_by_quadrant() );
+  for ( const auto &pos : pois.crypts )
   {
-    const auto &pos = poi_positions.at( quadrant );
-    if ( quadrant == barber_quadrant ) { healing_pos = pos; }
-    else if ( quadrant == ruin_quadrant ) { ruin_pos = pos; }
-    else { crypt_positions.push_back( pos ); }
+    check_poi_footprint( *m_scene_data, pos, "sprite.graveyard.crypt.closed" );
   }
-  SPDLOG_INFO( "Graveyard POIs: {} crypts, barber surgeon: {}, ruin: {}", crypt_positions.size(), healing_pos.has_value(), ruin_pos.has_value() );
-
-  // the round map leaves less room near the edge: warn if a marker has been moved where its building no longer fits
-  std::vector<std::pair<sf::Vector2f, std::string_view>> poi_footprints;
-  poi_footprints.reserve( crypt_positions.size() );
-  for ( const auto &pos : crypt_positions )
-  {
-    poi_footprints.emplace_back( pos, "sprite.graveyard.crypt.closed" );
-  }
-  if ( healing_pos ) { poi_footprints.emplace_back( *healing_pos, "sprite.graveyard.building.healingspring" ); }
-  if ( ruin_pos ) { poi_footprints.emplace_back( *ruin_pos, "sprite.graveyard.ruin" ); }
-  for ( const auto &[pos, sprite_type] : poi_footprints )
-  {
-    const auto &ss = Sys::SpriteStore::instance().get( Sys::SpriteKey( std::string( sprite_type ) ) );
-    if ( not m_scene_data->is_open_footprint( pos, sf::Vector2u( ss.get_grid_size() ) ) )
-    {
-      SPDLOG_ERROR( "{} at 'poi' marker ({}, {}) overlaps non-open levelgen tiles", sprite_type, pos.x, pos.y );
-    }
-  }
-  level_gen.gen_graveyard_exterior_multiblocks( *m_scene_data, crypt_positions, healing_pos, ruin_pos );
+  check_poi_footprint( *m_scene_data, pois.healing, "sprite.graveyard.building.healingspring" );
+  check_poi_footprint( *m_scene_data, pois.ruin, "sprite.graveyard.ruin" );
+  level_gen.gen_graveyard_exterior_multiblocks( *m_scene_data, pois.crypts, pois.healing, pois.ruin );
   level_gen.gen_loot_containers( map_size_grid );
   level_gen.gen_npc_containers( *m_scene_data );
   level_gen.gen_random_plants( *m_scene_data );
@@ -235,29 +288,13 @@ void GraveyardScene::on_init()
 
   m_sys.find<Sys::Store::Type::RenderGameSystem>().init_world_view();
 
-  // one hazard field per map quadrant, seeded on a random open tile in that quadrant: two sinkholes and two
-  // corruption fields, shuffled across the quadrants. The reserved path cross keeps each field in its quadrant.
-  std::array<std::vector<sf::Vector2f>, 4> open_by_quadrant;
-  for ( const auto &pos : m_scene_data->levelgen_positions( m_scene_data->open_tile_id() ) )
-  {
-    open_by_quadrant.at( m_scene_data->quadrant_of( pos ) ).push_back( pos );
-  }
-  std::array<bool, 4> quadrant_is_sinkhole{ true, true, false, false };
-  Cmp::RandomInt hazard_rng( 0, 1 );
-  std::ranges::shuffle( quadrant_is_sinkhole, hazard_rng );
-  std::vector<std::vector<sf::Vector2f>> sinkhole_sets;
-  std::vector<std::vector<sf::Vector2f>> corruption_sets;
-  for ( std::size_t quadrant = 0; quadrant < open_by_quadrant.size(); ++quadrant )
-  {
-    ( quadrant_is_sinkhole.at( quadrant ) ? sinkhole_sets : corruption_sets ).push_back( std::move( open_by_quadrant.at( quadrant ) ) );
-  }
-
-  for ( const auto &new_sinkhole_pos : m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().init_hazard_field( sinkhole_sets ) )
+  const auto hazards = assign_hazard_quadrants( *m_scene_data );
+  for ( const auto &new_sinkhole_pos : m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().init_hazard_field( hazards.sinkholes ) )
   {
     floor_mesh.remove_tile( new_sinkhole_pos );
   }
 
-  m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().init_hazard_field( corruption_sets );
+  m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().init_hazard_field( hazards.corruption );
   m_sys.find<Sys::Store::Type::WormholeSystem>().spawn_wormhole( Sys::WormholeSystem::SpawnPhase::InitialSpawn );
 
   Factory::Particle::add_flame_for_world_items( m_reg, "graveyard.torch.particle.flame" );
@@ -268,9 +305,9 @@ void GraveyardScene::on_enter()
   SPDLOG_DEBUG( "Entering {}", get_name() );
   reinit_system_spatial_maps();
 
-  auto &m_persistent_sys = m_sys.find<Sys::Store::Type::PersistSystem>();
-  m_persistent_sys.initialize_component_registry();
-  m_persistent_sys.load_state();
+  auto &persist_sys = m_sys.find<Sys::Store::Type::PersistSystem>();
+  persist_sys.initialize_component_registry();
+  persist_sys.load_state();
 
   m_sound_bank.stop_all();
   if ( m_sound_bank.get_music( "graveyard_music" ).getStatus() != sf::Sound::Status::Playing )
@@ -321,8 +358,6 @@ void GraveyardScene::on_exit()
   m_sound_bank.get_music( "graveyard_music" ).stop();
 
   m_sys.find<Sys::Store::Type::FootstepSystem>().stop_footsteps_sound();
-
-  m_sound_bank.get_music( "graveyard_music" ).stop();
   m_sound_bank.get_effect( "skeleton_moving" ).stop();
 }
 
@@ -427,8 +462,8 @@ void GraveyardScene::reinit_system_spatial_maps()
   m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
                                                         m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
-  m_sys.find<Sys::Store::Type::WormholeSystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_world_tile_sm, m_item_sm, m_hazard_sm,
-                                                       m_ghost_navmesh, m_open_navmesh );
+  m_sys.find<Sys::Store::Type::WormholeSystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_world_tile_sm, m_item_sm, m_hazard_sm, m_ghost_navmesh,
+                                                       m_open_navmesh );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, m_hazard_sm );
   m_sys.find<Sys::Store::Type::WatchmanSystem>().init( m_scene_data->levelgen_positions( m_scene_data->path_tile_id() ), m_item_sm, m_hazard_sm );
   m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().init( m_reserved_sm, m_generic_npc_navmesh, m_world_tile_sm, m_loot_sm, m_item_sm,
