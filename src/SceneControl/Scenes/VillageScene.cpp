@@ -28,11 +28,13 @@
 #include <SceneControl/SceneData.hpp>
 #include <SceneControl/Scenes/VillageScene.hpp>
 #include <Sprites/FloorMesh.hpp>
+#include <Systems/ActionSystem.hpp>
 #include <Systems/AnimSystem.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/FlyingSystem.hpp>
 #include <Systems/FootstepSystem.hpp>
 #include <Systems/InventorySystem.hpp>
+#include <Systems/LootSystem.hpp>
 #include <Systems/ItemSystem.hpp>
 #include <Systems/ParticleSystem.hpp>
 #include <Systems/PersistSystem.hpp>
@@ -41,6 +43,7 @@
 #include <Systems/ProcGen/LevelGenerator.hpp>
 #include <Systems/ProcGen/VillageBuildingGenerator.hpp>
 #include <Systems/ProcGen/VillagePathwayGenerator.hpp>
+#include <Systems/ProcGen/VillagePropGenerator.hpp>
 #include <Systems/Render/DebugOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
@@ -54,6 +57,7 @@
 #include <Systems/Threats/WatchmanSystem.hpp>
 #include <Systems/VillageHorseSystem.hpp>
 #include <Systems/VillageSignpostSystem.hpp>
+#include <Systems/VillageStorageSystem.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Profiling.hpp>
 
@@ -144,6 +148,13 @@ void VillageScene::on_init()
   auto &path_gen = m_sys.find<Sys::Store::Type::VillagePathwayGenerator>();
   path_gen.init( m_reserved_sm, m_item_sm );
   path_gen.generate( map_size_grid );
+
+  // furniture inside the buildings and props over the open ground. After the pathways (the props keep clear of them),
+  // before the navmeshes (which pick up the blocking cells) and the signposts (which avoid the props).
+  auto &prop_gen = m_sys.find<Sys::Store::Type::VillagePropGenerator>();
+  prop_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm );
+  prop_gen.furnish_buildings();
+  prop_gen.scatter_exterior( map_size_grid );
 
   // create navmeshes for pathfinding
   m_generic_npc_navmesh = Factory::Pathfinding::create_npc_navmesh( m_reg );
@@ -265,6 +276,11 @@ void VillageScene::do_update( sf::Time dt )
     PROFILED( m_sys.find<Sys::Store::Type::DrKnoxSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::VillageSignpostSystem>().update() );
     PROFILED( m_sys.find<Sys::Store::Type::VillageHorseSystem>().update() );
+    PROFILED( m_sys.find<Sys::Store::Type::VillageStorageSystem>().update() );
+    PROFILED( m_sys.find<Sys::Store::Type::LootSystem>().check_loot_collision( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::LootSystem>().update_loot_container_particles() );
+    // shovel cooldown, for smashing the building pots
+    PROFILED( m_sys.find<Sys::Store::Type::ActionSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::FootstepSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::InventorySystem>().update( dt ) );
@@ -296,6 +312,11 @@ void VillageScene::reinit_system_spatial_maps()
   m_sys.find<Sys::Store::Type::VillageSignpostSystem>().init( m_generic_npc_navmesh, m_ghost_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm );
   m_sys.find<Sys::Store::Type::VillageHorseSystem>().init( m_generic_npc_navmesh, m_ghost_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm,
                                                            m_world_tile_sm );
+  m_sys.find<Sys::Store::Type::VillageStorageSystem>().init( m_generic_npc_navmesh, m_ghost_navmesh, m_player_navmesh, m_watchman_navmesh,
+                                                             m_reserved_sm, m_loot_sm );
+  // this scene's own grids for shovel melee and pot smashing, otherwise ActionSystem keeps reading the previous scene's
+  m_sys.find<Sys::Store::Type::ActionSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm );
+  m_sys.find<Sys::Store::Type::LootSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm, m_loot_sm, m_item_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, m_ghost_navmesh, m_loot_sm );
   m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
                                                         m_ghost_navmesh );

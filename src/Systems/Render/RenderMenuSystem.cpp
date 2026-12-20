@@ -195,6 +195,11 @@
 #include <Components/Persistent/VillagePathMaxWidth.hpp>
 #include <Components/Persistent/VillagePathMinWidth.hpp>
 #include <Components/Persistent/VillageSignpostGridDivisions.hpp>
+#include <Components/Persistent/VillageExteriorPropChance.hpp>
+#include <Components/Persistent/VillageFenceLineCount.hpp>
+#include <Components/Persistent/VillagePotChance.hpp>
+#include <Components/Persistent/VillageStorageChance.hpp>
+#include <Components/Persistent/VillageWallItemChance.hpp>
 #include <Components/Persistent/WhirlpoolMaxCount.hpp>
 #include <Components/Persistent/WhirlpoolWellDiameter.hpp>
 #include <Components/Persistent/WhirlpoolWellForce.hpp>
@@ -633,6 +638,11 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::VillageBuildingMaxArea>();
     render_setting<Cmp::Persist::VillageBuildingClearance>();
     render_setting<Cmp::Persist::VillageSignpostGridDivisions>();
+    render_setting<Cmp::Persist::VillageExteriorPropChance>();
+    render_setting<Cmp::Persist::VillageFenceLineCount>();
+    render_setting<Cmp::Persist::VillageWallItemChance>();
+    render_setting<Cmp::Persist::VillageStorageChance>();
+    render_setting<Cmp::Persist::VillagePotChance>();
     render_setting<Cmp::Persist::VillagePathMinWidth>();
     render_setting<Cmp::Persist::VillagePathMaxWidth>();
     render_setting<Cmp::Persist::VillageMaskHidesWalls>();

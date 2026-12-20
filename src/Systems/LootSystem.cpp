@@ -11,6 +11,7 @@
 #include <Components/LootContainer.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Obstacle.hpp>
+#include <Components/PathTile.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/Wealth.hpp>
 #include <Components/Position.hpp>
@@ -19,6 +20,7 @@
 #include <Components/Stats/BaseAction.hpp>
 #include <Components/Stats/PlayerStats.hpp>
 #include <Components/UUID.hpp>
+#include <Components/Village/Storage.hpp>
 #include <Events/CreateLootEvent.hpp>
 #include <Events/DestroyLootContainerEvent.hpp>
 #include <Events/DestroyLootEvent.hpp>
@@ -34,6 +36,8 @@
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
+
+#include <algorithm>
 
 namespace Game::Sys
 {
@@ -111,6 +115,8 @@ void LootSystem::on_destroy_loot_container_event( const Events::DestroyLootConta
   auto loot_entity = event.m_loot_container_entity;
   // already broken, e.g. hit by two arrows or caught in overlapping blasts in the same tick
   if ( not reg().valid( loot_entity ) or not reg().all_of<Cmp::LootContainer, Cmp::Position>( loot_entity ) ) return;
+  // village storage holds gold, not a random drop: VillageStorageSystem opens it
+  if ( reg().all_of<Cmp::Village::Storage>( loot_entity ) ) return;
 
   // copy the position: destroy_loot_container removes components from this entity
   Cmp::Position destroyed_pos_cmp = reg().get<Cmp::Position>( loot_entity );
@@ -126,6 +132,18 @@ void LootSystem::on_destroy_loot_container_event( const Events::DestroyLootConta
   auto pot_particle_uuid = Cmp::UUID::generate();
   Factory::Particle::add_pot_ps( reg(), "graveyard.pot.particle.dig", 20, 2.f, 50.f, 10.f, pot_particle_uuid, destroyed_pos_cmp.position,
                                  destroyed_pos_cmp.position.y );
+
+  // walkable ground a container stands on, e.g. a village building floor, is reserved from procgen but takes loot:
+  // only check the reserved grid when something else holds the cell
+  auto reserved_sm = m_reserved_sm.lock();
+  if ( reserved_sm )
+  {
+    const auto reserved = reserved_sm->at( destroyed_pos_cmp );
+    if ( std::ranges::all_of( reserved, [&]( entt::entity e ) { return reg().valid( e ) and reg().all_of<Cmp::PathTile>( e ); } ) )
+    {
+      reserved_sm.reset();
+    }
+  }
 
   //! @brief helper
   auto gen_loot = [&]( const Sprites::SpriteSheet &loot_ss )
@@ -144,7 +162,7 @@ void LootSystem::on_destroy_loot_container_event( const Events::DestroyLootConta
       // no spatial exclude for the player: they may be adjacent to the container's tile when it breaks
       Factory::ExcludePack<Cmp::Obstacle>{},
       /*zorder_offset=*/-8.f, 
-      m_reserved_sm.lock().get(),
+      reserved_sm.get(),
       m_loot_sm.lock().get()
     );
     // clang-format on

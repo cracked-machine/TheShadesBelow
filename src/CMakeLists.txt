@@ -56,6 +56,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/LevelGenerator.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/VillageBuildingGenerator.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/VillagePathwayGenerator.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/VillagePropGenerator.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/UniversityBuildingGenerator.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/CellAutomataSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/DLASystem.cpp
@@ -99,6 +100,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/DrKnoxSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageSignpostSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageHorseSystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/VillageStorageSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WispSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/HazardFieldSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/SinkHoleHazardSystem.cpp
@@ -170,6 +172,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Factory/MultiblockFactoryCart.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/MultiblockFactoryHorse.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/MultiblockFactoryLevelComplete.cpp
+    ${CMAKE_SOURCE_DIR}/src/Factory/MultiblockFactoryVillage.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/ShaderFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/ToxicityFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/ParticleFactory.cpp

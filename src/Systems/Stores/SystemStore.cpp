@@ -27,6 +27,7 @@
 #include <Systems/ProcGen/UniversityBuildingGenerator.hpp>
 #include <Systems/ProcGen/VillageBuildingGenerator.hpp>
 #include <Systems/ProcGen/VillagePathwayGenerator.hpp>
+#include <Systems/ProcGen/VillagePropGenerator.hpp>
 #include <Systems/Render/BarberOverlaySystem.hpp>
 #include <Systems/Render/CartOverlaySystem.hpp>
 #include <Systems/Render/CompleteGraveyardPromptOverlaySystem.hpp>
@@ -64,6 +65,7 @@
 #include <Systems/Threats/WormholeSystem.hpp>
 #include <Systems/VillageHorseSystem.hpp>
 #include <Systems/VillageSignpostSystem.hpp>
+#include <Systems/VillageStorageSystem.hpp>
 
 namespace Game::Sys
 {
@@ -110,6 +112,7 @@ Store::Store( sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::disp
   emplace<Type::LevelGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::VillageBuildingGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::VillagePathwayGenerator>( m_initial_reg, window, sound_bank );
+  emplace<Type::VillagePropGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::UniversityBuildingGenerator>( m_initial_reg, window, sound_bank );
   emplace<Type::DebugOverlaySystem>( m_initial_reg, window, sound_bank, *this );
   emplace<Type::RenderGameSystem>( m_initial_reg, window, sound_bank, *this );
@@ -133,6 +136,7 @@ Store::Store( sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::disp
   emplace<Type::DrKnoxSystem>( m_initial_reg, window, sound_bank, scenemanager_event_dispatcher );
   emplace<Type::VillageSignpostSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::VillageHorseSystem>( m_initial_reg, window, sound_bank, scenemanager_event_dispatcher );
+  emplace<Type::VillageStorageSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::WispSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::WormholeSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::WhirlpoolSystem>( m_initial_reg, window, sound_bank );

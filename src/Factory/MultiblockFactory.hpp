@@ -69,6 +69,12 @@ class TableMultiBlock;
 class TableSegment;
 } // namespace Game::Cmp::LevelComplete
 
+namespace Game::Cmp::Village
+{
+class PropMultiBlock;
+class PropSegment;
+} // namespace Game::Cmp::Village
+
 namespace Game::Sprites
 {
 class SpriteSheet;

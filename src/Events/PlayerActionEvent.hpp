@@ -20,6 +20,9 @@ struct PlayerActionEvent
     //! @brief Hit the facing plant (e.g. a cobweb) with the held shovel, or forage it. Unlike DIG, leaves obstacles and
     //! graves alone: for scenes whose obstacles must not be dug through (crypt walls, ruin puzzle blocks).
     CUT_PLANT,
+    //! @brief Smash the mouse-selected loot container (pot) the player faces with the held shovel. Unlike DIG, leaves
+    //! obstacles alone: for scenes whose obstacles must not be dug through (the village's building walls).
+    SMASH_POT,
     //! @brief Perform a melee (shovel) attack.
     ATTACK,
     //! @brief Drop one item from the selected slot's stack (onto a matching ground stack if there is one); once the slot

@@ -4,6 +4,7 @@
 #include <Components/AnimData.hpp>
 #include <Components/Cart/MultiBlock.hpp>
 #include <Components/Crypt/Chest.hpp>
+#include <Components/Village/Storage.hpp>
 #include <Components/Crypt/ObjectiveMultiBlock.hpp>
 #include <Components/Grave/CurseTablet.hpp>
 #include <Components/Grave/PlantMultiBlock.hpp>
@@ -453,6 +454,13 @@ void InventorySystem::swap_inventory( bool whole_stack )
   for ( auto [horse_entt, horse_cmp] : reg().view<Cmp::Horse::MultiBlock>().each() )
   {
     if ( Utils::Player::is_player_facing( reg(), horse_cmp ) ) return;
+  }
+
+  // if player is facing a Cmp::Village::Storage, E opens it (see VillageStorageSystem) without dropping the inventory item.
+  // Cmp::Village::Storage is an empty tag type, so the view yields only the entity and its Cmp::Position
+  for ( auto [storage_entt, storage_pos_cmp] : reg().view<Cmp::Village::Storage, Cmp::Position>().each() )
+  {
+    if ( Utils::Player::is_player_facing( reg(), storage_pos_cmp ) ) return;
   }
 
   // still chewing?

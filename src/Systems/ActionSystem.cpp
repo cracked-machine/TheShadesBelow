@@ -94,6 +94,7 @@ void ActionSystem::on_player_action( const Events::PlayerActionEvent &event )
     check_player_smash_pot();
     check_player_smash_tablet();
   }
+  else if ( event.action == Events::PlayerActionEvent::GameActions::SMASH_POT ) { check_player_smash_pot(); }
   else if ( event.action == Game::Events::PlayerActionEvent::GameActions::ATTACK ) { check_player_melee_npc_kill(); }
   else if ( event.action == Events::PlayerActionEvent::GameActions::SELECT_POSITION ) { select_moveable_obstacle(); }
   else if ( event.action == Events::PlayerActionEvent::GameActions::DESELECT_POSITION ) { Utils::reset_all_selected_positions( reg() ); }

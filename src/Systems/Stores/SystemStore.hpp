@@ -12,7 +12,7 @@
 // clang-format off
 namespace Game::Audio { class SoundBank; }
 namespace sf { class RenderWindow; }
-namespace Game::Sys::ProcGen { class CellAutomataSystem; class DLASystem; class DowsingGuideSystem; class LevelGenerator; class UniversityBuildingGenerator; class VillageBuildingGenerator; class VillagePathwayGenerator; }
+namespace Game::Sys::ProcGen { class CellAutomataSystem; class DLASystem; class DowsingGuideSystem; class LevelGenerator; class UniversityBuildingGenerator; class VillageBuildingGenerator; class VillagePathwayGenerator; class VillagePropGenerator; }
 // clang-format on
 
 namespace Game::Sys
@@ -72,6 +72,7 @@ class TooltipOverlaySystem;
 class DrKnoxSystem;
 class VillageSignpostSystem;
 class VillageHorseSystem;
+class VillageStorageSystem;
 class WatchmanSystem;
 class WispSystem;
 class WormholeSystem;
@@ -158,6 +159,8 @@ public:
     VillageBuildingGenerator,
     //! @brief Key for ProcGen::VillagePathwayGenerator.
     VillagePathwayGenerator,
+    //! @brief Key for ProcGen::VillagePropGenerator.
+    VillagePropGenerator,
     //! @brief Key for ProcGen::UniversityBuildingGenerator.
     UniversityBuildingGenerator,
     //! @brief Key for DebugOverlaySystem.
@@ -194,6 +197,8 @@ public:
     VillageSignpostSystem,
     //! @brief Key for VillageHorseSystem.
     VillageHorseSystem,
+    //! @brief Key for VillageStorageSystem.
+    VillageStorageSystem,
     //! @brief Key for TeleportSystem.
     TeleportSystem,
     //! @brief Key for TooltipOverlaySystem.
@@ -313,6 +318,7 @@ template<> struct Store::SystemTraits<Store::Type::PlayerSystem>             { u
 template<> struct Store::SystemTraits<Store::Type::LevelGenerator>         { using type = ProcGen::LevelGenerator; };
 template<> struct Store::SystemTraits<Store::Type::VillageBuildingGenerator> { using type = ProcGen::VillageBuildingGenerator; };
 template<> struct Store::SystemTraits<Store::Type::VillagePathwayGenerator> { using type = ProcGen::VillagePathwayGenerator; };
+template<> struct Store::SystemTraits<Store::Type::VillagePropGenerator> { using type = ProcGen::VillagePropGenerator; };
 template<> struct Store::SystemTraits<Store::Type::UniversityBuildingGenerator> { using type = ProcGen::UniversityBuildingGenerator; };
 template<> struct Store::SystemTraits<Store::Type::DebugOverlaySystem>       { using type = DebugOverlaySystem; };
 template<> struct Store::SystemTraits<Store::Type::RenderGameSystem>         { using type = RenderGameSystem; };
@@ -331,6 +337,7 @@ template<> struct Store::SystemTraits<Store::Type::WatchmanSystem>           { u
 template<> struct Store::SystemTraits<Store::Type::DrKnoxSystem>             { using type = DrKnoxSystem; };
 template<> struct Store::SystemTraits<Store::Type::VillageSignpostSystem>    { using type = VillageSignpostSystem; };
 template<> struct Store::SystemTraits<Store::Type::VillageHorseSystem>       { using type = VillageHorseSystem; };
+template<> struct Store::SystemTraits<Store::Type::VillageStorageSystem>     { using type = VillageStorageSystem; };
 template<> struct Store::SystemTraits<Store::Type::TeleportSystem>           { using type = TeleportSystem; };
 template<> struct Store::SystemTraits<Store::Type::TooltipOverlaySystem>     { using type = TooltipOverlaySystem; };
 template<> struct Store::SystemTraits<Store::Type::WispSystem>               { using type = WispSystem; };

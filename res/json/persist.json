@@ -786,6 +786,46 @@
     "detail": "Village: signpost grid divisions (per side)",
     "format": "%d"
   },
+  "VillageExteriorPropChance": {
+    "type": "int",
+    "value": 30,
+    "min_value": 0,
+    "max_value": 100,
+    "detail": "Village: exterior prop chance per free 2x2 patch (%)",
+    "format": "%d"
+  },
+  "VillageFenceLineCount": {
+    "type": "int",
+    "value": 40,
+    "min_value": 0,
+    "max_value": 200,
+    "detail": "Village: fence lines over open ground",
+    "format": "%d"
+  },
+  "VillageWallItemChance": {
+    "type": "int",
+    "value": 60,
+    "min_value": 0,
+    "max_value": 100,
+    "detail": "Village: wall item chance per inner wall cell (%)",
+    "format": "%d"
+  },
+  "VillageStorageChance": {
+    "type": "int",
+    "value": 35,
+    "min_value": 0,
+    "max_value": 100,
+    "detail": "Village: wall item is storage (%)",
+    "format": "%d"
+  },
+  "VillagePotChance": {
+    "type": "int",
+    "value": 20,
+    "min_value": 0,
+    "max_value": 100,
+    "detail": "Village: wall item is a pot (%)",
+    "format": "%d"
+  },
   "VillageBuildingMinArea": {
     "type": "int",
     "value": 25,

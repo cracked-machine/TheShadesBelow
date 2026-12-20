@@ -200,6 +200,11 @@
 #include <Components/Persistent/VillagePathMaxWidth.hpp>
 #include <Components/Persistent/VillagePathMinWidth.hpp>
 #include <Components/Persistent/VillageSignpostGridDivisions.hpp>
+#include <Components/Persistent/VillageExteriorPropChance.hpp>
+#include <Components/Persistent/VillageFenceLineCount.hpp>
+#include <Components/Persistent/VillagePotChance.hpp>
+#include <Components/Persistent/VillageStorageChance.hpp>
+#include <Components/Persistent/VillageWallItemChance.hpp>
 #include <Components/Persistent/WhirlpoolMaxCount.hpp>
 #include <Components/Persistent/WhirlpoolWellDiameter.hpp>
 #include <Components/Persistent/WhirlpoolWellForce.hpp>
@@ -315,6 +320,11 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::VillageBuildingMaxArea>();
   add_component<Cmp::Persist::VillageBuildingClearance>();
   add_component<Cmp::Persist::VillageSignpostGridDivisions>();
+  add_component<Cmp::Persist::VillageExteriorPropChance>();
+  add_component<Cmp::Persist::VillageFenceLineCount>();
+  add_component<Cmp::Persist::VillageWallItemChance>();
+  add_component<Cmp::Persist::VillageStorageChance>();
+  add_component<Cmp::Persist::VillagePotChance>();
   add_component<Cmp::Persist::VillagePathMinWidth>();
   add_component<Cmp::Persist::VillagePathMaxWidth>();
   add_component<Cmp::Persist::UniversityAntechamberMaxCount>();
