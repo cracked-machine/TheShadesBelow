@@ -8,28 +8,28 @@
 namespace Game::Sys
 {
 
-class CorruptionHazardSystem;
-extern template class HazardFieldSystem<CorruptionHazardSystem, Cmp::CorruptionCell>;
+//! @brief HazardFieldSystem hook: reset the player's footstep SFX to the scene's default; on_player_contact()
+//! overrides it with MUD while they are on the field.
+//! @param pc_entt The player entity.
+template <>
+void HazardFieldSystem<Cmp::CorruptionCell>::before_player_contact_check( entt::entity pc_entt );
+
+//! @brief HazardFieldSystem hook: drain the player's health while they overlap this cell.
+//! @return true if the player overlaps the cell, to stop checking further cells.
+template <>
+bool HazardFieldSystem<Cmp::CorruptionCell>::on_player_contact( entt::entity pc_entt, Cmp::PlayerStats &player_stats,
+                                                                const Cmp::Position &player_pos, entt::entity hazard_entt,
+                                                                const Cmp::Position &hazard_pos );
+
+extern template class HazardFieldSystem<Cmp::CorruptionCell>;
 
 //! @brief Corruption hazard field: drains the player's health (Cmp::Persist::CorruptionDamage) while they stand in it,
-//! with MUD footsteps, until they decay (DECAYING).
-class CorruptionHazardSystem final : public HazardFieldSystem<CorruptionHazardSystem, Cmp::CorruptionCell>
+//! with MUD footsteps, until they decay (DECAYING). Its behaviour is in the HazardFieldSystem<Cmp::CorruptionCell> hook
+//! specialisations above; this class only gives the system its name.
+class CorruptionHazardSystem final : public HazardFieldSystem<Cmp::CorruptionCell>
 {
 public:
-  using HazardFieldSystem<CorruptionHazardSystem, Cmp::CorruptionCell>::HazardFieldSystem;
-
-private:
-  friend class HazardFieldSystem<CorruptionHazardSystem, Cmp::CorruptionCell>;
-
-  //! @brief HazardFieldSystem hook: reset the player's footstep SFX to the scene's default; on_player_contact()
-  //! overrides it with MUD while they are on the field.
-  //! @param pc_entt The player entity.
-  void before_player_contact_check( entt::entity pc_entt );
-
-  //! @brief HazardFieldSystem hook: drain the player's health while they overlap this cell.
-  //! @return true if the player overlaps the cell, to stop checking further cells.
-  bool on_player_contact( entt::entity pc_entt, Cmp::PlayerStats &player_stats, const Cmp::Position &player_pos, entt::entity hazard_entt,
-                          const Cmp::Position &hazard_pos );
+  using HazardFieldSystem<Cmp::CorruptionCell>::HazardFieldSystem;
 };
 
 } // namespace Game::Sys

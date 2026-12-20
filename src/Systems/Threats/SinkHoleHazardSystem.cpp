@@ -3,7 +3,11 @@
 #include <Components/Hazard/SinkholeCorners.hpp>
 #include <Components/Player/HazardBalance.hpp>
 #include <Events/PlayerMortalityEvent.hpp>
-#include <Systems/Threats/HazardFieldSystemShared.hpp>
+#include <Components/AnimData.hpp>
+#include <PathFinding/SpatialHashGrid.hpp>
+#include <Systems/Render/RenderGameSystem.hpp>
+#include <Utils/Constants.hpp>
+#include <Utils/Player.hpp>
 #include <Utils/Collision.hpp>
 
 #include <array>
@@ -13,8 +17,6 @@
 
 namespace Game::Sys
 {
-
-template class HazardFieldSystem<SinkHoleHazardSystem, Cmp::SinkholeCell>;
 
 namespace
 {
@@ -65,12 +67,73 @@ const std::array<SinkholeDiagonal, 4> kSinkholeDiagonalOffsets{ {
     { { -Constants::kGridSizePxF.x, Constants::kGridSizePxF.y }, kSouth | kWest, Cmp::Hazard::SinkholeCorners::kSouthWest },
 } };
 
+//! @brief Whether `field_sm` holds a valid sinkhole cell at `pos` + `offset`.
+bool is_sinkhole_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &field_sm, const Cmp::Position &pos, sf::Vector2f offset )
+{
+  for ( auto entity : field_sm.at( Cmp::Position( pos.position + offset, Constants::kGridSizePxF ) ) )
+  {
+    if ( reg.valid( entity ) and reg.all_of<Cmp::SinkholeCell>( entity ) ) return true;
+  }
+  return false;
+}
+
+//! @brief Pick the sinkhole edge sprite for `entity` from which of its 4 cardinal neighbours are also sinkhole cells
+//! (looked up in `field_sm`), and swap its AnimData sprite to match. Also sets/removes Cmp::Hazard::SinkholeCorners for
+//! any inner corners (both adjacent sides open, diagonal not).
+void update_sinkhole_sprite( entt::registry &reg, const PathFinding::SpatialHashGrid &field_sm, entt::entity entity, const Cmp::Position &pos )
+{
+  unsigned mask = 0;
+  for ( const auto &[offset, side] : kSinkholeNeighbourOffsets )
+  {
+    if ( is_sinkhole_at( reg, field_sm, pos, offset ) ) mask |= side;
+  }
+
+  uint8_t corner_mask = 0;
+  for ( const auto &diagonal : kSinkholeDiagonalOffsets )
+  {
+    if ( ( mask & diagonal.sides ) == diagonal.sides and not is_sinkhole_at( reg, field_sm, pos, diagonal.offset ) ) corner_mask |= diagonal.corner;
+  }
+  if ( corner_mask != 0 ) { reg.emplace_or_replace<Cmp::Hazard::SinkholeCorners>( entity, corner_mask ); }
+  else { reg.remove<Cmp::Hazard::SinkholeCorners>( entity ); }
+
+  if ( auto *anim_cmp = reg.try_get<Cmp::AnimData>( entity ) ) { anim_cmp->m_sprite_type = Sys::SpriteKey( std::string( kSinkholeSprites[mask] ) ); }
+}
+
+//! @brief Re-sprite a newly added sinkhole cell and each of its 8 surrounding sinkhole neighbours so the shared edges
+//! open up and the field reads as one continuous sinkhole.
+void retile_sinkhole_cell_and_neighbours( entt::registry &reg, const PathFinding::SpatialHashGrid &field_sm, entt::entity entity,
+                                          const Cmp::Position &pos )
+{
+  update_sinkhole_sprite( reg, field_sm, entity, pos );
+
+  auto retile_at = [&]( sf::Vector2f offset )
+  {
+    for ( auto neighbour : field_sm.at( Cmp::Position( pos.position + offset, Constants::kGridSizePxF ) ) )
+    {
+      if ( neighbour == entity or not reg.valid( neighbour ) ) continue;
+      const auto *neighbour_pos = reg.try_get<Cmp::Position>( neighbour );
+      if ( not neighbour_pos or not reg.all_of<Cmp::SinkholeCell>( neighbour ) ) continue;
+      update_sinkhole_sprite( reg, field_sm, neighbour, *neighbour_pos );
+    }
+  };
+  // side neighbours gain an open edge; diagonal neighbours may lose an inner corner
+  for ( const auto &[offset, side] : kSinkholeNeighbourOffsets )
+    retile_at( offset );
+  for ( const auto &diagonal : kSinkholeDiagonalOffsets )
+    retile_at( diagonal.offset );
+}
+
 } // namespace
 
-void SinkHoleHazardSystem::on_cell_promoted( entt::entity entity, const Cmp::Position &pos ) { retile_sinkhole_cell_and_neighbours( entity, pos ); }
+template <>
+void HazardFieldSystem<Cmp::SinkholeCell>::on_cell_promoted( entt::entity entity, const Cmp::Position &pos )
+{
+  retile_sinkhole_cell_and_neighbours( reg(), m_field_sm, entity, pos );
+}
 
-bool SinkHoleHazardSystem::on_player_contact( entt::entity pc_entt, [[maybe_unused]] Cmp::PlayerStats &player_stats,
-                                              const Cmp::Position &player_pos, entt::entity hazard_entt, const Cmp::Position &hazard_pos )
+template <>
+bool HazardFieldSystem<Cmp::SinkholeCell>::on_player_contact( entt::entity pc_entt, [[maybe_unused]] Cmp::PlayerStats &player_stats,
+                                                              const Cmp::Position &player_pos, entt::entity hazard_entt, const Cmp::Position &hazard_pos )
 {
   // balancing over a lethal hazard's edge: PlayerSystem::update_hazard_balance() decides whether they fall into that
   // cell, but a new cell opening under them still kills them below
@@ -82,46 +145,6 @@ bool SinkHoleHazardSystem::on_player_contact( entt::entity pc_entt, [[maybe_unus
   // trigger death animation
   get_systems_event_queue().trigger( Events::PlayerMortalityEvent( Cmp::Player::Mortality::State::FALLING, Utils::Player::get_position( reg() ) ) );
   return true;
-}
-
-void SinkHoleHazardSystem::update_sinkhole_sprite( entt::entity entity, const Cmp::Position &pos )
-{
-  unsigned mask = 0;
-  for ( const auto &[offset, side] : kSinkholeNeighbourOffsets )
-  {
-    if ( has_hazard_at( pos, offset ) ) mask |= side;
-  }
-
-  uint8_t corner_mask = 0;
-  for ( const auto &diagonal : kSinkholeDiagonalOffsets )
-  {
-    if ( ( mask & diagonal.sides ) == diagonal.sides and not has_hazard_at( pos, diagonal.offset ) ) corner_mask |= diagonal.corner;
-  }
-  if ( corner_mask != 0 ) { reg().emplace_or_replace<Cmp::Hazard::SinkholeCorners>( entity, corner_mask ); }
-  else { reg().remove<Cmp::Hazard::SinkholeCorners>( entity ); }
-
-  if ( auto *anim_cmp = reg().try_get<Cmp::AnimData>( entity ) ) { anim_cmp->m_sprite_type = Sys::SpriteKey( std::string( kSinkholeSprites[mask] ) ); }
-}
-
-void SinkHoleHazardSystem::retile_sinkhole_cell_and_neighbours( entt::entity entity, const Cmp::Position &pos )
-{
-  update_sinkhole_sprite( entity, pos );
-
-  auto retile_at = [&]( sf::Vector2f offset )
-  {
-    for ( auto neighbour : m_field_sm.at( Cmp::Position( pos.position + offset, Constants::kGridSizePxF ) ) )
-    {
-      if ( neighbour == entity or not reg().valid( neighbour ) ) continue;
-      const auto *neighbour_pos = reg().try_get<Cmp::Position>( neighbour );
-      if ( not neighbour_pos or not reg().all_of<Cmp::SinkholeCell>( neighbour ) ) continue;
-      update_sinkhole_sprite( neighbour, *neighbour_pos );
-    }
-  };
-  // side neighbours gain an open edge; diagonal neighbours may lose an inner corner
-  for ( const auto &[offset, side] : kSinkholeNeighbourOffsets )
-    retile_at( offset );
-  for ( const auto &diagonal : kSinkholeDiagonalOffsets )
-    retile_at( diagonal.offset );
 }
 
 } // namespace Game::Sys

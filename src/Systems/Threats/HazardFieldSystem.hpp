@@ -49,19 +49,19 @@ concept ValidHazard = requires {
   { HazardTraits<T>::kHazardKind } -> std::convertible_to<Cmp::Npc::HazardKind>;
 };
 
-//! @brief CRTP base that manages the creation and spread of terrain hazard fields (sinkholes, corruption) in a
-//! procedural maze. Shared mechanics live here, see HazardFieldSystemShared.hpp; behaviour that differs per hazard type
-//! lives in the concrete Derived class (SinkHoleHazardSystem, CorruptionHazardSystem) as hooks:
+//! @brief Base that manages the creation and spread of terrain hazard fields (sinkholes, corruption) in a procedural
+//! maze. Shared mechanics are defined in HazardFieldSystem.cpp, which also instantiates the base for every hazard type.
+//! Behaviour that differs per hazard type lives in hook member functions, explicitly specialised for each HazardType in
+//! that hazard's .cpp (SinkHoleHazardSystem.cpp, CorruptionHazardSystem.cpp) and declared in its header:
 //! - `bool on_player_contact( entt::entity pc_entt, Cmp::PlayerStats &stats, const Cmp::Position &player_pos,
 //!   entt::entity hazard_entt, const Cmp::Position &hazard_pos )` (required): handle the player over one hazard cell;
-//!   return true to stop checking further cells this tick.
+//!   return true to stop checking further cells this tick. A hazard type that doesn't specialise it fails to compile.
 //! - `void before_player_contact_check( entt::entity pc_entt )` (optional): runs before the flying check each tick.
 //! - `void on_cell_promoted( entt::entity entity, const Cmp::Position &pos )` (optional): a new hazard cell was added.
-//! Derived classes declare this base a friend so it can reach protected hooks.
-//! @tparam Derived The concrete system deriving from this base.
+//! Optional hooks that aren't specialised do nothing.
 //! @tparam HazardType The type of hazard component that this system will manage.
 //! Must satisfy the ValidHazard concept.
-template <typename Derived, ValidHazard HazardType>
+template <ValidHazard HazardType>
 class HazardFieldSystem : public Sys::BaseSystem
 {
   //! @brief Convenience alias for the HazardTraits<HazardType> specialization backing this instantiation.
@@ -119,20 +119,24 @@ public:
   std::vector<sf::Vector2f> init_hazard_field( std::span<const std::vector<sf::Vector2f>> candidate_sets );
 
 protected:
-  //! @brief Default hook: nothing to do before the player is checked against the field.
+  //! @brief Hook: handle the player over one hazard cell. Must be specialised per hazard type.
   //! @param pc_entt The player entity.
-  void before_player_contact_check( [[maybe_unused]] entt::entity pc_entt ) {}
+  //! @param player_stats The player's stats.
+  //! @param player_pos The player's bounds.
+  //! @param hazard_entt The hazard cell entity.
+  //! @param hazard_pos The hazard cell's bounds.
+  //! @return true to stop checking further cells this tick.
+  bool on_player_contact( entt::entity pc_entt, Cmp::PlayerStats &player_stats, const Cmp::Position &player_pos, entt::entity hazard_entt,
+                          const Cmp::Position &hazard_pos );
 
-  //! @brief Default hook: nothing to do when a new hazard cell is added.
+  //! @brief Optional hook, run before the player is checked against the field. Does nothing unless specialised.
+  //! @param pc_entt The player entity.
+  void before_player_contact_check( entt::entity pc_entt );
+
+  //! @brief Optional hook, run when a new hazard cell is added. Does nothing unless specialised.
   //! @param entity The new hazard cell entity.
   //! @param pos The new cell's position.
-  void on_cell_promoted( [[maybe_unused]] entt::entity entity, [[maybe_unused]] const Cmp::Position &pos ) {}
-
-  //! @brief Check whether m_field_sm holds a valid HazardType entity at `pos` + `offset`.
-  //! @param pos The reference cell position.
-  //! @param offset Pixel offset from `pos` of the cell to check.
-  //! @return true if that cell is part of this hazard field.
-  bool has_hazard_at( const Cmp::Position &pos, sf::Vector2f offset ) const;
+  void on_cell_promoted( entt::entity entity, const Cmp::Position &pos );
 
   //! @brief The scene this system was last configured for, see configure().
   Cmp::SceneSettings::SceneId m_scene{ Cmp::SceneSettings::SceneId::GRAVEYARD };
@@ -142,9 +146,6 @@ protected:
   PathFinding::SpatialHashGrid m_field_sm;
 
 private:
-  //! @brief This object as the concrete Derived system, for calling its hooks.
-  Derived &derived() { return static_cast<Derived &>( *this ); }
-
   //! @brief Once per spread period, grow every field of this hazard type (each HazardTraits::FieldType entity) by at
   //! most one cell, see spread_field(). Fields grow independently, so one field can't starve another.
   //! @param dt Frame delta, accumulated into m_spread_update_timer
@@ -192,7 +193,7 @@ private:
   //! @param pos The cell to test.
   bool in_protected_area( const Cmp::Position &pos ) const;
 
-  //! @brief Check for player collision with hazard fields. Each overlapping cell is passed to the Derived
+  //! @brief Check for player collision with hazard fields. Each overlapping cell is passed to the
   //! on_player_contact() hook, which applies damage or instant death for its hazard type.
   void check_player_hazard_field_collision();
 
