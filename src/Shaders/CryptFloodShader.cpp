@@ -1,6 +1,8 @@
 #include <Shaders/CryptFloodShader.hpp>
 
 #include <Components/Crypt/FloodMap.hpp>
+#include <Components/Crypt/Whirlpool.hpp>
+#include <Components/Position.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
 #include <Shaders/UniformBuilder.hpp>
 #include <Systems/PersistSystem.hpp>
@@ -78,6 +80,18 @@ void CryptFloodShader::update( entt::registry &reg, sf::Time dt )
   }
   m_depth_texture.update( m_depth_pixels.data() );
 
+  // whirlpools: centre (px), radius (px) and a 0..1 phase that varies each one's look and spin direction. Always the
+  // full array, so the uniform is never empty; whirlpool_count says how many are real
+  m_whirlpools.assign( kMaxWhirlpools, sf::Glsl::Vec4{} );
+  int whirlpool_count = 0;
+  for ( auto [whirlpool_entt, whirlpool_cmp, pos_cmp] : reg.view<Cmp::Crypt::Whirlpool, Cmp::Position>().each() )
+  {
+    if ( whirlpool_count >= static_cast<int>( kMaxWhirlpools ) ) break;
+    const sf::Vector2f centre = pos_cmp.getCenter();
+    const float phase = std::fmod( std::abs( ( centre.x * 0.1373f ) + ( centre.y * 0.2719f ) ), 1.f );
+    m_whirlpools[static_cast<std::size_t>( whirlpool_count++ )] = sf::Glsl::Vec4{ centre.x, centre.y, whirlpool_cmp.size_px * 0.5f, phase };
+  }
+
   // set directly rather than with UniformBuilder, which copies its values: the shader keeps a pointer to the texture
   m_shader.setUniform( "depth_cells", m_depth_texture );
   Sprites::UniformBuilder{}
@@ -88,6 +102,8 @@ void CryptFloodShader::update( entt::registry &reg, sf::Time dt )
       .set( "depth_origin", sf::Glsl::Ivec2{ origin } )
       .set( "depth_size", sf::Glsl::Ivec2{ size } )
       .set( "cell_px", Constants::kGridSizePxF )
+      .set( "whirlpools", m_whirlpools )
+      .set( "whirlpool_count", whirlpool_count )
       .apply( &get_shader() );
 
   // anchored off the top-left of the world so the (doubled) render texture covers the map edges, as the night static

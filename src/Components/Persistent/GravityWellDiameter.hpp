@@ -7,7 +7,7 @@ namespace Game::Cmp::Persist
 {
 
 //! @brief Diameter (grid cells) of the wormhole's gravity well, centred on its singularity. 0 disables the pull.
-//! See Sys::WormholeSystem::find_gravity_well_containing().
+//! See Sys::find_attractor_well_containing().
 struct GravityWellDiameter : public BasePersistent<float>
 {
   //! @brief Construct with an initial value and optional min/max bounds.

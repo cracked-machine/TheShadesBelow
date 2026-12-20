@@ -12,21 +12,17 @@
 #include <Components/Obstacle.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
 #include <Components/PendingTeleport.hpp>
-#include <Components/Persistent/GravityWellDiameter.hpp>
-#include <Components/Persistent/GravityWellForce.hpp>
 #include <Components/Persistent/WormHoleWaitForPlayer.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
 #include <Components/Persistent/WormholeSeed.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/Flying.hpp>
-#include <Components/Player/Mortality.hpp>
 #include <Components/RectBounds.hpp>
 #include <Components/UUID.hpp>
 #include <Components/Wall.hpp>
 #include <Components/Wormhole/MultiBlock.hpp>
 #include <Components/Wormhole/Singularity.hpp>
 #include <Components/ZOrderValue.hpp>
-#include <Events/PlayerPullEvent.hpp>
 #include <Events/TeleportEntityEvent.hpp>
 #include <Factory/ObstacleFactory.hpp>
 #include <Factory/ParticleFactory.hpp>
@@ -52,92 +48,23 @@ namespace Game::Sys
 {
 
 WormholeSystem::WormholeSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
-    : BaseSystem( reg, window, sound_bank )
+    : AttractorSystem( reg, window, sound_bank )
 {
   SPDLOG_DEBUG( "WormholeSystem initialized" );
 }
 
 void WormholeSystem::check_player_wormhole_collision()
 {
-  auto wormhole_view = reg().view<Cmp::Wormhole::Singularity, Cmp::Position>();
-  auto all_actors_view = reg().view<Cmp::Direction, Cmp::Position>();
-
   // a flying player over the singularity aborts the whole sequence before the point of no return
   if ( abort_jump_if_flying_over() ) return;
 
-  // a wormhole waiting for the player only starts its jump sequence (and sfx) once the player is a candidate
+  // drop candidates that left the singularity and add those that entered it, see while_captured() and on_released()
+  update_captures();
+
   const bool wait_for_player = Sys::PersistSystem::get<Cmp::Persist::WormHoleWaitForPlayer>( reg() ).get_value();
   const entt::entity player_entity = Utils::Player::get_entity( reg() );
-  const auto player_is_jump_candidate = [&]()
-  {
-    const auto *player_jump_cmp = reg().try_get<Cmp::PendingTeleport>( player_entity );
-    return player_jump_cmp and not player_jump_cmp->event;
-  };
-
-  // First, check for any jump candidates that are NOT colliding. TeleportSystem ticks the PendingTeleport timers;
-  // candidates with an event are other (non-wormhole) teleports in flight, so leave them alone
+  // TeleportSystem ticks the PendingTeleport timers; candidates with an event are other (non-wormhole) teleports in flight
   auto jump_view = reg().view<Cmp::PendingTeleport>();
-  for ( auto [entity, jump_cmp] : jump_view.each() )
-  {
-    if ( jump_cmp.event ) continue;
-    bool still_colliding = false;
-
-    auto *jump_pos_cmp = reg().try_get<Cmp::Position>( entity );
-    if ( not jump_pos_cmp )
-    {
-      SPDLOG_DEBUG( "Entity {} has PendingTeleport but NO Position component - removing jump", static_cast<uint32_t>( entity ) );
-      reg().remove<Cmp::PendingTeleport>( entity );
-      continue;
-    }
-
-    for ( auto [wormhole_entity, wormhole_cmp, wh_pos_cmp] : wormhole_view.each() )
-    {
-      auto wh_hitbox_redux = Cmp::RectBounds::scaled( wh_pos_cmp.position, wh_pos_cmp.size, 1.f );
-      if ( ( jump_pos_cmp != nullptr ) && jump_pos_cmp->findIntersection( wh_hitbox_redux.getBounds() ) )
-      {
-        still_colliding = true;
-        break;
-      }
-    }
-
-    if ( not still_colliding )
-    {
-      SPDLOG_WARN( "Entity {} has PendingTeleport but is NO LONGER colliding - removing jump component", static_cast<uint32_t>( entity ) );
-      reg().remove<Cmp::PendingTeleport>( entity );
-      // while waiting, only the player leaving stops the sequence; the sfx isn't playing until they join
-      if ( not wait_for_player or entity == player_entity ) m_sound_bank.get_effect( "wormhole_jump" ).stop();
-    }
-  }
-
-  // Now check for new/ongoing collisions and collect entities ready to teleport
-  for ( auto [actor_entity, actor_dir_cmp, actor_pos_cmp] : all_actors_view.each() )
-  {
-    // a flying player past the point of no return is unaffected - they hover over the wormhole
-    if ( reg().all_of<Cmp::Player::Flying>( actor_entity ) ) continue;
-
-    for ( auto [wormhole_entity, wormhole_cmp, wh_pos_cmp] : wormhole_view.each() )
-    {
-
-      auto wh_hitbox_redux = Cmp::RectBounds::scaled( wh_pos_cmp.position, wh_pos_cmp.size, 1.f );
-      if ( !actor_pos_cmp.findIntersection( wh_hitbox_redux.getBounds() ) ) continue;
-
-      // Check if jump component already exists
-      auto *wh_jump_cmp = reg().try_get<Cmp::PendingTeleport>( actor_entity );
-      if ( not wh_jump_cmp )
-      {
-        // First collision - create component
-        reg().emplace<Cmp::PendingTeleport>( actor_entity );
-        SPDLOG_INFO( "Entity {} is jump candidate.", static_cast<uint32_t>( actor_entity ) );
-        // restart the jump sfx for each actor processed so that it is heard by the last actor.
-        // There is adequate lead time on the sfx (~2secs) to prevent restart stuttering.
-        // A waiting wormhole stays quiet until the player joins: NPCs dragged in before then aren't jumping yet.
-        if ( not wait_for_player or actor_entity == player_entity or player_is_jump_candidate() )
-        {
-          m_sound_bank.get_effect( "wormhole_jump" ).play();
-        }
-      }
-    }
-  }
 
   // Count how many wormhole jump candidates there are, and how many are ready to teleport
   std::size_t jump_candidate_count = 0;
@@ -202,6 +129,37 @@ void WormholeSystem::check_player_wormhole_collision()
     despawn_wormhole();
     spawn_wormhole( WormholeSystem::SpawnPhase::Respawn );
   }
+}
+
+void WormholeSystem::while_captured( entt::entity actor, [[maybe_unused]] entt::entity attractor )
+{
+  // already a candidate, or holding another (delayed) teleport
+  if ( reg().all_of<Cmp::PendingTeleport>( actor ) ) return;
+
+  reg().emplace<Cmp::PendingTeleport>( actor );
+  SPDLOG_INFO( "Entity {} is jump candidate.", static_cast<uint32_t>( actor ) );
+
+  // restart the jump sfx for each actor processed so that it is heard by the last actor.
+  // There is adequate lead time on the sfx (~2secs) to prevent restart stuttering.
+  // A waiting wormhole stays quiet until the player joins: NPCs dragged in before then aren't jumping yet.
+  const bool wait_for_player = Sys::PersistSystem::get<Cmp::Persist::WormHoleWaitForPlayer>( reg() ).get_value();
+  const entt::entity player_entity = Utils::Player::get_entity( reg() );
+  const auto *player_jump_cmp = reg().try_get<Cmp::PendingTeleport>( player_entity );
+  const bool player_is_jump_candidate = player_jump_cmp and not player_jump_cmp->event;
+  if ( not wait_for_player or actor == player_entity or player_is_jump_candidate ) { m_sound_bank.get_effect( "wormhole_jump" ).play(); }
+}
+
+void WormholeSystem::on_released( entt::entity actor )
+{
+  // not a candidate (e.g. it already teleported), or holding another (delayed) teleport
+  const auto *jump_cmp = reg().try_get<Cmp::PendingTeleport>( actor );
+  if ( not jump_cmp or jump_cmp->event ) return;
+
+  SPDLOG_WARN( "Entity {} has PendingTeleport but is NO LONGER colliding - removing jump component", static_cast<uint32_t>( actor ) );
+  reg().remove<Cmp::PendingTeleport>( actor );
+  // while waiting, only the player leaving stops the sequence; the sfx isn't playing until they join
+  const bool wait_for_player = Sys::PersistSystem::get<Cmp::Persist::WormHoleWaitForPlayer>( reg() ).get_value();
+  if ( not wait_for_player or actor == Utils::Player::get_entity( reg() ) ) m_sound_bank.get_effect( "wormhole_jump" ).stop();
 }
 
 sf::Time WormholeSystem::jump_sequence_elapsed( entt::registry &reg )
@@ -272,42 +230,6 @@ bool WormholeSystem::abort_jump_if_flying_over()
     m_sound_bank.get_effect( "wormhole_jump" ).stop();
   }
   return true;
-}
-
-void WormholeSystem::update_gravity_well( sf::Time dt )
-{
-  if ( Utils::Player::get_mortality( reg() ).state != Cmp::Player::Mortality::State::ALIVE ) return;
-  // a flying player hovers over the wormhole, out of its reach
-  if ( Utils::Player::is_flying( reg() ) ) return;
-
-  const auto &player_pos = Utils::Player::get_position( reg() );
-  const auto centre = find_gravity_well_containing( reg(), player_pos );
-  if ( not centre ) return;
-
-  const sf::Vector2f to_centre = *centre - player_pos.getCenter();
-  const float distance = to_centre.length();
-  if ( distance < kGravityWellDeadZonePx ) return;
-
-  // never overshoot the centre, or the player would jitter back and forth across it
-  const float force = Sys::PersistSystem::get<Cmp::Persist::GravityWellForce>( reg() ).get_value();
-  const float step = std::min( force * dt.asSeconds(), distance );
-  get_systems_event_queue().trigger( Events::PlayerPullEvent( to_centre / distance * step ) );
-}
-
-std::optional<sf::Vector2f> WormholeSystem::find_gravity_well_containing( entt::registry &reg, const Cmp::Position &pos )
-{
-  const float diameter = Sys::PersistSystem::get<Cmp::Persist::GravityWellDiameter>( reg ).get_value();
-  const float force = Sys::PersistSystem::get<Cmp::Persist::GravityWellForce>( reg ).get_value();
-  if ( diameter <= 0.f or force <= 0.f ) return std::nullopt;
-
-  const float radius = diameter * 0.5f * Constants::kGridSizePxF.x;
-  const sf::Vector2f actor_centre = pos.getCenter();
-  for ( auto [wormhole_entity, wormhole_cmp, wh_pos_cmp] : reg.view<Cmp::Wormhole::Singularity, Cmp::Position>().each() )
-  {
-    const sf::Vector2f wh_centre = wh_pos_cmp.getCenter();
-    if ( ( actor_centre - wh_centre ).lengthSquared() <= radius * radius ) return wh_centre;
-  }
-  return std::nullopt;
 }
 
 void WormholeSystem::spawn_wormhole( SpawnPhase phase )

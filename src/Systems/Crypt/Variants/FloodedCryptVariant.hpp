@@ -13,7 +13,9 @@ namespace Game::Sys::Crypt
 //! Sprites::CryptFloodShader; sprites standing in the water sink into it by its depth (see RenderGameSystem).
 //! Every open room has kRottenWallsPerRoom rotten walls (Cmp::Crypt::RottenWall) on its border, which crumble as the
 //! player comes near and release a slug, maggot or rat (see Sys::CryptSystem::crumble_nearby_rotten_walls()). They
-//! are the crypt's only NPCs, apart from the exit wave.
+//! are the crypt's only NPCs, apart from the exit wave. Up to Cmp::Persist::WhirlpoolMaxCount whirlpools
+//! (Cmp::Crypt::Whirlpool, see Sys::CryptSystem::add_whirlpools()) swirl in the water, drawn by the flood shader, and
+//! pull the player and NPCs towards their centres like a wormhole's gravity well.
 class FloodedCryptVariant : public FixedCryptVariant
 {
 public:
@@ -30,7 +32,7 @@ public:
   void update( sf::Time dt ) override;
 
 protected:
-  //! @brief Place the rotten walls, once the passages and navmesh are settled
+  //! @brief Place the rotten walls and whirlpools, once the passages and navmesh are settled
   void on_passages_connected() override;
 
 private:

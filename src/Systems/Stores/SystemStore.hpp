@@ -75,6 +75,7 @@ class VillageHorseSystem;
 class WatchmanSystem;
 class WispSystem;
 class WormholeSystem;
+class WhirlpoolSystem;
 
 //! @brief Owns and type-erases all Sys::* system instances, keyed by Store::Type, so the rest of the codebase can
 //! look them up by enum without depending on every system's header.
@@ -201,6 +202,8 @@ public:
     WispSystem,
     //! @brief Key for WormholeSystem.
     WormholeSystem,
+    //! @brief Key for WhirlpoolSystem.
+    WhirlpoolSystem,
   };
 
   //! @brief System type traits - Maps each Sys::Store::Type enum value to its concrete class.
@@ -332,6 +335,7 @@ template<> struct Store::SystemTraits<Store::Type::TeleportSystem>           { u
 template<> struct Store::SystemTraits<Store::Type::TooltipOverlaySystem>     { using type = TooltipOverlaySystem; };
 template<> struct Store::SystemTraits<Store::Type::WispSystem>               { using type = WispSystem; };
 template<> struct Store::SystemTraits<Store::Type::WormholeSystem>           { using type = WormholeSystem; };
+template<> struct Store::SystemTraits<Store::Type::WhirlpoolSystem>          { using type = WhirlpoolSystem; };
 // clang-format on
 
 } // namespace Game::Sys

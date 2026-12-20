@@ -220,7 +220,7 @@ private:
 
   //! @brief Kill any NPC (except ghosts) hit by a burning particle: any sprite whose tag contains
   //! Cmp::Particle::LavaFireballParticleSprite::kTagSuffix or Cmp::Particle::EmberParticleSprite::kTagSuffix.
-  //! The particle is destroyed by the hit.
+  //! The particle is destroyed by the hit. Runs whether or not collision detection is on: that only spares the player.
   void check_burning_particle_collision();
 
   //! @brief Kill NPCs that come within range of a plant whose proximity_action has a kill_npc side effect. Each NPC in
@@ -287,14 +287,14 @@ private:
                       const Utils::Collision::LightSources &lights, std::optional<float> lerp_speed = std::nullopt,
                       bool ignore_occupied = false );
 
-  //! @brief Whether a wormhole's gravity well holds the NPC (see WormholeSystem::find_gravity_well_containing). Flying NPCs
+  //! @brief Whether a gravity well (wormhole or whirlpool) holds the NPC (see Sys::find_attractor_well_containing). Flying NPCs
   //! (wisps, crows) never are.
   //! @param npc_entity the NPC
   //! @return bool true if the NPC is pulled instead of pathfinding
   bool is_in_gravity_well( entt::entity npc_entity );
 
-  //! @brief Step each NPC inside a wormhole's gravity well one cell towards its singularity, at
-  //! Cmp::Persist::GravityWellForce px/s and ignoring light. NPCs mid-step or already pending a teleport are left alone.
+  //! @brief Step each NPC inside a gravity well (wormhole singularity or Flooded crypt whirlpool) one cell towards its
+  //! centre, at that well's force (px/s) and ignoring light. NPCs mid-step or already pending a teleport are left alone.
   void update_gravity_well_pull();
 
   //! @brief Update pathfinding for specific NPC entities and navmesh.

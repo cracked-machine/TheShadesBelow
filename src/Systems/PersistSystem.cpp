@@ -200,6 +200,9 @@
 #include <Components/Persistent/VillageBuildingMaxArea.hpp>
 #include <Components/Persistent/VillageBuildingMaxCount.hpp>
 #include <Components/Persistent/VillageBuildingMinArea.hpp>
+#include <Components/Persistent/WhirlpoolMaxCount.hpp>
+#include <Components/Persistent/WhirlpoolWellDiameter.hpp>
+#include <Components/Persistent/WhirlpoolWellForce.hpp>
 #include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
 #include <Components/Persistent/WormHoleWaitForPlayer.hpp>
@@ -440,6 +443,9 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::GrassSlowFactor>();
   add_component<Cmp::Persist::CobwebSlowFactor>();
   add_component<Cmp::Persist::CryptFloodDeepSlowFactor>();
+  add_component<Cmp::Persist::WhirlpoolWellDiameter>();
+  add_component<Cmp::Persist::WhirlpoolWellForce>();
+  add_component<Cmp::Persist::WhirlpoolMaxCount>();
   add_component<Cmp::Persist::GrassSpawnChance>();
   add_component<Cmp::Persist::PlantWearPerForage>();
   add_component<Cmp::Persist::GlovesWearPerForage>();

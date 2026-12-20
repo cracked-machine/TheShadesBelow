@@ -10,7 +10,7 @@
 
 #include <optional>
 
-#include <Systems/BaseSystem.hpp>
+#include <Systems/Threats/AttractorSystem.hpp>
 
 namespace Game::Sys
 {
@@ -18,7 +18,8 @@ namespace Game::Sys
 //! @brief Drives the wormhole hazard's lifecycle: spawns a wormhole at a random valid location,
 //! teleports the player (and other colliding actors) to a new random location on collision, then
 //! despawns and respawns the wormhole. Cycle: spawn -> player collision -> teleport -> despawn -> repeat.
-class WormholeSystem : public BaseSystem
+//! The singularity's gravity well and capture tracking come from AttractorSystem; captured actors become jump candidates.
+class WormholeSystem final : public AttractorSystem<Cmp::Wormhole::Singularity>
 {
 public:
   //! @brief Distinguishes the initial wormhole spawn from later respawns, controlling which position-picking strategy spawn_wormhole() uses.
@@ -66,20 +67,6 @@ public:
   //! event belongs to another (delayed) teleport and is ignored here.
   void check_player_wormhole_collision();
 
-  //! @brief Pull the player towards the singularity of any wormhole whose gravity well they are inside.
-  //! @note See find_gravity_well_containing(). NpcSystem pulls the NPCs. Flying or dead players are not pulled, nor
-  //! is the player while collision detection is off (see PlayerSystem::on_player_pull_event()).
-  //! @param dt
-  void update_gravity_well( sf::Time dt );
-
-  //! @brief The centre of the singularity whose gravity well contains the centre of `pos`.
-  //! The well is a circle of Cmp::Persist::GravityWellDiameter grid cells centred on the singularity.
-  //! @param reg
-  //! @param pos The actor's bounds.
-  //! @return std::optional<sf::Vector2f> std::nullopt if `pos` is in no well, or the well's diameter or
-  //! Cmp::Persist::GravityWellForce is zero.
-  static std::optional<sf::Vector2f> find_gravity_well_containing( entt::registry &reg, const Cmp::Position &pos );
-
   //! @brief Time since the current jump sequence started (the oldest wormhole Cmp::PendingTeleport timer), zero if none.
   //! With Cmp::Persist::WormHoleWaitForPlayer, NPCs can wait in the singularity for the player, so the sequence
   //! is timed by the player's own timer instead (zero if the player is not a jump candidate).
@@ -99,11 +86,22 @@ public:
   void spawn_wormhole( SpawnPhase phase );
 
 private:
+  friend class AttractorSystem<Cmp::Wormhole::Singularity>;
+
+  //! @brief AttractorSystem hook: make a held actor a jump candidate (Cmp::PendingTeleport) if it isn't one already,
+  //! and (re)start the jump sfx. A waiting wormhole (Cmp::Persist::WormHoleWaitForPlayer) stays quiet until the player joins.
+  //! An actor holding another (delayed) teleport's Cmp::PendingTeleport is left alone.
+  //! @param actor The held actor.
+  //! @param attractor The singularity entity.
+  void while_captured( entt::entity actor, entt::entity attractor );
+
+  //! @brief AttractorSystem hook: an actor that leaves the singularity before its countdown completes drops out of the
+  //! jump sequence. While waiting, only the player leaving stops the sfx.
+  //! @param actor The released actor.
+  void on_released( entt::entity actor );
+
   //! @brief Fraction of the fade out at which NPCs stop while a wormhole waits for the player (Cmp::Persist::WormHoleWaitForPlayer).
   static constexpr float kWaitingNpcFadeCap = 0.5f;
-
-  //! @brief Distance (px) from the singularity's centre within which the player is no longer pulled.
-  static constexpr float kGravityWellDeadZonePx = 0.5f;
 
   //! @brief A player flying over the singularity aborts the whole jump sequence (all candidates, no teleport,
   //! no wormhole respawn) unless it has passed Cmp::Persist::WormholeAbortThreshold.

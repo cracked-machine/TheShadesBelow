@@ -195,6 +195,9 @@
 #include <Components/Persistent/VillageBuildingMaxArea.hpp>
 #include <Components/Persistent/VillageBuildingMaxCount.hpp>
 #include <Components/Persistent/VillageBuildingMinArea.hpp>
+#include <Components/Persistent/WhirlpoolMaxCount.hpp>
+#include <Components/Persistent/WhirlpoolWellDiameter.hpp>
+#include <Components/Persistent/WhirlpoolWellForce.hpp>
 #include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
 #include <Components/Persistent/WormHoleWaitForPlayer.hpp>
@@ -443,6 +446,9 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::GrassSlowFactor>();
     render_setting<Cmp::Persist::CobwebSlowFactor>();
     render_setting<Cmp::Persist::CryptFloodDeepSlowFactor>();
+    render_setting<Cmp::Persist::WhirlpoolWellDiameter>();
+    render_setting<Cmp::Persist::WhirlpoolWellForce>();
+    render_setting<Cmp::Persist::WhirlpoolMaxCount>();
 
     begin_settings_section( "Weapon Wear Settings" );
 

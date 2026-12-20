@@ -59,6 +59,7 @@
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/ShockwaveSystem.hpp>
 #include <Systems/Threats/SinkHoleHazardSystem.hpp>
+#include <Systems/Threats/WhirlpoolSystem.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Profiling.hpp>
 
@@ -253,6 +254,9 @@ void CryptScene::do_update( sf::Time dt )
     // melee grace of NPCs spawned under the cursor
     PROFILED( m_sys.find<Sys::Store::Type::ActionSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::ShockwaveSystem>().update( dt ) );
+    // whirlpools in the Flooded crypt
+    PROFILED( m_sys.find<Sys::Store::Type::PlayerSystem>().update_gravity_well_pull( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::WhirlpoolSystem>().update() );
     PROFILED( m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::PassageSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::DowsingGuideSystem>().update( dt ) );

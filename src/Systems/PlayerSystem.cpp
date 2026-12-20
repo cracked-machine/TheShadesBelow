@@ -104,6 +104,7 @@
 #include <Systems/ParticleSystem.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PlayerSystem.hpp>
+#include <Systems/Threats/AttractorSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Cardinal.hpp>
@@ -171,6 +172,25 @@ void PlayerSystem::on_update_player_position_event( const Events::UpdatePlayerPo
   const sf::Vector2f old_position = m_last_written_pos.value_or( player_pos.position );
   player_pos.position = event.m_position;
   sync_player_navmesh( old_position );
+}
+
+void PlayerSystem::update_gravity_well_pull( sf::Time dt )
+{
+  if ( Utils::Player::get_mortality( reg() ).state != Cmp::Player::Mortality::State::ALIVE ) return;
+  // a flying player hovers over the well, out of its reach
+  if ( Utils::Player::is_flying( reg() ) ) return;
+
+  const auto &player_pos = Utils::Player::get_position( reg() );
+  const auto well = Sys::find_attractor_well_containing( reg(), player_pos );
+  if ( not well ) return;
+
+  const sf::Vector2f to_centre = well->centre - player_pos.getCenter();
+  const float distance = to_centre.length();
+  if ( distance < kGravityWellDeadZonePx ) return;
+
+  // never overshoot the centre, or the player would jitter back and forth across it
+  const float step = std::min( well->force * dt.asSeconds(), distance );
+  on_player_pull_event( Events::PlayerPullEvent( to_centre / distance * step ) );
 }
 
 void PlayerSystem::on_player_pull_event( const Events::PlayerPullEvent &event )

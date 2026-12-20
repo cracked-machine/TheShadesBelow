@@ -386,6 +386,30 @@
     "detail": "Flooded crypt: movement speed multiplier in deep water",
     "format": "%.2f"
   },
+  "WhirlpoolWellDiameter": {
+    "type": "float",
+    "value": 4.0,
+    "min_value": 0.0,
+    "max_value": 20.0,
+    "detail": "Flooded crypt: whirlpool pull diameter in grid cells for a 16px whirlpool, doubled for 32px (0 disables the pull)",
+    "format": "%.1f cells"
+  },
+  "WhirlpoolWellForce": {
+    "type": "float",
+    "value": 30.0,
+    "min_value": 0.0,
+    "max_value": 120.0,
+    "detail": "Flooded crypt: whirlpool pull speed",
+    "format": "%.0f px/s"
+  },
+  "WhirlpoolMaxCount": {
+    "type": "int",
+    "value": 6,
+    "min_value": 0,
+    "max_value": 16,
+    "detail": "Flooded crypt: maximum whirlpools per crypt",
+    "format": "%d"
+  },
   "PlantWearPerForage": {
     "type": "float",
     "value": 10.0,

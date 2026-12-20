@@ -375,7 +375,7 @@ void GraveyardScene::do_update( sf::Time dt )
     PROFILED( m_sys.find<Sys::Store::Type::WispSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::WispSystem>().spawn_wisp() );
     PROFILED( m_sys.find<Sys::Store::Type::WatchmanSystem>().update( dt ) );
-    PROFILED( m_sys.find<Sys::Store::Type::WormholeSystem>().update_gravity_well( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::PlayerSystem>().update_gravity_well_pull( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::WormholeSystem>().check_player_wormhole_collision() );
     PROFILED( m_sys.find<Sys::Store::Type::TeleportSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::ActionSystem>().update( dt ) );

@@ -53,6 +53,13 @@ public:
   //! @param dt
   void update( sf::Time dt );
 
+  //! @brief Pull the player towards the centre of any gravity well they are inside: a wormhole's singularity or a
+  //! Flooded crypt whirlpool (see Sys::find_attractor_well_containing()), at that well's force.
+  //! @note NpcSystem pulls the NPCs. Flying or dead players are not pulled, nor is the player while collision
+  //! detection is off (see on_player_pull_event()).
+  //! @param dt
+  void update_gravity_well_pull( sf::Time dt );
+
   //! @brief Stop the player's damage cooldown timer.
   void disable_damage_cooldown();
 
@@ -63,6 +70,9 @@ public:
   void force_expire_damage_cooldown();
 
 private:
+  //! @brief Distance (px) from a gravity well's centre within which the player is no longer pulled.
+  static constexpr float kGravityWellDeadZonePx = 0.5f;
+
   //! @brief True while a recent push/pull obstacle move is still suppressing player movement.
   bool movement_suppressed();
 

@@ -16,6 +16,7 @@
 #include <Components/Crypt/RoomOpen.hpp>
 #include <Components/Crypt/RoomStart.hpp>
 #include <Components/Crypt/RottenWall.hpp>
+#include <Components/Crypt/Whirlpool.hpp>
 #include <Components/Direction.hpp>
 #include <Components/Exit.hpp>
 #include <Components/FootStepAlpha.hpp>
@@ -25,6 +26,7 @@
 #include <Components/ObstacleCap.hpp>
 #include <Components/Particle/LavaFireballParticleSprite.hpp>
 #include <Components/Persistent/CobwebSlowFactor.hpp>
+#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/HazardBalance.hpp>
 #include <Components/Player/NoPath.hpp>
@@ -37,6 +39,7 @@
 #include <Components/Stats/PlayerStats.hpp>
 #include <Components/UUID.hpp>
 #include <Components/Wall.hpp>
+#include <Components/WorldTile.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/CreateItemEvent.hpp>
 #include <Events/CreateLootEvent.hpp>
@@ -59,6 +62,7 @@
 #include <Systems/Crypt/Variants/CryptVariant.hpp>
 #include <Systems/CryptSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
+#include <Systems/Threats/AttractorSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
@@ -67,6 +71,7 @@
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Crypt.hpp>
+#include <Utils/Grid.hpp>
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Random.hpp>
@@ -77,6 +82,8 @@
 #include <SFML/System/Vector2.hpp>
 #include <Systems/Stores/ItemStore.hpp>
 #include <algorithm>
+#include <array>
+#include <limits>
 #include <entt/entity/fwd.hpp>
 #include <stdexcept>
 
@@ -104,12 +111,11 @@ void CryptSystem::update( sf::Time dt )
 
     check_exit_collision();
 
-    // check collisions with lava pit/spike traps
-    if ( Utils::scene_setting<Cmp::SceneSettings::CollisionDetection>( reg() ).enabled )
-    {
-      check_lava_pit_collision();
-      check_spike_trap_collision();
-    }
+    // check collisions with lava pit/spike traps. Collision detection off (F1) only spares the player: the spikes
+    // still kill NPCs
+    const bool player_collisions = Utils::scene_setting<Cmp::SceneSettings::CollisionDetection>( reg() ).enabled;
+    if ( player_collisions ) check_lava_pit_collision();
+    check_spike_trap_collision( player_collisions );
 
     check_lever_activation();
     //! TODO should these be BEFORE we check for collisions above?
@@ -947,9 +953,10 @@ void CryptSystem::check_lava_pit_activation_by_proximity()
   }
 }
 
-void CryptSystem::check_spike_trap_collision()
+void CryptSystem::check_spike_trap_collision( bool include_player )
 {
   const bool player_alive = Utils::Player::get_mortality( reg() ).state != Cmp::Player::Mortality::State::DEAD;
+  const bool check_player = include_player and player_alive;
   Cmp::Position player_pos = Utils::Player::get_position( reg() );
   auto player_hitbox = Cmp::RectBounds::scaled( player_pos.position, player_pos.size, 0.5f );
 
@@ -960,7 +967,7 @@ void CryptSystem::check_spike_trap_collision()
     if ( not spike_trap_anim_cmp.m_enabled ) continue;
     Cmp::Position spike_trap_hitbox( spike_trap_cmp, Constants::kGridSizePxF );
 
-    if ( player_alive and player_hitbox.findIntersection( spike_trap_hitbox ) )
+    if ( check_player and player_hitbox.findIntersection( spike_trap_hitbox ) )
     {
       Utils::Crypt::reset_crypt_shuffle_timer( reg() );
       get_systems_event_queue().enqueue( Events::PlayerMortalityEvent( Cmp::Player::Mortality::State::SKEWERED, spike_trap_hitbox ) );
@@ -1346,6 +1353,160 @@ void CryptSystem::add_rotten_walls( int per_room )
     }
   }
   SPDLOG_INFO( "Placed {} rotten walls", placed_total );
+}
+
+void CryptSystem::add_whirlpools( std::size_t max_count )
+{
+  if ( max_count == 0 ) return;
+  auto npc_navmesh = m_npc_navmesh.lock();
+  if ( not npc_navmesh )
+  {
+    SPDLOG_WARN( "No NPC navmesh: cannot place whirlpools" );
+    return;
+  }
+  auto reserved_sm = m_reserved_sm.lock();
+  auto item_sm = m_item_sm.lock();
+  auto loot_sm = m_loot_sm.lock();
+
+  // a circle (centre, radius) touches a rect if the rect's nearest point to the centre is within the radius
+  const auto circle_touches = []( sf::Vector2f centre, float radius, const sf::FloatRect &rect )
+  {
+    const sf::Vector2f nearest{ std::clamp( centre.x, rect.position.x, rect.position.x + rect.size.x ),
+                                std::clamp( centre.y, rect.position.y, rect.position.y + rect.size.y ) };
+    return ( centre - nearest ).lengthSquared() < radius * radius;
+  };
+
+  // whirlpools never cover a chest or a spike trap
+  std::vector<sf::FloatRect> no_go;
+  for ( auto [chest_entt, chest_cmp, chest_pos_cmp] : reg().view<Cmp::Crypt::Chest, Cmp::Position>().each() )
+  {
+    no_go.push_back( chest_pos_cmp );
+  }
+  for ( auto [spike_entt, spike_cmp, spike_pos_cmp] : reg().view<Cmp::Crypt::PassageSpikeTrap, Cmp::Position>().each() )
+  {
+    no_go.push_back( spike_pos_cmp );
+  }
+
+  // the player must never arrive inside a whirlpool's pull, and the objective stays calm
+  const sf::FloatRect start_room = get_crypt_room_start().second;
+  const sf::FloatRect end_room = get_crypt_room_end().second;
+  const sf::FloatRect player_start( Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( reg() ), Constants::kGridSizePxF );
+
+  // a single cell a whirlpool may cover
+  std::set<std::pair<int, int>> open_cells;
+  for ( auto [tile_entt, tile_pos_cmp] : reg().view<Cmp::WorldTile, Cmp::Position>( entt::exclude<Cmp::Obstacle> ).each() )
+  {
+    if ( not PathFinding::is_walkable( reg(), *npc_navmesh, tile_pos_cmp ) ) continue;
+    if ( reserved_sm and not reserved_sm->at( tile_pos_cmp ).empty() ) continue;
+    if ( item_sm and not item_sm->at( tile_pos_cmp ).empty() ) continue;
+    if ( loot_sm and not loot_sm->at( tile_pos_cmp ).empty() ) continue;
+    if ( std::ranges::any_of( no_go, [&]( const sf::FloatRect &rect ) { return rect.findIntersection( tile_pos_cmp ).has_value(); } ) ) continue;
+    const sf::Vector2i cell = Utils::Grid::px_to_cell( tile_pos_cmp.getCenter() );
+    open_cells.emplace( cell.x, cell.y );
+  }
+
+  struct Candidate
+  {
+    sf::Vector2f top_left;
+    sf::Vector2f centre;
+    float size_px;
+    // the larger of the pull and the footprint, so whirlpools keep apart even with the pull disabled
+    float reach_px;
+  };
+
+  // every top-left cell whose whole footprint of `cells` x `cells` is open, its reach clear of the protected areas
+  const auto gather = [&]( int cells )
+  {
+    std::vector<Candidate> candidates;
+    const float size_px = static_cast<float>( cells ) * Constants::kGridSizePxF.x;
+    const float reach_px = std::max( AttractorWellQuery<Cmp::Crypt::Whirlpool>::well_radius( reg(), Cmp::Crypt::Whirlpool{ size_px } ), size_px * 0.5f );
+    for ( const auto &[cx, cy] : open_cells )
+    {
+      bool fits = true;
+      for ( int dy = 0; dy < cells and fits; ++dy )
+      {
+        for ( int dx = 0; dx < cells and fits; ++dx )
+        {
+          fits = open_cells.contains( { cx + dx, cy + dy } );
+        }
+      }
+      if ( not fits ) continue;
+      const sf::Vector2f top_left{ static_cast<float>( cx ) * Constants::kGridSizePxF.x, static_cast<float>( cy ) * Constants::kGridSizePxF.y };
+      const sf::Vector2f centre = top_left + sf::Vector2f{ size_px, size_px } * 0.5f;
+      if ( circle_touches( centre, reach_px, start_room ) or circle_touches( centre, reach_px, end_room ) or
+           circle_touches( centre, reach_px, player_start ) )
+      {
+        continue;
+      }
+      candidates.push_back( { top_left, centre, size_px, reach_px } );
+    }
+    return candidates;
+  };
+  const std::array<std::vector<Candidate>, 2> candidates_by_size{ gather( 1 ), gather( 2 ) };
+
+  std::vector<Candidate> placed;
+  // a candidate is still free while its reach overlaps no placed whirlpool's reach
+  const auto is_free = [&]( const Candidate &c )
+  {
+    return std::ranges::none_of( placed, [&]( const Candidate &p )
+    {
+      const float min_dist = c.reach_px + p.reach_px;
+      return ( c.centre - p.centre ).lengthSquared() < min_dist * min_dist;
+    } );
+  };
+
+  Cmp::RandomInt size_roll( 0, 1 );
+  while ( placed.size() < max_count )
+  {
+    // a random size, falling back to the other if none of that size fits any more
+    const std::size_t first_size = static_cast<std::size_t>( size_roll.gen() );
+    std::vector<const Candidate *> free_candidates;
+    for ( std::size_t attempt = 0; attempt < 2 and free_candidates.empty(); ++attempt )
+    {
+      for ( const auto &c : candidates_by_size[( first_size + attempt ) % 2] )
+      {
+        if ( is_free( c ) ) free_candidates.push_back( &c );
+      }
+    }
+    if ( free_candidates.empty() ) break;
+
+    // the first goes anywhere; each later one as far as possible from those already placed
+    const Candidate *pick = nullptr;
+    if ( placed.empty() ) { pick = free_candidates[static_cast<std::size_t>( Cmp::RandomInt( 0, static_cast<int>( free_candidates.size() ) - 1 ).gen() )]; }
+    else
+    {
+      float best = -1.f;
+      for ( const Candidate *c : free_candidates )
+      {
+        float nearest = std::numeric_limits<float>::max();
+        for ( const auto &p : placed )
+        {
+          nearest = std::min( nearest, ( c->centre - p.centre ).lengthSquared() );
+        }
+        if ( nearest > best )
+        {
+          best = nearest;
+          pick = c;
+        }
+      }
+    }
+    placed.push_back( *pick );
+  }
+
+  for ( const auto &p : placed )
+  {
+    const sf::FloatRect footprint( p.top_left, { p.size_px, p.size_px } );
+    if ( std::ranges::any_of( no_go, [&]( const sf::FloatRect &rect ) { return rect.findIntersection( footprint ).has_value(); } ) )
+    {
+      SPDLOG_ERROR( "Whirlpool at ({}, {}) covers a chest or spike trap", p.top_left.x, p.top_left.y );
+      continue;
+    }
+    auto whirlpool_entt = reg().create();
+    reg().emplace<Cmp::Position>( whirlpool_entt, p.top_left, sf::Vector2f{ p.size_px, p.size_px } );
+    reg().emplace<Cmp::Crypt::Whirlpool>( whirlpool_entt, p.size_px );
+    SPDLOG_DEBUG( "Whirlpool {}px at ({}, {})", p.size_px, p.top_left.x, p.top_left.y );
+  }
+  SPDLOG_INFO( "Placed {} of up to {} whirlpools", placed.size(), max_count );
 }
 
 void CryptSystem::crumble_nearby_rotten_walls( std::span<const Sys::NpcKey> spawns )

@@ -104,7 +104,9 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/SinkHoleHazardSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/CorruptionHazardSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/GraveDampSystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/Threats/AttractorSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WormholeSystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WhirlpoolSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/LightningSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/GraveSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/AltarSystem.cpp

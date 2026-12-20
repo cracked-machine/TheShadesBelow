@@ -215,6 +215,14 @@ public:
   //! @param per_room Rotten walls per open room; a room with fewer candidate walls gets fewer
   void add_rotten_walls( int per_room );
 
+  //! @brief Place up to `max_count` whirlpools (Cmp::Crypt::Whirlpool), each randomly 16px or 32px, spread evenly over
+  //! the map by farthest-point sampling. A whirlpool only goes where its whole footprint fits: open, NPC-walkable floor
+  //! that is not reserved, holds no item or loot, and covers no chest or spike trap. Its pull (see
+  //! Sys::AttractorWellQuery::well_radius()) never reaches the start room, the end room or the player's start position, nor
+  //! overlaps another whirlpool's. Call once the passage network has settled and the chests and spikes are placed.
+  //! @param max_count Most whirlpools to place; fewer when the map has no room for more
+  void add_whirlpools( std::size_t max_count );
+
   //! @brief Crumble every rotten wall the player is near (see kRottenWallTriggerScale): dig particles, the pickaxe
   //! smash, rubble in its place, and a random NPC from `spawns` crawls out.
   //! @param spawns Pool of NPC types; each crumbled wall picks one at random
@@ -262,7 +270,9 @@ private:
   void check_lava_pit_activation_by_proximity();
 
   //! @brief Check player and NPC collision with the extended spike traps: the player is skewered, NPCs are killed
-  void check_spike_trap_collision();
+  //! @param include_player false to check only NPCs, e.g. while collision detection is off (F1): that spares the
+  //! player alone, never the NPCs
+  void check_spike_trap_collision( bool include_player );
 
   //! @brief Activate/deactivate the spike trap if player is close
   //! @note This uses animation component `m_animation_active` member.

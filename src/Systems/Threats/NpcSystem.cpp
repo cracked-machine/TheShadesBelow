@@ -57,7 +57,6 @@
 #include <Components/Persistent/AzazelFireballColour.hpp>
 #include <Components/Persistent/AzazelFireballCooldown.hpp>
 #include <Components/Persistent/AzazelFireballSpeed.hpp>
-#include <Components/Persistent/GravityWellForce.hpp>
 #include <Components/Persistent/NpcActivateScale.hpp>
 #include <Components/Persistent/NpcCrowFlightSpeed.hpp>
 #include <Components/Persistent/NpcCrowGuideApproachDistance.hpp>
@@ -119,12 +118,12 @@
 #include <Systems/BaseSystem.hpp>
 #include <Systems/FlyingSystem.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/Threats/AttractorSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Stores/ItemStore.hpp>
 #include <Systems/Stores/NpcStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
-#include <Systems/Threats/WormholeSystem.hpp>
 #include <Utils/Cardinal.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
@@ -714,12 +713,13 @@ void NpcSystem::update( sf::Time dt )
   PROFILED( check_plant_damage_npc( dt ) );
   PROFILED( check_npc_proximity( dt ) );
 
+  // collision detection off (F1) only spares the player: hazards still kill NPCs
   if ( Utils::scene_setting<Cmp::SceneSettings::CollisionDetection>( reg() ).enabled )
   {
     PROFILED( check_once_collision() );
     PROFILED( check_timed_collision( dt ) );
-    PROFILED( check_burning_particle_collision() );
   }
+  PROFILED( check_burning_particle_collision() );
 
   // kill any expired mimics
   std::vector<entt::entity> kill_list;
@@ -1414,37 +1414,38 @@ bool NpcSystem::step_straight( PathFinding::SpatialHashGrid &navmesh, entt::enti
 
 bool NpcSystem::is_in_gravity_well( entt::entity npc_entity )
 {
-  // flying NPCs pass over the wormhole
+  // flying NPCs pass over wormholes and whirlpools
   if ( reg().any_of<Cmp::Npc::Wisp, Cmp::Npc::Crow>( npc_entity ) ) return false;
   const auto *pos_cmp = reg().try_get<Cmp::Position>( npc_entity );
-  return pos_cmp and WormholeSystem::find_gravity_well_containing( reg(), *pos_cmp ).has_value();
+  return pos_cmp and Sys::find_attractor_well_containing( reg(), *pos_cmp ).has_value();
 }
 
 void NpcSystem::update_gravity_well_pull()
 {
   // an NPC mid-step finishes it first; one already in the singularity is held there by update_movement_for
-  std::vector<std::pair<entt::entity, sf::Vector2f>> pull_list;
+  std::vector<std::pair<entt::entity, Sys::AttractorWell>> pull_list;
   for ( auto [npc_entt, npc_cmp, pos_cmp] :
         reg().view<Cmp::Npc::NPC, Cmp::Position>( entt::exclude<Cmp::LerpPosition, Cmp::PendingTeleport, Cmp::Npc::Wisp, Cmp::Npc::Crow> ).each() )
   {
-    if ( auto centre = WormholeSystem::find_gravity_well_containing( reg(), pos_cmp ) ) pull_list.emplace_back( npc_entt, *centre );
+    if ( auto well = Sys::find_attractor_well_containing( reg(), pos_cmp ) ) pull_list.emplace_back( npc_entt, *well );
   }
   if ( pull_list.empty() ) return;
 
-  // pulled at the same px/s as the player
-  const float force = Sys::PersistSystem::get<Cmp::Persist::GravityWellForce>( reg() ).get_value();
-  const float pull_lerp_speed = force / Constants::kGridSizePxF.x;
   // gravity ignores light
   const Utils::Collision::LightSources no_lights{};
 
-  for ( const auto &[npc_entt, centre] : pull_list )
+  for ( const auto &[npc_entt, well] : pull_list )
   {
+    // pulled at the same px/s as the player
+    const float pull_lerp_speed = well.force / Constants::kGridSizePxF.x;
+    const sf::Vector2f centre = well.centre;
     auto navmesh = navmesh_for( npc_entt );
     if ( not navmesh ) continue;
     const auto &pos_cmp = reg().get<Cmp::Position>( npc_entt );
 
-    // step one cell towards the singularity's cell, along the longer axis first
-    const sf::Vector2f singularity_cell = centre - Constants::kGridSizePxF * 0.5f;
+    // step one cell towards the centre's cell, along the longer axis first. A 32px whirlpool's centre sits on a cell
+    // corner: snap so the NPC settles on the cell up-left of it instead of stepping back and forth across the corner
+    const sf::Vector2f singularity_cell = Utils::snap_to_grid( centre - Constants::kGridSizePxF * 0.5f, Utils::Rounding::TOWARDS_ZERO );
     const sf::Vector2f delta = singularity_cell - Utils::snap_to_grid( pos_cmp.position );
     const Utils::Cardinal x_step( delta.x > 0.f ? Utils::Cardinal::East : Utils::Cardinal::West );
     const Utils::Cardinal y_step( delta.y > 0.f ? Utils::Cardinal::South : Utils::Cardinal::North );

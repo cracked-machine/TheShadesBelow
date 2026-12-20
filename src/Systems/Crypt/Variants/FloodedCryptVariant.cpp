@@ -2,8 +2,11 @@
 
 #include <Components/Crypt/FloodMap.hpp>
 #include <Components/Crypt/RoomStart.hpp>
+#include <Components/Persistent/WhirlpoolMaxCount.hpp>
 #include <Components/Random.hpp>
 #include <Systems/CryptSystem.hpp>
+#include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
 
@@ -104,6 +107,8 @@ void FloodedCryptVariant::on_passages_connected()
 {
   // the only NPCs in this crypt crawl out of these walls
   m_crypt.add_rotten_walls( kRottenWallsPerRoom );
+  // after the chests and spike traps, which the whirlpools must keep clear of
+  m_crypt.add_whirlpools( Sys::PersistSystem::get<Cmp::Persist::WhirlpoolMaxCount>( m_crypt.reg() ).get_value() );
 }
 
 } // namespace Game::Sys::Crypt
