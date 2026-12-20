@@ -43,6 +43,7 @@
 #include <Components/Npc/SpawnMeleeGrace.hpp>
 #include <Components/Npc/SpawnedBy.hpp>
 #include <Components/Npc/SummonOffering.hpp>
+#include <Components/Npc/TouchingPlayer.hpp>
 #include <Components/Npc/Wander.hpp>
 #include <Components/Npc/Watchman.hpp>
 #include <Components/Npc/WatchmanSearchlight.hpp>
@@ -118,11 +119,11 @@
 #include <Systems/BaseSystem.hpp>
 #include <Systems/FlyingSystem.hpp>
 #include <Systems/PersistSystem.hpp>
-#include <Systems/Threats/AttractorSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Stores/ItemStore.hpp>
 #include <Systems/Stores/NpcStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
+#include <Systems/Threats/AttractorSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Utils/Cardinal.hpp>
 #include <Utils/Collision.hpp>
@@ -197,6 +198,7 @@ void NpcSystem::on_npc_collision_event( const Events::NpcCollisionEvent &event )
 void NpcSystem::on_npc_projectile_event( const Events::NpcProjectileEvent &event )
 {
   const auto &action = Sys::NpcStore::instance().get( event.m_npc_type ).at<Cmp::ProjectileAction>().action;
+  if ( action.health() < 0 ) { reg().emplace_or_replace<Cmp::Player::TookDamage>( Utils::Player::get_entity( reg() ) ); }
   trigger_side_effects( apply_npc_action<Cmp::ProjectileAction>( event.m_npc_type, action ), event.m_source );
 }
 
@@ -889,8 +891,7 @@ std::optional<sf::Vector2f> facing_vector( Cmp::Npc::Facing::Towards towards, bo
       // while moving, Direction is the step pathfinding chose toward the target. Standing still, there is no target to face.
       if ( moving ) return direction;
       return std::nullopt;
-    case Cmp::Npc::Facing::Towards::PLAYER:
-    {
+    case Cmp::Npc::Facing::Towards::PLAYER: {
       const sf::Vector2f to_player = player_centre - npc_pos.getCenter();
       if ( to_player == sf::Vector2f( 0.0f, 0.0f ) ) return std::nullopt;
       return to_player;
@@ -1467,8 +1468,8 @@ void NpcSystem::update_pathfinding_for( PathFinding::SpatialHashGrid &navmesh, c
   // An unreachable player (e.g. flying over an obstacle) is approached as closely as possible rather than given up on.
   // an NPC that ignores light paths straight through it, and doesn't stop at the edge of the light around its target
   const bool ignores_light = reg().all_of<Cmp::Npc::IgnoresLight>( npc_entity );
-  auto result = Utils::Npc::pathfind_toward( reg(), navmesh, target_pos, npc_entity, false, target_illuminated and not ignores_light,
-                                             always_pathfind, ignores_light ? nullptr : &lights, true );
+  auto result = Utils::Npc::pathfind_toward( reg(), navmesh, target_pos, npc_entity, false, target_illuminated and not ignores_light, always_pathfind,
+                                             ignores_light ? nullptr : &lights, true );
   if ( result == Utils::Npc::PathfindResult::NoPath ) { reg().emplace_or_replace<Cmp::Direction>( npc_entity, Cmp::Direction( { 0.0, 0.0 } ) ); }
 }
 
@@ -1755,6 +1756,8 @@ void NpcSystem::check_once_collision()
       const sf::Vector2f touch_inset = Constants::kGridSizePxF * 0.45f;
       const sf::FloatRect npc_touch_bounds( npc_bounds.position + touch_inset, npc_bounds.size - touch_inset * 2.f );
       const bool touching_player = player_pos.findIntersection( npc_touch_bounds ).has_value();
+      // a new touch re-arms the NPC's harmless collision action (see below)
+      if ( not touching_player ) reg().remove<Cmp::Npc::TouchingPlayer>( npc_entity );
 
       // a Watchman that's touched the player obviously knows exactly where they are — snap its
       // searchlight (and, since sprite facing already follows cone_direction, its sprite too) to
@@ -1784,7 +1787,17 @@ void NpcSystem::check_once_collision()
 
       if ( not touching_player ) continue;
 
+      // a collision that doesn't hurt (e.g. fear-only) fires once per touch, and neither starts nor consumes the damage
+      // cooldown nor pushes the player back
+      const bool deals_damage = action.health() < 0;
+      if ( not deals_damage )
+      {
+        if ( reg().all_of<Cmp::Npc::TouchingPlayer>( npc_entity ) ) continue;
+        reg().emplace<Cmp::Npc::TouchingPlayer>( npc_entity );
+      }
+
       get_systems_event_queue().trigger( Events::NpcCollisionEvent( npc_cmp.npc_type, player_pos ) );
+      if ( not deals_damage ) continue;
       reg().emplace_or_replace<Cmp::Player::TookDamage>( Utils::Player::get_entity( reg() ) );
       player_cmp.skip_damage_cooldown_once = false;
 
