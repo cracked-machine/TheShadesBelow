@@ -855,6 +855,10 @@ void HudOverlaySystem::render_damage_popups( sf::Time dt )
   const float px_per_world_unit = static_cast<float>( m_window.getSize().y ) / world_view.getSize().y;
 
   const float line_height = kWorldFontSize * px_per_world_unit;
+  // the outline is the text drawn in black at 8 offsets round it, so it must stay thinner than the glyphs' strokes or the
+  // copies separate into ghost text beside the coloured one (visible wherever the background is lit). About 1/16 of
+  // the text height, in whole pixels
+  const float outline_px = std::max( 1.f, std::round( line_height / 16.f ) );
   // gap (window px) kept between a player popup and a target popup it is moved clear of
   const float kGap = 2.f * px_per_world_unit;
 
@@ -893,7 +897,7 @@ void HudOverlaySystem::render_damage_popups( sf::Time dt )
     const sf::Vector2f size = measure_text( text, line_height );
     target_rects.emplace_back( sf::Vector2f( screen_pos.x - ( size.x / 2.f ), screen_pos.y ), size );
     const auto alpha = alpha_of( *progress );
-    draw_text( text, line_height, screen_pos, sf::Color( 255, 64, 64, alpha ), TextAlign::CENTER, sf::Color( 0, 0, 0, alpha ), px_per_world_unit );
+    draw_text( text, line_height, screen_pos, sf::Color( 255, 64, 64, alpha ), TextAlign::CENTER, sf::Color( 0, 0, 0, alpha ), outline_px );
   }
 
   for ( auto [entity, popup_cmp] : reg().view<Cmp::DamagePopup>().each() )
@@ -928,7 +932,7 @@ void HudOverlaySystem::render_damage_popups( sf::Time dt )
     for ( std::size_t i = 0; i < popup_cmp.lines.size(); ++i )
     {
       draw_text( popup_cmp.lines[i], line_height, screen_pos + sf::Vector2f( 0.f, line_height * static_cast<float>( i ) ),
-                 sf::Color( 190, 90, 255, alpha ), TextAlign::CENTER, sf::Color( 0, 0, 0, alpha ), px_per_world_unit );
+                 sf::Color( 190, 90, 255, alpha ), TextAlign::CENTER, sf::Color( 0, 0, 0, alpha ), outline_px );
     }
   }
   for ( auto entity : expired )
