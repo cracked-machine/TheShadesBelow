@@ -83,21 +83,22 @@ bool SceneData::deserialize_ext_main_tileset( const std::filesystem::path &scene
       auto type = get_string( tile, "type" );
 
       // clang-format off
-      if      ( type == "void"     ) { m_map_data.main_tileset.void_tile_id     = id; }
-      else if ( type == "wall"     ) { m_map_data.main_tileset.wall_tile_id     = id; }
-      else if ( type == "open"     ) { m_map_data.main_tileset.open_tile_id     = id; }
-      else if ( type == "spawn"    ) { m_map_data.main_tileset.spawn_tile_id    = id; }
-      else if ( type == "player"   ) { m_map_data.main_tileset.player_tile_id   = id; }
-      else if ( type == "exit"     ) { m_map_data.main_tileset.exit_tile_id     = id; }
-      else if ( type == "reserved" ) { m_map_data.main_tileset.reserved_tile_id = id; }
-      else if ( type == "path"     ) { m_map_data.main_tileset.path_tile_id     = id; }
+      if      ( type == "void"     ) { m_map_data.main_tileset.void_tile_id       = id; }
+      else if ( type == "wall"     ) { m_map_data.main_tileset.wall_tile_id       = id; }
+      else if ( type == "open"     ) { m_map_data.main_tileset.open_tile_id       = id; }
+      else if ( type == "spawn"    ) { m_map_data.main_tileset.spawn_tile_id      = id; }
+      else if ( type == "player"   ) { m_map_data.main_tileset.player_tile_id     = id; }
+      else if ( type == "exit"     ) { m_map_data.main_tileset.exit_tile_id       = id; }
+      else if ( type == "reserved" ) { m_map_data.main_tileset.reserved_tile_id   = id; }
+      else if ( type == "path"     ) { m_map_data.main_tileset.path_tile_id       = id; }
+      else if ( type == "objective") { m_map_data.main_tileset.objective_tile_id  = id; }
       else { SPDLOG_WARN( "Unknown 'type' found in main tileset: {}", type ); }
       // clang-format on
 
       found_types.insert( type );
     }
 
-    for ( const std::string required : { "void", "wall", "open", "spawn", "player", "exit", "reserved", "path" } )
+    for ( const std::string required : { "void", "wall", "open", "spawn", "player", "exit", "reserved", "path", "objective" } )
     {
       if ( not found_types.contains( required ) ) throw std::runtime_error( "Missing required tile type '" + required + "' in main tileset" );
     }
@@ -325,8 +326,8 @@ bool SceneData::is_open_footprint( sf::Vector2f origin_px, sf::Vector2u grid_siz
   {
     for ( int col = first_col; col < first_col + static_cast<int>( grid_size.x ); ++col )
     {
-      if ( col < 0 or row < 0 or col >= w or row >= h ) return false;
-      if ( m_map_data.levelgen_tilelayer.at( static_cast<std::size_t>( ( row * w ) + col ) ) != open_tile_id() ) return false;
+      if ( col < 0 or row < 0 or col >= w or row >= h ) { return false; }
+      if ( m_map_data.levelgen_tilelayer.at( ( row * w ) + col ) != open_tile_id() ) { return false; }
     }
   }
   return true;

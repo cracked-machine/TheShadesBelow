@@ -87,14 +87,14 @@ void UniversityScene::on_init()
   const sf::FloatRect spawn_px = m_scene_data->get_spawn_area_bounds();
   const sf::IntRect spawn_cells{ Utils::Grid::px_to_cell( spawn_px.position ), Utils::Grid::px_to_cell( spawn_px.size ) };
   // the authored rooms (e.g. the final room): generation keeps out of them and links each of their doorways in
-  std::vector<sf::Vector2i> reserved_cells;
-  for ( const auto &pos : m_scene_data->levelgen_positions( m_scene_data->reserved_tile_id() ) )
+  std::vector<sf::Vector2i> objective_cells;
+  for ( const auto &pos : m_scene_data->levelgen_positions( m_scene_data->objective_tile_id() ) )
   {
-    reserved_cells.push_back( Utils::Grid::px_to_cell( pos ) );
+    objective_cells.push_back( Utils::Grid::px_to_cell( pos ) );
   }
   auto &building_gen = m_sys.find<Sys::Store::Type::UniversityBuildingGenerator>();
   building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm );
-  building_gen.generate( map_size_grid, spawn_cells, reserved_cells );
+  building_gen.generate( map_size_grid, spawn_cells, objective_cells );
 
   // Watchmen spawn anywhere in the building (corridors, antechambers, rooms), but not in or right around the spawn
   // antechamber, so none appears on top of the arriving player, nor in the authored rooms, which they never enter

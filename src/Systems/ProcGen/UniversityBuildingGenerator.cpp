@@ -494,8 +494,8 @@ std::size_t UniversityBuildingGenerator::carve_rooms()
 
   // split the leftover space until every piece fits a room, dropping the pieces too small to be one
   std::size_t room_count = 0;
-  int partitions = 0;
-  int dropped = 0;
+  [[maybe_unused]] int partitions = 0;
+  [[maybe_unused]] int dropped = 0;
   while ( not pending.empty() )
   {
     std::vector<sf::Vector2i> cells = std::move( pending.back() );
@@ -602,7 +602,7 @@ bool UniversityBuildingGenerator::split_region( const std::vector<sf::Vector2i> 
 {
   const sf::IntRect box = bounding_box( cells );
   // each side of the partition keeps at least a minimum room side
-  const int min_span = 2 * kMinInteriorSide + 1;
+  const int min_span = ( 2 * kMinInteriorSide ) + 1;
   const bool can_split_x = box.size.x >= min_span;
   const bool can_split_y = box.size.y >= min_span;
   if ( not can_split_x and not can_split_y ) return false;
@@ -739,7 +739,7 @@ void UniversityBuildingGenerator::build_wall_entities()
   const Sprites::SpriteSheet &ss_main = Sys::SpriteStore::instance().get( "sprite.university.building.wall.main" );
   const Sprites::SpriteSheet &ss_cap = Sys::SpriteStore::instance().get( "sprite.university.building.wall.cap" );
   const auto reserved_sm = m_reserved_sm.lock();
-  int wall_count = 0;
+  [[maybe_unused]] int wall_count = 0;
   for ( int cy = 0; cy < m_map_size.y; ++cy )
   {
     for ( int cx = 0; cx < m_map_size.x; ++cx )
@@ -816,7 +816,7 @@ void UniversityBuildingGenerator::verify_reserved_reachable() const
     }
   }
 
-  std::size_t unreached = 0;
+  [[maybe_unused]] std::size_t unreached = 0;
   for ( const auto &door : m_reserved_doorways )
   {
     if ( reached.at( cell_index( door.cells.position ) ) ) continue;
@@ -1069,7 +1069,7 @@ bool UniversityBuildingGenerator::in_bounds( sf::Vector2i cell ) const
 
 std::size_t UniversityBuildingGenerator::cell_index( sf::Vector2i cell ) const
 {
-  return static_cast<std::size_t>( cell.y ) * static_cast<std::size_t>( m_map_size.x ) + static_cast<std::size_t>( cell.x );
+  return ( static_cast<std::size_t>( cell.y ) * static_cast<std::size_t>( m_map_size.x ) ) + static_cast<std::size_t>( cell.x );
 }
 
 UniversityBuildingGenerator::CellKind UniversityBuildingGenerator::get_cell( sf::Vector2i cell ) const { return m_mask.at( cell_index( cell ) ); }

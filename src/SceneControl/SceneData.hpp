@@ -38,6 +38,8 @@ public:
     int reserved_tile_id{ 0 };
     //! @brief Path cell
     int path_tile_id{ 0 };
+    //! @brief Objective cell
+    int objective_tile_id{ 0 };
 
     //! @brief Should be 16x16 pixels
     sf::Vector2u tile_size;
@@ -129,6 +131,9 @@ public:
   //! @brief Get the global tile ID (gid) of the path tile in the levelgen layer
   //! @return int
   [[nodiscard]] int path_tile_id() const { return m_map_data.main_tileset.path_tile_id + m_map_data.main_tileset.first_gid; }
+  //! @brief get the global tile ID (gid) of the objective tile in the levelgen layer
+  //! @return int
+  [[nodiscard]] int objective_tile_id() const { return m_map_data.main_tileset.objective_tile_id + m_map_data.main_tileset.first_gid; }
 
   //! @brief Get the multiblock object layer, mapping each object's marker name (a sprite, item or npc type) to its position.
   //! @return std::multimap<std::string, sf::Vector2f>
