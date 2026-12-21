@@ -114,9 +114,10 @@ private:
   //! @param dt
   void update_heartbeat( sf::Time dt );
 
-  //! @brief Drop the player's luck by 1 point for every Cmp::Persist::LuckDropRate seconds of gameplay (0 = disabled).
+  //! @brief Change the player's luck by 1 point for every Cmp::Persist::LuckDropRate seconds of gameplay (0 = disabled): it
+  //! rises in the crypt and drops everywhere else.
   //! @param dt
-  void update_luck_drop( sf::Time dt );
+  void update_luck_drift( sf::Time dt );
 
   //! @brief Show the player's stat changes (Cmp::PlayerStats::take_pending_lines()) in a popup above them, at most once
   //! a second so continuous changes add up into one popup rather than one per frame.
@@ -243,8 +244,8 @@ private:
   //! @brief Synchronizes the action stat modifiers.
   sf::Time m_timed_action_sync_clock;
 
-  //! @brief Gameplay time accumulated towards the next 1 point luck drop. See Cmp::Persist::LuckDropRate.
-  sf::Time m_luck_drop_timer;
+  //! @brief Gameplay time accumulated towards the next 1 point luck change. See Cmp::Persist::LuckDropRate.
+  sf::Time m_luck_drift_timer;
 
   //! @brief Time since the last stat popup. See update_stat_popup().
   sf::Time m_stat_popup_timer{ sf::seconds( 1.f ) };

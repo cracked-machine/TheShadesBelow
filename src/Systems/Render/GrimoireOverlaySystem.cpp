@@ -638,6 +638,8 @@ bool GrimoireOverlaySystem::append_side_effect_lines( std::vector<std::string> &
       lines.push_back( std::format( "damages {}: -{:g}/{:g}s", npc_display_name( entry.npc_type.str() ), entry.amount, entry.tick ) );
     }
   }
+  // always applies, so there's no chance to show
+  if ( effects.player_kill ) { lines.push_back( std::format( "luck on kill: {:+}", effects.player_kill->luck ) ); }
   return not effects.empty();
 }
 } // namespace Game::Sys

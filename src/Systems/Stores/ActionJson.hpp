@@ -309,6 +309,10 @@ inline Cmp::SideEffects make_side_effects( const nlohmann::json &j )
     }
     effects.damage_npc = std::move( damage_npc_effect );
   }
+  if ( fx.contains( "player_kill" ) )
+  {
+    effects.player_kill = Cmp::PlayerKillEffect{ .luck = JsonDeserializer::get_int( fx.at( "player_kill" ), "luck" ) };
+  }
   return effects;
 }
 

@@ -233,6 +233,15 @@
                 }
               }
             },
+            "player_kill": {
+              "type": "object",
+              "description": "destroy_action only: applied when the player kills the NPC with the shovel or an arrow. Not for bombs, hazards, plants, gunfire or the NPC despawning. Always applies (no probability).",
+              "required": ["luck"],
+              "additionalProperties": false,
+              "properties": {
+                "luck": { "type": "integer", "description": "Change to the player's luck." }
+              }
+            },
             "lightning": {
               "type": "object",
               "description": "Lightning strike on a working lightning rod in view, otherwise the player.",

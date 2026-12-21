@@ -623,7 +623,13 @@ void NpcSystem::on_destroy_npc_event( const Events::DestroyNpcEvent &event )
 
   if ( const auto *npc_cmp = reg().try_get<Cmp::Npc::NPC>( npc_entity ) )
   {
-    apply_npc_action<Cmp::DestroyAction>( npc_cmp->npc_type, npc_cmp->at<Cmp::DestroyAction>().action );
+    const auto destroy_action = apply_npc_action<Cmp::DestroyAction>( npc_cmp->npc_type, npc_cmp->at<Cmp::DestroyAction>().action );
+    // only the player's own kills are rewarded, not hazards, gunfire, despawns, etc
+    const auto &player_kill = destroy_action.side_effects().player_kill;
+    if ( player_kill and ( event.m_cause == Cause::MELEE or event.m_cause == Cause::ARROW ) )
+    {
+      Utils::Player::get_stats( reg() ).apply( Cmp::BaseAction( {}, {}, {}, {}, Cmp::Stats::Luck{ player_kill->luck }, {} ) );
+    }
   }
   Factory::Npc::destroy_npc( reg(), npc_entity );
 }

@@ -1562,7 +1562,7 @@
     "value": 30.0,
     "min_value": 0.0,
     "max_value": 60.0,
-    "detail": "Luck drop rate (seconds per point, 0 = off)",
+    "detail": "Luck drop rate, rises in the crypt (seconds per point, 0 = off)",
     "format": "%.1f s"
   },
   "TachycardiaHealthDmgPerSec": {

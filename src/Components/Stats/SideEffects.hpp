@@ -261,6 +261,15 @@ struct DamageNpcEffect
   std::vector<Entry> entries;
 };
 
+//! @brief Optional side effect of an NPC's destroy_action: applied when the player kills the NPC with the shovel or an arrow.
+//! @details Always applies (no probability). Unlike the destroy_action's own stats, it isn't applied when the NPC dies
+//! any other way (bombs, hazards, plants, gunfire) or despawns. See NpcSystem::on_destroy_npc_event().
+struct PlayerKillEffect
+{
+  //! @brief Change applied to the player's luck.
+  int luck{ 0 };
+};
+
 //! @brief The optional side effects of an action, each rolled independently. See the "side_effects" object in
 //! res/json/items.json and res/json/npc.json.
 struct SideEffects
@@ -279,11 +288,14 @@ struct SideEffects
   std::optional<KillNpcEffect> kill_npc;
   //! @brief Damage nearby NPCs.
   std::optional<DamageNpcEffect> damage_npc;
+  //! @brief Reward for the player killing the NPC (NPC destroy_action only).
+  std::optional<PlayerKillEffect> player_kill;
   //! @brief Whether there are no effects at all.
   //! @return true if no effect is set.
   [[nodiscard]] bool empty() const
   {
-    return not spawn_npc and not lightning and not embers and not movement and not toxic_immunity and not kill_npc and not damage_npc;
+    return not spawn_npc and not lightning and not embers and not movement and not toxic_immunity and not kill_npc and not damage_npc and
+           not player_kill;
   }
 };
 

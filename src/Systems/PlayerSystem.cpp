@@ -69,6 +69,7 @@
 #include <Components/Ruin/Cobweb.hpp>
 #include <Components/Ruin/RuneMarking.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
+#include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/SelectedPosition.hpp>
 #include <Components/Stats/ActionReward.hpp>
@@ -281,7 +282,7 @@ void PlayerSystem::update( sf::Time dt )
     PROFILED( check_burning_particle_collision( Cmp::Particle::LightningRodParticleSprite::kTagSuffix,
                                                 Sys::PersistSystem::get<Cmp::Persist::LightningRodDebrisDamage>( reg() ).get_value(),
                                                 Cmp::Player::Mortality::State::SHOCKED ) );
-    PROFILED( update_luck_drop( dt ) );
+    PROFILED( update_luck_drift( dt ) );
     PROFILED( check_player_can_push( dt ) );
     PROFILED( check_player_can_pull( dt ) );
     // FlyingSystem owns the player position while descending to the landing cell, and a taking-off player
@@ -995,22 +996,24 @@ void PlayerSystem::apply_timed_action_side_effects( sf::Time dt )
   }
 }
 
-void PlayerSystem::update_luck_drop( sf::Time dt )
+void PlayerSystem::update_luck_drift( sf::Time dt )
 {
   const float seconds_per_point = Sys::PersistSystem::get<Cmp::Persist::LuckDropRate>( reg() ).get_value();
   if ( seconds_per_point <= 0.f )
   {
-    m_luck_drop_timer = sf::Time::Zero;
+    m_luck_drift_timer = sf::Time::Zero;
     return;
   }
 
-  m_luck_drop_timer += dt;
+  m_luck_drift_timer += dt;
   const sf::Time interval = sf::seconds( seconds_per_point );
+  // braving the crypt restores luck instead of draining it
+  const int luck_change = Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::CRYPT ) ? 1 : -1;
   auto &player_stats = Utils::Player::get_stats( reg() );
-  while ( m_luck_drop_timer >= interval )
+  while ( m_luck_drift_timer >= interval )
   {
-    player_stats.apply( Cmp::BaseAction( {}, {}, {}, {}, Cmp::Stats::Luck{ -1 }, {} ) );
-    m_luck_drop_timer -= interval;
+    player_stats.apply( Cmp::BaseAction( {}, {}, {}, {}, Cmp::Stats::Luck{ luck_change }, {} ) );
+    m_luck_drift_timer -= interval;
   }
 }
 

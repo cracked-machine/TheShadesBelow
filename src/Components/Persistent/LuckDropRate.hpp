@@ -6,8 +6,8 @@
 namespace Game::Cmp::Persist
 {
 
-//! @brief How many seconds of gameplay it takes for the player to lose 1 luck point. 0 disables the drop.
-//! See Sys::PlayerSystem::update.
+//! @brief How many seconds of gameplay it takes for the player to lose 1 luck point, or gain 1 in the crypt. 0 disables both.
+//! See Sys::PlayerSystem::update_luck_drift.
 class LuckDropRate : public BasePersistent<float>
 {
 public:
