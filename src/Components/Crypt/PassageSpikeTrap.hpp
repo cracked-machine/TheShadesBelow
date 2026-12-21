@@ -27,6 +27,15 @@ public:
 
         };
 
+  //! @brief First "sprite.crypt.spikes" frame with the spikes fully out. Before it they are still rising.
+  static constexpr unsigned int kFirstExtendedFrame{ 2 };
+  //! @brief Last "sprite.crypt.spikes" frame with the spikes fully out. After it they are back in the floor.
+  static constexpr unsigned int kLastExtendedFrame{ 8 };
+
+  //! @brief Whether the spikes are fully out, and so deadly, in a given animation frame.
+  //! @param frame Cmp::AnimData::m_current_frame of the trap.
+  [[nodiscard]] static constexpr bool is_extended( unsigned int frame ) { return frame >= kFirstExtendedFrame and frame <= kLastExtendedFrame; }
+
   //! @brief Id of the passage this trap belongs to.
   unsigned int m_passage_id = 0;
   //! @brief Minimum time that must elapse between trap activations.

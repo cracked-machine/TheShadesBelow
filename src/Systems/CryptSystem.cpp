@@ -964,7 +964,8 @@ void CryptSystem::check_spike_trap_collision( bool include_player )
   std::vector<entt::entity> skewered_npcs;
   for ( auto [spike_trap_entt, spike_trap_cmp, spike_trap_anim_cmp] : reg().view<Cmp::Crypt::PassageSpikeTrap, Cmp::AnimData>().each() )
   {
-    if ( not spike_trap_anim_cmp.m_enabled ) continue;
+    // a triggered trap only kills once its spikes are seen to be out
+    if ( not spike_trap_anim_cmp.m_enabled or not Cmp::Crypt::PassageSpikeTrap::is_extended( spike_trap_anim_cmp.m_current_frame ) ) continue;
     Cmp::Position spike_trap_hitbox( spike_trap_cmp, Constants::kGridSizePxF );
 
     if ( check_player and player_hitbox.findIntersection( spike_trap_hitbox ) )
