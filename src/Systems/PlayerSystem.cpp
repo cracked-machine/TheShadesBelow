@@ -43,7 +43,6 @@
 #include <Components/Persistent/PlayerDiagonalGapCatch.hpp>
 #include <Components/Persistent/PlayerOnFireHealthDmgPerSec.hpp>
 #include <Components/Persistent/PlayerRenderOffset.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Persistent/PostPullMovementDelay.hpp>
 #include <Components/Persistent/RepelNpcPlayerTint.hpp>
 #include <Components/Persistent/TachycardiaHealthDmgPerSec.hpp>
@@ -70,6 +69,7 @@
 #include <Components/Ruin/Cobweb.hpp>
 #include <Components/Ruin/RuneMarking.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/SelectedPosition.hpp>
 #include <Components/Stats/ActionReward.hpp>
 #include <Components/Stats/BaseAction.hpp>
@@ -845,7 +845,7 @@ void PlayerSystem::check_player_mortality()
         };
         const auto respawn_position = ( extra_life->respawn_position and altar_in_scene() )
                                           ? *extra_life->respawn_position
-                                          : sf::Vector2f( Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( reg() ) );
+                                          : Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( reg() ).position;
         on_update_player_position_event( Events::UpdatePlayerPositionEvent( respawn_position ) );
         Factory::Player::remove_player_extra_life( reg() );
         m_sound_bank.get_effect( "player_respawn" ).play();

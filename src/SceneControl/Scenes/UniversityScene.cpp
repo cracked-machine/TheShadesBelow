@@ -1,11 +1,11 @@
 #include <Audio/SoundBank.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Player/FootstepType.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/SceneSettings/FullMapView.hpp>
 #include <Components/SceneSettings/Paused.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/SceneSettings/ShowDebugStats.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
@@ -29,7 +29,6 @@
 #include <Systems/ItemSystem.hpp>
 #include <Systems/ParticleSystem.hpp>
 #include <Systems/PersistSystem.hpp>
-#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/PlayerSystem.hpp>
 #include <Systems/ProcGen/LevelGenerator.hpp>
 #include <Systems/ProcGen/UniversityBuildingGenerator.hpp>
@@ -69,10 +68,7 @@ void UniversityScene::on_init()
   m_reg.emplace_or_replace<Cmp::SceneSettings::Paused>( scene_settings_entt, Cmp::SceneSettings::Paused::Reason::NONE );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Shaders>( scene_settings_entt, true );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Footsteps>( scene_settings_entt, true, true );
-
-  // initialise the persistent player start position from the scene configuration (json) data
-  auto [_, player_start_pos_px] = m_scene_data->get_player_start_position();
-  Sys::PersistSystem::add<Cmp::Persist::PlayerStartPosition>( m_reg, player_start_pos_px );
+  m_reg.emplace_or_replace<Cmp::SceneSettings::PlayerStartPosition>( scene_settings_entt, m_scene_data->get_player_start_position() );
 
   // Positions reserved from procgen/algorithmic changes. Must exist before generation starts.
   m_reserved_sm = std::make_shared<PathFinding::SpatialHashGrid>();
@@ -161,7 +157,7 @@ void UniversityScene::on_enter()
   if ( m_just_spawned )
   {
     Sys::BaseSystem::get_systems_event_queue().trigger(
-        Events::UpdatePlayerPositionEvent( sf::Vector2f( Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( m_reg ) ) ) );
+        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position ) );
     m_just_spawned = false;
   }
 

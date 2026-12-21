@@ -26,7 +26,6 @@
 #include <Components/ObstacleCap.hpp>
 #include <Components/Particle/LavaFireballParticleSprite.hpp>
 #include <Components/Persistent/CobwebSlowFactor.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/HazardBalance.hpp>
 #include <Components/Player/NoPath.hpp>
@@ -35,6 +34,7 @@
 #include <Components/RectBounds.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/Stats/BaseAction.hpp>
 #include <Components/Stats/PlayerStats.hpp>
 #include <Components/UUID.hpp>
@@ -1390,7 +1390,7 @@ void CryptSystem::add_whirlpools( std::size_t max_count )
   // the player must never arrive inside a whirlpool's pull, and the objective stays calm
   const sf::FloatRect start_room = get_crypt_room_start().second;
   const sf::FloatRect end_room = get_crypt_room_end().second;
-  const sf::FloatRect player_start( Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( reg() ), Constants::kGridSizePxF );
+  const sf::FloatRect player_start( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( reg() ).position, Constants::kGridSizePxF );
 
   // a single cell a whirlpool may cover
   std::set<std::pair<int, int>> open_cells;

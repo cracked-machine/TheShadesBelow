@@ -1,6 +1,5 @@
 #include <Audio/SoundBank.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Persistent/RuinProcGenInitChance.hpp>
 #include <Components/Persistent/RuinProcGenMaxIterations.hpp>
 #include <Components/Player/FootstepType.hpp>
@@ -11,6 +10,7 @@
 #include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/SceneSettings/FullMapView.hpp>
 #include <Components/SceneSettings/Paused.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/SceneSettings/ShowDebugStats.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
@@ -77,10 +77,7 @@ void RuinSceneLowerFloor::on_init()
   m_reg.emplace_or_replace<Cmp::SceneSettings::Paused>( scene_settings_entt, Cmp::SceneSettings::Paused::Reason::NONE );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Shaders>( scene_settings_entt, true );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Footsteps>( scene_settings_entt, true, true );
-
-  // initialise the persistent player start position from the scene data
-  auto [_, player_start_pos_px] = m_scene_data->get_player_start_position();
-  Sys::PersistSystem::add<Cmp::Persist::PlayerStartPosition>( m_reg, player_start_pos_px );
+  m_reg.emplace_or_replace<Cmp::SceneSettings::PlayerStartPosition>( scene_settings_entt, m_scene_data->get_player_start_position() );
 
   auto [map_size_grid, map_size_pixel] = m_scene_data->map_size();
 
@@ -180,7 +177,7 @@ void RuinSceneLowerFloor::on_enter()
       {
         SPDLOG_DEBUG( "Player entering from door" );
         Sys::BaseSystem::get_systems_event_queue().trigger(
-            Events::UpdatePlayerPositionEvent( sf::Vector2f( Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( m_reg ) ) ) );
+            Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position ) );
         m_just_spawned = false;
       }
       break;

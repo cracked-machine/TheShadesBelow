@@ -111,7 +111,7 @@ private:
     std::function<void( const nlohmann::json & )> initialise;
 
     //! @brief Deserialise from JSON to object. Not every persistent component derives from
-    //! IBasePersistent (e.g. DisplayResolution, PlayerStartPosition wrap sf::Vector2 instead), so
+    //! IBasePersistent (e.g. DisplayResolution wraps sf::Vector2 instead), so
     //! this has to be a type-erased closure rather than a common-base pointer.
     std::function<void( const nlohmann::json & )> deserialiser;
 

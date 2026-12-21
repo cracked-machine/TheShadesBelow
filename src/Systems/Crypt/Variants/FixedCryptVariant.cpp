@@ -2,15 +2,14 @@
 
 #include <Audio/SoundBank.hpp>
 #include <Components/Crypt/DarkTorch.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Position.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Shaders/NightStaticShader.hpp>
 #include <Systems/CryptSystem.hpp>
-#include <Systems/PersistSystem.hpp>
-#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/ProcGen/PassageSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Utils/Constants.hpp>
+#include <Utils/Utils.hpp>
 
 #include <spdlog/spdlog.h>
 
@@ -39,7 +38,7 @@ void FixedCryptVariant::post_generate()
   on_rooms_opened();
 
   // the player is only moved to the start position in CryptScene::on_enter(), so keep chests clear of that instead
-  const Cmp::Position start_pos_cmp( Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( m_crypt.reg() ),
+  const Cmp::Position start_pos_cmp( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_crypt.reg() ).position,
                                      Constants::kGridSizePxF );
   m_crypt.add_chest_to_open_rooms( start_pos_cmp );
   on_passages_connected();

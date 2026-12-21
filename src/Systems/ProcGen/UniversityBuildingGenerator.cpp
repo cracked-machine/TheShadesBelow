@@ -1,4 +1,3 @@
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Persistent/UniversityAntechamberClearance.hpp>
 #include <Components/Persistent/UniversityAntechamberMaxArea.hpp>
 #include <Components/Persistent/UniversityAntechamberMaxCount.hpp>
@@ -10,6 +9,7 @@
 #include <Components/Persistent/UniversityRoomMinArea.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/University/RoomLayout.hpp>
 #include <Components/University/Wall.hpp>
 #include <Components/Wall.hpp>
@@ -23,6 +23,7 @@
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
+#include <Utils/Utils.hpp>
 
 #include <entt/entity/registry.hpp>
 #include <spdlog/spdlog.h>
@@ -100,7 +101,7 @@ void UniversityBuildingGenerator::generate( sf::Vector2u map_grid_size, const sf
       if ( in_bounds( { cx, cy } ) ) set_cell( { cx, cy }, CellKind::FLOOR );
     }
   }
-  const sf::Vector2f start_px = Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( reg() );
+  const sf::Vector2f start_px = Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( reg() ).position;
   place_antechambers( Utils::Grid::px_to_cell( start_px ) );
 
   // 2. corridors, including one out of each authored room doorway

@@ -8,13 +8,13 @@
 #include <Components/Particle/NoteParticleSprite.hpp>
 #include <Components/Persistent/CryptVariantOverride.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Player/FootstepType.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/SceneSettings/FullMapView.hpp>
 #include <Components/SceneSettings/Paused.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/SceneSettings/ShowDebugStats.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
@@ -60,6 +60,7 @@
 #include <Systems/Threats/WhirlpoolSystem.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Profiling.hpp>
+#include <Utils/Utils.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -146,11 +147,7 @@ void CryptScene::on_init()
   m_reg.emplace_or_replace<Cmp::SceneSettings::Paused>( scene_settings_entt, Cmp::SceneSettings::Paused::Reason::NONE );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Shaders>( scene_settings_entt, true );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Footsteps>( scene_settings_entt, true, true );
-
-  // initialise the persistent player start position from the scene configuration (json) data
-  auto [_, player_start_pos_px] = m_scene_data->get_player_start_position();
-  SPDLOG_DEBUG( "player start position {},{}", player_start_pos_px.x, player_start_pos_px.y );
-  Sys::PersistSystem::add<Cmp::Persist::PlayerStartPosition>( m_reg, player_start_pos_px );
+  m_reg.emplace_or_replace<Cmp::SceneSettings::PlayerStartPosition>( scene_settings_entt, m_scene_data->get_player_start_position() );
 
   auto [map_size_grid, map_size_pixel] = m_scene_data->map_size();
 
@@ -235,7 +232,7 @@ void CryptScene::on_enter()
   if ( m_just_spawned )
   {
     Sys::BaseSystem::get_systems_event_queue().trigger(
-        Events::UpdatePlayerPositionEvent( sf::Vector2f( Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( m_reg ) ) ) );
+        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position ) );
     m_just_spawned = false;
     if ( Utils::Player::get_mortality( m_reg ).state != Cmp::Player::Mortality::State::DEAD )
     {

@@ -234,15 +234,9 @@ void SceneData::retrieve_player_start_pos()
   if ( not found_player_start_position ) { SPDLOG_WARN( "No player start tile found in 'player' layer, defaulting to (0,0)" ); }
 }
 
-std::pair<sf::Vector2u, sf::Vector2f> SceneData::get_player_start_position() const
+sf::Vector2f SceneData::get_player_start_position() const
 {
-  // clang-format off
-  return { 
-    m_map_data.player_start_position, 
-    sf::Vector2f{ static_cast<float>( m_map_data.player_start_position.x) * static_cast<float>(Constants::kGridSizePx.x) ,
-                  static_cast<float>( m_map_data.player_start_position.y) * static_cast<float>(Constants::kGridSizePx.y)  } 
-  };
-  // clang-format on
+  return sf::Vector2f( m_map_data.player_start_position ).componentWiseMul( Constants::kGridSizePxF );
 }
 
 sf::FloatRect SceneData::get_spawn_area_bounds() const

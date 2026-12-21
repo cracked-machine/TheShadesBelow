@@ -1,9 +1,9 @@
 #include <Components/Npc/Drknox.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Persistent/VillagePathMaxWidth.hpp>
 #include <Components/Persistent/VillagePathMinWidth.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/Path.hpp>
 #include <Components/Wall.hpp>
@@ -17,6 +17,7 @@
 #include <Utils/Cardinal.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
+#include <Utils/Utils.hpp>
 
 #include <entt/entity/registry.hpp>
 #include <spdlog/spdlog.h>
@@ -109,7 +110,7 @@ void VillagePathwayGenerator::generate( sf::Vector2u map_grid_size )
   };
 
   // the player start, so the village is reachable from where the player enters
-  const sf::Vector2f start_px = Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( reg() );
+  const sf::Vector2f start_px = Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( reg() ).position;
   const sf::Vector2i start_cell = Utils::Grid::px_to_cell( start_px );
   const bool has_start = in_bounds( start_cell );
   const sf::Vector2i start = has_start ? nearest_free( start_cell, blocked ) : sf::Vector2i{ 0, 0 };

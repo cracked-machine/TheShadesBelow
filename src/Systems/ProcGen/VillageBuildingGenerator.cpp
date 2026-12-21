@@ -1,11 +1,11 @@
 #include <Components/Npc/Drknox.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Persistent/VillageBuildingClearance.hpp>
 #include <Components/Persistent/VillageBuildingMaxArea.hpp>
 #include <Components/Persistent/VillageBuildingMaxCount.hpp>
 #include <Components/Persistent/VillageBuildingMinArea.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/UniversityEntrance.hpp>
 #include <Components/Wall.hpp>
@@ -20,6 +20,7 @@
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
+#include <Utils/Utils.hpp>
 
 #include <entt/entity/registry.hpp>
 #include <spdlog/spdlog.h>
@@ -61,7 +62,7 @@ void VillageBuildingGenerator::generate( sf::Vector2u map_grid_size )
   const int map_h = static_cast<int>( map_grid_size.y );
 
   // the cell the player spawns in on entering the village: keep it clear of buildings
-  const sf::Vector2f start_px = Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( reg() );
+  const sf::Vector2f start_px = Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( reg() ).position;
   const sf::Vector2i start_cell = Utils::Grid::px_to_cell( start_px );
 
   // every building placed so far; build() adds one entity per building

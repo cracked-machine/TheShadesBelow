@@ -35,13 +35,13 @@
 #include <Components/Persistent/HeldItemRotationWest.hpp>
 #include <Components/Persistent/HeldItemScale.hpp>
 #include <Components/Persistent/HeldItemSideOffsetX.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Player/ArrowCompass.hpp>
 #include <Components/Player/CameraHold.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/Doglegs.hpp>
 #include <Components/Position.hpp>
 #include <Components/SceneSettings/FullMapView.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
 #include <Components/University/VisibilityMask.hpp>
@@ -130,7 +130,7 @@ void RenderGameSystem::init_world_view()
   s_world_view = sf::View( { kWorldViewSizeF.x * 0.5f, kWorldViewSizeF.y * 0.5f }, kWorldViewSizeF );
   s_world_view.setViewport( sf::FloatRect( { 0.f, 0.f }, { 1.f, 1.f } ) );
 
-  const auto &start_pos = Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( reg() );
+  const auto &start_pos = Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( reg() ).position;
   s_world_view.setCenter( start_pos );
   s_camera_follow_center = start_pos;
 }

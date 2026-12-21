@@ -4,7 +4,6 @@
 #include <Components/Npc/Npc.hpp>
 #include <Components/Obstacle.hpp>
 #include <Components/Particle/BlockParticle.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Persistent/VillageExteriorPropChance.hpp>
 #include <Components/Persistent/VillageFenceLineCount.hpp>
 #include <Components/Persistent/VillagePotChance.hpp>
@@ -13,6 +12,7 @@
 #include <Components/Player/NoPath.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/Fireplace.hpp>
 #include <Components/Village/Furniture.hpp>
@@ -34,6 +34,7 @@
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
+#include <Utils/Utils.hpp>
 
 #include <entt/entity/registry.hpp>
 #include <spdlog/spdlog.h>
@@ -329,7 +330,7 @@ void VillagePropGenerator::scatter_exterior( sf::Vector2u map_grid_size )
   {
     blocked.fill( grow( building_cmp.footprint_cells(), kBuildingMargin ), true );
   }
-  const sf::Vector2f start_px = Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( reg() );
+  const sf::Vector2f start_px = Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( reg() ).position;
   blocked.fill( grow( { Utils::Grid::px_to_cell( start_px ), { 1, 1 } }, kSpawnMargin ), true );
   for ( const auto &[npc_entt, npc_cmp, pos_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Position>().each() )
   {

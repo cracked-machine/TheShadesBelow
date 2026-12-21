@@ -1,6 +1,5 @@
 #include <Audio/SoundBank.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Player/FootstepType.hpp>
 #include <Components/Player/RuinLocation.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
@@ -8,6 +7,7 @@
 #include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/SceneSettings/FullMapView.hpp>
 #include <Components/SceneSettings/Paused.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/SceneSettings/ShowDebugStats.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
@@ -72,18 +72,12 @@ void RuinSceneUpperFloor::on_init()
   m_reg.emplace_or_replace<Cmp::SceneSettings::Paused>( scene_settings_entt, Cmp::SceneSettings::Paused::Reason::NONE );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Shaders>( scene_settings_entt, true );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Footsteps>( scene_settings_entt, true, true );
-
-  // initialise the persistent player start position from the scene data
-  auto [_, player_start_pos_px] = m_scene_data->get_player_start_position();
-  PersistSystem::add<Cmp::Persist::PlayerStartPosition>( m_reg, player_start_pos_px );
+  m_reg.emplace_or_replace<Cmp::SceneSettings::PlayerStartPosition>( scene_settings_entt, m_scene_data->get_player_start_position() );
 
   auto [map_size_grid, map_size_pixel] = m_scene_data->map_size();
 
   Factory::Shader::add_night_static( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_pixel );
 
-  // generate the empty game area
-  sf::Vector2f player_start_pos = PersistSystem::get<Cmp::Persist::PlayerStartPosition>( m_reg );
-  auto player_start_area = Cmp::RectBounds::scaled( player_start_pos, gridsize, 1.f, Cmp::RectBounds::ScaleAxis::XY );
   // Positions reserved from procgen/algorithmic changes. Must exist before generation starts.
   m_reserved_sm = std::make_shared<PathFinding::SpatialHashGrid>();
   m_item_sm = std::make_shared<PathFinding::SpatialHashGrid>();

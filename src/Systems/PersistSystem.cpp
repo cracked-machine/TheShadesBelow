@@ -145,7 +145,6 @@
 #include <Components/Persistent/PlayerOnFireHealthDmgPerSec.hpp>
 #include <Components/Persistent/PlayerRenderOffset.hpp>
 #include <Components/Persistent/PlayerShortcutLerpSpeedModifier.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Persistent/PostPullMovementDelay.hpp>
 #include <Components/Persistent/PrepopulateGrimoire.hpp>
 #include <Components/Persistent/RepelNpcPlayerTint.hpp>
@@ -396,7 +395,6 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::TachycardiaMovementSpeed>();
   add_component<Cmp::Persist::BradycardiaMovementSpeed>();
   add_component<Cmp::Persist::PlayerShortcutLerpSpeedModifier>();
-  add_component<Cmp::Persist::PlayerStartPosition>();
   add_component<Cmp::Persist::PostPullMovementDelay>();
   add_component<Cmp::Persist::RepelNpcPlayerTint>();
   add_component<Cmp::Persist::RuinMaxSpiders>();
@@ -516,8 +514,7 @@ void PersistSystem::save_state()
   nlohmann::json jsonData;
 
   // Use the component instances registered during initialize_component_registry()
-  auto exclude = []( const auto &p ) { return p.first != "PlayerStartPosition"; };
-  for ( const auto &[key, ops] : m_components | std::views::filter( exclude ) )
+  for ( const auto &[key, ops] : m_components )
   {
     try
     {

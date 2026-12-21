@@ -16,7 +16,6 @@
 #include <Components/LastDirection.hpp>
 #include <Components/Npc/SummonOffering.hpp>
 #include <Components/Persistent/PlayerRenderOffset.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/Curse.hpp>
 #include <Components/Player/Doglegs.hpp>
@@ -31,6 +30,7 @@
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/Player/Wealth.hpp>
 #include <Components/Position.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/SpawnArea.hpp>
 #include <Components/Stats/BaseAction.hpp>
 #include <Components/Stats/PlayerStats.hpp>
@@ -65,7 +65,7 @@ void create_player( entt::registry &reg )
   // start position must be pixel coordinates within the screen resolution (kDisplaySize),
   // but also grid aligned (kMapGridSize) to avoid collision detection errors.
   // So we must recalc start position to the nearest grid position here
-  auto start_pos = Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( reg );
+  auto start_pos = Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( reg ).position;
   start_pos = Utils::snap_to_grid( start_pos );
   Cmp::Position player_pos( start_pos, Constants::kGridSizePxF );
   reg.emplace_or_replace<Cmp::Position>( entity, player_pos );

@@ -146,9 +146,9 @@ public:
   //! @brief Get the path tile layer's tile index list.
   //! @return std::vector<int>
   [[nodiscard]] std::vector<int> path_tilelayer() const { return m_map_data.path_tilelayer; }
-  //! @brief Get the player start position as grid position and pixel position.
-  //! @return std::pair<sf::Vector2u, sf::Vector2f>
-  [[nodiscard]] std::pair<sf::Vector2u, sf::Vector2f> get_player_start_position() const;
+  //! @brief Get the player start position in world pixels (top-left of the start cell).
+  //! @return sf::Vector2f
+  [[nodiscard]] sf::Vector2f get_player_start_position() const;
   //! @brief Get the wall tileset.
   //! @return WallTileSet
   [[nodiscard]] WallTileSet wall_tileset() const { return m_map_data.wall_tileset; }

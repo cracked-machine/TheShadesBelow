@@ -1,7 +1,6 @@
 #include <Audio/SoundBank.hpp>
 #include <Components/Direction.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
-#include <Components/Persistent/PlayerStartPosition.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/FootstepType.hpp>
 #include <Components/Player/LevelDepth.hpp>
@@ -11,6 +10,7 @@
 #include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/SceneSettings/FullMapView.hpp>
 #include <Components/SceneSettings/Paused.hpp>
+#include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/SceneSettings/ShowDebugStats.hpp>
 #include <Components/SceneSettings/ShowNavmesh.hpp>
@@ -60,6 +60,7 @@
 #include <Systems/VillageStorageSystem.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Profiling.hpp>
+#include <Utils/Utils.hpp>
 
 #include <algorithm>
 #include <string>
@@ -73,6 +74,7 @@ void VillageScene::on_init()
 
   m_sys.find<Sys::Store::Type::PersistSystem>().initialize_component_registry();
   m_sys.find<Sys::Store::Type::PersistSystem>().load_state();
+  m_scene_data = std::make_shared<SceneData>( "res/scenes/village.json" );
 
   auto scene_settings_entt = m_reg.create();
   m_reg.emplace_or_replace<Cmp::SceneSettings::CurrentScene>( scene_settings_entt, Cmp::SceneSettings::SceneId::VILLAGE );
@@ -84,12 +86,7 @@ void VillageScene::on_init()
   m_reg.emplace_or_replace<Cmp::SceneSettings::Paused>( scene_settings_entt, Cmp::SceneSettings::Paused::Reason::NONE );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Shaders>( scene_settings_entt, true );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Footsteps>( scene_settings_entt, true, true );
-
-  m_scene_data = std::make_shared<SceneData>( "res/scenes/village.json" );
-
-  // player start position
-  auto [_, player_start_pos_px] = m_scene_data->get_player_start_position();
-  Sys::PersistSystem::add<Cmp::Persist::PlayerStartPosition>( m_reg, player_start_pos_px );
+  m_reg.emplace_or_replace<Cmp::SceneSettings::PlayerStartPosition>( scene_settings_entt, m_scene_data->get_player_start_position() );
 
   // Positions reserved from algorithmic changes. Must exist before anything below that creates or queries reserved entities.
   m_reserved_sm = std::make_shared<PathFinding::SpatialHashGrid>();
@@ -201,7 +198,7 @@ void VillageScene::on_enter()
   if ( m_just_spawned )
   {
     Sys::BaseSystem::get_systems_event_queue().trigger(
-        Events::UpdatePlayerPositionEvent( sf::Vector2f( Sys::PersistSystem::get<Cmp::Persist::PlayerStartPosition>( m_reg ) ) ) );
+        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position ) );
     const auto &player_pos = Utils::Player::get_position( m_reg );
     SPDLOG_INFO( "Player entered village at position ({}, {})", player_pos.position.x, player_pos.position.y );
     m_just_spawned = false;
