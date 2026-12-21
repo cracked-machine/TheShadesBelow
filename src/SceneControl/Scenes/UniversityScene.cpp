@@ -222,6 +222,8 @@ void UniversityScene::do_update( sf::Time dt )
     m_sys.find<Sys::Store::Type::InventorySystem>().update( dt );
 
     m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt );
+    // walls and closed doors stop particles, e.g. the Watchmen's gunfire
+    m_sys.find<Sys::Store::Type::ParticleSystem>().check_collsion( {} );
     m_sys.find<Sys::Store::Type::ParticleSystem>().update( dt );
   }
 
