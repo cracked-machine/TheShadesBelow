@@ -17,7 +17,7 @@
 #include <vector>
 
 // clang-format off
-namespace Game::Events { struct AddInventoryEvent; struct AltarApproachedEvent; struct AltarBloodOfferedEvent; struct BloodRefusedEvent; struct ConsumeRefusedEvent; struct DismissTooltipEvent; struct DrKnoxConfrontedEvent; struct DrKnoxFleeEvent; struct HorseFoundEvent; struct GrimoireDiscoveryEvent; struct ItemPickedUpEvent; struct LeaveRefusedEvent; }
+namespace Game::Events { struct AddInventoryEvent; struct AltarApproachedEvent; struct AltarBloodOfferedEvent; struct BloodRefusedEvent; struct ConsumeRefusedEvent; struct DismissTooltipEvent; struct DrKnoxConfrontedEvent; struct DrKnoxFleeEvent; struct HorseFoundEvent; struct GrimoireDiscoveryEvent; struct ItemPickedUpEvent; struct LeaveRefusedEvent; struct UniversityDoorLockedEvent; }
 // clang-format on
 
 namespace Game::Sys
@@ -92,6 +92,10 @@ public:
   //! @brief Record a candidate for tooltips triggered by "HorseFoundEvent".
   //! @param event
   void on_horse_found_event( const Events::HorseFoundEvent &event );
+
+  //! @brief Record a candidate for tooltips triggered by "UniversityDoorLockedEvent".
+  //! @param event
+  void on_university_door_locked_event( const Events::UniversityDoorLockedEvent &event );
 
   //! @brief Record a candidate for tooltips triggered by "AltarApproachedEvent".
   //! @param event

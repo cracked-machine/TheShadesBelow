@@ -1,0 +1,61 @@
+#ifndef SRC_COMPONENTS_UNIVERSITY_LEVERPATH_HPP__
+#define SRC_COMPONENTS_UNIVERSITY_LEVERPATH_HPP__
+
+#include <Components/Player/Doglegs.hpp>
+
+#include <SFML/Graphics/PrimitiveType.hpp>
+#include <SFML/Graphics/VertexArray.hpp>
+#include <entt/entity/entity.hpp>
+
+#include <cstdint>
+
+namespace Game::Cmp::University
+{
+
+//! @brief A stretch of line on the floor between the authored room's central door and the levers (Cmp::University::Lever)
+//!        and chests (Cmp::University::Chest).
+//! @details Each group of rooms has a main path from the door and a branch off it per room. Routed by
+//!          Sys::ProcGen::UniversityLeverRouter, built by Sys::UniversityLeverSystem and drawn by Sys::RenderGameSystem.
+struct LeverPath
+{
+  //! @brief Above the floor, below footprints, sprites and the visibility mask.
+  static constexpr float kZOrder{ -12.f };
+  //! @brief Once selected or open: also above the other lines, which start on the main path and would cover it there.
+  static constexpr float kActiveZOrder{ -11.f };
+
+  //! @brief What the rooms a line leads to have in common.
+  enum class Group : std::uint8_t {
+    //! @brief Rooms with a lever.
+    PIPES,
+    //! @brief Rooms with a lever.
+    WIRES,
+    //! @brief Rooms with a chest.
+    ADMIN
+  };
+
+  //! @brief What the player has done with the lever or chest this line leads to. A main path has the state of the
+  //!        selected branch of its group.
+  enum class State : std::uint8_t {
+    //! @brief The lever or chest does nothing (yet).
+    UNSELECTED,
+    //! @brief The player has tried the door, and this leads to the lever or chest that opens it.
+    SELECTED,
+    //! @brief The lever has been pulled, or the chest has been opened.
+    OPEN
+  };
+
+  //! @brief See Group.
+  Group group{ Group::PIPES };
+  //! @brief See State.
+  State state{ State::UNSELECTED };
+  //! @brief The lever or chest at the end of a branch, or entt::null if this is part of a main path.
+  entt::entity target{ entt::null };
+  //! @brief The walkable route, from the door's end: its ends and corners, in world pixels.
+  Cmp::Player::Doglegs::Dogleg dogleg;
+  //! @brief Triangle list of the line, in world pixels.
+  sf::VertexArray vertices{ sf::PrimitiveType::Triangles };
+};
+
+} // namespace Game::Cmp::University
+
+#endif // SRC_COMPONENTS_UNIVERSITY_LEVERPATH_HPP__

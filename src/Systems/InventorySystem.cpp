@@ -38,6 +38,9 @@
 #include <Components/Stats/PlayerStats.hpp>
 #include <Components/Stats/SpawnAction.hpp>
 #include <Components/UUID.hpp>
+#include <Components/University/Chest.hpp>
+#include <Components/University/Door.hpp>
+#include <Components/University/Lever.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/AddInventoryEvent.hpp>
 #include <Events/ConsumeRefusedEvent.hpp>
@@ -425,17 +428,20 @@ void InventorySystem::swap_inventory( bool whole_stack )
     return;
   }
 
+  auto is_on_world_item = [&]()
+  {
+    const auto standing_on = Cmp::RectBounds::scaled( Utils::Player::get_position( reg() ), 0.5 );
+    const auto world_items = reg().view<Cmp::WorldItem, Cmp::Position>( entt::exclude<Cmp::PlantMultiBlock> );
+    return std::ranges::any_of( world_items, [&]( entt::entity item_entt )
+    { return standing_on.findIntersection( world_items.get<Cmp::Position>( item_entt ) ).has_value(); } );
+  };
+
   // if player is standing next to a Cmp::Crypt::ObjectiveMultiblock let them activate it without dropping the inventory item.
   // This holds after activation too: E is polled every frame, so the press that opens it is still held on the next frame,
   // when the objective already counts as activated. Standing on an item (e.g. the preserved jar it dropped) still swaps
   for ( auto [objective_entt, objective_mb_cmp] : reg().view<Cmp::Crypt::ObjectiveMultiBlock>().each() )
   {
-    if ( not Utils::Player::is_player_near( reg(), objective_mb_cmp ) ) continue;
-    const auto standing_on = Cmp::RectBounds::scaled( Utils::Player::get_position( reg() ), 0.5 );
-    const auto world_items = reg().view<Cmp::WorldItem, Cmp::Position>( entt::exclude<Cmp::PlantMultiBlock> );
-    const bool on_world_item = std::ranges::any_of( world_items, [&]( entt::entity item_entt )
-                                                    { return standing_on.findIntersection( world_items.get<Cmp::Position>( item_entt ) ).has_value(); } );
-    if ( not on_world_item ) return;
+    if ( Utils::Player::is_player_near( reg(), objective_mb_cmp ) and not is_on_world_item() ) return;
   }
 
   // if player is facing a Cmp::Altar::MultiBlock let them make an offering (blood or item) without dropping the inventory item
@@ -461,6 +467,25 @@ void InventorySystem::swap_inventory( bool whole_stack )
   for ( auto [storage_entt, storage_pos_cmp] : reg().view<Cmp::Village::Storage, Cmp::Position>().each() )
   {
     if ( Utils::Player::is_player_facing( reg(), storage_pos_cmp ) ) return;
+  }
+
+  // if player is near a Cmp::University::Lever, E pulls it (see UniversityLeverSystem) without dropping the inventory item.
+  // This holds once pulled too: the press that pulled it is still held on the next frame
+  for ( auto [lever_entt, lever_cmp, lever_pos_cmp] : reg().view<Cmp::University::Lever, Cmp::Position>().each() )
+  {
+    if ( Utils::Player::is_player_near( reg(), lever_pos_cmp ) ) return;
+  }
+
+  // likewise near a Cmp::University::Chest, even once it is gone. Standing on an item (e.g. the key it dropped) still swaps
+  for ( auto [chest_entt, chest_cmp, chest_pos_cmp] : reg().view<Cmp::University::Chest, Cmp::Position>().each() )
+  {
+    if ( Utils::Player::is_player_near( reg(), chest_pos_cmp ) and not is_on_world_item() ) return;
+  }
+
+  // likewise if player is facing the locked central Cmp::University::Door
+  for ( auto [door_entt, door_cmp, door_pos_cmp] : reg().view<Cmp::University::Door, Cmp::Position>().each() )
+  {
+    if ( door_cmp.central and Utils::Player::is_player_facing( reg(), door_pos_cmp ) ) return;
   }
 
   // still chewing?

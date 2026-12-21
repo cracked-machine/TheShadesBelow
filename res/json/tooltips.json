@@ -105,6 +105,15 @@
       "scenes": ["university"]
     },
     {
+      "id": "university_door_locked",
+      "trigger": "UniversityDoorLockedEvent",
+      "text": "The door is locked! Perhaps one of these labs will open it",
+      "position": "above_source",
+      "frequency": "always",
+      "duration_s": 5.0,
+      "scenes": ["university"]
+    },
+    {
       "id": "horse_found",
       "trigger": "HorseFoundEvent",
       "text": "You have found your horse!",

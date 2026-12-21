@@ -1986,9 +1986,9 @@
         }
       }
     },
-    "sprite.item.exitkey": {
+    "sprite.item.theatrekey": {
       "spritesheet": {
-        "displayname": "Exit Key",
+        "displayname": "Theatre Key",
         "texture_path": "res/textures/inventoryitems.png",
         "sprite_indices": [40],
         "indices_per_sequence": 1,
@@ -3560,6 +3560,48 @@
         "RelativeZOrder": [-5],
         "texture_path": "res/textures/university.png",
         "sprite_indices": [10],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.university.door": {
+      "spritesheet": {
+        "displayname": "sprite.university.door",
+        "RelativeZOrder": [-5, -5],
+        "texture_path": "res/textures/university.png",
+        "sprite_indices": [20, 21],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.university.lever": {
+      "spritesheet": {
+        "displayname": "sprite.university.lever",
+        "RelativeZOrder": [-5],
+        "texture_path": "res/textures/university.png",
+        "sprite_indices": [60, 61],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.university.chest": {
+      "spritesheet": {
+        "displayname": "sprite.university.chest",
+        "RelativeZOrder": [-5],
+        "texture_path": "res/textures/university.png",
+        "sprite_indices": [62],
         "indices_per_sequence": 1,
         "framerate": 0,
         "grid_size": {

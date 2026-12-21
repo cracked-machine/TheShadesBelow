@@ -47,6 +47,12 @@ protected:
   //! it has cleared the longest. Otherwise a new train leaves every `repeat_every` px and runs the whole length of
   //! each path, on screen or not.
   static void update_markers( Cmp::Player::Doglegs &doglegs, sf::Time &pulse_time, std::optional<float> repeat_every = std::nullopt );
+
+  //! @brief Build a static line along a path of horizontal and vertical legs, in the path's color
+  //! @param vertices Triangle list, replaced with the line in world coordinates
+  //! @param dogleg The path to follow
+  //! @param thickness Line thickness in px
+  static void build_line( sf::VertexArray &vertices, const Cmp::Player::Doglegs::Dogleg &dogleg, float thickness );
 };
 
 } // namespace Game::Sys::ProcGen

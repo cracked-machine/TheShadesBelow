@@ -58,6 +58,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/VillagePathwayGenerator.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/VillagePropGenerator.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/UniversityBuildingGenerator.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/UniversityLeverRouter.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/CellAutomataSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/DLASystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/ProcGen/PassageSystem.cpp
@@ -98,6 +99,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/NpcSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WatchmanSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/DrKnoxSystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/UniversityLeverSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageSignpostSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageHorseSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageStorageSystem.cpp

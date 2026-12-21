@@ -11,12 +11,15 @@
 #include <Components/SceneSettings/ShowNavmesh.hpp>
 #include <Components/SceneSettings/ShowPathFinding.hpp>
 #include <Components/Stats/BaseAction.hpp>
+#include <Components/University/Chest.hpp>
+#include <Components/University/Lever.hpp>
 #include <Components/University/RoomLayout.hpp>
 #include <Components/University/VisibilityMask.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
 #include <Factory/ParticleFactory.hpp>
 #include <Factory/PathfindingFactory.hpp>
+#include <Factory/PlayerFactory.hpp>
 #include <Factory/ShaderFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <SceneControl/SceneData.hpp>
@@ -42,6 +45,7 @@
 #include <Systems/Threats/DrKnoxSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/WatchmanSystem.hpp>
+#include <Systems/UniversityLeverSystem.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
 #include <Utils/Player.hpp>
@@ -116,6 +120,16 @@ void UniversityScene::on_init()
     }
   }
 
+  // nor on top of a lever or chest
+  for ( auto [lever_entt, lever_cmp, lever_pos_cmp] : m_reg.view<Cmp::University::Lever, Cmp::Position>().each() )
+  {
+    std::erase( m_watchman_spawn_positions, lever_pos_cmp.position );
+  }
+  for ( auto [chest_entt, chest_cmp, chest_pos_cmp] : m_reg.view<Cmp::University::Chest, Cmp::Position>().each() )
+  {
+    std::erase( m_watchman_spawn_positions, chest_pos_cmp.position );
+  }
+
   // darkness, torchlight and the Watchmen's searchlight cones
   Factory::Shader::add_night_static( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_px );
 
@@ -159,6 +173,8 @@ void UniversityScene::on_enter()
     Sys::BaseSystem::get_systems_event_queue().trigger(
         Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position ) );
     m_just_spawned = false;
+    // a key left over from an earlier visit doesn't fit this building's door
+    Factory::Player::destroy_inventory( m_reg, "item.theatrekey" );
   }
 
   // as the village: the university knows the player, so full infamy and every Watchman already out patrolling.
@@ -231,6 +247,7 @@ void UniversityScene::reinit_navmesh()
   m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
                                                         m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
+  m_sys.find<Sys::Store::Type::UniversityLeverSystem>().init( m_generic_npc_navmesh, m_reserved_sm );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, nullptr );
 }
 

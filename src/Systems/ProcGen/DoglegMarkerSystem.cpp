@@ -152,6 +152,24 @@ void DoglegMarkerSystem::update_markers( Cmp::Player::Doglegs &doglegs, sf::Time
     append_train( doglegs, doglegs.m_doglegs[dogleg_idx], head, end_lengths[dogleg_idx] );
 }
 
+void DoglegMarkerSystem::build_line( sf::VertexArray &vertices, const Cmp::Player::Doglegs::Dogleg &dogleg, float thickness )
+{
+  vertices.clear();
+  const sf::Vector2f half{ thickness * 0.5f, thickness * 0.5f };
+  for ( std::size_t i = 0; i + 1 < dogleg.points.size(); ++i )
+  {
+    // each leg runs half the thickness past both its ends, so the legs fill the corner they share
+    const sf::Vector2f a = dogleg.points[i];
+    const sf::Vector2f b = dogleg.points[i + 1];
+    const sf::Vector2f tl = sf::Vector2f{ std::min( a.x, b.x ), std::min( a.y, b.y ) } - half;
+    const sf::Vector2f br = sf::Vector2f{ std::max( a.x, b.x ), std::max( a.y, b.y ) } + half;
+    const sf::Vector2f tr{ br.x, tl.y };
+    const sf::Vector2f bl{ tl.x, br.y };
+    for ( const auto &corner : std::array{ tl, tr, bl, bl, tr, br } )
+      vertices.append( sf::Vertex{ .position = corner, .color = dogleg.color } );
+  }
+}
+
 float DoglegMarkerSystem::visible_length( const Cmp::Player::Doglegs::Dogleg &dogleg, const sf::FloatRect &view_bounds )
 {
   float travelled = 0.f;

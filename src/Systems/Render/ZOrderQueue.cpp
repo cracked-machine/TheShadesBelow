@@ -6,6 +6,7 @@
 #include <Components/Particle/SpriteOwner.hpp>
 #include <Components/Position.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
+#include <Components/University/LeverPath.hpp>
 #include <Components/University/VisibilityMask.hpp>
 #include <Components/Village/VisibilityMask.hpp>
 #include <Components/ZOrderValue.hpp>
@@ -32,6 +33,7 @@ void ZOrderQueue::refresh( entt::registry &reg, sf::FloatRect view_bounds, const
   PROFILED( queue_all<Cmp::Shader::SpriteOwner>( reg ) );
   PROFILED( queue_all<Cmp::Village::VisibilityMask>( reg ) );
   PROFILED( queue_all<Cmp::University::VisibilityMask>( reg ) );
+  PROFILED( queue_all<Cmp::University::LeverPath>( reg ) );
   // inventory slots only have a zorder when they draw something in the world, e.g. dowsing rod guide lines
   PROFILED( queue_all<Cmp::PlayerInventorySlot>( reg ) );
   // grave trip wires are lines with no Position (and there are few of them), so no visibility test

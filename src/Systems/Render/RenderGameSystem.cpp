@@ -44,6 +44,7 @@
 #include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
+#include <Components/University/LeverPath.hpp>
 #include <Components/University/VisibilityMask.hpp>
 #include <Components/Village/VisibilityMask.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
@@ -175,6 +176,10 @@ void RenderGameSystem::render_zorder_queue()
     else if ( const auto *university_mask_cmp = reg().try_get<Cmp::University::VisibilityMask>( entity ) )
     {
       PROFILED( m_sys.find<Store::Type::VisibilityMaskRenderSystem>().draw( *university_mask_cmp ) );
+    }
+    else if ( const auto *lever_path_cmp = reg().try_get<Cmp::University::LeverPath>( entity ) )
+    {
+      PROFILED( draw_world( lever_path_cmp->vertices ) );
     }
     // the inventory slot holding the dowsing rod: draws the chevrons above the floor and below sprites, only while it is in hand
     else if ( reg().all_of<Cmp::Inventory::DowsingTarget>( entity ) )

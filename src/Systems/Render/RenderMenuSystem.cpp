@@ -175,16 +175,20 @@
 #include <Components/Persistent/ToxicImmunityMeterFill.hpp>
 #include <Components/Persistent/ToxicImmunityMeterShimmer.hpp>
 #include <Components/Persistent/ToxicImmunityMeterTint.hpp>
+#include <Components/Persistent/UniversityAdminPathColour.hpp>
 #include <Components/Persistent/UniversityAntechamberClearance.hpp>
 #include <Components/Persistent/UniversityAntechamberMaxArea.hpp>
 #include <Components/Persistent/UniversityAntechamberMaxCount.hpp>
 #include <Components/Persistent/UniversityAntechamberMinArea.hpp>
 #include <Components/Persistent/UniversityCorridorExtraLinks.hpp>
 #include <Components/Persistent/UniversityCorridorWidth.hpp>
+#include <Components/Persistent/UniversityLeverRoomCount.hpp>
 #include <Components/Persistent/UniversityMaskHidesWalls.hpp>
+#include <Components/Persistent/UniversityPipePathColour.hpp>
 #include <Components/Persistent/UniversityRoomMaxArea.hpp>
 #include <Components/Persistent/UniversityRoomMaxDoorways.hpp>
 #include <Components/Persistent/UniversityRoomMinArea.hpp>
+#include <Components/Persistent/UniversityWirePathColour.hpp>
 #include <Components/Persistent/VenomHealthDmgPerSec.hpp>
 #include <Components/Persistent/VertigoHealthDmgPerSec.hpp>
 #include <Components/Persistent/VillageBuildingClearance.hpp>
@@ -655,6 +659,10 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::UniversityRoomMinArea>();
     render_setting<Cmp::Persist::UniversityRoomMaxArea>();
     render_setting<Cmp::Persist::UniversityRoomMaxDoorways>();
+    render_setting<Cmp::Persist::UniversityLeverRoomCount>();
+    render_setting<Cmp::Persist::UniversityPipePathColour>();
+    render_setting<Cmp::Persist::UniversityWirePathColour>();
+    render_setting<Cmp::Persist::UniversityAdminPathColour>();
     render_setting<Cmp::Persist::UniversityMaskHidesWalls>();
     render_setting<Cmp::Persist::PaidHealAmount>();
     render_setting<Cmp::Persist::RuinProcGenInitChance>();

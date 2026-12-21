@@ -179,16 +179,20 @@
 #include <Components/Persistent/ToxicImmunityMeterFill.hpp>
 #include <Components/Persistent/ToxicImmunityMeterShimmer.hpp>
 #include <Components/Persistent/ToxicImmunityMeterTint.hpp>
+#include <Components/Persistent/UniversityAdminPathColour.hpp>
 #include <Components/Persistent/UniversityAntechamberClearance.hpp>
 #include <Components/Persistent/UniversityAntechamberMaxArea.hpp>
 #include <Components/Persistent/UniversityAntechamberMaxCount.hpp>
 #include <Components/Persistent/UniversityAntechamberMinArea.hpp>
 #include <Components/Persistent/UniversityCorridorExtraLinks.hpp>
 #include <Components/Persistent/UniversityCorridorWidth.hpp>
+#include <Components/Persistent/UniversityLeverRoomCount.hpp>
 #include <Components/Persistent/UniversityMaskHidesWalls.hpp>
+#include <Components/Persistent/UniversityPipePathColour.hpp>
 #include <Components/Persistent/UniversityRoomMaxArea.hpp>
 #include <Components/Persistent/UniversityRoomMaxDoorways.hpp>
 #include <Components/Persistent/UniversityRoomMinArea.hpp>
+#include <Components/Persistent/UniversityWirePathColour.hpp>
 #include <Components/Persistent/VenomHealthDmgPerSec.hpp>
 #include <Components/Persistent/VertigoHealthDmgPerSec.hpp>
 #include <Components/Persistent/VillageBuildingClearance.hpp>
@@ -335,6 +339,10 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::UniversityRoomMinArea>();
   add_component<Cmp::Persist::UniversityRoomMaxArea>();
   add_component<Cmp::Persist::UniversityRoomMaxDoorways>();
+  add_component<Cmp::Persist::UniversityLeverRoomCount>();
+  add_component<Cmp::Persist::UniversityPipePathColour>();
+  add_component<Cmp::Persist::UniversityWirePathColour>();
+  add_component<Cmp::Persist::UniversityAdminPathColour>();
   add_component<Cmp::Persist::GraveyardProcGenInitChance>();
   add_component<Cmp::Persist::GraveyardProcGenMaxIterations>();
   add_component<Cmp::Persist::GraveyardProcGenBirthThreshold>();

@@ -19,6 +19,7 @@
 #include <Events/DrKnoxFleeEvent.hpp>
 #include <Events/HorseFoundEvent.hpp>
 #include <Events/TooltipClosedEvent.hpp>
+#include <Events/UniversityDoorLockedEvent.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/TooltipOverlaySystem.hpp>
@@ -97,6 +98,7 @@ TooltipOverlaySystem::TooltipOverlaySystem( entt::registry &reg, sf::RenderWindo
   std::ignore = get_systems_event_queue().sink<Events::DrKnoxFleeEvent>().connect<&TooltipOverlaySystem::on_drknox_flee_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::DrKnoxConfrontedEvent>().connect<&TooltipOverlaySystem::on_drknox_confronted_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::HorseFoundEvent>().connect<&TooltipOverlaySystem::on_horse_found_event>( this );
+  std::ignore = get_systems_event_queue().sink<Events::UniversityDoorLockedEvent>().connect<&TooltipOverlaySystem::on_university_door_locked_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::AltarApproachedEvent>().connect<&TooltipOverlaySystem::on_altar_approached_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::AltarBloodOfferedEvent>().connect<&TooltipOverlaySystem::on_altar_blood_offered_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::ConsumeRefusedEvent>().connect<&TooltipOverlaySystem::on_consume_refused_event>( this );
@@ -251,6 +253,12 @@ void TooltipOverlaySystem::on_horse_found_event( const Events::HorseFoundEvent &
 {
   if ( not m_enabled ) { return; }
   m_candidates.push_back( { "HorseFoundEvent", "", event.horse_bounds } );
+}
+
+void TooltipOverlaySystem::on_university_door_locked_event( const Events::UniversityDoorLockedEvent &event )
+{
+  if ( not m_enabled ) { return; }
+  m_candidates.push_back( { "UniversityDoorLockedEvent", "", event.door_bounds } );
 }
 
 void TooltipOverlaySystem::on_blood_refused_event( const Events::BloodRefusedEvent &event )

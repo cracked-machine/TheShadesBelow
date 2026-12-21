@@ -63,6 +63,7 @@
 #include <Systems/Threats/WhirlpoolSystem.hpp>
 #include <Systems/Threats/WispSystem.hpp>
 #include <Systems/Threats/WormholeSystem.hpp>
+#include <Systems/UniversityLeverSystem.hpp>
 #include <Systems/VillageHorseSystem.hpp>
 #include <Systems/VillageSignpostSystem.hpp>
 #include <Systems/VillageStorageSystem.hpp>
@@ -134,6 +135,7 @@ Store::Store( sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::disp
   emplace<Type::TooltipOverlaySystem>( m_initial_reg, window, sound_bank );
   emplace<Type::WatchmanSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::DrKnoxSystem>( m_initial_reg, window, sound_bank, scenemanager_event_dispatcher );
+  emplace<Type::UniversityLeverSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::VillageSignpostSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::VillageHorseSystem>( m_initial_reg, window, sound_bank, scenemanager_event_dispatcher );
   emplace<Type::VillageStorageSystem>( m_initial_reg, window, sound_bank );

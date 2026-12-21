@@ -70,6 +70,7 @@ class ShopSystem;
 class TeleportSystem;
 class TooltipOverlaySystem;
 class DrKnoxSystem;
+class UniversityLeverSystem;
 class VillageSignpostSystem;
 class VillageHorseSystem;
 class VillageStorageSystem;
@@ -193,6 +194,8 @@ public:
     WatchmanSystem,
     //! @brief Key for DrKnoxSystem.
     DrKnoxSystem,
+    //! @brief Key for UniversityLeverSystem.
+    UniversityLeverSystem,
     //! @brief Key for VillageSignpostSystem.
     VillageSignpostSystem,
     //! @brief Key for VillageHorseSystem.
@@ -335,6 +338,7 @@ template<> struct Store::SystemTraits<Store::Type::ShopSystem>               { u
 template<> struct Store::SystemTraits<Store::Type::SinkHoleHazardSystem>     { using type = SinkHoleHazardSystem; };
 template<> struct Store::SystemTraits<Store::Type::WatchmanSystem>           { using type = WatchmanSystem; };
 template<> struct Store::SystemTraits<Store::Type::DrKnoxSystem>             { using type = DrKnoxSystem; };
+template<> struct Store::SystemTraits<Store::Type::UniversityLeverSystem>    { using type = UniversityLeverSystem; };
 template<> struct Store::SystemTraits<Store::Type::VillageSignpostSystem>    { using type = VillageSignpostSystem; };
 template<> struct Store::SystemTraits<Store::Type::VillageHorseSystem>       { using type = VillageHorseSystem; };
 template<> struct Store::SystemTraits<Store::Type::VillageStorageSystem>     { using type = VillageStorageSystem; };

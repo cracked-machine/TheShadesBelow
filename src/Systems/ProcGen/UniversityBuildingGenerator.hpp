@@ -8,10 +8,16 @@
 #include <SFML/System/Vector2.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <utility>
 #include <vector>
+
+namespace Game::Sprites
+{
+class SpriteSheet;
+}
 
 namespace Game::Sys::ProcGen
 {
@@ -41,6 +47,12 @@ namespace Game::Sys::ProcGen
 //!          5. Every wall cell becomes a blocking "sprite.university.building.wall.main" wall, with a
 //!             "sprite.university.building.wall.cap" in the cell above (same scheme as VillageBuildingGenerator). Walls
 //!             and caps are added to the scene's reserved grid.
+//!          6. Levers and doors. The authored rooms' doorways are closed with blocking "sprite.university.door" doors
+//!             (Cmp::University::Door). Cmp::Persist::UniversityLeverRoomCount random generated rooms are split into
+//!             three groups, each with a main path from the central door that its rooms branch off
+//!             (Cmp::University::LeverPath, see UniversityLeverRouter). Rooms of the pipes and wires groups each get a
+//!             "sprite.university.lever" (Cmp::University::Lever), those of the admin group a "sprite.university.chest"
+//!             (Cmp::University::Chest).
 //!          The finished rooms are published as a Cmp::University::RoomLayout on a new entity; each authored room gets a room
 //!          number after the generated ones, and its interior and doorway cells are flagged as reserved.
 class UniversityBuildingGenerator : public BaseSystem
@@ -150,6 +162,25 @@ private:
 
   //! @brief Create the scene's Cmp::University::RoomLayout from the finished mask, for the visibility mask.
   void publish_room_layout();
+
+  //! @brief Close every authored room doorway, and put levers and chests in Cmp::Persist::UniversityLeverRoomCount random generated
+  //!        rooms, each with a line to it from the central door: the doorway nearest the spawn antechamber. Leaves the
+  //!        doorways open if none fits, so the authored rooms can always be entered.
+  void place_levers_and_doors();
+
+  //! @brief One random cell per generated room that a lever or chest could go in, in random order. Each is reachable from the
+  //!        spawn antechamber, not under a wall cap, and has only its own room's floor around it, so a blocked cell there never
+  //!        blocks a doorway or splits the room.
+  [[nodiscard]] std::vector<sf::Vector2i> lever_candidates() const;
+
+  //! @brief Per cell, row-major: whether it can be reached over the floor from the spawn antechamber, without passing
+  //!        through an authored room.
+  [[nodiscard]] std::vector<bool> reachable_from_spawn() const;
+
+  //! @brief Turn a cell's world tile into a blocking obstacle with the given sprite, and add it to the reserved grid.
+  //! @param sprite_idx Index into the sprite sheet's "sprite_indices".
+  //! @return The world tile entity.
+  entt::entity add_blocking_tile( sf::Vector2i cell, const Sprites::SpriteSheet &ss, std::size_t sprite_idx );
 
   //! @brief Log a warning if any authored room cell can't be reached over the floor from the spawn antechamber.
   void verify_reserved_reachable() const;
