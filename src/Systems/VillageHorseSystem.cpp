@@ -86,25 +86,19 @@ void VillageHorseSystem::spawn( sf::Vector2u map_grid_size )
   {
     bool beside_path = false;
     static constexpr std::array<sf::Vector2i, 4> kCardinals{ sf::Vector2i{ 1, 0 }, sf::Vector2i{ -1, 0 }, sf::Vector2i{ 0, 1 }, sf::Vector2i{ 0, -1 } };
-    for ( int dy = 0; dy < footprint.y; ++dy )
+    for ( const sf::Vector2i offset : Utils::Grid::cells( footprint ) )
     {
-      for ( int dx = 0; dx < footprint.x; ++dx )
-      {
-        const sf::Vector2i cell = top_left + sf::Vector2i{ dx, dy };
-        if ( not map_cells.contains( cell ) or is_path( cell ) or not is_free_ground( cell ) ) return false;
-        beside_path = beside_path or std::ranges::any_of( kCardinals, [&]( sf::Vector2i offset ) { return is_path( cell + offset ); } );
-      }
+      const sf::Vector2i cell = top_left + offset;
+      if ( not map_cells.contains( cell ) or is_path( cell ) or not is_free_ground( cell ) ) return false;
+      beside_path = beside_path or std::ranges::any_of( kCardinals, [&]( sf::Vector2i dir ) { return is_path( cell + dir ); } );
     }
     return beside_path;
   };
 
   std::vector<sf::Vector2i> candidates;
-  for ( int cy = 0; cy < map_h; ++cy )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( map_cells.size ) )
   {
-    for ( int cx = 0; cx < map_w; ++cx )
-    {
-      if ( is_candidate( { cx, cy } ) ) { candidates.emplace_back( cx, cy ); }
-    }
+    if ( is_candidate( cell ) ) { candidates.push_back( cell ); }
   }
   if ( candidates.empty() )
   {

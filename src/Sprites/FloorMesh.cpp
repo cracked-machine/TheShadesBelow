@@ -5,6 +5,7 @@
 #include <Sprites/FloorMesh.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Constants.hpp>
+#include <Utils/Grid.hpp>
 #include <Utils/Utils.hpp>
 
 #include <SFML/Graphics/RenderTarget.hpp>
@@ -36,19 +37,16 @@ FloorMesh::FloorMesh( const PathFinding::SpatialHashGrid &void_sm, const Scene::
   // one generator for the whole floor, rather than seeding a new one per cell
   Cmp::RandomInt rng( 0, 1 );
 
-  for ( unsigned int x = 0; x < map_size_grid.x; ++x )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( map_size_grid ) )
   {
-    for ( unsigned int y = 0; y < map_size_grid.y; ++y )
-    {
-      const sf::Vector2f cell_pos{ static_cast<float>( x ) * Constants::kGridSizePxF.x, static_cast<float>( y ) * Constants::kGridSizePxF.y };
-      if ( not void_sm.at( Cmp::Position( cell_pos, Constants::kGridSizePxF ) ).empty() ) continue;
+    const sf::Vector2f cell_pos = Utils::Grid::cell_to_px( cell );
+    if ( not void_sm.at( Cmp::Position( cell_pos, Constants::kGridSizePxF ) ).empty() ) continue;
 
-      // the sheet's quads are in local space from (0, 0): offset them to this cell
-      const auto &tile = sheet.get_vertex_array( sheet.get_random_texture_index( rng ) );
-      for ( std::size_t i = 0; i < kVerticesPerTile; ++i )
-      {
-        m_mesh.push_back( { .position = tile[i].position + cell_pos, .color = sf::Color::White, .texCoords = tile[i].texCoords } );
-      }
+    // the sheet's quads are in local space from (0, 0): offset them to this cell
+    const auto &tile = sheet.get_vertex_array( sheet.get_random_texture_index( rng ) );
+    for ( std::size_t i = 0; i < kVerticesPerTile; ++i )
+    {
+      m_mesh.push_back( { .position = tile[i].position + cell_pos, .color = sf::Color::White, .texCoords = tile[i].texCoords } );
     }
   }
 

@@ -42,29 +42,50 @@ public:
   }
 
   //! @brief The region a cell belongs to: kNoRoom, kNetwork or a room number.
-  [[nodiscard]] int room_at( sf::Vector2i cell ) const { return in_bounds( cell ) ? m_rooms.at( index( cell ) ) : kNoRoom; }
+  [[nodiscard]] int room_at( sf::Vector2i cell ) const
+  {
+    return in_bounds( cell ) ? m_rooms.at( index( cell ) ) : kNoRoom;
+  }
 
   //! @brief Whether a wall cap is drawn over a cell (false for cells outside the map).
-  [[nodiscard]] bool has_cap_at( sf::Vector2i cell ) const { return in_bounds( cell ) and m_caps.at( index( cell ) ); }
+  [[nodiscard]] bool has_cap_at( sf::Vector2i cell ) const
+  {
+    return in_bounds( cell ) and m_caps.at( index( cell ) );
+  }
 
   //! @brief Whether a cell holds a wall from the scene data, e.g. the map boundary (false for cells outside the map).
-  [[nodiscard]] bool is_scene_wall_at( sf::Vector2i cell ) const { return in_bounds( cell ) and m_scene_walls.at( index( cell ) ); }
+  [[nodiscard]] bool is_scene_wall_at( sf::Vector2i cell ) const
+  {
+    return in_bounds( cell ) and m_scene_walls.at( index( cell ) );
+  }
 
   //! @brief Whether a cell is inside a scene-authored (reserved) room or one of its doorways (false for cells outside
   //!        the map).
-  [[nodiscard]] bool is_reserved_at( sf::Vector2i cell ) const { return in_bounds( cell ) and m_reserved.at( index( cell ) ); }
+  [[nodiscard]] bool is_reserved_at( sf::Vector2i cell ) const
+  {
+    return in_bounds( cell ) and m_reserved.at( index( cell ) );
+  }
 
   //! @brief The highest room number.
-  [[nodiscard]] int get_room_count() const { return m_room_count; }
+  [[nodiscard]] int get_room_count() const
+  {
+    return m_room_count;
+  }
 
 private:
   //! @brief Whether a cell lies inside the map.
-  [[nodiscard]] bool in_bounds( sf::Vector2i cell ) const { return cell.x >= 0 and cell.y >= 0 and cell.x < m_map_size.x and cell.y < m_map_size.y; }
+  [[nodiscard]] bool in_bounds( sf::Vector2i cell ) const
+  {
+    return ( cell.x >= 0 and cell.y >= 0 ) and ( cell.x < m_map_size.x and cell.y < m_map_size.y );
+  }
 
   //! @brief Row-major index of an in-bounds cell.
   [[nodiscard]] std::size_t index( sf::Vector2i cell ) const
   {
-    return static_cast<std::size_t>( cell.y ) * static_cast<std::size_t>( m_map_size.x ) + static_cast<std::size_t>( cell.x );
+    auto cell_y = static_cast<std::size_t>( cell.y );
+    auto cell_x = static_cast<std::size_t>( cell.x );
+    auto map_size_x = static_cast<std::size_t>( m_map_size.x );
+    return ( cell_y * map_size_x ) + cell_x;
   }
 
   //! @brief Map size in grid cells.

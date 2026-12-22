@@ -86,6 +86,7 @@
 #include <Systems/Stores/StoreKey.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
+#include <Utils/Grid.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Random.hpp>
 #include <Utils/Utils.hpp>
@@ -652,14 +653,8 @@ void LevelGenerator::gen_graveyard_exterior_multiblocks( const Scene::SceneData 
 
               // omit the grave where the cluster overlaps walls, paths, buildings or the edge of the open ground
               if ( not scene_data.is_open_footprint( slot_pos, sf::Vector2u( grave_grid_size ) ) ) continue;
-              bool footprint_taken = false;
-              for ( int gy = 0; gy < static_cast<int>( grave_grid_size.y ) and not footprint_taken; ++gy )
-              {
-                for ( int gx = 0; gx < static_cast<int>( grave_grid_size.x ) and not footprint_taken; ++gx )
-                {
-                  footprint_taken = is_cell_taken( Cmp::Position( cell_px( slot_col + gx, slot_row + gy ), Constants::kGridSizePxF ) );
-                }
-              }
+              const bool footprint_taken = std::ranges::any_of( Utils::Grid::cells( grave_grid_size ), [&]( sf::Vector2i offset )
+              { return is_cell_taken( Cmp::Position( cell_px( slot_col + offset.x, slot_row + offset.y ), Constants::kGridSizePxF ) ); } );
               if ( footprint_taken ) continue;
               if ( has_structure_collision( Cmp::RectBounds::scaled( slot_pos, spritesheet.sprite_size(), 1.f ) ) ) continue;
 
@@ -1061,15 +1056,8 @@ std::vector<entt::entity> LevelGenerator::gen_random_plants( const Scene::SceneD
       // (e.g. a loot container under the top cell of a 1x2 plant) here
       const auto &plant_sprite_type = Sys::ItemStore::instance().get( chosen_plant_item_type ).sprite_type;
       const auto plant_grid_size = Sys::SpriteStore::instance().get( plant_sprite_type ).get_grid_size();
-      bool footprint_claimed = false;
-      for ( int gy = 0; gy < static_cast<int>( plant_grid_size.y ) and not footprint_claimed; ++gy )
-      {
-        for ( int gx = 0; gx < static_cast<int>( plant_grid_size.x ) and not footprint_claimed; ++gx )
-        {
-          const sf::Vector2f offset( static_cast<float>( gx ) * Constants::kGridSizePxF.x, static_cast<float>( gy ) * Constants::kGridSizePxF.y );
-          footprint_claimed = is_cell_taken( Cmp::Position( random_pos.position + offset, Constants::kGridSizePxF ) );
-        }
-      }
+      const bool footprint_claimed = std::ranges::any_of( Utils::Grid::cells( plant_grid_size ), [&]( sf::Vector2i offset )
+      { return is_cell_taken( Cmp::Position( random_pos.position + Utils::Grid::cell_to_px( offset ), Constants::kGridSizePxF ) ); } );
       if ( footprint_claimed ) continue;
 
       // Create the plant in the game area and increment the tracker counter

@@ -52,6 +52,7 @@
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 #include <Utils/Constants.hpp>
+#include <Utils/Grid.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
 
@@ -195,21 +196,12 @@ entt::entity PlantSystem::gen_plant( const Sys::ItemKey &plant_type, const Cmp::
     return std::ranges::any_of( world_tile_sm->at( cell_pos ), [&]( entt::entity e ) { return reg().valid( e ); } );
   };
   auto plant_grid_size = plant_spritesheet.get_grid_size();
-  bool footprint_clear = true;
-  for ( int gy = 0; gy < plant_grid_size.y and footprint_clear; ++gy )
+  const bool footprint_clear = std::ranges::all_of( Utils::Grid::cells( plant_grid_size ), [&]( sf::Vector2i offset )
   {
-    for ( int gx = 0; gx < plant_grid_size.x; ++gx )
-    {
-      sf::Vector2f pos_offset( static_cast<float>( gx ) * Constants::kGridSizePxF.x, static_cast<float>( gy ) * Constants::kGridSizePxF.y );
-      Cmp::Position cell_pos( pos + pos_offset, Constants::kGridSizePxF );
-      if ( not is_world_tile( cell_pos ) or not reserved_sm->at( cell_pos ).empty() or occupied_by( item_sm, cell_pos ) or
-           occupied_by( hazard_sm, cell_pos ) )
-      {
-        footprint_clear = false;
-        break;
-      }
-    }
-  }
+    const Cmp::Position cell_pos( pos + Utils::Grid::cell_to_px( offset ), Constants::kGridSizePxF );
+    return is_world_tile( cell_pos ) and reserved_sm->at( cell_pos ).empty() and not occupied_by( item_sm, cell_pos ) and
+           not occupied_by( hazard_sm, cell_pos );
+  } );
 
   if ( footprint_clear )
   {

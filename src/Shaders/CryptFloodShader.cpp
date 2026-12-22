@@ -46,24 +46,21 @@ void CryptFloodShader::update( entt::registry &reg, sf::Time dt )
                            static_cast<int>( std::ceil( view_size.y / Constants::kGridSizePxF.y ) ) + 3 };
 
   m_depth_pixels.assign( static_cast<std::size_t>( size.x ) * static_cast<std::size_t>( size.y ) * 4, 0 );
-  for ( int y = 0; y < size.y; ++y )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( size ) )
   {
-    for ( int x = 0; x < size.x; ++x )
+    std::uint8_t alpha = 0;
+    switch ( flood->depth_at( origin + cell ) )
     {
-      std::uint8_t alpha = 0;
-      switch ( flood->depth_at( origin + sf::Vector2i{ x, y } ) )
-      {
-        case Cmp::Crypt::FloodDepth::LOW:
-          alpha = kShallowAlpha;
-          break;
-        case Cmp::Crypt::FloodDepth::HIGH:
-          alpha = kDeepAlpha;
-          break;
-        case Cmp::Crypt::FloodDepth::NONE:
-          break;
-      }
-      m_depth_pixels[( static_cast<std::size_t>( ( y * size.x ) + x ) * 4 ) + 3] = alpha;
+      case Cmp::Crypt::FloodDepth::LOW:
+        alpha = kShallowAlpha;
+        break;
+      case Cmp::Crypt::FloodDepth::HIGH:
+        alpha = kDeepAlpha;
+        break;
+      case Cmp::Crypt::FloodDepth::NONE:
+        break;
     }
+    m_depth_pixels[( static_cast<std::size_t>( ( cell.y * size.x ) + cell.x ) * 4 ) + 3] = alpha;
   }
 
   const sf::Vector2u texture_size( size );

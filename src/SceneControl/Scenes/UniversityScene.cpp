@@ -106,17 +106,13 @@ void UniversityScene::on_init()
   m_watchman_spawn_positions.clear();
   for ( auto [layout_entt, layout_cmp] : m_reg.view<Cmp::University::RoomLayout>().each() )
   {
-    for ( int cy = 0; cy < static_cast<int>( map_size_grid.y ); ++cy )
+    for ( const sf::Vector2i cell : Utils::Grid::cells( map_size_grid ) )
     {
-      for ( int cx = 0; cx < static_cast<int>( map_size_grid.x ); ++cx )
+      if ( layout_cmp.room_at( cell ) == Cmp::University::RoomLayout::kNoRoom or spawn_clear.contains( cell ) or layout_cmp.is_reserved_at( cell ) )
       {
-        const sf::Vector2i cell{ cx, cy };
-        if ( layout_cmp.room_at( cell ) == Cmp::University::RoomLayout::kNoRoom or spawn_clear.contains( cell ) or layout_cmp.is_reserved_at( cell ) )
-        {
-          continue;
-        }
-        m_watchman_spawn_positions.push_back( Utils::Grid::cell_to_px( cell ) );
+        continue;
       }
+      m_watchman_spawn_positions.push_back( Utils::Grid::cell_to_px( cell ) );
     }
   }
 
@@ -253,6 +249,9 @@ void UniversityScene::reinit_navmesh()
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, nullptr );
 }
 
-entt::registry &UniversityScene::registry() { return m_reg; }
+entt::registry &UniversityScene::registry()
+{
+  return m_reg;
+}
 
 } // namespace Game::Scene

@@ -72,22 +72,16 @@ void FloodedCryptVariant::generate( sf::Vector2u map_size_grid )
   flood.depth.assign( static_cast<std::size_t>( map_size_grid.x ) * map_size_grid.y, Cmp::Crypt::FloodDepth::LOW );
 
   std::size_t high_cells = 0;
-  for ( unsigned y = 0; y < map_size_grid.y; ++y )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( map_size_grid ) )
   {
-    for ( unsigned x = 0; x < map_size_grid.x; ++x )
-    {
-      const int cx = static_cast<int>( x );
-      const int cy = static_cast<int>( y );
-      const sf::Vector2f cell_centre{ ( static_cast<float>( x ) + 0.5f ) * Constants::kGridSizePxF.x,
-                                      ( static_cast<float>( y ) + 0.5f ) * Constants::kGridSizePxF.y };
-      if ( start_room.contains( cell_centre ) ) continue;
+    if ( start_room.contains( Utils::Grid::cell_centre_px( cell ) ) ) continue;
 
-      const float noise = ( 0.7f * value_noise( seed, cx, cy, kCoarseSpacing ) ) + ( 0.3f * value_noise( fine_seed, cx, cy, kFineSpacing ) );
-      if ( noise > kHighWaterThreshold )
-      {
-        flood.depth[( static_cast<std::size_t>( y ) * map_size_grid.x ) + x] = Cmp::Crypt::FloodDepth::HIGH;
-        ++high_cells;
-      }
+    const float noise = ( 0.7f * value_noise( seed, cell.x, cell.y, kCoarseSpacing ) ) +
+                        ( 0.3f * value_noise( fine_seed, cell.x, cell.y, kFineSpacing ) );
+    if ( noise > kHighWaterThreshold )
+    {
+      flood.depth[( static_cast<std::size_t>( cell.y ) * map_size_grid.x ) + static_cast<std::size_t>( cell.x )] = Cmp::Crypt::FloodDepth::HIGH;
+      ++high_cells;
     }
   }
 

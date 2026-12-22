@@ -140,13 +140,9 @@ void UniversityBuildingGenerator::mark_scene_walls()
 {
   // the scene's own walls (the boundary, authored rooms) close off whatever they border, so they never get a building
   // wall, and are never carved through
-  for ( int cy = 0; cy < m_map_size.y; ++cy )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
   {
-    for ( int cx = 0; cx < m_map_size.x; ++cx )
-    {
-      const sf::Vector2i cell{ cx, cy };
-      if ( get_cell( cell ) == CellKind::EMPTY and is_wall_within( sf::IntRect{ cell, { 1, 1 } } ) ) set_cell( cell, CellKind::SCENE_WALL );
-    }
+    if ( get_cell( cell ) == CellKind::EMPTY and is_wall_within( sf::IntRect{ cell, { 1, 1 } } ) ) set_cell( cell, CellKind::SCENE_WALL );
   }
 }
 
@@ -468,16 +464,12 @@ void UniversityBuildingGenerator::connect_reserved_doorways()
 
 void UniversityBuildingGenerator::mark_walls()
 {
-  for ( int cy = 0; cy < m_map_size.y; ++cy )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
   {
-    for ( int cx = 0; cx < m_map_size.x; ++cx )
-    {
-      const sf::Vector2i cell{ cx, cy };
-      if ( get_cell( cell ) != CellKind::EMPTY ) continue;
-      const bool borders_floor = std::ranges::any_of( kNeighbours8, [&]( sf::Vector2i d )
-      { return in_bounds( cell + d ) and get_cell( cell + d ) == CellKind::FLOOR; } );
-      if ( borders_floor ) set_cell( cell, CellKind::WALL );
-    }
+    if ( get_cell( cell ) != CellKind::EMPTY ) continue;
+    const bool borders_floor = std::ranges::any_of( kNeighbours8, [&]( sf::Vector2i d )
+    { return in_bounds( cell + d ) and get_cell( cell + d ) == CellKind::FLOOR; } );
+    if ( borders_floor ) set_cell( cell, CellKind::WALL );
   }
 }
 
@@ -495,12 +487,9 @@ std::size_t UniversityBuildingGenerator::carve_rooms()
 
   remove_slivers();
   std::vector<sf::Vector2i> all_empty;
-  for ( int cy = 0; cy < m_map_size.y; ++cy )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
   {
-    for ( int cx = 0; cx < m_map_size.x; ++cx )
-    {
-      if ( get_cell( { cx, cy } ) == CellKind::EMPTY ) all_empty.emplace_back( cx, cy );
-    }
+    if ( get_cell( cell ) == CellKind::EMPTY ) all_empty.push_back( cell );
   }
   std::vector<std::vector<sf::Vector2i>> pending = empty_components( all_empty );
 
@@ -558,24 +547,20 @@ void UniversityBuildingGenerator::remove_slivers()
   while ( changed )
   {
     changed = false;
-    for ( int cy = 0; cy < m_map_size.y; ++cy )
+    for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
     {
-      for ( int cx = 0; cx < m_map_size.x; ++cx )
+      if ( not is_empty( cell ) ) continue;
+      // one cell wide, across either axis
+      const bool thin_x = not is_empty( cell + sf::Vector2i{ -1, 0 } ) and not is_empty( cell + sf::Vector2i{ 1, 0 } );
+      const bool thin_y = not is_empty( cell + sf::Vector2i{ 0, -1 } ) and not is_empty( cell + sf::Vector2i{ 0, 1 } );
+      // only touches another empty cell diagonally, through a gap the player could squeeze through
+      const bool pinched = std::ranges::any_of(
+          std::array{ sf::Vector2i{ -1, -1 }, sf::Vector2i{ 1, -1 }, sf::Vector2i{ -1, 1 }, sf::Vector2i{ 1, 1 } }, [&]( sf::Vector2i d )
+      { return is_empty( cell + d ) and not is_empty( cell + sf::Vector2i{ d.x, 0 } ) and not is_empty( cell + sf::Vector2i{ 0, d.y } ); } );
+      if ( thin_x or thin_y or pinched )
       {
-        const sf::Vector2i cell{ cx, cy };
-        if ( not is_empty( cell ) ) continue;
-        // one cell wide, across either axis
-        const bool thin_x = not is_empty( cell + sf::Vector2i{ -1, 0 } ) and not is_empty( cell + sf::Vector2i{ 1, 0 } );
-        const bool thin_y = not is_empty( cell + sf::Vector2i{ 0, -1 } ) and not is_empty( cell + sf::Vector2i{ 0, 1 } );
-        // only touches another empty cell diagonally, through a gap the player could squeeze through
-        const bool pinched = std::ranges::any_of(
-            std::array{ sf::Vector2i{ -1, -1 }, sf::Vector2i{ 1, -1 }, sf::Vector2i{ -1, 1 }, sf::Vector2i{ 1, 1 } }, [&]( sf::Vector2i d )
-        { return is_empty( cell + d ) and not is_empty( cell + sf::Vector2i{ d.x, 0 } ) and not is_empty( cell + sf::Vector2i{ 0, d.y } ); } );
-        if ( thin_x or thin_y or pinched )
-        {
-          set_cell( cell, CellKind::WALL );
-          changed = true;
-        }
+        set_cell( cell, CellKind::WALL );
+        changed = true;
       }
     }
   }
@@ -753,18 +738,14 @@ void UniversityBuildingGenerator::build_wall_entities()
   const Sprites::SpriteSheet &ss_cap = Sys::SpriteStore::instance().get( "sprite.university.building.wall.cap" );
   const auto reserved_sm = m_reserved_sm.lock();
   [[maybe_unused]] int wall_count = 0;
-  for ( int cy = 0; cy < m_map_size.y; ++cy )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
   {
-    for ( int cx = 0; cx < m_map_size.x; ++cx )
-    {
-      const sf::Vector2i cell{ cx, cy };
-      if ( get_cell( cell ) != CellKind::WALL ) continue;
-      const auto [wall_entt, cap_entt] = Factory::Obstacle::add_building_wall( reg(), reserved_sm.get(), world_tile_at( cell ), ss_main, ss_cap );
-      // so Watchman searchlights can't see through them, see Utils::Sight
-      reg().emplace_or_replace<Cmp::University::Wall>( wall_entt );
-      reg().emplace_or_replace<Cmp::University::WallCap>( cap_entt );
-      ++wall_count;
-    }
+    if ( get_cell( cell ) != CellKind::WALL ) continue;
+    const auto [wall_entt, cap_entt] = Factory::Obstacle::add_building_wall( reg(), reserved_sm.get(), world_tile_at( cell ), ss_main, ss_cap );
+    // so Watchman searchlights can't see through them, see Utils::Sight
+    reg().emplace_or_replace<Cmp::University::Wall>( wall_entt );
+    reg().emplace_or_replace<Cmp::University::WallCap>( cap_entt );
+    ++wall_count;
   }
   SPDLOG_DEBUG( "University building: {} wall cells", wall_count );
 }
@@ -775,23 +756,19 @@ void UniversityBuildingGenerator::publish_room_layout()
   std::vector<bool> caps( m_mask.size(), false );
   std::vector<bool> scene_walls( m_mask.size(), false );
   int room_count = 0;
-  for ( int cy = 0; cy < m_map_size.y; ++cy )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
   {
-    for ( int cx = 0; cx < m_map_size.x; ++cx )
-    {
-      const sf::Vector2i cell{ cx, cy };
-      const std::size_t idx = cell_index( cell );
-      // doorways and rooms walled in by add_doorways() are kNoRegion
-      if ( get_cell( cell ) == CellKind::FLOOR and m_region.at( idx ) == kNetworkRegion )
-        rooms.at( idx ) = Cmp::University::RoomLayout::kNetwork;
-      else if ( get_cell( cell ) == CellKind::FLOOR and m_region.at( idx ) > kNetworkRegion )
-        rooms.at( idx ) = m_region.at( idx );
-      room_count = std::max( room_count, rooms.at( idx ) );
-      // every building wall draws its cap over the cell above it
-      const sf::Vector2i below = cell + sf::Vector2i{ 0, 1 };
-      caps.at( idx ) = in_bounds( below ) and get_cell( below ) == CellKind::WALL;
-      scene_walls.at( idx ) = get_cell( cell ) == CellKind::SCENE_WALL;
-    }
+    const std::size_t idx = cell_index( cell );
+    // doorways and rooms walled in by add_doorways() are kNoRegion
+    if ( get_cell( cell ) == CellKind::FLOOR and m_region.at( idx ) == kNetworkRegion )
+      rooms.at( idx ) = Cmp::University::RoomLayout::kNetwork;
+    else if ( get_cell( cell ) == CellKind::FLOOR and m_region.at( idx ) > kNetworkRegion )
+      rooms.at( idx ) = m_region.at( idx );
+    room_count = std::max( room_count, rooms.at( idx ) );
+    // every building wall draws its cap over the cell above it
+    const sf::Vector2i below = cell + sf::Vector2i{ 0, 1 };
+    caps.at( idx ) = in_bounds( below ) and get_cell( below ) == CellKind::WALL;
+    scene_walls.at( idx ) = get_cell( cell ) == CellKind::SCENE_WALL;
   }
   // the authored rooms come after the generated ones
   for ( const auto &room : m_reserved_room_cells )
@@ -833,18 +810,14 @@ std::vector<sf::Vector2i> UniversityBuildingGenerator::lever_candidates() const
 {
   const std::vector<bool> reached = reachable_from_spawn();
   std::map<int, std::vector<sf::Vector2i>> room_cells;
-  for ( int cy = 0; cy < m_map_size.y; ++cy )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
   {
-    for ( int cx = 0; cx < m_map_size.x; ++cx )
-    {
-      const sf::Vector2i cell{ cx, cy };
-      const int room = m_region.at( cell_index( cell ) );
-      if ( room <= kNetworkRegion or not reached.at( cell_index( cell ) ) ) continue;
-      const bool clear = std::ranges::all_of( kNeighbours8, [&]( sf::Vector2i d )
-      { return in_bounds( cell + d ) and m_region.at( cell_index( cell + d ) ) == room; } );
-      // the reserved grid holds the wall caps by now
-      if ( clear and not is_area_blocked( sf::IntRect{ cell, { 1, 1 } } ) ) room_cells[room].push_back( cell );
-    }
+    const int room = m_region.at( cell_index( cell ) );
+    if ( room <= kNetworkRegion or not reached.at( cell_index( cell ) ) ) continue;
+    const bool clear = std::ranges::all_of( kNeighbours8, [&]( sf::Vector2i d )
+    { return in_bounds( cell + d ) and m_region.at( cell_index( cell + d ) ) == room; } );
+    // the reserved grid holds the wall caps by now
+    if ( clear and not is_area_blocked( sf::IntRect{ cell, { 1, 1 } } ) ) room_cells[room].push_back( cell );
   }
 
   std::vector<sf::Vector2i> candidates;
@@ -874,16 +847,12 @@ void UniversityBuildingGenerator::place_levers_and_doors()
                                   .capped = std::vector<bool>( m_mask.size() ),
                                   .door = central->cells,
                                   .outward = central->outward };
-  for ( int cy = 0; cy < m_map_size.y; ++cy )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
   {
-    for ( int cx = 0; cx < m_map_size.x; ++cx )
-    {
-      const sf::Vector2i cell{ cx, cy };
-      map.floor.at( cell_index( cell ) ) = get_cell( cell ) == CellKind::FLOOR;
-      // every building wall draws its cap over the cell above it
-      const sf::Vector2i below = cell + sf::Vector2i{ 0, 1 };
-      map.capped.at( cell_index( cell ) ) = in_bounds( below ) and get_cell( below ) == CellKind::WALL;
-    }
+    map.floor.at( cell_index( cell ) ) = get_cell( cell ) == CellKind::FLOOR;
+    // every building wall draws its cap over the cell above it
+    const sf::Vector2i below = cell + sf::Vector2i{ 0, 1 };
+    map.capped.at( cell_index( cell ) ) = in_bounds( below ) and get_cell( below ) == CellKind::WALL;
   }
   const auto wanted = static_cast<std::size_t>( Sys::PersistSystem::get<Cmp::Persist::UniversityLeverRoomCount>( reg() ).get_value() );
   const auto groups = UniversityLeverRouter( std::move( map ) ).route( lever_candidates(), wanted );

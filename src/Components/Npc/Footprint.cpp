@@ -1,5 +1,6 @@
 #include <Components/Npc/Footprint.hpp>
 #include <Sprites/SpriteSheet.hpp>
+#include <Utils/Grid.hpp>
 
 #include <algorithm>
 #include <spdlog/spdlog.h>
@@ -14,13 +15,10 @@ Footprint::Footprint( const Sprites::SpriteSheet &ss )
   const auto &collision_mask = ss.walking_collision_mask();
 
   m_cells.clear();
-  for ( int gy = 0; gy < grid.y; ++gy )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( grid ) )
   {
-    for ( int gx = 0; gx < grid.x; ++gx )
-    {
-      if ( not collision_mask.empty() and not collision_mask[static_cast<std::size_t>( ( gy * grid.x ) + gx )] ) continue;
-      m_cells.emplace_back( gx, gy );
-    }
+    if ( not collision_mask.empty() and not collision_mask[static_cast<std::size_t>( ( cell.y * grid.x ) + cell.x )] ) continue;
+    m_cells.push_back( cell );
   }
 
   if ( m_cells.empty() )

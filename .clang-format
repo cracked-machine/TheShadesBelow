@@ -22,6 +22,7 @@ BreakTemplateDeclarations : Yes
 SpacesInParentheses: true
 AllowShortIfStatementsOnASingleLine: true
 AllowShortBlocksOnASingleLine: true
+AllowShortFunctionsOnASingleLine: Empty
 AllowShortEnumsOnASingleLine: true
 BinPackArguments : true
 BinPackParameters: true

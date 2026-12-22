@@ -44,6 +44,7 @@
 #include <cstddef>
 #include <limits>
 #include <optional>
+#include <ranges>
 #include <vector>
 
 namespace Game::Sys::ProcGen
@@ -243,20 +244,16 @@ void VillagePropGenerator::furnish( const Cmp::Village::Building &building )
         stack.push_back( n );
       }
     }
-    for ( int y = 0; y < size.y; ++y )
+    for ( const sf::Vector2i c : Utils::Grid::cells( size ) )
     {
-      for ( int x = 0; x < size.x; ++x )
+      if ( occ.get( c ) != Occ::BLOCKED )
       {
-        const sf::Vector2i c{ x, y };
-        if ( occ.get( c ) != Occ::BLOCKED )
-        {
-          if ( not seen.get( c ) ) return false;
-          continue;
-        }
-        if ( std::ranges::none_of( kCardinals, [&]( sf::Vector2i o ) { return occ.contains( c + o ) and occ.get( c + o ) != Occ::BLOCKED; } ) )
-        {
-          return false;
-        }
+        if ( not seen.get( c ) ) return false;
+        continue;
+      }
+      if ( std::ranges::none_of( kCardinals, [&]( sf::Vector2i o ) { return occ.contains( c + o ) and occ.get( c + o ) != Occ::BLOCKED; } ) )
+      {
+        return false;
       }
     }
     return true;
@@ -264,20 +261,16 @@ void VillagePropGenerator::furnish( const Cmp::Village::Building &building )
 
   // wall items (storage, pots or furniture) along the inner walls, a cell clear of the centre pieces
   std::vector<sf::Vector2i> candidates;
-  for ( int y = 0; y < size.y; ++y )
+  for ( const sf::Vector2i c : Utils::Grid::cells( size ) )
   {
-    for ( int x = 0; x < size.x; ++x )
+    const bool edge = c.x == 0 or c.y == 0 or c.x == size.x - 1 or c.y == size.y - 1;
+    if ( not edge or keep_free.get( c ) ) continue;
+    bool near_piece = false;
+    for ( const auto &p : placed )
     {
-      const sf::Vector2i c{ x, y };
-      const bool edge = x == 0 or y == 0 or x == size.x - 1 or y == size.y - 1;
-      if ( not edge or keep_free.get( c ) ) continue;
-      bool near_piece = false;
-      for ( const auto &p : placed )
-      {
-        if ( grow( { p.cell, p.piece->ss->get_grid_size() }, 1 ).contains( c ) ) near_piece = true;
-      }
-      if ( not near_piece ) candidates.push_back( c );
+      if ( grow( { p.cell, p.piece->ss->get_grid_size() }, 1 ).contains( c ) ) near_piece = true;
     }
+    if ( not near_piece ) candidates.push_back( c );
   }
   Cmp::RandomInt shuffle_rng{ 0, 1 };
   std::ranges::shuffle( candidates, shuffle_rng );
@@ -341,27 +334,23 @@ void VillagePropGenerator::scatter_exterior( sf::Vector2u map_grid_size )
   const auto reserved_sm = m_reserved_sm.lock();
   const auto item_sm = m_item_sm.lock();
   const auto world_tile_sm = m_world_tile_sm.lock();
-  for ( int cy = 0; cy < map_size.y; ++cy )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( map_size ) )
   {
-    for ( int cx = 0; cx < map_size.x; ++cx )
+    if ( blocked.get( cell ) ) continue;
+    const Cmp::Position pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
+    bool is_blocked = ( reserved_sm and not reserved_sm->at( pos ).empty() ) or ( item_sm and not item_sm->at( pos ).empty() );
+    if ( not is_blocked and world_tile_sm )
     {
-      const sf::Vector2i cell{ cx, cy };
-      if ( blocked.get( cell ) ) continue;
-      const Cmp::Position pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
-      bool is_blocked = ( reserved_sm and not reserved_sm->at( pos ).empty() ) or ( item_sm and not item_sm->at( pos ).empty() );
-      if ( not is_blocked and world_tile_sm )
+      bool has_tile = false;
+      for ( auto e : world_tile_sm->at( pos ) )
       {
-        bool has_tile = false;
-        for ( auto e : world_tile_sm->at( pos ) )
-        {
-          if ( not reg().valid( e ) or not reg().all_of<Cmp::WorldTile>( e ) ) continue;
-          has_tile = true;
-          if ( reg().any_of<Cmp::Obstacle, Cmp::Wall, Cmp::Player::NoPath, Cmp::Npc::NoPathFinding>( e ) ) is_blocked = true;
-        }
-        if ( not has_tile ) is_blocked = true;
+        if ( not reg().valid( e ) or not reg().all_of<Cmp::WorldTile>( e ) ) continue;
+        has_tile = true;
+        if ( reg().any_of<Cmp::Obstacle, Cmp::Wall, Cmp::Player::NoPath, Cmp::Npc::NoPathFinding>( e ) ) is_blocked = true;
       }
-      if ( is_blocked ) blocked.set( cell, true );
+      if ( not has_tile ) is_blocked = true;
     }
+    if ( is_blocked ) blocked.set( cell, true );
   }
 
   // fences and props: each clear of blocked cells and of the others' one-cell surround, so nothing gets walled in
@@ -404,15 +393,8 @@ void VillagePropGenerator::scatter_exterior( sf::Vector2u map_grid_size )
     ++fence_count;
   }
 
-  std::vector<sf::Vector2i> cells;
-  cells.reserve( static_cast<std::size_t>( map_size.x * map_size.y ) );
-  for ( int cy = 0; cy + 1 < map_size.y; ++cy )
-  {
-    for ( int cx = 0; cx + 1 < map_size.x; ++cx )
-    {
-      cells.emplace_back( cx, cy );
-    }
-  }
+  // every cell but the last row and column
+  auto cells = std::ranges::to<std::vector>( Utils::Grid::cells( map_size - sf::Vector2i{ 1, 1 } ) );
   Cmp::RandomInt shuffle_rng{ 0, 1 };
   std::ranges::shuffle( cells, shuffle_rng );
 
@@ -437,12 +419,9 @@ void VillagePropGenerator::add_prop( sf::Vector2i cell, const Sprites::SpriteShe
   const auto reserved_sm = m_reserved_sm.lock();
   const auto world_tile_sm = m_world_tile_sm.lock();
   const sf::Vector2i fp = ss.get_grid_size();
-  for ( int dy = 0; dy < fp.y; ++dy )
+  for ( const sf::Vector2i offset : Utils::Grid::cells( fp ) )
   {
-    for ( int dx = 0; dx < fp.x; ++dx )
-    {
-      world_tile_at( cell + sf::Vector2i{ dx, dy } );
-    }
+    world_tile_at( cell + offset );
   }
   // the floor already reserves interior cells, which would make the factory skip them: reserve them ourselves
   auto *factory_reserved_sm = interior ? nullptr : reserved_sm.get();
