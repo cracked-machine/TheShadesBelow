@@ -116,7 +116,7 @@ PathFinding::SpatialHashGridSharedPtr create_university_watchman_navmesh( entt::
   {
     for ( auto [pos_entt, pos_cmp] : reg.view<Cmp::Position>().each() )
     {
-      if ( layout_cmp.is_reserved_at( Utils::Grid::px_to_cell( pos_cmp.getCenter() ) ) ) { navmesh->remove_all( pos_cmp ); }
+      if ( layout_cmp.is_objective_at( Utils::Grid::px_to_cell( pos_cmp.getCenter() ) ) ) { navmesh->remove_all( pos_cmp ); }
     }
   }
   return navmesh;

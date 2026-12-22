@@ -1,6 +1,8 @@
 #ifndef SRC_SYSTEMS_PROCGEN_UNIVERSITYLEVERROUTER_HPP__
 #define SRC_SYSTEMS_PROCGEN_UNIVERSITYLEVERROUTER_HPP__
 
+#include <Utils/Grid.hpp>
+
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
 
@@ -138,7 +140,7 @@ private:
   [[nodiscard]] bool is_hidden( int node ) const;
 
   //! @brief The index of a cell in the masks.
-  [[nodiscard]] std::size_t cell_index( sf::Vector2i cell ) const { return static_cast<std::size_t>( ( cell.y * m_map.size.x ) + cell.x ); }
+  [[nodiscard]] std::size_t cell_index( sf::Vector2i cell ) const { return Utils::Grid::cell_index( cell, m_map.size.x ); }
 
   //! @brief The lane next to `node` in one of the four directions, or kNone outside the map.
   [[nodiscard]] int neighbour( int node, std::size_t direction ) const;

@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -25,7 +26,7 @@ namespace Game::Sys::ProcGen
 //! @brief Generates the university scene's building: antechambers linked by corridors, with rooms filling the space around them.
 //! @details Generation runs in phases over a per-cell mask of the map:
 //!          0. Scene structures. The scene's own walls (the boundary, and the walls of any authored room) are marked, and
-//!             every scene-reserved cell (levelgen "reserved" tile) becomes part of an authored room that nothing below
+//!             every objective cell (levelgen "objective" tile) becomes part of an authored room that nothing below
 //!             touches. Each gap in an authored room's wall ring (an open cell next to its interior) is a doorway.
 //!          1. Antechambers. The spawn area becomes the first one. Up to Cmp::Persist::UniversityAntechamberMaxCount more
 //!             are placed at random, each with an interior area within [Cmp::Persist::UniversityAntechamberMinArea,
@@ -54,7 +55,7 @@ namespace Game::Sys::ProcGen
 //!             "sprite.university.lever" (Cmp::University::Lever), those of the admin group a "sprite.university.chest"
 //!             (Cmp::University::Chest).
 //!          The finished rooms are published as a Cmp::University::RoomLayout on a new entity; each authored room gets a room
-//!          number after the generated ones, and its interior and doorway cells are flagged as reserved.
+//!          number after the generated ones, and its interior and doorway cells are flagged as objective.
 class UniversityBuildingGenerator : public BaseSystem
 {
 public:
@@ -74,21 +75,31 @@ public:
   //! @brief Generate the antechambers, the corridors linking them, the rooms around them and all their walls.
   //! @param map_grid_size Map size in grid cells.
   //! @param spawn_cells The player spawn area in grid cells; it becomes the first antechamber's interior.
-  //! @param reserved_cells Interior cells of the scene's authored rooms (levelgen "reserved" tiles), in grid cells.
-  void generate( sf::Vector2u map_grid_size, const sf::IntRect &spawn_cells, const std::vector<sf::Vector2i> &reserved_cells );
+  //! @param objective_cells Interior cells of the scene's authored rooms (levelgen "objective" tiles), in grid cells.
+  void generate( sf::Vector2u map_grid_size, const sf::IntRect &spawn_cells, const std::vector<sf::Vector2i> &objective_cells );
 
 private:
-  //! @brief What a mask cell holds. WALL is a building wall (gets an entity), SCENE_WALL a wall from the scene data (e.g.
-  //! the boundary), which already exists. RESERVED is the interior of a scene-authored room, left as authored.
-  enum class CellKind : std::uint8_t { EMPTY, FLOOR, WALL, SCENE_WALL, RESERVED };
+  //! @brief What a mask cell holds. WALL is created dynamiclly as an entity, BOUNDARY uses the scene data, OBJECTIVE is the final objective room.
+  enum class CellKind : std::uint8_t { EMPTY, FLOOR, WALL, BOUNDARY, OBJECTIVE };
 
   //! @brief A gap in a scene-authored room's wall ring.
-  struct ReservedDoorway
+  struct ObjectiveDoorway
   {
     //! @brief The doorway's cells, in grid cells.
     sf::IntRect cells;
     //! @brief Unit step out of the room, through the doorway.
     sf::Vector2i outward;
+  };
+
+  //! @brief A scene-authored objective room.
+  struct ObjectiveRoom
+  {
+    //! @brief Interior bounding box plus its wall ring, in grid cells.
+    sf::IntRect outline;
+    //! @brief Interior cells, in grid cells.
+    std::vector<sf::Vector2i> cells;
+    //! @brief Gaps in the wall ring.
+    std::vector<ObjectiveDoorway> doorways;
   };
 
   //! @brief Placement attempts before giving up on reaching the antechamber count.
@@ -105,12 +116,12 @@ private:
   //! @brief Extra cost of a turn when routing a corridor around an authored room, so routes keep to long straight runs.
   static constexpr int kTurnCost{ 8 };
 
-  //! @brief Mark every empty cell holding a scene wall (Cmp::Wall), e.g. the boundary, as SCENE_WALL.
-  void mark_scene_walls();
+  //! @brief Mark every empty cell holding a scene wall (Cmp::Wall), e.g. the boundary, as BOUNDARY.
+  void mark_boundary();
 
-  //! @brief Mark the authored rooms' interiors as RESERVED, and record their outlines and doorways.
-  //! @param reserved_cells Interior cells of the authored rooms, in grid cells.
-  void mark_reserved_rooms( const std::vector<sf::Vector2i> &reserved_cells );
+  //! @brief Mark the authored rooms' interiors as OBJECTIVE, and record their outlines and doorways.
+  //! @param objective_cells Interior cells of the authored rooms, in grid cells.
+  void mark_objective_rooms( const std::vector<sf::Vector2i> &objective_cells );
 
   //! @brief Place the random antechambers (after the spawn one), recording their outlines and marking their interiors.
   //! @param start_cell The player start cell, kept clear of antechambers.
@@ -123,7 +134,7 @@ private:
   void connect_antechambers();
 
   //! @brief Carve a stub out of every authored room doorway, then a corridor to the nearest antechamber that way.
-  void connect_reserved_doorways();
+  void connect_objective_doorways();
 
   //! @brief The antechamber whose corridor anchor is nearest `from` and lies beyond it along `dir`, else the nearest one
   //!        overall.
@@ -183,7 +194,13 @@ private:
   entt::entity add_blocking_tile( sf::Vector2i cell, const Sprites::SpriteSheet &ss, std::size_t sprite_idx );
 
   //! @brief Log a warning if any authored room cell can't be reached over the floor from the spawn antechamber.
-  void verify_reserved_reachable() const;
+  void verify_objective_reachable() const;
+
+  //! @brief Every objective room's doorways, flattened.
+  [[nodiscard]] auto objective_doorways() const
+  {
+    return m_objective_rooms | std::views::transform( &ObjectiveRoom::doorways ) | std::views::join;
+  }
 
   //! @brief The smallest rect, in grid cells, holding every cell of `cells`.
   static sf::IntRect bounding_box( const std::vector<sf::Vector2i> &cells );
@@ -264,13 +281,9 @@ private:
   //! @brief Per-cell region id, row-major: kNoRegion, kNetworkRegion or a room number. Set by carve_rooms().
   std::vector<int> m_region;
   //! @brief Per-cell authored room flag, row-major: the interior and doorway cells of every authored room.
-  std::vector<bool> m_reserved;
-  //! @brief Authored room outlines (interior bounding box plus its wall ring), in grid cells.
-  std::vector<sf::IntRect> m_reserved_rooms;
-  //! @brief Interior cells of each authored room, matching m_reserved_rooms.
-  std::vector<std::vector<sf::Vector2i>> m_reserved_room_cells;
-  //! @brief Doorways of every authored room.
-  std::vector<ReservedDoorway> m_reserved_doorways;
+  std::vector<bool> m_objective;
+  //! @brief The scene-authored objective rooms.
+  std::vector<ObjectiveRoom> m_objective_rooms;
   //! @brief Cmp::Persist::UniversityAntechamberClearance for the current generate() call.
   int m_clearance{ 0 };
   //! @brief Cmp::Persist::UniversityCorridorWidth for the current generate() call.

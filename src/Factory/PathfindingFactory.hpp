@@ -42,7 +42,7 @@ PathFinding::SpatialHashGridSharedPtr create_open_navmesh( entt::registry &reg )
 PathFinding::SpatialHashGridSharedPtr create_village_watchman_navmesh( entt::registry &reg );
 
 //! @brief Build the university Watchman navmesh: as create_npc_navmesh(), minus every cell of the scene's authored rooms and
-//!        their doorways (Cmp::University::RoomLayout::is_reserved_at()), so Watchmen never walk into them.
+//!        their doorways (Cmp::University::RoomLayout::is_objective_at()), so Watchmen never walk into them.
 //! @note Call after Sys::ProcGen::UniversityBuildingGenerator::generate(), which creates the RoomLayout.
 //! @param reg
 //! @return The new navmesh.

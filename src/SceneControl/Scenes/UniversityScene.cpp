@@ -108,7 +108,7 @@ void UniversityScene::on_init()
   {
     for ( const sf::Vector2i cell : Utils::Grid::cells( map_size_grid ) )
     {
-      if ( layout_cmp.room_at( cell ) == Cmp::University::RoomLayout::kNoRoom or spawn_clear.contains( cell ) or layout_cmp.is_reserved_at( cell ) )
+      if ( layout_cmp.room_at( cell ) == Cmp::University::RoomLayout::kNoRoom or spawn_clear.contains( cell ) or layout_cmp.is_objective_at( cell ) )
       {
         continue;
       }
@@ -167,7 +167,8 @@ void UniversityScene::on_enter()
   if ( m_just_spawned )
   {
     Sys::BaseSystem::get_systems_event_queue().trigger(
-        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position ) );
+        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position )
+    );
     m_just_spawned = false;
     // a key left over from an earlier visit doesn't fit this building's door
     Factory::Player::destroy_inventory( m_reg, "item.theatrekey" );
@@ -176,7 +177,8 @@ void UniversityScene::on_enter()
   // as the village: the university knows the player, so full infamy and every Watchman already out patrolling.
   // After the player is placed, so the spawns avoid the player's cell.
   Utils::Player::get_stats( m_reg ).apply(
-      Cmp::BaseAction( Cmp::Stats::Health{}, Cmp::Stats::Fear{}, Cmp::Stats::Despair{}, Cmp::Stats::Infamy{ 100 }, {}, {} ) );
+      Cmp::BaseAction( Cmp::Stats::Health{}, Cmp::Stats::Fear{}, Cmp::Stats::Despair{}, Cmp::Stats::Infamy{ 100 }, {}, {} )
+  );
   m_sys.find<Sys::Store::Type::WatchmanSystem>().spawn_max_watchmen();
 
   // prevent the player from wandering off before the scene has loaded
@@ -225,8 +227,8 @@ void UniversityScene::do_update( sf::Time dt )
 
   // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
   m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused );
-  m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second,
-                                                                  Sys::RenderGameSystem::CameraBounds::ClampToMap );
+  m_sys.find<Sys::Store::Type::RenderGameSystem>()
+      .update_camera( world_dt, m_scene_data->map_size().second, Sys::RenderGameSystem::CameraBounds::ClampToMap );
   m_sys.find<Sys::Store::Type::VisibilityMaskRenderSystem>().update( world_dt );
   m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt );
   // HUD, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
@@ -237,13 +239,20 @@ void UniversityScene::reinit_navmesh()
 {
   // Watchmen walk the building floor, minus the authored rooms (see create_university_watchman_navmesh)
   m_sys.find<Sys::Store::Type::NpcSystem>().init(
-      Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh, .paths_only = m_watchman_navmesh }, nullptr, m_loot_sm,
-      m_item_sm );
+      Factory::Npc::NavGrids{
+          .blocked = m_generic_npc_navmesh,
+          .open = m_open_navmesh,
+          .paths_only = m_watchman_navmesh,
+      },
+      nullptr,
+      m_loot_sm,
+      m_item_sm
+  );
   // Watchmen spawn anywhere in the building except the authored rooms
   m_sys.find<Sys::Store::Type::WatchmanSystem>().init( m_watchman_spawn_positions, m_item_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, nullptr, m_loot_sm );
-  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
-                                                        m_ghost_navmesh );
+  m_sys.find<Sys::Store::Type::InventorySystem>()
+      .init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
   m_sys.find<Sys::Store::Type::UniversityLeverSystem>().init( m_generic_npc_navmesh, m_reserved_sm );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, nullptr );

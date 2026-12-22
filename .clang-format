@@ -1,7 +1,7 @@
 ColumnLimit: 150
 BreakConstructorInitializers: BeforeColon
 PackConstructorInitializers: Never
-AlignAfterOpenBracket: Align
+AlignAfterOpenBracket: BlockIndent
 BreakBeforeBraces: Custom
 BraceWrapping:
   AfterFunction: true
@@ -24,7 +24,8 @@ AllowShortIfStatementsOnASingleLine: true
 AllowShortBlocksOnASingleLine: true
 AllowShortFunctionsOnASingleLine: Empty
 AllowShortEnumsOnASingleLine: true
-BinPackArguments : true
+BinPackArguments: false
+AllowAllArgumentsOnNextLine: false
 BinPackParameters: true
 IndentWidth: 2
 UseTab: Never

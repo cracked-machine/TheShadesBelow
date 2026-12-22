@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <ranges>
 
 //! @brief Conversions between grid cells and world pixels (one cell is Constants::kGridSizePxF).
@@ -51,6 +52,12 @@ namespace Game::Utils::Grid
     auto [y, x] = yx;
     return sf::Vector2i{ x, y };
   } );
+}
+
+//! @brief Row-major index of an in-bounds cell in a grid `width` cells wide.
+[[nodiscard]] inline std::size_t cell_index( sf::Vector2i cell, int width )
+{
+  return static_cast<std::size_t>( ( cell.y * width ) + cell.x );
 }
 
 //! @copydoc cells( sf::Vector2i )
