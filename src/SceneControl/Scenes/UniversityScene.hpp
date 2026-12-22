@@ -46,7 +46,10 @@ public:
 
   //! @brief Get the name of the scene
   //! @return std::string "UniversityScene"
-  [[nodiscard]] std::string get_name() const override { return "UniversityScene"; }
+  [[nodiscard]] std::string get_name() const override
+  {
+    return "UniversityScene";
+  }
 
   //! @brief Get the registry object owned by the scene
   //! @return entt::registry&
@@ -67,6 +70,10 @@ private:
 
   //! @brief Watchman navmesh: the building floor minus the authored rooms, so Watchmen never enter them. Set by on_init().
   PathFinding::SpatialHashGridSharedPtr m_watchman_navmesh;
+
+  //! @brief The building's structure and wall entities by cell, filled by Sys::ProcGen::UniversityBuildingGenerator and
+  //! read through Utils::University. Set by on_init().
+  PathFinding::SpatialHashGridSharedPtr m_building_sm;
 
   //! @brief Shared sound bank used to play/stop university-related audio
   Audio::SoundBank &m_sound_bank;

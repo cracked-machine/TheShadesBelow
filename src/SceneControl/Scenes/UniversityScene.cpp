@@ -13,7 +13,6 @@
 #include <Components/Stats/BaseAction.hpp>
 #include <Components/University/Chest.hpp>
 #include <Components/University/Lever.hpp>
-#include <Components/University/RoomLayout.hpp>
 #include <Components/University/VisibilityMask.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
@@ -24,6 +23,7 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <SceneControl/SceneData.hpp>
 #include <SceneControl/Scenes/UniversityScene.hpp>
+#include <Shaders/NightStaticShader.hpp>
 #include <Sprites/FloorMesh.hpp>
 #include <Systems/AnimSystem.hpp>
 #include <Systems/BaseSystem.hpp>
@@ -49,6 +49,7 @@
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
 #include <Utils/Player.hpp>
+#include <Utils/University.hpp>
 #include <Utils/Utils.hpp>
 
 namespace Game::Scene
@@ -97,23 +98,23 @@ void UniversityScene::on_init()
     objective_cells.push_back( Utils::Grid::px_to_cell( pos ) );
   }
   auto &building_gen = m_sys.find<Sys::Store::Type::UniversityBuildingGenerator>();
-  building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm );
+  m_building_sm = std::make_shared<PathFinding::SpatialHashGrid>();
+  building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm, m_building_sm );
   building_gen.generate( map_size_grid, spawn_cells, objective_cells );
+  m_sys.find<Sys::Store::Type::VisibilityMaskRenderSystem>().set_building_grid( m_building_sm );
 
   // Watchmen spawn anywhere in the building (corridors, antechambers, rooms), but not in or right around the spawn
   // antechamber, so none appears on top of the arriving player, nor in the authored rooms, which they never enter
   const sf::IntRect spawn_clear{ spawn_cells.position - sf::Vector2i{ 1, 1 }, spawn_cells.size + sf::Vector2i{ 2, 2 } };
   m_watchman_spawn_positions.clear();
-  for ( auto [layout_entt, layout_cmp] : m_reg.view<Cmp::University::RoomLayout>().each() )
+  for ( const sf::Vector2i cell : Utils::Grid::cells( map_size_grid ) )
   {
-    for ( const sf::Vector2i cell : Utils::Grid::cells( map_size_grid ) )
+    if ( Utils::University::structure_at( m_reg, *m_building_sm, cell ) == entt::null or spawn_clear.contains( cell ) or
+         Utils::University::is_objective_at( m_reg, *m_building_sm, cell ) )
     {
-      if ( layout_cmp.room_at( cell ) == Cmp::University::RoomLayout::kNoRoom or spawn_clear.contains( cell ) or layout_cmp.is_objective_at( cell ) )
-      {
-        continue;
-      }
-      m_watchman_spawn_positions.push_back( Utils::Grid::cell_to_px( cell ) );
+      continue;
     }
+    m_watchman_spawn_positions.push_back( Utils::Grid::cell_to_px( cell ) );
   }
 
   // nor on top of a lever or chest
@@ -128,6 +129,9 @@ void UniversityScene::on_init()
 
   // darkness, torchlight and the Watchmen's searchlight cones
   Factory::Shader::add_night_static( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_px );
+  // so the searchlights of Watchmen in hidden rooms are dimmed with the visibility mask
+  if ( auto night = Sys::ShaderSystem::find<Sprites::NightStaticShader>( m_reg, "NightStatic" ) ) { night->get().set_building_grid( m_building_sm ); }
+  else { SPDLOG_WARN( "University: no NightStatic shader to give the building grid" ); }
 
   // hides every region the player is not in: other rooms, and the corridors/antechambers while in a room
   const auto mask_entt = m_reg.create();
@@ -141,7 +145,7 @@ void UniversityScene::on_init()
   // create navmeshes for pathfinding
   m_generic_npc_navmesh = Factory::Pathfinding::create_npc_navmesh( m_reg );
   m_open_navmesh = Factory::Pathfinding::create_open_navmesh( m_reg );
-  m_watchman_navmesh = Factory::Pathfinding::create_university_watchman_navmesh( m_reg );
+  m_watchman_navmesh = Factory::Pathfinding::create_university_watchman_navmesh( m_reg, *m_building_sm );
   m_loot_sm = Factory::Pathfinding::create_loot_grid( m_reg );
   reinit_navmesh();
 

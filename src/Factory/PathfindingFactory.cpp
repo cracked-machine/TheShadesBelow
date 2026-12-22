@@ -6,7 +6,6 @@
 #include <Components/Player/NoPath.hpp>
 #include <Components/Position.hpp>
 #include <Components/UUID.hpp>
-#include <Components/University/RoomLayout.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/Path.hpp>
 #include <Components/WorldTile.hpp>
@@ -16,6 +15,7 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Systems/Render/RenderPassTypes.hpp>
 #include <Utils/Grid.hpp>
+#include <Utils/University.hpp>
 
 #include <unordered_set>
 
@@ -108,16 +108,13 @@ PathFinding::SpatialHashGridSharedPtr create_village_watchman_navmesh( entt::reg
   return navmesh;
 }
 
-PathFinding::SpatialHashGridSharedPtr create_university_watchman_navmesh( entt::registry &reg )
+PathFinding::SpatialHashGridSharedPtr create_university_watchman_navmesh( entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm )
 {
   PathFinding::SpatialHashGridSharedPtr navmesh = create_npc_navmesh( reg );
   // the authored rooms (e.g. the final room) and their doorways are off limits: no patrols, no chases inside
-  for ( auto [layout_entt, layout_cmp] : reg.view<Cmp::University::RoomLayout>().each() )
+  for ( auto [pos_entt, pos_cmp] : reg.view<Cmp::Position>().each() )
   {
-    for ( auto [pos_entt, pos_cmp] : reg.view<Cmp::Position>().each() )
-    {
-      if ( layout_cmp.is_objective_at( Utils::Grid::px_to_cell( pos_cmp.getCenter() ) ) ) { navmesh->remove_all( pos_cmp ); }
-    }
+    if ( Utils::University::is_objective_at( reg, building_sm, Utils::Grid::px_to_cell( pos_cmp.getCenter() ) ) ) { navmesh->remove_all( pos_cmp ); }
   }
   return navmesh;
 }
@@ -138,8 +135,9 @@ void populate_render_position_grid( entt::registry &reg, PathFinding::SpatialHas
 
   // Movers are excluded because RenderGameSystem::queue_positioned() scans them separately every frame;
   // multiblock roots are excluded because they already get their own dedicated z-order pass.
-  auto static_render_view = reg.view<Cmp::Position, Cmp::AnimData, Cmp::ZOrderValue>(
-      Sys::RenderPass::exclude<Sys::RenderPass::Movers, Sys::RenderPass::MultiBlockRoots> );
+  auto static_render_view = reg.view<Cmp::Position, Cmp::AnimData, Cmp::ZOrderValue>( Sys::RenderPass::exclude<
+                                                                                      Sys::RenderPass::Movers,
+                                                                                      Sys::RenderPass::MultiBlockRoots> );
   for ( auto entity : static_render_view )
   {
     const auto &pos_cmp = static_render_view.get<Cmp::Position>( entity );

@@ -1,6 +1,7 @@
 #ifndef SRC_SYSTEMS_PROCGEN_UNIVERSITYBUILDINGGENERATOR_HPP__
 #define SRC_SYSTEMS_PROCGEN_UNIVERSITYBUILDINGGENERATOR_HPP__
 
+#include <Components/University/StructureBase.hpp>
 #include <PathFinding/SmartPointers.hpp>
 #include <Systems/BaseSystem.hpp>
 
@@ -11,7 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <ranges>
+#include <random>
 #include <utility>
 #include <vector>
 
@@ -24,7 +25,10 @@ namespace Game::Sys::ProcGen
 {
 
 //! @brief Generates the university scene's building: antechambers linked by corridors, with rooms filling the space around them.
-//! @details Generation runs in phases over a per-cell mask of the map:
+//! @details Each structure is recorded as a component on its own entity as it's made, as the crypt does: a
+//!          Cmp::University::Antechamber, Cmp::University::CorridorBlock (one per corridor cell), Cmp::University::Room or
+//!          Cmp::University::ObjectiveRoom, each holding its own doorways. Generation runs in phases over a per-cell mask
+//!          of the map:
 //!          0. Scene structures. The scene's own walls (the boundary, and the walls of any authored room) are marked, and
 //!             every objective cell (levelgen "objective" tile) becomes part of an authored room that nothing below
 //!             touches. Each gap in an authored room's wall ring (an open cell next to its interior) is a doorway.
@@ -54,8 +58,9 @@ namespace Game::Sys::ProcGen
 //!             (Cmp::University::LeverPath, see UniversityLeverRouter). Rooms of the pipes and wires groups each get a
 //!             "sprite.university.lever" (Cmp::University::Lever), those of the admin group a "sprite.university.chest"
 //!             (Cmp::University::Chest).
-//!          The finished rooms are published as a Cmp::University::RoomLayout on a new entity; each authored room gets a room
-//!          number after the generated ones, and its interior and doorway cells are flagged as objective.
+//!          Each structure entity (Cmp::University::Antechamber, CorridorBlock, Room, ObjectiveRoom) and each wall, cap
+//!          and scene wall entity is added to the building grid at its cells, for Utils::University's lookups. A second
+//!          generate() call replaces the structures of the first.
 class UniversityBuildingGenerator : public BaseSystem
 {
 public:
@@ -69,8 +74,11 @@ public:
   //! @param reserved_sm Scene structures: antechambers avoid them, and every wall/cap is added to it.
   //! @param item_sm Ground world items: antechambers avoid them.
   //! @param world_tile_sm World tile lookup: wall cells reuse an existing world tile, new ones are added to it.
-  void init( const PathFinding::SpatialHashGridSharedPtr &reserved_sm, const PathFinding::SpatialHashGridSharedPtr &item_sm,
-             const PathFinding::SpatialHashGridSharedPtr &world_tile_sm );
+  //! @param building_sm The building's structure and wall entities, by cell; cleared and refilled by generate().
+  void init(
+      const PathFinding::SpatialHashGridSharedPtr &reserved_sm, const PathFinding::SpatialHashGridSharedPtr &item_sm,
+      const PathFinding::SpatialHashGridSharedPtr &world_tile_sm, const PathFinding::SpatialHashGridSharedPtr &building_sm
+  );
 
   //! @brief Generate the antechambers, the corridors linking them, the rooms around them and all their walls.
   //! @param map_grid_size Map size in grid cells.
@@ -79,28 +87,11 @@ public:
   void generate( sf::Vector2u map_grid_size, const sf::IntRect &spawn_cells, const std::vector<sf::Vector2i> &objective_cells );
 
 private:
-  //! @brief What a mask cell holds. WALL is created dynamiclly as an entity, BOUNDARY uses the scene data, OBJECTIVE is the final objective room.
+  //! @brief What a mask cell holds. WALL is created dynamically as an entity, BOUNDARY uses the scene data, OBJECTIVE is the final objective room.
   enum class CellKind : std::uint8_t { EMPTY, FLOOR, WALL, BOUNDARY, OBJECTIVE };
 
-  //! @brief A gap in a scene-authored room's wall ring.
-  struct ObjectiveDoorway
-  {
-    //! @brief The doorway's cells, in grid cells.
-    sf::IntRect cells;
-    //! @brief Unit step out of the room, through the doorway.
-    sf::Vector2i outward;
-  };
-
-  //! @brief A scene-authored objective room.
-  struct ObjectiveRoom
-  {
-    //! @brief Interior bounding box plus its wall ring, in grid cells.
-    sf::IntRect outline;
-    //! @brief Interior cells, in grid cells.
-    std::vector<sf::Vector2i> cells;
-    //! @brief Gaps in the wall ring.
-    std::vector<ObjectiveDoorway> doorways;
-  };
+  //! @brief A gap in a structure's walls.
+  using Doorway = Cmp::University::StructureBase::Doorway;
 
   //! @brief Placement attempts before giving up on reaching the antechamber count.
   static constexpr int kMaxAttempts{ 5000 };
@@ -109,21 +100,26 @@ private:
   //! @brief Maximum ratio between the longer and shorter interior side, to avoid corridor-like antechambers.
   static constexpr int kMaxInteriorSideRatio{ 3 };
 
-  //! @brief m_region value of a cell in no region (walls, empty space).
-  static constexpr int kNoRegion{ -1 };
-  //! @brief m_region value of the corridor/antechamber network's floor; rooms are numbered from 1.
-  static constexpr int kNetworkRegion{ 0 };
   //! @brief Extra cost of a turn when routing a corridor around an authored room, so routes keep to long straight runs.
   static constexpr int kTurnCost{ 8 };
+
+  //! @brief Read the generation settings, clear the per-call state and destroy the structures of any earlier call, ready
+  //!        for a map of the given size.
+  void reset( sf::Vector2u map_grid_size );
+
+  //! @brief A uniform random int in [lo, hi], from the generator seeded by reset(); hi below lo gives lo.
+  int roll( int lo, int hi );
 
   //! @brief Mark every empty cell holding a scene wall (Cmp::Wall), e.g. the boundary, as BOUNDARY.
   void mark_boundary();
 
-  //! @brief Mark the authored rooms' interiors as OBJECTIVE, and record their outlines and doorways.
+  //! @brief Mark the authored rooms' interiors as OBJECTIVE, and create a Cmp::University::ObjectiveRoom for each, with its
+  //!        doorways.
   //! @param objective_cells Interior cells of the authored rooms, in grid cells.
   void mark_objective_rooms( const std::vector<sf::Vector2i> &objective_cells );
 
-  //! @brief Place the random antechambers (after the spawn one), recording their outlines and marking their interiors.
+  //! @brief Place the random antechambers (after the spawn one), creating a Cmp::University::Antechamber for each and
+  //!        carving its interior.
   //! @param start_cell The player start cell, kept clear of antechambers.
   void place_antechambers( sf::Vector2i start_cell );
 
@@ -140,9 +136,21 @@ private:
   //!        overall.
   //! @param from Top-left cell of the corridor the link starts from.
   //! @param dir Unit direction the link heads off in.
-  //! @param first Index of the first antechamber to consider.
-  //! @return The antechamber index, or nullopt if there is none from `first` on.
-  [[nodiscard]] std::optional<std::size_t> nearest_antechamber( sf::Vector2i from, sf::Vector2i dir, std::size_t first ) const;
+  //! @param include_spawn Whether the spawn antechamber may be picked.
+  //! @return The antechamber's outline, or nullopt if there is none to pick.
+  [[nodiscard]] std::optional<sf::IntRect> nearest_antechamber( sf::Vector2i from, sf::Vector2i dir, bool include_spawn ) const;
+
+  //! @brief Every antechamber's outline (interior plus wall ring), in grid cells, in the order they were placed: the spawn
+  //!        antechamber first.
+  [[nodiscard]] std::vector<sf::IntRect> antechamber_outlines() const;
+
+  //! @brief Every component of type T, in the order they were created (entt views iterate newest first). The pointers
+  //!        stay valid until the next T is created.
+  template <typename T>
+  [[nodiscard]] std::vector<const T *> in_creation_order() const;
+
+  //! @brief A new corridor id, for the Cmp::University::CorridorBlock cells of the next corridor carved.
+  unsigned int new_corridor();
 
   //! @brief Turn every empty cell bordering a floor cell into a building wall.
   void mark_walls();
@@ -151,28 +159,39 @@ private:
   //! @return The number of rooms made (excluding any walled in for lack of a doorway).
   std::size_t carve_rooms();
 
-  //! @brief Wall in every empty cell that is one cell wide, or only touches other empty cells diagonally, until none
-  //!        is left.
-  void remove_slivers();
+  //! @brief Wall in every empty cell within `area` that is one cell wide, or only touches other empty cells
+  //!        diagonally, until none is left.
+  //! @param area The cells to check, in grid cells; clamped to the map.
+  void remove_slivers( const sf::IntRect &area );
 
   //! @brief The 4-connected components of empty cells reachable from `seeds`.
   [[nodiscard]] std::vector<std::vector<sf::Vector2i>> empty_components( const std::vector<sf::Vector2i> &seeds ) const;
 
   //! @brief Wall off a straight partition line across a region's bounding box, at a random position along its longer
   //!        splittable side, leaving at least kMinInteriorSide cells either side.
-  //! @return false if the region is too small to split, or the line missed it.
+  //! @param cells A 4-connected region, so the line always crosses it.
+  //! @return false if the region is too small to split.
   bool split_region( const std::vector<sf::Vector2i> &cells );
 
   //! @brief Open doorways so every room connects to the network, wall in the rooms that can't, then add extra doorways.
-  //! @param room_count Rooms are numbered 1..room_count in m_region.
+  //!        Each doorway opened is added to the doorways of the room(s) it opens into; a walled in room's entity is
+  //!        destroyed.
+  //! @param rooms The Cmp::University::Room entities, indexed by Room::id.
   //! @return The number of rooms walled in for lack of a doorway.
-  std::size_t add_doorways( std::size_t room_count );
+  std::size_t add_doorways( const std::vector<entt::entity> &rooms );
+
+  //! @brief Per cell, row-major: the Room::id of the generated room holding it, else std::nullopt.
+  [[nodiscard]] std::vector<std::optional<std::size_t>> room_grid() const;
+
+  //! @brief Add an entity to the building grid at a cell (a no-op without the grid).
+  void add_to_building_grid( entt::entity e, sf::Vector2i cell );
+  //! @brief Add an entity to the building grid at each FLOOR cell of a rect.
+  void add_floor_to_building_grid( entt::entity e, const sf::IntRect &cells );
+  //! @brief Remove an entity from the building grid at a cell (a no-op without the grid).
+  void remove_from_building_grid( entt::entity e, sf::Vector2i cell );
 
   //! @brief Create the wall and cap entities of every building wall cell.
   void build_wall_entities();
-
-  //! @brief Create the scene's Cmp::University::RoomLayout from the finished mask, for the visibility mask.
-  void publish_room_layout();
 
   //! @brief Close every authored room doorway, and put levers and chests in Cmp::Persist::UniversityLeverRoomCount random generated
   //!        rooms, each with a line to it from the central door: the doorway nearest the spawn antechamber. Leaves the
@@ -182,7 +201,7 @@ private:
   //! @brief One random cell per generated room that a lever or chest could go in, in random order. Each is reachable from the
   //!        spawn antechamber, not under a wall cap, and has only its own room's floor around it, so a blocked cell there never
   //!        blocks a doorway or splits the room.
-  [[nodiscard]] std::vector<sf::Vector2i> lever_candidates() const;
+  [[nodiscard]] std::vector<sf::Vector2i> lever_candidates();
 
   //! @brief Per cell, row-major: whether it can be reached over the floor from the spawn antechamber, without passing
   //!        through an authored room.
@@ -196,14 +215,8 @@ private:
   //! @brief Log a warning if any authored room cell can't be reached over the floor from the spawn antechamber.
   void verify_objective_reachable() const;
 
-  //! @brief Every objective room's doorways, flattened.
-  [[nodiscard]] auto objective_doorways() const
-  {
-    return m_objective_rooms | std::views::transform( &ObjectiveRoom::doorways ) | std::views::join;
-  }
-
-  //! @brief The smallest rect, in grid cells, holding every cell of `cells`.
-  static sf::IntRect bounding_box( const std::vector<sf::Vector2i> &cells );
+  //! @brief Every authored room's doorways, flattened, in the order the rooms were created.
+  [[nodiscard]] std::vector<Doorway> objective_doorways() const;
 
   //! @brief Every cell an antechamber occupies: its outline plus the cap row above its top wall, in grid cells.
   //! @param outline The antechamber outline (wall ring), in grid cells.
@@ -222,6 +235,9 @@ private:
   //! @brief Whether any cell of `cells` (grid space) holds a scene wall (Cmp::Wall), e.g. the boundary wall.
   [[nodiscard]] bool is_wall_within( const sf::IntRect &cells ) const;
 
+  //! @brief Whether a cell holds a scene wall (Cmp::Wall) in the given reserved grid.
+  [[nodiscard]] bool has_scene_wall( const PathFinding::SpatialHashGrid &reserved_sm, sf::Vector2i cell ) const;
+
   //! @brief Top-left cell of a corridor running through the centre of an antechamber's interior.
   [[nodiscard]] sf::Vector2i corridor_anchor( const sf::IntRect &outline ) const;
 
@@ -230,7 +246,8 @@ private:
   //! @param from Top-left cell of the corridor at its start.
   //! @param to Top-left cell of the corridor at its end.
   //! @param horizontal_first Prefer running the horizontal leg from `from` first, else the vertical leg.
-  void carve_corridor( sf::Vector2i from, sf::Vector2i to, bool horizontal_first );
+  //! @param corridor_id The corridor the carved cells belong to, see carve().
+  void carve_corridor( sf::Vector2i from, sf::Vector2i to, bool horizontal_first, unsigned int corridor_id );
 
   //! @brief The cells of an L-shaped corridor's two legs, see carve_corridor().
   [[nodiscard]] std::array<sf::IntRect, 2> corridor_legs( sf::Vector2i from, sf::Vector2i to, bool horizontal_first ) const;
@@ -240,20 +257,28 @@ private:
   //! @return The anchor cells from `from` to `to`, or empty if there is no route.
   [[nodiscard]] std::vector<sf::Vector2i> route_corridor( sf::Vector2i from, sf::Vector2i to ) const;
 
+  //! @brief Whether a wall cap is drawn over a cell: every building wall draws its cap over the cell above it.
+  [[nodiscard]] bool is_capped( sf::Vector2i cell ) const;
+
+  //! @brief Whether a cell kind is authored by the scene (an authored room's interior or a scene wall), so carve()
+  //!        never overwrites it and corridors never cross it.
+  static bool is_protected( CellKind kind );
+
   //! @brief Clamp a rect to the cells carve() may turn into floor.
   [[nodiscard]] sf::IntRect carvable( const sf::IntRect &cells ) const;
 
   //! @brief Whether any cell carve() would turn into floor in `cells` is an authored room's interior or a scene wall.
   [[nodiscard]] bool is_carve_blocked( const sf::IntRect &cells ) const;
 
-  //! @brief Mark every cell of `cells` as floor, keeping one wall cell and a cap row clear of the map edge. Authored
-  //!        room interiors and scene walls are never overwritten.
-  void carve( const sf::IntRect &cells );
+  //! @brief Mark every empty cell of `cells` as floor, keeping one wall cell and a cap row clear of the map edge. Floor,
+  //!        authored room interiors and scene walls are left as they are.
+  //! @param corridor_id If set, each cell turned into floor also gets a Cmp::University::CorridorBlock of this corridor.
+  void carve( const sf::IntRect &cells, std::optional<unsigned int> corridor_id = std::nullopt );
 
   //! @brief Whether a cell lies inside the map.
   [[nodiscard]] bool in_bounds( sf::Vector2i cell ) const;
 
-  //! @brief Index of `cell` in m_mask and m_region; must be in bounds.
+  //! @brief Index of `cell` in m_mask and the other per-cell grids; must be in bounds.
   [[nodiscard]] std::size_t cell_index( sf::Vector2i cell ) const;
 
   //! @brief Get the mask cell at `cell`; must be in bounds.
@@ -271,23 +296,21 @@ private:
   PathFinding::SpatialHashGridWeakPtr m_item_sm;
   //! @brief Scene-owned world tile grid, see init().
   PathFinding::SpatialHashGridWeakPtr m_world_tile_sm;
+  //! @brief Scene-owned building grid, see init().
+  PathFinding::SpatialHashGridWeakPtr m_building_sm;
 
   //! @brief Map size in grid cells, for the current generate() call.
-  sf::Vector2i m_map_size{};
+  sf::Vector2i m_map_size;
   //! @brief Per-cell mask of the map, row-major, for the current generate() call.
   std::vector<CellKind> m_mask;
-  //! @brief Antechamber outlines (wall rings) in grid cells; the spawn antechamber is first.
-  std::vector<sf::IntRect> m_antechambers;
-  //! @brief Per-cell region id, row-major: kNoRegion, kNetworkRegion or a room number. Set by carve_rooms().
-  std::vector<int> m_region;
-  //! @brief Per-cell authored room flag, row-major: the interior and doorway cells of every authored room.
-  std::vector<bool> m_objective;
-  //! @brief The scene-authored objective rooms.
-  std::vector<ObjectiveRoom> m_objective_rooms;
+  //! @brief The number of corridors carved in the current generate() call, see new_corridor().
+  unsigned int m_corridor_count{ 0 };
   //! @brief Cmp::Persist::UniversityAntechamberClearance for the current generate() call.
   int m_clearance{ 0 };
   //! @brief Cmp::Persist::UniversityCorridorWidth for the current generate() call.
   int m_corridor_width{ 1 };
+  //! @brief The random generator for the current generate() call, seeded by reset() (from the global seed, if set).
+  std::mt19937 m_rng;
 };
 
 } // namespace Game::Sys::ProcGen

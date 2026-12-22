@@ -5,6 +5,7 @@
 
 #include <SFML/Graphics/Rect.hpp>
 #include <entt/entt.hpp>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -58,6 +59,11 @@ public:
   //! @return The entities in that single bucket, or an empty vector if the bucket doesn't exist.
   std::vector<entt::entity> at( const Cmp::Position &pos ) const;
 
+  //! @brief Get the entities in the bucket for `pos` without copying them, for per-frame lookups.
+  //! @param pos
+  //! @return A view of that single bucket, or an empty span if the bucket doesn't exist. Valid until the grid changes.
+  std::span<const entt::entity> bucket_at( const Cmp::Position &pos ) const;
+
   //! @brief Using `pos` as a lookup, flattens neighbouring buckets (9 max) into single vector
   //! @param pos
   //! @return std::vector<entt::entity>
@@ -74,10 +80,16 @@ public:
 
   //! @brief Get the number of occupied buckets in the grid.
   //! @return The bucket count.
-  size_t size() { return m_grid.size(); }
+  size_t size()
+  {
+    return m_grid.size();
+  }
 
   //! @brief Remove all buckets from the grid.
-  void clear() { m_grid.clear(); }
+  void clear()
+  {
+    m_grid.clear();
+  }
 
 private:
   //! @brief dimensions of a single cell in the game area grid

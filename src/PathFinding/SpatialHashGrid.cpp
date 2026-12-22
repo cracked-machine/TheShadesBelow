@@ -44,6 +44,14 @@ std::vector<entt::entity> SpatialHashGrid::at( const Cmp::Position &pos ) const
   return result;
 }
 
+std::span<const entt::entity> SpatialHashGrid::bucket_at( const Cmp::Position &pos ) const
+{
+  auto [cx, cy] = cell( pos );
+  auto it = m_grid.find( encode( cx, cy ) );
+  if ( it == m_grid.end() ) return {};
+  return it->second;
+}
+
 std::vector<entt::entity> SpatialHashGrid::neighbours( const Cmp::Position &pos, QueryCompass offset ) const
 {
   std::vector<entt::entity> result;

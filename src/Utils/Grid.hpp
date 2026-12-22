@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstddef>
 #include <ranges>
+#include <vector>
 
 //! @brief Conversions between grid cells and world pixels (one cell is Constants::kGridSizePxF).
 namespace Game::Utils::Grid
@@ -64,6 +65,28 @@ namespace Game::Utils::Grid
 [[nodiscard]] inline auto cells( sf::Vector2u size )
 {
   return cells( sf::Vector2i( size ) );
+}
+
+//! @brief The smallest rect, in grid cells, holding every cell of `cells`; an empty rect if there are none.
+[[nodiscard]] inline sf::IntRect bounding_box( const std::vector<sf::Vector2i> &cells )
+{
+  if ( cells.empty() ) return {};
+  sf::Vector2i lo = cells.front();
+  sf::Vector2i hi = cells.front();
+  for ( const auto &cell : cells )
+  {
+    lo = { std::min( lo.x, cell.x ), std::min( lo.y, cell.y ) };
+    hi = { std::max( hi.x, cell.x ), std::max( hi.y, cell.y ) };
+  }
+  return { lo, hi - lo + sf::Vector2i{ 1, 1 } };
+}
+
+//! @brief Every cell of a rect in grid cells, in row-major order (y outer, x inner).
+//! @param rect The rect in grid cells; a negative dimension counts as zero.
+//! @return A lazy view of sf::Vector2i, one per cell, y outer and x inner.
+[[nodiscard]] inline auto cells( const sf::IntRect &rect )
+{
+  return cells( rect.size ) | std::views::transform( [origin = rect.position]( sf::Vector2i cell ) { return origin + cell; } );
 }
 
 } // namespace Game::Utils::Grid

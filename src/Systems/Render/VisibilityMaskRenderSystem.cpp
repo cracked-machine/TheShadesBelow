@@ -4,7 +4,8 @@
 #include <Components/Persistent/VillageMaskHidesWalls.hpp>
 #include <Components/Position.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
-#include <Components/University/RoomLayout.hpp>
+#include <Components/University/ObjectiveRoom.hpp>
+#include <Components/University/Room.hpp>
 #include <Components/University/VisibilityMask.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/VisibilityMask.hpp>
@@ -19,7 +20,10 @@
 #include <Utils/Grid.hpp>
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
+#include <Utils/University.hpp>
 #include <Utils/Utils.hpp>
+
+#include <PathFinding/SpatialHashGrid.hpp>
 
 #include <SFML/Graphics/VertexArray.hpp>
 #include <entt/entity/registry.hpp>
@@ -79,50 +83,73 @@ void VisibilityMaskRenderSystem::draw( const Cmp::University::VisibilityMask &ma
   }
 }
 
+void VisibilityMaskRenderSystem::set_building_grid( const PathFinding::SpatialHashGridSharedPtr &building_sm )
+{
+  m_building_sm = building_sm;
+}
+
 void VisibilityMaskRenderSystem::update_university_mask( Cmp::University::VisibilityMask &mask_cmp, sf::Time dt )
 {
   mask_cmp.vertices.clear();
-  auto layout_view = reg().view<Cmp::University::RoomLayout>();
-  if ( layout_view.empty() ) return;
-  const auto &layout = layout_view.get<Cmp::University::RoomLayout>( layout_view.front() );
-  mask_cmp.room_visibility.resize( static_cast<std::size_t>( layout.get_room_count() ) + 1, 0.f );
+  const auto building_sm = m_building_sm.lock();
+  if ( not building_sm ) return;
+  auto structure_at = [&]( sf::Vector2i cell ) { return Utils::University::structure_at( reg(), *building_sm, cell ); };
 
-  // every region the player's bounds overlap is shown, so stepping through a doorway never hides part of them
+  // every structure the player's bounds overlap is shown, so stepping through a doorway never hides part of them
   constexpr sf::Vector2f kInset{ 0.01f, 0.01f };
   const Cmp::Position &player_pos = Utils::Player::get_position( reg() );
   const sf::Vector2f tl = player_pos.position + kInset;
   const sf::Vector2f br = player_pos.position + player_pos.size - kInset;
-  const std::array<sf::Vector2i, 4> corners{ Utils::Grid::px_to_cell( tl ), Utils::Grid::px_to_cell( { br.x, tl.y } ),
-                                             Utils::Grid::px_to_cell( { tl.x, br.y } ), Utils::Grid::px_to_cell( br ) };
-
-  auto overlaps = [&]( int region ) { return std::ranges::any_of( corners, [&]( sf::Vector2i c ) { return layout.room_at( c ) == region; } ); };
-  // standing squarely in a doorway (in no region): show the corridors and antechambers
-  const bool in_doorway = overlaps( Cmp::University::RoomLayout::kNoRoom ) and std::ranges::all_of( corners, [&]( sf::Vector2i c )
-  { return layout.room_at( c ) == Cmp::University::RoomLayout::kNoRoom; } );
+  std::array<entt::entity, 4> under_player{};
+  std::ranges::transform(
+      std::array{ tl, sf::Vector2f{ br.x, tl.y }, sf::Vector2f{ tl.x, br.y }, br },
+      under_player.begin(),
+      [&]( sf::Vector2f px ) { return structure_at( Utils::Grid::px_to_cell( px ) ); }
+  );
+  auto overlaps = [&]( entt::entity structure ) { return std::ranges::find( under_player, structure ) != under_player.end(); };
+  // the corridors and antechambers are shown while the player overlaps any of them, or stands squarely in a doorway
+  // (on no structure at all)
+  const bool corridors_shown = std::ranges::any_of(
+                                   under_player,
+                                   [&]( entt::entity e ) { return e != entt::null and Utils::University::fades_together( reg(), e ); }
+                               ) or
+                               std::ranges::all_of( under_player, []( entt::entity e ) { return e == entt::null; } );
 
   const float step = dt.asSeconds() / Cmp::University::VisibilityMask::kFadeSeconds;
-  for ( std::size_t region = 0; region < mask_cmp.room_visibility.size(); ++region )
+  auto fade = [&]( float &visibility, bool shown )
   {
-    const int region_id = static_cast<int>( region );
-    const bool shown = overlaps( region_id ) or ( region_id == Cmp::University::RoomLayout::kNetwork and in_doorway );
-    float &visibility = mask_cmp.room_visibility.at( region );
     if ( not mask_cmp.initialised ) { visibility = shown ? 1.f : 0.f; }
     else { visibility = std::clamp( visibility + ( shown ? step : -step ), 0.f, 1.f ); }
+  };
+  // drop the rooms a regenerated building no longer has
+  std::erase_if( mask_cmp.room_visibility, [&]( const auto &entry ) { return not reg().valid( entry.first ); } );
+  for ( const auto room_entt : reg().view<Cmp::University::Room>() )
+  {
+    fade( mask_cmp.room_visibility[room_entt], overlaps( room_entt ) );
   }
+  for ( const auto room_entt : reg().view<Cmp::University::ObjectiveRoom>() )
+  {
+    fade( mask_cmp.room_visibility[room_entt], overlaps( room_entt ) );
+  }
+  fade( mask_cmp.corridor_visibility, corridors_shown );
   mask_cmp.initialised = true;
 
   set_view_cells();
   const bool hide_walls = Sys::PersistSystem::get<Cmp::Persist::UniversityMaskHidesWalls>( reg() ).get_value();
-  auto region_visibility = [&]( sf::Vector2i cell )
+  // how visible a structure is; walls and doorways (no structure) have no visibility of their own
+  auto structure_visibility = [&]( entt::entity structure )
   {
-    const int region = layout.room_at( cell );
-    return region == Cmp::University::RoomLayout::kNoRoom ? 0.f : mask_cmp.room_visibility.at( static_cast<std::size_t>( region ) );
+    if ( structure == entt::null ) return 0.f;
+    if ( Utils::University::fades_together( reg(), structure ) ) return mask_cmp.corridor_visibility;
+    const auto it = mask_cmp.room_visibility.find( structure );
+    return it == mask_cmp.room_visibility.end() ? 0.f : it->second;
   };
-  // a wall or doorway cell is as visible as the most visible region it borders, so the walls of the shown regions stay
-  // shown. Without hide_walls, walls are never masked; the scene's own walls (the map's outer wall) never are.
+  auto region_visibility = [&]( sf::Vector2i cell ) { return structure_visibility( structure_at( cell ) ); };
+  // a wall or doorway cell is as visible as the most visible structure it borders, so the walls of the shown structures
+  // stay shown. Without hide_walls, walls are never masked; the scene's own walls (the map's outer wall) never are.
   auto wall_alpha = [&]( sf::Vector2i cell )
   {
-    if ( not hide_walls or layout.is_scene_wall_at( cell ) ) return 0.f;
+    if ( not hide_walls or Utils::University::is_scene_wall_at( reg(), *building_sm, cell ) ) return 0.f;
     float visibility = 0.f;
     for ( int dy = -1; dy <= 1; ++dy )
     {
@@ -144,14 +171,14 @@ void VisibilityMaskRenderSystem::update_university_mask( Cmp::University::Visibi
     for ( int cx = m_view_cells.position.x; cx < m_view_cells.position.x + m_view_cells.size.x; ++cx )
     {
       const sf::Vector2i cell{ cx, cy };
-      // what the cell itself holds: a region's floor, or a wall/doorway
-      const float content_alpha = layout.room_at( cell ) == Cmp::University::RoomLayout::kNoRoom ? wall_alpha( cell )
-                                                                                                 : 1.f - region_visibility( cell );
+      // what the cell itself holds: a structure's floor, or a wall/doorway
+      const entt::entity structure = structure_at( cell );
+      const float content_alpha = structure == entt::null ? wall_alpha( cell ) : 1.f - structure_visibility( structure );
       const sf::Vector2f cell_px = Utils::Grid::cell_to_px( cell );
       const float right = cell_px.x + Constants::kGridSizePxF.x;
       float &above = above_alpha.at( static_cast<std::size_t>( cx - m_view_cells.position.x ) );
       add_top_extension( mask_cmp.vertices, cell_px, right, cap_height, content_alpha, above );
-      if ( layout.has_cap_at( cell ) )
+      if ( Utils::University::has_cap_at( reg(), *building_sm, cell ) )
       {
         // the cap of the wall below covers all but the top strip, and is as visible as that wall
         const float cap_alpha = wall_alpha( cell + sf::Vector2i{ 0, 1 } );
@@ -250,8 +277,9 @@ void VisibilityMaskRenderSystem::set_cells( std::vector<Span> &spans, const sf::
   }
 }
 
-void VisibilityMaskRenderSystem::set_cap_gaps( std::vector<Span> &spans, const Cmp::Village::Building &building_cmp, const sf::IntRect &cells,
-                                               Span span )
+void VisibilityMaskRenderSystem::set_cap_gaps(
+    std::vector<Span> &spans, const Cmp::Village::Building &building_cmp, const sf::IntRect &cells, Span span
+)
 {
   if ( not cells.findIntersection( m_view_cells ) ) return;
   for ( auto cap_entt : building_cmp.m_cap_entities )
@@ -317,8 +345,9 @@ void VisibilityMaskRenderSystem::add_quad( sf::VertexArray &vertices, sf::Vector
   }
 }
 
-void VisibilityMaskRenderSystem::add_top_extension( sf::VertexArray &vertices, sf::Vector2f cell_px, float right, float height, float alpha,
-                                                    float above_alpha )
+void VisibilityMaskRenderSystem::add_top_extension(
+    sf::VertexArray &vertices, sf::Vector2f cell_px, float right, float height, float alpha, float above_alpha
+)
 {
   // the strip above is already drawn at above_alpha: blend over it so the result is alpha, not darker
   if ( alpha <= above_alpha or above_alpha >= 1.f ) return;
@@ -341,9 +370,12 @@ void VisibilityMaskRenderSystem::draw_player_outside_building( const Cmp::Villag
   const sf::Vector2f br = view_fraction( view_bounds, exterior.position + exterior.size );
 
   // clip to the areas above, below, left and right of the building, so the player still sorts behind its caps inside
-  const std::array<sf::FloatRect, 4> strips{ sf::FloatRect{ { 0.f, 0.f }, { 1.f, tl.y } }, sf::FloatRect{ { 0.f, br.y }, { 1.f, 1.f - br.y } },
-                                             sf::FloatRect{ { 0.f, tl.y }, { tl.x, br.y - tl.y } },
-                                             sf::FloatRect{ { br.x, tl.y }, { 1.f - br.x, br.y - tl.y } } };
+  const std::array<sf::FloatRect, 4> strips{
+      sf::FloatRect{ { 0.f, 0.f }, { 1.f, tl.y } },
+      sf::FloatRect{ { 0.f, br.y }, { 1.f, 1.f - br.y } },
+      sf::FloatRect{ { 0.f, tl.y }, { tl.x, br.y - tl.y } },
+      sf::FloatRect{ { br.x, tl.y }, { 1.f - br.x, br.y - tl.y } }
+  };
   auto &render_game_sys = m_sys.find<Store::Type::RenderGameSystem>();
   const sf::FloatRect previous_scissor = s_world_view.getScissor();
   for ( const auto &strip : strips )

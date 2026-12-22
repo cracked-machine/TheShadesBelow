@@ -1,0 +1,74 @@
+#include <Utils/University.hpp>
+
+#include <Components/Position.hpp>
+#include <Components/University/Antechamber.hpp>
+#include <Components/University/CorridorBlock.hpp>
+#include <Components/University/ObjectiveRoom.hpp>
+#include <Components/University/Room.hpp>
+#include <Components/University/Wall.hpp>
+#include <Components/Wall.hpp>
+#include <PathFinding/SpatialHashGrid.hpp>
+#include <Utils/Constants.hpp>
+#include <Utils/Grid.hpp>
+
+#include <entt/entity/registry.hpp>
+
+#include <algorithm>
+
+namespace Game::Utils::University
+{
+
+namespace
+{
+
+//! @brief Whether any entity in the cell's bucket of the building grid passes `accept`.
+template <typename Accept>
+bool any_at( const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell, Accept accept )
+{
+  const Cmp::Position pos( Grid::cell_to_px( cell ), Constants::kGridSizePxF );
+  return std::ranges::any_of( building_sm.bucket_at( pos ), accept );
+}
+
+} // namespace
+
+entt::entity structure_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
+{
+  const Cmp::Position pos( Grid::cell_to_px( cell ), Constants::kGridSizePxF );
+  for ( const entt::entity e : building_sm.bucket_at( pos ) )
+  {
+    if ( reg.valid( e ) and
+         reg.any_of<Cmp::University::Antechamber, Cmp::University::CorridorBlock, Cmp::University::Room, Cmp::University::ObjectiveRoom>( e ) )
+    {
+      return e;
+    }
+  }
+  return entt::null;
+}
+
+bool fades_together( const entt::registry &reg, entt::entity structure )
+{
+  return reg.valid( structure ) and reg.any_of<Cmp::University::Antechamber, Cmp::University::CorridorBlock>( structure );
+}
+
+bool has_cap_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
+{
+  return any_at( building_sm, cell, [&]( entt::entity e ) { return reg.valid( e ) and reg.all_of<Cmp::University::WallCap>( e ); } );
+}
+
+bool is_scene_wall_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
+{
+  return any_at( building_sm, cell, [&]( entt::entity e ) { return reg.valid( e ) and reg.all_of<Cmp::Wall>( e ); } );
+}
+
+bool is_objective_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
+{
+  const entt::entity structure = structure_at( reg, building_sm, cell );
+  if ( structure != entt::null and reg.all_of<Cmp::University::ObjectiveRoom>( structure ) ) return true;
+  for ( const auto &[room_entt, room] : reg.view<Cmp::University::ObjectiveRoom>().each() )
+  {
+    if ( std::ranges::any_of( room.doorways, [&]( const auto &door ) { return door.cells.contains( cell ); } ) ) return true;
+  }
+  return false;
+}
+
+} // namespace Game::Utils::University

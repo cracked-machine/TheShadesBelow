@@ -4,6 +4,7 @@
 #include <SFML/Graphics/Texture.hpp>
 #include <SFML/System/Time.hpp>
 
+#include <PathFinding/SmartPointers.hpp>
 #include <Shaders/BaseShaderSprite.hpp>
 
 #include <cstdint>
@@ -38,7 +39,10 @@ public:
   }
 
   //! @brief Set the fixed `resolution` uniform to the render texture size.
-  void post_setup_shader() override { m_shader.setUniform( "resolution", sf::Vector2f{ m_render_texture.getSize() } ); }
+  void post_setup_shader() override
+  {
+    m_shader.setUniform( "resolution", sf::Vector2f{ m_render_texture.getSize() } );
+  }
 
   //! @brief Refresh the torch positions, Watchman searchlight cones, view bounds and fear-level
   //! uniforms each frame.
@@ -46,15 +50,31 @@ public:
   void update( entt::registry &reg, sf::Time dt ) override;
 
   //! @brief The static keeps animating while gameplay is paused; frozen it looks wrong.
-  [[nodiscard]] bool runs_while_paused() const override { return true; }
+  [[nodiscard]] bool runs_while_paused() const override
+  {
+    return true;
+  }
 
   //! @brief Set how opaque the darkness is outside the light sources.
   //! @param blackout 0 = normal night, 1 = fully opaque; torches and other lights still cut through.
-  void set_blackout( float blackout ) { m_blackout = blackout; }
+  void set_blackout( float blackout )
+  {
+    m_blackout = blackout;
+  }
 
   //! @brief How opaque the darkness is outside the light sources, see set_blackout().
   //! @return 0 = normal night, 1 = fully opaque.
-  [[nodiscard]] float get_blackout() const { return m_blackout; }
+  [[nodiscard]] float get_blackout() const
+  {
+    return m_blackout;
+  }
+
+  //! @brief Set the university building grid, so searchlights in hidden rooms are dimmed with the visibility mask. Kept
+  //! as a weak pointer: the scene owns it. Without one, searchlights aren't dimmed by the university mask.
+  void set_building_grid( const PathFinding::SpatialHashGridSharedPtr &building_sm )
+  {
+    m_building_sm = building_sm;
+  }
 
 private:
   //! @brief Upload the walls (red) and wall caps (green) around the view as a texture of one texel per grid cell, so the frag shader can stop the
@@ -64,6 +84,8 @@ private:
   //! @param cone_length Reach of the beams; walls this far outside the view still cast shadows into it.
   void update_blocker_texture( entt::registry &reg, const sf::FloatRect &view_bounds, float cone_length );
 
+  //! @brief The university building grid, see set_building_grid().
+  PathFinding::SpatialHashGridWeakPtr m_building_sm;
   //! @brief The walls around the view, see update_blocker_texture(). The shader keeps a pointer to it.
   sf::Texture m_blocker_texture;
   //! @brief RGBA pixels uploaded to m_blocker_texture, kept to avoid a reallocation every frame.

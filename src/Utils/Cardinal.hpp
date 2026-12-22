@@ -51,7 +51,10 @@ public:
 
   //! @brief Get the underlying direction value.
   //! @return Value The current direction.
-  [[nodiscard]] constexpr Value value() const { return m_value; }
+  [[nodiscard]] constexpr Value value() const
+  {
+    return m_value;
+  }
 
   //! @brief Convert to the corresponding unit vector: {1,0} right, {0,1} down, {-1,0} left, {0,-1} up
   [[nodiscard]] constexpr sf::Vector2f vector() const
@@ -71,9 +74,26 @@ public:
     }
   }
 
+  //! @brief Convert to the corresponding unit step in grid cells: {1,0} right, {0,1} down, {-1,0} left, {0,-1} up
+  [[nodiscard]] constexpr sf::Vector2i step() const
+  {
+    return sf::Vector2i( vector() );
+  }
+
+  //! @brief The next direction clockwise, leaving this one unchanged.
+  //! @return Cardinal East -> South -> West -> North -> East
+  [[nodiscard]] constexpr Cardinal next() const
+  {
+    Cardinal c = *this;
+    return ++c;
+  }
+
   //! @brief The rotation of this direction, clockwise from East as SFML rotates with y pointing down.
   //! @return sf::Angle 0 deg East, 90 deg South, 180 deg West, 270 deg North
-  [[nodiscard]] constexpr sf::Angle angle() const { return sf::degrees( static_cast<float>( m_value ) * 90.f ); }
+  [[nodiscard]] constexpr sf::Angle angle() const
+  {
+    return sf::degrees( static_cast<float>( m_value ) * 90.f );
+  }
 
   //! @brief The cardinal direction of a vector's larger axis; a tie resolves to the horizontal axis.
   //! @param v The vector to classify.
@@ -100,7 +120,10 @@ public:
 
     //! @brief Dereference to the Cardinal at the current index.
     //! @return Cardinal The direction corresponding to the current index.
-    constexpr Cardinal operator*() const { return { static_cast<Value>( m_index ) }; }
+    constexpr Cardinal operator*() const
+    {
+      return { static_cast<Value>( m_index ) };
+    }
 
     //! @brief Advance to the next index (does not wrap).
     //! @return Iterator& Reference to this iterator, now advanced.
@@ -113,7 +136,10 @@ public:
     //! @brief Compare two iterators for inequality, based on their index.
     //! @param rhs The iterator to compare against.
     //! @return true if the indices differ.
-    constexpr bool operator!=( const Iterator &rhs ) const { return m_index != rhs.m_index; }
+    constexpr bool operator!=( const Iterator &rhs ) const
+    {
+      return m_index != rhs.m_index;
+    }
 
   private:
     //! @brief Current position in the range [0, Cardinal::Count].
@@ -122,11 +148,17 @@ public:
 
   //! @brief Range-for begin iterator — enables `for ( auto c : Cardinal() )`.
   //! @return Iterator Iterator at index 0 (East).
-  static constexpr Iterator begin() { return Iterator( 0 ); }
+  static constexpr Iterator begin()
+  {
+    return Iterator( 0 );
+  }
 
   //! @brief Range-for end sentinel — enables `for ( auto c : Cardinal() )`.
   //! @return Iterator Iterator one past the last direction.
-  static constexpr Iterator end() { return Iterator( Count ); }
+  static constexpr Iterator end()
+  {
+    return Iterator( Count );
+  }
 
 private:
   //! @brief The currently held direction.

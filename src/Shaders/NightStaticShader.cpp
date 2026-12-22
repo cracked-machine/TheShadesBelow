@@ -12,13 +12,13 @@
 #include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/Position.hpp>
-#include <Components/University/RoomLayout.hpp>
 #include <Components/University/VisibilityMask.hpp>
 #include <Components/University/Wall.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/VisibilityMask.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Factory/AltarFactory.hpp>
+#include <PathFinding/SpatialHashGrid.hpp>
 #include <Shaders/UniformBuilder.hpp>
 #include <Sprites/SpriteSheet.hpp>
 #include <Systems/PersistSystem.hpp>
@@ -30,6 +30,7 @@
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Sight.hpp>
+#include <Utils/University.hpp>
 
 #include <Shaders/NightStaticShader.hpp>
 
@@ -57,7 +58,7 @@ const sf::Time kGhostGraveFadeIn = sf::seconds( 1.5f );
 //! @param reg The entt registry
 //! @param npc_centre The Watchman's centre, in world pixels
 //! @return 0 fully hidden, 1 fully shown
-float searchlight_visibility( entt::registry &reg, sf::Vector2f npc_centre )
+float searchlight_visibility( entt::registry &reg, const PathFinding::SpatialHashGrid *building_sm, sf::Vector2f npc_centre )
 {
   for ( auto [mask_entt, mask_cmp] : reg.view<Cmp::Village::VisibilityMask>().each() )
   {
@@ -70,13 +71,13 @@ float searchlight_visibility( entt::registry &reg, sf::Vector2f npc_centre )
   }
   for ( auto [mask_entt, mask_cmp] : reg.view<Cmp::University::VisibilityMask>().each() )
   {
-    for ( auto [layout_entt, layout_cmp] : reg.view<Cmp::University::RoomLayout>().each() )
-    {
-      const int region = layout_cmp.room_at( Utils::Grid::px_to_cell( npc_centre ) );
-      if ( region == Cmp::University::RoomLayout::kNoRoom ) continue;
-      const auto idx = static_cast<std::size_t>( region );
-      return idx < mask_cmp.room_visibility.size() ? mask_cmp.room_visibility.at( idx ) : 0.f;
-    }
+    if ( not building_sm ) continue;
+    // as VisibilityMaskRenderSystem::update_university_mask(); NPCs in walls or doorways aren't dimmed
+    const entt::entity structure = Utils::University::structure_at( reg, *building_sm, Utils::Grid::px_to_cell( npc_centre ) );
+    if ( structure == entt::null ) continue;
+    if ( Utils::University::fades_together( reg, structure ) ) return mask_cmp.corridor_visibility;
+    const auto it = mask_cmp.room_visibility.find( structure );
+    return it == mask_cmp.room_visibility.end() ? 0.f : it->second;
   }
   return 1.f;
 }
@@ -124,8 +125,10 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
     // pad the view by the light radius so a grave just off-screen still casts its light onto the screen.
     // The frag shader flickers the radius up to 10% larger (TORCH_EDGE_FLICKER_PERCENT), so pad for that too
     const float light_radius = world_light_radius * 1.1f;
-    const sf::FloatRect lit_view_bounds( { view_top_left.x - light_radius, view_top_left.y - light_radius },
-                                         { view_size.x + ( light_radius * 2.f ), view_size.y + ( light_radius * 2.f ) } );
+    const sf::FloatRect lit_view_bounds(
+        { view_top_left.x - light_radius, view_top_left.y - light_radius },
+        { view_size.x + ( light_radius * 2.f ), view_size.y + ( light_radius * 2.f ) }
+    );
     for ( auto [grave_entt, grave_mb, consequence] : reg.view<Cmp::Grave::MultiBlock, Cmp::Grave::Consequence>().each() )
     {
       if ( not Utils::is_visible_in_view( lit_view_bounds, grave_mb ) ) continue;
@@ -168,11 +171,12 @@ void NightStaticShader::update( entt::registry &reg, sf::Time dt )
   std::vector<sf::Vector2f> npc_cone_directions;
   std::vector<sf::Glsl::Vec4> npc_cone_colors;
   const sf::Vector2f cone_offset = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanConeOffset>( reg );
+  const auto building_sm = m_building_sm.lock();
   for ( auto [npc_entt, watchman_cmp, npc_pos_cmp, searchlight_cmp] :
         reg.view<Cmp::Npc::Watchman, Cmp::Position, Cmp::Npc::WatchmanSearchlight>().each() )
   {
     // a Watchman hidden by the visibility mask (inside a building/room the player isn't in) casts no light
-    const float visibility = searchlight_visibility( reg, npc_pos_cmp.getCenter() );
+    const float visibility = searchlight_visibility( reg, building_sm.get(), npc_pos_cmp.getCenter() );
     if ( visibility <= 0.f ) continue;
     npc_cone_positions.push_back( npc_pos_cmp.getCenter() + cone_offset );
     npc_cone_directions.push_back( searchlight_cmp.cone_direction );
@@ -219,8 +223,10 @@ void NightStaticShader::update_blocker_texture( entt::registry &reg, const sf::F
   const sf::Vector2f padded_size = view_bounds.size + ( padding * 2.f );
   const sf::Vector2i origin = Utils::Grid::px_to_cell( view_bounds.position - padding ) - sf::Vector2i{ 1, 1 };
   // sized from the view alone, not its position, so the texture isn't resized as the camera scrolls across cells
-  const sf::Vector2i size{ static_cast<int>( std::ceil( padded_size.x / Constants::kGridSizePxF.x ) ) + 3,
-                           static_cast<int>( std::ceil( padded_size.y / Constants::kGridSizePxF.y ) ) + 3 };
+  const sf::Vector2i size{
+      static_cast<int>( std::ceil( padded_size.x / Constants::kGridSizePxF.x ) ) + 3,
+      static_cast<int>( std::ceil( padded_size.y / Constants::kGridSizePxF.y ) ) + 3
+  };
   const sf::IntRect cells{ origin, size };
 
   const sf::Vector2u texture_size( size );

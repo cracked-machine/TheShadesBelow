@@ -1,6 +1,7 @@
 #ifndef SRC_SYSTEMS_RENDER_VISIBILITYMASKRENDERSYSTEM_HPP__
 #define SRC_SYSTEMS_RENDER_VISIBILITYMASKRENDERSYSTEM_HPP__
 
+#include <PathFinding/SmartPointers.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 
 #include <SFML/Graphics/Rect.hpp>
@@ -27,7 +28,7 @@ class Store;
 
 //! @brief Builds and draws the visibility masks: Cmp::Village::VisibilityMask (black cells hiding village building
 //! interiors while the player is outside, and everything else while they are inside) and Cmp::University::VisibilityMask
-//! (black cells hiding every university region the player is not in).
+//! (black cells hiding every university structure the player is not in).
 //! @details The mask entity is sorted by the z-order queue like any other. RenderGameSystem calls draw() when it reaches it.
 class VisibilityMaskRenderSystem : public RenderSystem
 {
@@ -52,6 +53,10 @@ public:
   //! @param mask_cmp
   void draw( const Cmp::University::VisibilityMask &mask_cmp );
 
+  //! @brief Set the university building grid (see Sys::ProcGen::UniversityBuildingGenerator::init()) the university mask
+  //! is built from. Kept as a weak pointer: the scene owns it.
+  void set_building_grid( const PathFinding::SpatialHashGridSharedPtr &building_sm );
+
 private:
   //! @brief Find the building the player is in, and store it in the mask. The mask keeps its last building if there is none.
   //! @return true if the player is inside a building
@@ -60,11 +65,12 @@ private:
   //! @brief Step the mask's fade towards the inside or outside mask.
   static void update_fade( Cmp::Village::VisibilityMask &mask_cmp, bool inside, sf::Time dt );
 
-  //! @brief Fade each university region (the corridor/antechamber network and each room) in while the player's bounds
-  //! overlap it, and out otherwise; the network also stays in while the player stands squarely in a doorway. Then
-  //! rebuild the mask's vertices over the regions' cells (only the strip above a wall cap in a capped cell). With
-  //! Cmp::Persist::UniversityMaskHidesWalls, also mask walls, caps and doorways as much as the most visible region they
-  //! border, except the scene's own walls (the map's outer wall). No-op without a Cmp::University::RoomLayout.
+  //! @brief Fade each university room in while the player's bounds overlap it, and out otherwise; the corridors and
+  //! antechambers fade as one (see Utils::University::fades_together()), and also stay in while the player stands
+  //! squarely in a doorway. Then rebuild the mask's vertices over the structures' cells (only the strip above a wall cap
+  //! in a capped cell). With Cmp::Persist::UniversityMaskHidesWalls, also mask walls, caps and doorways as much as the
+  //! most visible structure they border, except the scene's own walls (the map's outer wall). No-op without a building
+  //! grid, see set_building_grid().
   void update_university_mask( Cmp::University::VisibilityMask &mask_cmp, sf::Time dt );
 
   //! @brief Set m_view_cells from the world view: the cells in view, padded by one.
@@ -105,8 +111,7 @@ private:
 
   //! @brief Raise a cell's top edge: append a strip of the given height above it when the cell is more masked than the
   //! bottom of the cell above, blended over that cell so the strip ends up at the cell's alpha.
-  static void add_top_extension( sf::VertexArray &vertices, sf::Vector2f cell_px, float right, float height, float alpha,
-                                 float above_alpha );
+  static void add_top_extension( sf::VertexArray &vertices, sf::Vector2f cell_px, float right, float height, float alpha, float above_alpha );
 
   //! @brief Redraw, over the mask, the part of the player outside the building they are in or leaving, so the inside
   //! mask doesn't clip them in a doorway.
@@ -131,6 +136,9 @@ private:
 
   //! @brief The system store, to look up RenderGameSystem.
   Store &m_sys;
+
+  //! @brief The scene-owned university building grid, see set_building_grid().
+  PathFinding::SpatialHashGridWeakPtr m_building_sm;
 
   //! @brief The cells in view, padded by one. Set by reset_spans().
   sf::IntRect m_view_cells;
