@@ -18,7 +18,6 @@
 #include <Components/University/Room.hpp>
 #include <Components/University/RoomDoor.hpp>
 #include <Components/University/UtilityRoom.hpp>
-#include <Components/University/VisibilityMask.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
 #include <Factory/ParticleFactory.hpp>
@@ -28,7 +27,6 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <SceneControl/SceneData.hpp>
 #include <SceneControl/Scenes/UniversityScene.hpp>
-#include <Shaders/NightStaticShader.hpp>
 #include <Sprites/FloorMesh.hpp>
 #include <Sprites/SpriteSheet.hpp>
 #include <Systems/AnimSystem.hpp>
@@ -45,7 +43,6 @@
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
 #include <Systems/Render/RenderGameSystem.hpp>
-#include <Systems/Render/VisibilityMaskRenderSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Stores/SystemStore.hpp>
@@ -114,7 +111,6 @@ void UniversityScene::on_init()
   m_building_sm = std::make_shared<PathFinding::SpatialHashGrid>();
   building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm, m_building_sm );
   building_gen.generate( map_size_grid, spawn_cells, objective_cells );
-  m_sys.find<Sys::Store::Type::VisibilityMaskRenderSystem>().set_building_grid( m_building_sm );
 
   // Watchmen spawn in the corridors and main rooms (not the utility rooms), but not in or right around the spawn area, so none
   // appears on top of the arriving player, nor in the authored rooms, which they never enter. One shut in a room knocks
@@ -148,14 +144,9 @@ void UniversityScene::on_init()
 
   // darkness, torchlight and the Watchmen's searchlight cones
   Factory::Shader::add_night_static( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_px );
-  // so the searchlights of Watchmen in hidden rooms are dimmed with the visibility mask
-  if ( auto night = Sys::ShaderSystem::find<Sprites::NightStaticShader>( m_reg, "NightStatic" ) ) { night->get().set_building_grid( m_building_sm ); }
-  else { SPDLOG_WARN( "University: no NightStatic shader to give the building grid" ); }
-
-  // hides every region the player is not in: other rooms, and the corridors while in a room
-  const auto mask_entt = m_reg.create();
-  m_reg.emplace<Cmp::University::VisibilityMask>( mask_entt );
-  m_reg.emplace<Cmp::ZOrderValue>( mask_entt, Cmp::University::VisibilityMask::kZOrder );
+  // The visibility mask (Cmp::University::VisibilityMask) is disabled here: the rooms adjoin, so masking alone can't show
+  // the parts of a room's walls hidden behind another room's. No mask entity is created, VisibilityMaskRenderSystem isn't
+  // updated, and the NightStatic shader isn't given the building grid, so none of it costs a frame.
 
   // the corridors (and the doorways onto them) are floored with their own sheet, everything else with the rooms'
   auto is_corridor = [&]( sf::Vector2i cell )
@@ -325,7 +316,6 @@ void UniversityScene::do_update( sf::Time dt )
   m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused );
   m_sys.find<Sys::Store::Type::RenderGameSystem>()
       .update_camera( world_dt, m_scene_data->map_size().second, Sys::RenderGameSystem::CameraBounds::ClampToMap );
-  m_sys.find<Sys::Store::Type::VisibilityMaskRenderSystem>().update( world_dt );
   m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt );
   // HUD, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
   m_sys.find<Sys::Store::Type::OverlayArbitrationSystem>().update( dt, world_dt );

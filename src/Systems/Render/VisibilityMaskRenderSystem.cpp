@@ -177,7 +177,11 @@ void VisibilityMaskRenderSystem::update_university_mask( Cmp::University::Visibi
       const sf::Vector2f cell_px = Utils::Grid::cell_to_px( cell );
       const float right = cell_px.x + Constants::kGridSizePxF.x;
       float &above = above_alpha.at( static_cast<std::size_t>( cx - m_view_cells.position.x ) );
-      add_top_extension( mask_cmp.vertices, cell_px, right, cap_height, content_alpha, above );
+      // nothing is drawn raised in a doorway, so the mask below mustn't reach up into it
+      if ( not Utils::University::is_doorway_at( reg(), *building_sm, cell + sf::Vector2i{ 0, -1 } ) )
+      {
+        add_top_extension( mask_cmp.vertices, cell_px, right, cap_height, content_alpha, above );
+      }
       if ( Utils::University::has_cap_at( reg(), *building_sm, cell ) )
       {
         // the cap of the wall below covers all but the top strip, and is as visible as that wall

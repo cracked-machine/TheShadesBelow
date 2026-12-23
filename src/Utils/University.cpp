@@ -60,6 +60,16 @@ bool is_scene_wall_at( const entt::registry &reg, const PathFinding::SpatialHash
   return any_at( building_sm, cell, [&]( entt::entity e ) { return reg.valid( e ) and reg.all_of<Cmp::Wall>( e ); } );
 }
 
+bool is_doorway_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
+{
+  if ( structure_at( reg, building_sm, cell ) != entt::null ) return false;
+  return not any_at(
+      building_sm,
+      cell,
+      [&]( entt::entity e ) { return reg.valid( e ) and reg.any_of<Cmp::University::Wall, Cmp::Wall>( e ); }
+  );
+}
+
 bool is_objective_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
 {
   const entt::entity structure = structure_at( reg, building_sm, cell );

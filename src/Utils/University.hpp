@@ -31,6 +31,10 @@ namespace Game::Utils::University
 //! @brief Whether a cell holds a wall from the scene data (Cmp::Wall), e.g. the map boundary.
 [[nodiscard]] bool is_scene_wall_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
 
+//! @brief Whether a cell is open with no structure: a doorway (or empty space), i.e. structure_at() is entt::null and
+//!        the cell holds no wall (Cmp::University::Wall, Cmp::Wall).
+[[nodiscard]] bool is_doorway_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
+
 //! @brief Whether a cell is inside a scene-authored room (Cmp::University::ObjectiveRoom) or one of its doorways.
 [[nodiscard]] bool is_objective_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
 

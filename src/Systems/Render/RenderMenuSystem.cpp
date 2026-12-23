@@ -182,7 +182,6 @@
 #include <Components/Persistent/UniversityCorridorWidth.hpp>
 #include <Components/Persistent/UniversityDoorKnockWear.hpp>
 #include <Components/Persistent/UniversityMainRoomMaxCount.hpp>
-#include <Components/Persistent/UniversityMaskHidesWalls.hpp>
 #include <Components/Persistent/UniversityPipePathColour.hpp>
 #include <Components/Persistent/UniversityRoomLinkMaxLength.hpp>
 #include <Components/Persistent/UniversityRoomMaxArea.hpp>
@@ -663,7 +662,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::UniversityPipePathColour>();
     render_setting<Cmp::Persist::UniversityWirePathColour>();
     render_setting<Cmp::Persist::UniversityAdminPathColour>();
-    render_setting<Cmp::Persist::UniversityMaskHidesWalls>();
+    // UniversityMaskHidesWalls: hidden while the university visibility mask is disabled (see UniversityScene)
     render_setting<Cmp::Persist::PaidHealAmount>();
     render_setting<Cmp::Persist::RuinProcGenInitChance>();
     render_setting<Cmp::Persist::RuinProcGenMaxIterations>();
