@@ -29,6 +29,7 @@
 #include <Factory/ObstacleFactory.hpp>
 #include <Factory/UniversityDoorFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
+#include <SceneControl/SceneData.hpp>
 #include <Sprites/SpriteSheet.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
@@ -171,11 +172,14 @@ void UniversityBuildingGenerator::init(
   m_building_sm = building_sm;
 }
 
-void UniversityBuildingGenerator::generate(
-    sf::Vector2u map_grid_size, const sf::IntRect &spawn_cells, const std::vector<sf::Vector2i> &objective_cells
-)
+void UniversityBuildingGenerator::generate( const Scene::SceneData &scene_data, const std::vector<sf::Vector2i> &objective_cells )
 {
-  reset( map_grid_size );
+
+  const auto [map_size_grid, map_size_px] = scene_data.map_size();
+  const sf::FloatRect spawn_px = scene_data.get_spawn_area_bounds();
+  const sf::IntRect spawn_cells{ Utils::Grid::px_to_cell( spawn_px.position ), Utils::Grid::px_to_cell( spawn_px.size ) };
+
+  reset( map_size_grid );
   m_spawn_cells = spawn_cells;
 
   // 0. the scene's own structures: its walls, and the authored rooms everything below leaves alone

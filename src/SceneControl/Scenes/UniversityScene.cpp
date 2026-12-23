@@ -14,10 +14,7 @@
 #include <Components/University/Chest.hpp>
 #include <Components/University/CorridorBlock.hpp>
 #include <Components/University/Lever.hpp>
-#include <Components/University/ObjectiveRoom.hpp>
-#include <Components/University/Room.hpp>
 #include <Components/University/RoomDoor.hpp>
-#include <Components/University/UtilityRoom.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
 #include <Factory/ParticleFactory.hpp>
@@ -28,7 +25,6 @@
 #include <SceneControl/SceneData.hpp>
 #include <SceneControl/Scenes/UniversityScene.hpp>
 #include <Sprites/FloorMesh.hpp>
-#include <Sprites/SpriteSheet.hpp>
 #include <Systems/AnimSystem.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/FootstepSystem.hpp>
@@ -44,7 +40,6 @@
 #include <Systems/Render/PauseOverlaySystem.hpp>
 #include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
-#include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Stores/SystemStore.hpp>
 #include <Systems/Threats/DrKnoxSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
@@ -54,11 +49,7 @@
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
 #include <Utils/Player.hpp>
-#include <Utils/University.hpp>
 #include <Utils/Utils.hpp>
-
-#include <optional>
-#include <unordered_map>
 
 namespace Game::Scene
 {
@@ -94,82 +85,36 @@ void UniversityScene::on_init()
   m_world_tile_sm = Factory::Pathfinding::create_world_tile_grid( m_reg );
   random_level_sys.set_world_tile_sm( m_world_tile_sm );
 
-  // the procedurally generated building: rooms, with corridors (the spawn area among them) in the space between.
-  // Before the navmeshes, so they pick up the blocking walls and closed doors.
-  const auto [map_size_grid, map_size_px] = m_scene_data->map_size();
-  const sf::FloatRect spawn_px = m_scene_data->get_spawn_area_bounds();
-  const sf::IntRect spawn_cells{ Utils::Grid::px_to_cell( spawn_px.position ), Utils::Grid::px_to_cell( spawn_px.size ) };
-  // the authored rooms (e.g. the final room): generation keeps out of them and links each of their doorways in
-  std::vector<sf::Vector2i> objective_cells;
-  for ( const auto &pos : m_scene_data->levelgen_positions( m_scene_data->objective_tile_id() ) )
-  {
-    objective_cells.push_back( Utils::Grid::px_to_cell( pos ) );
-  }
+  auto objective_positions = m_scene_data->levelgen_positions( m_scene_data->objective_tile_id() );
+  const auto objective_cells = std::ranges::to<std::vector>( objective_positions | std::views::transform( Utils::Grid::px_to_cell ) );
+
   auto &building_gen = m_sys.find<Sys::Store::Type::UniversityBuildingGenerator>();
   m_building_sm = std::make_shared<PathFinding::SpatialHashGrid>();
   building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm, m_building_sm );
-  building_gen.generate( map_size_grid, spawn_cells, objective_cells );
+  building_gen.generate( *m_scene_data, objective_cells );
 
   m_sys.find<Sys::Store::Type::WatchmanSystem>().set_university_spawn_positions( *m_scene_data, *m_building_sm );
 
   // darkness, torchlight and the Watchmen's searchlight cones
+  const auto [_, map_size_px] = m_scene_data->map_size();
   Factory::Shader::add_night_static( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_px );
+
   // The visibility mask (Cmp::University::VisibilityMask) is disabled here: the rooms adjoin, so masking alone can't show
   // the parts of a room's walls hidden behind another room's. No mask entity is created, VisibilityMaskRenderSystem isn't
   // updated, and the NightStatic shader isn't given the building grid, so none of it costs a frame.
 
-  auto is_corridor_floor = [&]( sf::Vector2i cell ) { return Utils::University::is_corridor_floor( m_reg, *m_building_sm, cell ); };
-
-  const Sprites::SpriteSheet &room_sheet = Sys::SpriteStore::instance().get( "sprite.university.floor.room.main" );
-  std::unordered_map<entt::entity, std::size_t> room_tiles;
-  // each doorway's room: a doorway between two rooms belongs to the one with the lower id, the one that opened it
-  std::unordered_map<std::size_t, entt::entity> doorway_rooms;
-  for ( auto [room_entt, room_cmp] : m_reg.view<Cmp::University::Room>().each() )
-  {
-    for ( const auto &doorway : room_cmp.doorways )
-    {
-      for ( const sf::Vector2i cell : Utils::Grid::cells( doorway.cells ) )
-      {
-        const std::size_t key = Utils::Grid::cell_index( cell, static_cast<int>( map_size_grid.x ) );
-        auto [it, added] = doorway_rooms.try_emplace( key, room_entt );
-        if ( not added and room_cmp.id < m_reg.get<Cmp::University::Room>( it->second ).id ) it->second = room_entt;
-      }
-    }
-  }
-
-  auto room_floor_entity = m_reg.create();
-  m_reg.emplace<Sprites::FloorMesh>(
-      room_floor_entity,
-      random_level_sys.get_void_sm(),
-      m_scene_data,
-      room_sheet.type(),
-      [&]( sf::Vector2i cell ) { return not is_corridor_floor( cell ) and not building_gen.is_hidden_fill( cell ); },
-      // each room (the authored room too) is floored with one tile throughout, its doorways between rooms included,
-      // picked at random per room
-      [&]( sf::Vector2i cell ) -> std::optional<std::size_t>
-  {
-    entt::entity structure = Utils::University::structure_at( m_reg, *m_building_sm, cell );
-    if ( const auto doorway = doorway_rooms.find( Utils::Grid::cell_index( cell, static_cast<int>( map_size_grid.x ) ) );
-         doorway != doorway_rooms.end() )
-    {
-      structure = doorway->second;
-    }
-    if ( structure == entt::null or not m_reg.any_of<Cmp::University::Room, Cmp::University::ObjectiveRoom>( structure ) ) return std::nullopt;
-    auto [it, added] = room_tiles.try_emplace( structure, 0 );
-    if ( added ) it->second = room_sheet.get_random_texture_index();
-    return it->second;
-  }
+  // floor the main rooms, utility rooms and corridors, each from its own sheet
+  const auto floors = std::to_array<std::pair<Sys::SpriteKey, Sprites::FloorType>>(
+      { { "sprite.university.floor.room.main", Sprites::FloorType::UniversityMainRoom },
+        { "sprite.university.floor.room.utility", Sprites::FloorType::UniversityUtilityRoom },
+        { "sprite.university.floor.corridor", Sprites::FloorType::UniversityCorridor } }
   );
-  m_reg.emplace<Cmp::ZOrderValue>( room_floor_entity, Sprites::FloorMesh::kZOrder );
-  auto corridor_floor_entity = m_reg.create();
-  m_reg.emplace<Sprites::FloorMesh>(
-      corridor_floor_entity,
-      random_level_sys.get_void_sm(),
-      m_scene_data,
-      "sprite.university.floor.corridor",
-      is_corridor_floor
-  );
-  m_reg.emplace<Cmp::ZOrderValue>( corridor_floor_entity, Sprites::FloorMesh::kZOrder );
+  for ( const auto &[sheet_key, type] : floors )
+  {
+    auto floor_entity = m_reg.create();
+    m_reg.emplace<Sprites::FloorMesh>( floor_entity, random_level_sys.get_void_sm(), m_scene_data, sheet_key, type, m_reg, *m_building_sm );
+    m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
+  }
 
   // create navmeshes for pathfinding
   m_generic_npc_navmesh = Factory::Pathfinding::create_npc_navmesh( m_reg );

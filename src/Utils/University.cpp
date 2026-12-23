@@ -41,6 +41,26 @@ entt::entity structure_at( const entt::registry &reg, const PathFinding::Spatial
   return entt::null;
 }
 
+entt::entity floor_structure_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
+{
+  const entt::entity structure = structure_at( reg, building_sm, cell );
+  if ( structure != entt::null ) return structure;
+
+  const auto in_doorway = [&]( const Cmp::University::StructureBase::Doorway &doorway ) { return doorway.cells.contains( cell ); };
+  entt::entity owner = entt::null;
+  for ( const auto &[room_entt, room] : reg.view<Cmp::University::Room>().each() )
+  {
+    if ( not std::ranges::any_of( room.doorways, in_doorway ) ) continue;
+    if ( owner == entt::null or room.id < reg.get<Cmp::University::Room>( owner ).id ) owner = room_entt;
+  }
+  if ( owner != entt::null ) return owner;
+  for ( const auto &[room_entt, room] : reg.view<Cmp::University::ObjectiveRoom>().each() )
+  {
+    if ( std::ranges::any_of( room.doorways, in_doorway ) ) return room_entt;
+  }
+  return entt::null;
+}
+
 bool fades_together( const entt::registry &reg, entt::entity structure )
 {
   return reg.valid( structure ) and reg.all_of<Cmp::University::CorridorBlock>( structure );

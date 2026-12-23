@@ -20,6 +20,12 @@ namespace Game::Utils::University
 //! @return The entity, or entt::null for a wall, a doorway between generated rooms, or empty space.
 [[nodiscard]] entt::entity structure_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
 
+//! @brief The structure whose floor a cell is: structure_at(), but a doorway's cells belong to its room. A doorway
+//!        between two generated rooms (Cmp::University::Room) belongs to the one with the lower id, the one that opened
+//!        it; one of a scene-authored room (Cmp::University::ObjectiveRoom) to that room.
+//! @return The entity, or entt::null for a wall or empty space.
+[[nodiscard]] entt::entity floor_structure_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
+
 //! @brief Whether a structure is shown and hidden together with every other one like it, rather than on its own: the
 //!        corridors fade as one, each room on its own.
 //! @param structure A structure entity, see structure_at().

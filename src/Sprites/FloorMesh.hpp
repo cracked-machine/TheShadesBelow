@@ -7,6 +7,7 @@
 #include <SFML/Graphics/Drawable.hpp>
 #include <SFML/Graphics/Vertex.hpp>
 #include <SFML/System/Vector2.hpp>
+#include <entt/entity/fwd.hpp>
 
 #include <cstddef>
 #include <functional>
@@ -21,6 +22,17 @@ class SpatialHashGrid;
 namespace Game::Sprites
 {
 
+//! @brief Which cells of the university a FloorMesh floors, and how it picks their tiles.
+enum class FloorType {
+  //! @brief The main rooms (every Cmp::University::Room but the utility rooms, and Cmp::University::ObjectiveRoom): one
+  //!        tile throughout each room, its doorways to other rooms included.
+  UniversityMainRoom,
+  //! @brief The utility rooms (Cmp::University::UtilityRoom): one tile throughout each room, as for the main rooms.
+  UniversityUtilityRoom,
+  //! @brief The corridors and the doorways onto them (see Utils::University::is_corridor_floor()): a random tile per cell.
+  UniversityCorridor,
+};
+
 //! @brief The whole floor of a scene as one static mesh, drawn in a single call.
 //! @details Each non-void map cell gets one tile picked at random (honouring `weights`), or as the caller chooses, from a
 //! spritesheets.json sheet. Batching keeps the floor to one z-order queue entry and one draw call, rather than one sprite per cell.
@@ -34,13 +46,19 @@ public:
   //! @param void_sm Cells with anything in this grid are left without floor.
   //! @param scene_data Scene whose map size the floor covers.
   //! @param sheet_key spritesheets.json sheet the floor tiles are picked from, e.g. "sprite.crypt.floor".
-  //! @param include If set, only the cells (in grid cells) it accepts get a tile, e.g. to floor a scene's corridors and
-  //! rooms with different sheets.
-  //! @param tile_for If set, the sheet's sprite index (in [0, sprite count)) for a cell, e.g. one per room; a cell it gives
-  //! none for gets a random tile.
+  FloorMesh( const PathFinding::SpatialHashGrid &void_sm, const Scene::SceneDataSharedPtr &scene_data, const Sys::SpriteKey &sheet_key );
+
+  //! @brief Build the floor mesh for one part of the university building: only the cells of that type get a tile. Walls,
+  //!        hidden fill and empty space get none.
+  //! @param void_sm Cells with anything in this grid are left without floor.
+  //! @param scene_data Scene whose map size the floor covers.
+  //! @param sheet_key spritesheets.json sheet the floor tiles are picked from, e.g. "sprite.university.floor.corridor".
+  //! @param type Which cells are floored, and how their tiles are picked.
+  //! @param reg Registry holding the university's structures.
+  //! @param building_sm The university's building grid, see Utils::University.
   FloorMesh(
-      const PathFinding::SpatialHashGrid &void_sm, const Scene::SceneDataSharedPtr &scene_data, const Sys::SpriteKey &sheet_key,
-      const std::function<bool( sf::Vector2i )> &include = {}, const std::function<std::optional<std::size_t>( sf::Vector2i )> &tile_for = {}
+      const PathFinding::SpatialHashGrid &void_sm, const Scene::SceneDataSharedPtr &scene_data, const Sys::SpriteKey &sheet_key, FloorType type,
+      const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm
   );
 
   //! @brief Remove the floor tile under the given world position, e.g. where a sinkhole opened. No-op if there is none.
@@ -51,6 +69,14 @@ public:
   void draw( sf::RenderTarget &target, sf::RenderStates states ) const override;
 
 private:
+  //! @brief Lay a tile in each non-void map cell for which `gets_tile` is true (every cell, if unset).
+  //! @param tile_for If set, the sheet's sprite index for a cell, e.g. one per room; a cell it gives none for gets a
+  //!        random tile.
+  void build(
+      const PathFinding::SpatialHashGrid &void_sm, const Scene::SceneDataSharedPtr &scene_data, const std::function<bool( sf::Vector2i )> &gets_tile,
+      const std::function<std::optional<std::size_t>( sf::Vector2i )> &sprite_index_at
+  );
+
   //! @brief Six vertices (two triangles) per floor tile, the first being the tile's top-left corner.
   std::vector<sf::Vertex> m_mesh;
   //! @brief spritesheets.json sheet the tiles were picked from; supplies the texture when drawn.

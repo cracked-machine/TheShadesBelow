@@ -19,10 +19,10 @@
 #include <utility>
 #include <vector>
 
-namespace Game::Sprites
-{
-class SpriteSheet;
-}
+// clang-format off
+namespace Game::Sprites { class SpriteSheet; }
+namespace Game::Scene { class SceneData; }
+// clang-format on
 
 namespace Game::Sys::ProcGen
 {
@@ -89,7 +89,7 @@ public:
   //! @param map_grid_size Map size in grid cells.
   //! @param spawn_cells The player spawn area in grid cells; it becomes corridor.
   //! @param objective_cells Interior cells of the scene's authored rooms (levelgen "objective" tiles), in grid cells.
-  void generate( sf::Vector2u map_grid_size, const sf::IntRect &spawn_cells, const std::vector<sf::Vector2i> &objective_cells );
+  void generate( const Scene::SceneData &scene_data, const std::vector<sf::Vector2i> &objective_cells );
 
   //! @brief Whether a cell (grid space) is walled-in fill with walls all round, from the last generate(). It blocks, but has
   //!        no wall or cap sprite of its own, no cap is drawn over it, and the scene gives it no floor: it is left blank.
