@@ -900,7 +900,7 @@ void UniversityBuildingGenerator::wall_leftovers()
   auto is_empty = [&]( sf::Vector2i c ) { return get_cell( c ) == CellKind::EMPTY; };
   for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
   {
-    const bool on_edge = cell.x == 0 or cell.y == 0 or cell.x == m_map_size.x - 1 or cell.y == m_map_size.y - 1;
+    const bool on_edge = ( cell.x == 0 ) or ( cell.y == 0 ) or ( cell.x == m_map_size.x - 1 ) or ( cell.y == m_map_size.y - 1 );
     if ( on_edge and is_empty( cell ) and not outside.at( cell_index( cell ) ) ) flood_fill( cell, m_map_size, outside, is_empty );
   }
   for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
@@ -1255,15 +1255,8 @@ void UniversityBuildingGenerator::build_wall_entities()
     reg().emplace_or_replace<Cmp::University::Wall>( wall_entt );
     reg().emplace_or_replace<Cmp::University::WallCap>( cap_entt );
     add_to_building_grid( wall_entt, cell );
-    // the cap is drawn over the cell above, see Utils::University::has_cap_at(); none over a doorway (the wall below a
-    // door in a room's east or west side), so the door and its gap stay in sight, nor over hidden fill, which is
-    // left blank
-    if ( in_bounds( above ) and ( get_cell( above ) == CellKind::DOOR or is_hidden_fill( above ) ) )
-    {
-      if ( reserved_sm ) reserved_sm->remove( cap_entt, reg().get<Cmp::Position>( cap_entt ) );
-      reg().destroy( cap_entt );
-    }
-    else if ( in_bounds( above ) ) { add_to_building_grid( cap_entt, above ); }
+
+    if ( in_bounds( above ) ) { add_to_building_grid( cap_entt, above ); }
     ++wall_count;
   }
   SPDLOG_DEBUG( "University building: {} wall cells, {} hidden fill cells", wall_count, hidden_count );
