@@ -43,6 +43,14 @@ namespace Game::Utils::University
 //! @return The door entity, or entt::null if there is none or it is open.
 [[nodiscard]] entt::entity closed_room_door_at( const entt::registry &reg, sf::Vector2f px );
 
+//! @brief Whether a cell is inside a corridor (Cmp::University::CorridorBlock).
+[[nodiscard]] bool is_corridor( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
+
+//! @brief Whether a cell is floored as corridor: it is inside a corridor (see is_corridor()), or in a doorway of a room
+//!        (Cmp::University::Room, Cmp::University::ObjectiveRoom) that opens onto a corridor. A doorway between two
+//!        rooms is floored as room.
+[[nodiscard]] bool is_corridor_floor( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
+
 } // namespace Game::Utils::University
 
 #endif // SRC_UTILS_UNIVERSITY_HPP__

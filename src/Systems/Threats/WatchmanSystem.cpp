@@ -2,8 +2,8 @@
 #include <Components/AnimData.hpp>
 #include <Components/Direction.hpp>
 #include <Components/FootStepTimer.hpp>
-#include <Components/Npc/NpcFootstep.hpp>
 #include <Components/Npc/Npc.hpp>
+#include <Components/Npc/NpcFootstep.hpp>
 #include <Components/Npc/Watchman.hpp>
 #include <Components/Npc/WatchmanSearchlight.hpp>
 #include <Components/Particle/WatchmanGunfireParticleSprite.hpp>
@@ -14,10 +14,10 @@
 #include <Components/Persistent/NpcWatchmanGunShotCount.hpp>
 #include <Components/Persistent/NpcWatchmanIdlePause.hpp>
 #include <Components/Persistent/NpcWatchmanIdleWalkMax.hpp>
-#include <Components/Persistent/NpcWatchmanSpottedMemory.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnCooldown.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnInfamy.hpp>
 #include <Components/Persistent/NpcWatchmanSpawnMax.hpp>
+#include <Components/Persistent/NpcWatchmanSpottedMemory.hpp>
 #include <Components/Persistent/NpcWatchmanSweepAmplitude.hpp>
 #include <Components/Persistent/NpcWatchmanSweepSpeed.hpp>
 #include <Components/Player/Character.hpp>
@@ -26,14 +26,19 @@
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
+#include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/UUID.hpp>
+#include <Components/University/Chest.hpp>
+#include <Components/University/Lever.hpp>
+#include <Components/University/RoomDoor.hpp>
+#include <Components/University/UtilityRoom.hpp>
+#include <Components/Village/Path.hpp>
 #include <Components/WeaponDamage.hpp>
 #include <Events/CreateNpcEvent.hpp>
 #include <Events/WeaponHitEvent.hpp>
 #include <Factory/ParticleFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
-#include <SFML/Audio/Sound.hpp>
-#include <SFML/System/Angle.hpp>
+#include <SceneControl/SceneData.hpp>
 #include <Systems/ParticleSystem.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
@@ -41,11 +46,14 @@
 #include <Systems/Threats/WatchmanSystem.hpp>
 #include <Utils/Cardinal.hpp>
 #include <Utils/Constants.hpp>
+#include <Utils/Grid.hpp>
 #include <Utils/Maths.hpp>
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Sight.hpp>
+#include <Utils/University.hpp>
 #include <Utils/Utils.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -53,6 +61,9 @@
 #include <ranges>
 #include <utility>
 #include <vector>
+
+#include <SFML/Audio/Sound.hpp>
+#include <SFML/System/Angle.hpp>
 
 #include <spdlog/spdlog.h>
 
@@ -156,8 +167,7 @@ void WatchmanSystem::update_searchlights( sf::Time dt, const std::vector<sf::Flo
       searchlight_cmp.last_facing_angle = searchlight_cmp.last_spotted_angle;
       searchlight_cmp.spotted_memory_timer -= dt;
       // memory gone: straight back to the idle direction changes, rather than waiting out another full pause
-      searchlight_cmp.idle_direction_timer = searchlight_cmp.spotted_memory_timer > sf::Time::Zero ? sf::Time::Zero
-                                                                                                    : sf::seconds( idle_pause );
+      searchlight_cmp.idle_direction_timer = searchlight_cmp.spotted_memory_timer > sf::Time::Zero ? sf::Time::Zero : sf::seconds( idle_pause );
     }
     else if ( not searchlight_cmp.locked_on_player )
     {
@@ -247,7 +257,7 @@ void WatchmanSystem::update_footstep_tracking( const std::vector<sf::FloatRect> 
     if ( searchlight_cmp.footstep_target != entt::null )
     {
       const auto *target_pos_cmp = reg().valid( searchlight_cmp.footstep_target ) ? reg().try_get<Cmp::Position>( searchlight_cmp.footstep_target )
-                                                                                 : nullptr;
+                                                                                  : nullptr;
       if ( not target_pos_cmp or Utils::Maths::getEuclideanDistance( npc_center, target_pos_cmp->getCenter() ) < Constants::kGridSizePxF.x )
       {
         searchlight_cmp.footstep_target = entt::null;
@@ -263,8 +273,7 @@ void WatchmanSystem::update_footstep_tracking( const std::vector<sf::FloatRect> 
       const sf::Time created = m_elapsed - timer_cmp.m_elapsed;
       if ( created <= freshest_time ) continue;
       const sf::Vector2f footstep_center = footstep_pos_cmp.getCenter();
-      if ( not Utils::Maths::is_point_in_cone( npc_center, searchlight_cmp.cone_direction, cone_half_angle, cone_length, footstep_center ) )
-        continue;
+      if ( not Utils::Maths::is_point_in_cone( npc_center, searchlight_cmp.cone_direction, cone_half_angle, cone_length, footstep_center ) ) continue;
       if ( is_sight_blocked( sight_blockers, npc_center, footstep_center ) ) continue;
       freshest = footstep_entt;
       freshest_time = created;
@@ -289,8 +298,13 @@ void WatchmanSystem::update_gunfire( sf::Time dt )
   for ( auto [npc_entt, npc_cmp, npc_pos_cmp, npc_uuid_cmp, searchlight_cmp] :
         reg().view<Cmp::Npc::Watchman, Cmp::Position, Cmp::UUID, Cmp::Npc::WatchmanSearchlight>().each() )
   {
-    const bool player_in_cone = Utils::Maths::is_point_in_cone( npc_pos_cmp.getCenter(), searchlight_cmp.cone_direction, cone_half_angle, cone_length,
-                                                                player_center );
+    const bool player_in_cone = Utils::Maths::is_point_in_cone(
+        npc_pos_cmp.getCenter(),
+        searchlight_cmp.cone_direction,
+        cone_half_angle,
+        cone_length,
+        player_center
+    );
     const bool has_clear_shot = player_in_cone and has_line_of_sight( npc_pos_cmp.getCenter(), player_center );
 
     // Detection/pursuit works through obstacles, but cocking/firing requires an actual clear shot —
@@ -423,6 +437,59 @@ void WatchmanSystem::spawn_watchman()
   }
 }
 
+void WatchmanSystem::set_graveyard_spawn_positions( const Scene::SceneData &scene_data )
+{
+  m_path_positions = scene_data.levelgen_positions( scene_data.path_tile_id() );
+}
+
+void WatchmanSystem::set_village_spawn_positions()
+{
+  m_path_positions.clear();
+  for ( auto [path_entt, pos_cmp] : reg().view<Cmp::Village::Path, Cmp::Position>().each() )
+  {
+    m_path_positions.push_back( pos_cmp.position );
+  }
+}
+
+void WatchmanSystem::set_university_spawn_positions( const Scene::SceneData &scene_data, const PathFinding::SpatialHashGrid &spatial_map )
+{
+  m_path_positions.clear();
+
+  const auto [map_size_grid, map_size_px] = scene_data.map_size();
+  const sf::FloatRect spawn_px = scene_data.get_spawn_area_bounds();
+  const sf::IntRect spawn_cells{ Utils::Grid::px_to_cell( spawn_px.position ), Utils::Grid::px_to_cell( spawn_px.size ) };
+
+  // Watchmen spawn in the corridors and main rooms (not the utility rooms), but not in or right around the spawn area, so none
+  // appears on top of the arriving player, nor in the authored rooms, which they never enter. One shut in a room knocks
+  // its door down when it picks up the player's trail (see UniversityRoomDoorSystem)
+  const sf::IntRect spawn_clear{ spawn_cells.position - sf::Vector2i{ 1, 1 }, spawn_cells.size + sf::Vector2i{ 2, 2 } };
+
+  for ( const sf::Vector2i cell : Utils::Grid::cells( map_size_grid ) )
+  {
+    const entt::entity structure = Utils::University::structure_at( reg(), spatial_map, cell );
+    if ( structure == entt::null or spawn_clear.contains( cell ) or Utils::University::is_objective_at( reg(), spatial_map, cell ) or
+         reg().all_of<Cmp::University::UtilityRoom>( structure ) )
+    {
+      continue;
+    }
+    m_path_positions.push_back( Utils::Grid::cell_to_px( cell ) );
+  }
+
+  // nor on top of a lever, chest or room door
+  for ( auto [lever_entt, lever_cmp, lever_pos_cmp] : reg().view<Cmp::University::Lever, Cmp::Position>().each() )
+  {
+    std::erase( m_path_positions, lever_pos_cmp.position );
+  }
+  for ( auto [chest_entt, chest_cmp, chest_pos_cmp] : reg().view<Cmp::University::Chest, Cmp::Position>().each() )
+  {
+    std::erase( m_path_positions, chest_pos_cmp.position );
+  }
+  for ( auto [door_entt, door_cmp, door_pos_cmp] : reg().view<Cmp::University::RoomDoor, Cmp::Position>().each() )
+  {
+    std::erase( m_path_positions, door_pos_cmp.position );
+  }
+}
+
 void WatchmanSystem::spawn_max_watchmen()
 {
   const auto max_spawn_limit = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSpawnMax>( reg() ).get_value();
@@ -440,8 +507,16 @@ void WatchmanSystem::fire_gun( Cmp::Position &npc_pos_cmp, Cmp::UUID &npc_uuid_c
 {
   if ( not Utils::is_visible_in_view( Sys::RenderSystem::get_world_view(), npc_pos_cmp ) ) return;
   const auto shot_count = Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanGunShotCount>( reg() ).get_value();
-  Factory::Particle::add_watchman_gunfire_ps( m_reg, "watchman.gun.particle.shot", 5.0, 100.f, npc_uuid_cmp, npc_pos_cmp.getCenter(), 50000,
-                                              shot_count );
+  Factory::Particle::add_watchman_gunfire_ps(
+      m_reg,
+      "watchman.gun.particle.shot",
+      5.0,
+      100.f,
+      npc_uuid_cmp,
+      npc_pos_cmp.getCenter(),
+      50000,
+      shot_count
+  );
   if ( m_sound_bank.get_effect( "shotgun_fire" ).getStatus() != sf::Sound::Status::Playing ) m_sound_bank.get_effect( "shotgun_fire" ).play();
 }
 
@@ -472,7 +547,8 @@ void WatchmanSystem::check_gunfire_player_collision()
 
     // PlayerSystem applies the watchman's projectile action, the damage cooldown and death
     get_systems_event_queue().trigger(
-        Events::WeaponHitEvent( player_entt, Cmp::WeaponDamage::kGunKey, player_pos_cmp.getCenter() - *emitter_pos, "npc.nightwatchman" ) );
+        Events::WeaponHitEvent( player_entt, Cmp::WeaponDamage::kGunKey, player_pos_cmp.getCenter() - *emitter_pos, "npc.nightwatchman" )
+    );
   }
 }
 

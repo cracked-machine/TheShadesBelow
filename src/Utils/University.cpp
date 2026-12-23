@@ -36,11 +36,7 @@ entt::entity structure_at( const entt::registry &reg, const PathFinding::Spatial
   const Cmp::Position pos( Grid::cell_to_px( cell ), Constants::kGridSizePxF );
   for ( const entt::entity e : building_sm.bucket_at( pos ) )
   {
-    if ( reg.valid( e ) and
-         reg.any_of<Cmp::University::CorridorBlock, Cmp::University::Room, Cmp::University::ObjectiveRoom>( e ) )
-    {
-      return e;
-    }
+    if ( reg.valid( e ) and reg.any_of<Cmp::University::CorridorBlock, Cmp::University::Room, Cmp::University::ObjectiveRoom>( e ) ) { return e; }
   }
   return entt::null;
 }
@@ -63,11 +59,7 @@ bool is_scene_wall_at( const entt::registry &reg, const PathFinding::SpatialHash
 bool is_doorway_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
 {
   if ( structure_at( reg, building_sm, cell ) != entt::null ) return false;
-  return not any_at(
-      building_sm,
-      cell,
-      [&]( entt::entity e ) { return reg.valid( e ) and reg.any_of<Cmp::University::Wall, Cmp::Wall>( e ); }
-  );
+  return not any_at( building_sm, cell, [&]( entt::entity e ) { return reg.valid( e ) and reg.any_of<Cmp::University::Wall, Cmp::Wall>( e ); } );
 }
 
 bool is_objective_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
@@ -89,6 +81,29 @@ entt::entity closed_room_door_at( const entt::registry &reg, sf::Vector2f px )
     if ( not door_cmp.open and Grid::px_to_cell( door_pos_cmp.position ) == cell ) return door_entt;
   }
   return entt::null;
+}
+
+bool is_corridor( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
+{
+  const entt::entity structure = structure_at( reg, building_sm, cell );
+  return structure != entt::null and reg.all_of<Cmp::University::CorridorBlock>( structure );
+}
+
+bool is_corridor_floor( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
+{
+  if ( is_corridor( reg, building_sm, cell ) ) return true;
+
+  const auto onto_corridor = [&]( const Cmp::University::StructureBase::Doorway &doorway )
+  { return doorway.cells.contains( cell ) and is_corridor( reg, building_sm, cell + doorway.outward ); };
+  for ( const auto &[room_entt, room] : reg.view<Cmp::University::Room>().each() )
+  {
+    if ( std::ranges::any_of( room.doorways, onto_corridor ) ) return true;
+  }
+  for ( const auto &[room_entt, room] : reg.view<Cmp::University::ObjectiveRoom>().each() )
+  {
+    if ( std::ranges::any_of( room.doorways, onto_corridor ) ) return true;
+  }
+  return false;
 }
 
 } // namespace Game::Utils::University

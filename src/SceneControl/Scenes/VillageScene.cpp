@@ -124,6 +124,7 @@ void VillageScene::on_init()
   auto &building_gen = m_sys.find<Sys::Store::Type::VillageBuildingGenerator>();
   building_gen.init( m_reserved_sm, m_item_sm, m_world_tile_sm );
   building_gen.generate( map_size_grid );
+
   // the far-right building is the university: Dr Knox flees there (see DrKnoxSystem). Before the pathways, which route
   // around its sign.
   building_gen.mark_university( map_size_grid );
@@ -145,6 +146,8 @@ void VillageScene::on_init()
   auto &path_gen = m_sys.find<Sys::Store::Type::VillagePathwayGenerator>();
   path_gen.init( m_reserved_sm, m_item_sm );
   path_gen.generate( map_size_grid );
+
+  m_sys.find<Sys::Store::Type::WatchmanSystem>().set_village_spawn_positions();
 
   // furniture inside the buildings and props over the open ground. After the pathways (the props keep clear of them),
   // before the navmeshes (which pick up the blocking cells) and the signposts (which avoid the props).
@@ -178,6 +181,7 @@ void VillageScene::on_init()
 void VillageScene::on_enter()
 {
   SPDLOG_DEBUG( "Entering {}", get_name() );
+  m_sys.find<Sys::Store::Type::WatchmanSystem>().set_village_spawn_positions();
   reinit_system_spatial_maps();
 
   auto &persistent_sys = m_sys.find<Sys::Store::Type::PersistSystem>();
@@ -198,7 +202,8 @@ void VillageScene::on_enter()
   if ( m_just_spawned )
   {
     Sys::BaseSystem::get_systems_event_queue().trigger(
-        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position ) );
+        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position )
+    );
     const auto &player_pos = Utils::Player::get_position( m_reg );
     SPDLOG_INFO( "Player entered village at position ({}, {})", player_pos.position.x, player_pos.position.y );
     m_just_spawned = false;
@@ -226,7 +231,8 @@ void VillageScene::on_enter()
   // the village knows the player: full infamy, and every Watchman already out on the paths.
   // After the player is placed, so the spawns avoid the player's cell.
   Utils::Player::get_stats( m_reg ).apply(
-      Cmp::BaseAction( Cmp::Stats::Health{}, Cmp::Stats::Fear{}, Cmp::Stats::Despair{}, Cmp::Stats::Infamy{ 100 }, {}, {} ) );
+      Cmp::BaseAction( Cmp::Stats::Health{}, Cmp::Stats::Fear{}, Cmp::Stats::Despair{}, Cmp::Stats::Infamy{ 100 }, {}, {} )
+  );
   m_sys.find<Sys::Store::Type::WatchmanSystem>().spawn_max_watchmen();
 
   // prevent the player from wandering off before the scene has loaded
@@ -288,8 +294,8 @@ void VillageScene::do_update( sf::Time dt )
 
   // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
   PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused ) );
-  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second,
-                                                                            Sys::RenderGameSystem::CameraBounds::ClampToMap ) );
+  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>()
+                .update_camera( world_dt, m_scene_data->map_size().second, Sys::RenderGameSystem::CameraBounds::ClampToMap ) );
   PROFILED( m_sys.find<Sys::Store::Type::VisibilityMaskRenderSystem>().update( world_dt ) );
   PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt ) );
   // HUD, tooltip, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
@@ -300,31 +306,37 @@ void VillageScene::reinit_system_spatial_maps()
 {
   m_sys.find<Sys::Store::Type::NpcSystem>().init(
       Factory::Npc::NavGrids{
-          .blocked = m_generic_npc_navmesh, .open = m_open_navmesh, .plant_permeable = m_ghost_navmesh, .paths_only = m_watchman_navmesh },
-      m_reserved_sm, m_loot_sm, m_item_sm );
+          .blocked = m_generic_npc_navmesh,
+          .open = m_open_navmesh,
+          .plant_permeable = m_ghost_navmesh,
+          .paths_only = m_watchman_navmesh
+      },
+      m_reserved_sm,
+      m_loot_sm,
+      m_item_sm
+  );
   // Watchmen spawn on the village paths
-  std::vector<sf::Vector2f> path_positions;
-  for ( auto [path_entt, pos_cmp] : m_reg.view<Cmp::Village::Path, Cmp::Position>().each() )
-  {
-    path_positions.push_back( pos_cmp.position );
-  }
-  m_sys.find<Sys::Store::Type::WatchmanSystem>().init( std::move( path_positions ), m_item_sm, m_hazard_sm );
+
+  m_sys.find<Sys::Store::Type::WatchmanSystem>().init( m_item_sm, m_hazard_sm );
   m_sys.find<Sys::Store::Type::DrKnoxSystem>().init( m_generic_npc_navmesh, m_watchman_navmesh );
   m_sys.find<Sys::Store::Type::VillageSignpostSystem>().init( m_generic_npc_navmesh, m_ghost_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm );
-  m_sys.find<Sys::Store::Type::VillageHorseSystem>().init( m_generic_npc_navmesh, m_ghost_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm,
-                                                           m_world_tile_sm );
-  m_sys.find<Sys::Store::Type::VillageStorageSystem>().init( m_generic_npc_navmesh, m_ghost_navmesh, m_player_navmesh, m_watchman_navmesh,
-                                                             m_reserved_sm, m_loot_sm );
+  m_sys.find<Sys::Store::Type::VillageHorseSystem>()
+      .init( m_generic_npc_navmesh, m_ghost_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_world_tile_sm );
+  m_sys.find<Sys::Store::Type::VillageStorageSystem>()
+      .init( m_generic_npc_navmesh, m_ghost_navmesh, m_player_navmesh, m_watchman_navmesh, m_reserved_sm, m_loot_sm );
   // this scene's own grids for shovel melee and pot smashing, otherwise ActionSystem keeps reading the previous scene's
   m_sys.find<Sys::Store::Type::ActionSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm );
   m_sys.find<Sys::Store::Type::LootSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm, m_loot_sm, m_item_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, m_ghost_navmesh, m_loot_sm );
-  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
-                                                        m_ghost_navmesh );
+  m_sys.find<Sys::Store::Type::InventorySystem>()
+      .init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, m_hazard_sm );
 }
 
-entt::registry &VillageScene::registry() { return m_reg; }
+entt::registry &VillageScene::registry()
+{
+  return m_reg;
+}
 
 } // namespace Game::Scene

@@ -272,6 +272,8 @@ void GraveyardScene::on_init()
   m_open_navmesh = Factory::Pathfinding::create_open_navmesh( m_reg );
   m_loot_sm = Factory::Pathfinding::create_loot_grid( m_reg );
 
+  m_sys.find<Sys::Store::Type::WatchmanSystem>().set_graveyard_spawn_positions( *m_scene_data );
+
   // spatial index for RenderGameSystem's Cmp::Position z-order pass - kept up to date by a periodic
   // rebuild in do_update() rather than precise per-mutation sync, see kRenderPositionGridRebuildInterval
   m_render_position_sm = Factory::Pathfinding::create_render_position_grid( m_reg );
@@ -330,7 +332,8 @@ void GraveyardScene::on_enter()
   else if ( m_just_spawned )
   {
     Sys::BaseSystem::get_systems_event_queue().trigger(
-        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position ) );
+        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position )
+    );
     SPDLOG_INFO( "Player entered graveyard at position ({}, {})", player_pos.position.x, player_pos.position.y );
     m_just_spawned = false;
   }
@@ -427,16 +430,19 @@ void GraveyardScene::do_update( sf::Time dt )
     PROFILED( m_sys.find<Sys::Store::Type::CartHorseSystem>().update( dt ) );
 
     // embers arc over obstacles rather than colliding with them
-    auto excludes = { std::string( "graveyard.plant.particle.flame" ), std::string( Cmp::Particle::NoteParticleSprite::kPlayerNotesTag ),
-                      std::string( Cmp::Particle::EmberParticleSprite::kPlantTag ) };
+    auto excludes = {
+        std::string( "graveyard.plant.particle.flame" ),
+        std::string( Cmp::Particle::NoteParticleSprite::kPlayerNotesTag ),
+        std::string( Cmp::Particle::EmberParticleSprite::kPlantTag )
+    };
     m_sys.find<Sys::Store::Type::ParticleSystem>().check_collsion( excludes );
     PROFILED( m_sys.find<Sys::Store::Type::ParticleSystem>().update( dt ) );
   }
 
   // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
   PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused ) );
-  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second,
-                                                                            Sys::RenderGameSystem::CameraBounds::ClampToMap ) );
+  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>()
+                .update_camera( world_dt, m_scene_data->map_size().second, Sys::RenderGameSystem::CameraBounds::ClampToMap ) );
   // pass the static render grid, otherwise ZOrderQueue::queue_positioned() scans every positioned entity each frame
   PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt, m_render_position_sm ) );
   // HUD, shop, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
@@ -446,33 +452,39 @@ void GraveyardScene::do_update( sf::Time dt )
 void GraveyardScene::reinit_system_spatial_maps()
 {
   m_sys.find<Sys::Store::Type::NpcSystem>().init(
-      Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh, .plant_permeable = m_ghost_navmesh }, m_reserved_sm,
-      m_loot_sm, m_item_sm );
+      Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh, .plant_permeable = m_ghost_navmesh },
+      m_reserved_sm,
+      m_loot_sm,
+      m_item_sm
+  );
   m_sys.find<Sys::Store::Type::WispSystem>().init( m_open_navmesh );
-  m_sys.find<Sys::Store::Type::BombSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm, m_world_tile_sm,
-                                                   m_hazard_sm );
+  m_sys.find<Sys::Store::Type::BombSystem>()
+      .init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm, m_world_tile_sm, m_hazard_sm );
   m_sys.find<Sys::Store::Type::ActionSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm );
-  m_sys.find<Sys::Store::Type::PlantSystem>().init( m_reserved_sm, m_world_tile_sm, m_item_sm, m_hazard_sm, m_generic_npc_navmesh, m_player_navmesh,
-                                                    m_ghost_navmesh, m_loot_sm );
+  m_sys.find<Sys::Store::Type::PlantSystem>()
+      .init( m_reserved_sm, m_world_tile_sm, m_item_sm, m_hazard_sm, m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_loot_sm );
   m_sys.find<Sys::Store::Type::LootSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm, m_loot_sm, m_item_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, m_ghost_navmesh, m_loot_sm );
-  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
-                                                        m_ghost_navmesh );
+  m_sys.find<Sys::Store::Type::InventorySystem>()
+      .init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
-  m_sys.find<Sys::Store::Type::WormholeSystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_world_tile_sm, m_item_sm, m_hazard_sm, m_ghost_navmesh,
-                                                       m_open_navmesh );
+  m_sys.find<Sys::Store::Type::WormholeSystem>()
+      .init( m_generic_npc_navmesh, m_reserved_sm, m_world_tile_sm, m_item_sm, m_hazard_sm, m_ghost_navmesh, m_open_navmesh );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, m_hazard_sm );
-  m_sys.find<Sys::Store::Type::WatchmanSystem>().init( m_scene_data->levelgen_positions( m_scene_data->path_tile_id() ), m_item_sm, m_hazard_sm );
-  m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().init( m_reserved_sm, m_generic_npc_navmesh, m_world_tile_sm, m_loot_sm, m_item_sm,
-                                                             m_hazard_sm );
-  m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().init( m_reserved_sm, m_generic_npc_navmesh, m_world_tile_sm, m_loot_sm, m_item_sm,
-                                                               m_hazard_sm );
+  m_sys.find<Sys::Store::Type::WatchmanSystem>().init( m_item_sm, m_hazard_sm );
+  m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>()
+      .init( m_reserved_sm, m_generic_npc_navmesh, m_world_tile_sm, m_loot_sm, m_item_sm, m_hazard_sm );
+  m_sys.find<Sys::Store::Type::CorruptionHazardSystem>()
+      .init( m_reserved_sm, m_generic_npc_navmesh, m_world_tile_sm, m_loot_sm, m_item_sm, m_hazard_sm );
   // the hazard systems are shared with the crypt: restore the graveyard rules and re-index this registry's cells
   m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().configure( {} );
   m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().configure( {} );
   m_sys.find<Sys::Store::Type::GraveDampSystem>().init( m_world_tile_sm );
 }
 
-entt::registry &GraveyardScene::registry() { return m_reg; }
+entt::registry &GraveyardScene::registry()
+{
+  return m_reg;
+}
 
 } // namespace Game::Scene

@@ -3,13 +3,13 @@
 
 #include <Components/UUID.hpp>
 #include <PathFinding/SmartPointers.hpp>
+#include <SceneControl/SmartPointers.hpp>
 #include <Systems/BaseSystem.hpp>
 
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Time.hpp>
 #include <SFML/System/Vector2.hpp>
 
-#include <utility>
 #include <vector>
 
 // clang-format off
@@ -35,10 +35,8 @@ public:
   //! village paths or university floor.
   //! @param item_sm Ground world items (see Scene::m_item_sm).
   //! @param hazard_sm Sinkhole/corruption cells (see Scene::m_hazard_sm).
-  void init( std::vector<sf::Vector2f> path_positions, const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr,
-             const PathFinding::SpatialHashGridSharedPtr &hazard_sm = nullptr )
+  void init( const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr, const PathFinding::SpatialHashGridSharedPtr &hazard_sm = nullptr )
   {
-    m_path_positions = std::move( path_positions );
     m_item_sm = item_sm;
     m_hazard_sm = hazard_sm;
   }
@@ -46,6 +44,21 @@ public:
   //! @brief Rate-limit and trigger Watchman NPC spawning in the graveyard scene
   //! @param dt Delta time since last update call
   void update( sf::Time dt );
+
+  //! @brief Set the Watchman spawn cells to the graveyard's levelgen 'path' cells.
+  //! @param scene_data The graveyard scene data, holding the levelgen path positions.
+  void set_graveyard_spawn_positions( const Scene::SceneData &scene_data );
+
+  //! @brief Set the Watchman spawn cells to the village's Cmp::Village::Path cells.
+  //! Call after the pathways are generated.
+  void set_village_spawn_positions();
+
+  //! @brief Set the Watchman spawn cells to the university's corridor and main room floor, excluding the utility rooms,
+  //! the authored (objective) rooms, the cells in and around the spawn area, and any lever, chest or room door.
+  //! Call after the building is generated and its levers, chests and doors are placed.
+  //! @param scene_data The university scene data, for the map size and spawn area.
+  //! @param spatial_map The building's structure grid, see Utils::University::structure_at().
+  void set_university_spawn_positions( const Scene::SceneData &scene_data, const PathFinding::SpatialHashGrid &spatial_map );
 
   //! @brief Spawn Watchmen at once, ignoring the spawn cooldown, until Cmp::Persist::NpcWatchmanSpawnMax are present.
   //! Spawning still needs the player's infamy to reach Cmp::Persist::NpcWatchmanSpawnInfamy, and a free spawn cell.

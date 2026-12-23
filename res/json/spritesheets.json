@@ -1142,11 +1142,24 @@
         }
       }
     },
-    "sprite.university.floor.room": {
+    "sprite.university.floor.room.main": {
       "spritesheet": {
-        "displayname": "sprite.university.floor.room",
+        "displayname": "sprite.university.floor.room.main",
         "texture_path": "res/textures/universityfloor.png",
         "sprite_indices": [0, 1, 2, 3],
+        "framerate": 0,
+        "indices_per_sequence": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.university.floor.room.utility": {
+      "spritesheet": {
+        "displayname": "sprite.university.floor.room.utility",
+        "texture_path": "res/textures/universityfloor.png",
+        "sprite_indices": [8, 9, 10, 11],
         "framerate": 0,
         "indices_per_sequence": 1,
         "grid_size": {

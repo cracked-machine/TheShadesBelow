@@ -7,8 +7,6 @@
 #include <SFML/System/Time.hpp>
 #include <SFML/System/Vector2.hpp>
 
-#include <vector>
-
 // clang-format off
 namespace Game::Sys { class Store; }
 namespace Game::Audio { class SoundBank; }
@@ -63,10 +61,6 @@ protected:
 private:
   //! @brief Re-wires the scene's navmeshes into the systems that depend on them
   void reinit_navmesh();
-
-  //! @brief Cells (pixels) Watchmen may spawn on: corridor and room floor away from the spawn area.
-  //! Set by on_init().
-  std::vector<sf::Vector2f> m_watchman_spawn_positions;
 
   //! @brief Watchman navmesh: the building floor minus the authored rooms, so Watchmen never enter them. Set by on_init().
   PathFinding::SpatialHashGridSharedPtr m_watchman_navmesh;
