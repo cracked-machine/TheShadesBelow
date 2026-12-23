@@ -6,22 +6,25 @@
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
 
+#include <array>
 #include <cstddef>
 #include <vector>
 
 namespace Game::Sys::ProcGen
 {
 
-//! @brief Picks which university rooms get a lever or chest (a "target"), and routes lines on the floor from the central
-//!        door to them. The rooms are split into up to kMaxGroups groups, each with a main path that its rooms branch off.
+//! @brief Routes lines on the floor from the central door to the university rooms' levers and chests ("targets"). The
+//!        targets come in up to kMaxGroups groups, given by the caller (one per main room type), each with a main path
+//!        that its targets branch off.
 //! @details Works on a grid of half cells ("lanes"), so lines can run side by side along a corridor. Lines of different
 //!          groups never overlap or cross; those of one group form a tree, starting at the door.
-//!          1. Each group gets a room as its centre, chosen as a set to be far from each other and from the door, and a main
+//!          1. Each group gets one of its targets as its centre, chosen as a set to be far from each other and from the door, and a main
 //!             path to it. The main paths are added one by one with an augmenting path search (max flow with one line per
 //!             lane), which may re-route those already placed to make space but never drops one. Each is then re-routed
 //!             with the others fixed, to straighten it and keep it out from under wall caps.
-//!          2. The groups take turns to add the room nearest their centre, so they grow outwards and stay even. Each room
-//!             gets a branch of its own straight off the main path: branches never share a lane or lead off each other.
+//!          2. The groups take turns to add their own target nearest their centre, so they grow outwards and stay even.
+//!             Each target gets a branch of its own straight off its group's main path: branches never share a lane or
+//!             lead off each other.
 class UniversityLeverRouter
 {
 public:
@@ -40,8 +43,11 @@ public:
     sf::Vector2i outward;
   };
 
-  //! @brief How many groups the rooms are split into, if there is space for their lines.
+  //! @brief How many groups of targets there can be.
   static constexpr std::size_t kMaxGroups{ 3 };
+
+  //! @brief Possible target cells per group, in order of preference, at most one per room.
+  using Candidates = std::array<std::vector<sf::Vector2i>, kMaxGroups>;
 
   //! @brief An unbroken stretch of line.
   struct Line
@@ -62,9 +68,11 @@ public:
     Line line;
   };
 
-  //! @brief Rooms that share a main path.
+  //! @brief Targets that share a main path.
   struct Group
   {
+    //! @brief The group's index in the Candidates given to route().
+    std::size_t index{ 0 };
     //! @brief The line that leads to more than one of the group's targets, starting at the door. Every branch starts on
     //!        it, each at a different lane. Empty if the group has one target.
     std::vector<Line> main_path;
@@ -75,11 +83,11 @@ public:
   //! @brief Construct a new UniversityLeverRouter object
   explicit UniversityLeverRouter( Map map );
 
-  //! @brief Choose targets and route their lines.
-  //! @param candidates Possible target cells in order of preference, at most one per room.
-  //! @param count How many targets to choose.
-  //! @return The groups, each with at least one target; fewer than `count` targets in all if no more fit.
-  [[nodiscard]] std::vector<Group> route( const std::vector<sf::Vector2i> &candidates, std::size_t count );
+  //! @brief Route a line to every candidate that fits.
+  //! @param candidates The possible target cells of each group.
+  //! @return The groups with at least one target, in index order; a group whose main path doesn't fit is left out, and
+  //!         a candidate no line reaches has no branch.
+  [[nodiscard]] std::vector<Group> route( const Candidates &candidates );
 
 private:
   //! @brief A line from the door to a group's centre: its first target.
@@ -110,11 +118,15 @@ private:
   //! @brief How many times every line is straightened, as moving one can free up space for another.
   static constexpr int kStraightenPasses{ 3 };
 
-  //! @brief Start the groups: choose up to `count` centres and route lines that don't overlap to them.
-  void add_main_paths( const std::vector<sf::Vector2i> &candidates, std::size_t count );
+  //! @brief Start the groups: choose a centre for each non-empty group (as many as the door has room for) and route lines
+  //!        that don't overlap to them.
+  void add_main_paths( const Candidates &candidates );
 
-  //! @brief Grow the groups outwards from their centres to `count` targets in all, or as many as fit.
-  void add_branches( const std::vector<sf::Vector2i> &candidates, std::size_t count );
+  //! @brief Grow the groups outwards from their centres to all their candidates, or as many as fit.
+  void add_branches( const Candidates &candidates );
+
+  //! @brief The group whose candidate is at `cell`, or kNone.
+  [[nodiscard]] int group_of( sf::Vector2i cell ) const { return m_cell_group.at( cell_index( cell ) ); }
 
   //! @brief Add a line from the door to `target`, re-routing the others as needed.
   //! @return false if it doesn't fit; the lines are then unchanged.
@@ -169,8 +181,10 @@ private:
   std::vector<bool> m_joinable;
   //! @brief Per cell: whether it is a chosen target.
   std::vector<bool> m_is_target;
-  //! @brief Per group: its targets, starting with its centre.
-  std::vector<std::vector<sf::Vector2i>> m_targets;
+  //! @brief Per group index: its targets, starting with its centre; empty for a group without a main path.
+  std::array<std::vector<sf::Vector2i>, kMaxGroups> m_targets;
+  //! @brief Per cell: the index of the group it is a candidate of, or kNone.
+  std::vector<int> m_cell_group;
 };
 
 } // namespace Game::Sys::ProcGen

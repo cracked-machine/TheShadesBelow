@@ -22,6 +22,7 @@
 #include <Utils/Npc.hpp>
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
+#include <Utils/University.hpp>
 #include <Utils/Utils.hpp>
 
 #include <algorithm>
@@ -196,6 +197,14 @@ PathfindResult pathfind_toward( entt::registry &reg, PathFinding::SpatialHashGri
   auto candidate_lerp_pos = Cmp::LerpPosition( next_position, npc_lerp_speed_cmp->speed );
   auto distance_to_target = next_position - npc_pos_cmp->position;
   if ( distance_to_target == sf::Vector2f( 0.0f, 0.0f ) ) return PathfindResult::Blocked;
+
+  // a closed university room door on the way (the Watchman navmesh routes through them): stop, facing it, so
+  // Sys::UniversityRoomDoorSystem sees the NPC knocking on it
+  if ( any_next_cell( [&]( const Cmp::Position &cell ) { return Utils::University::closed_room_door_at( reg, cell.position ) != entt::null; } ) )
+  {
+    reg.emplace_or_replace<Cmp::Direction>( npc_entity, Cmp::Direction( distance_to_target.normalized() ) );
+    return PathfindResult::Blocked;
+  }
 
   // prevent NPC warping via another NPCs pathfinding
   const bool too_far = std::abs( distance_to_target.x ) >= Constants::kGridSizePxF.x * 1.5f or

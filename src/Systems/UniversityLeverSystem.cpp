@@ -6,9 +6,9 @@
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/University/Chest.hpp>
-#include <Components/University/Door.hpp>
 #include <Components/University/Lever.hpp>
 #include <Components/University/LeverPath.hpp>
+#include <Components/University/ObjectiveDoor.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/CreateItemEvent.hpp>
 #include <Events/PlayerActionEvent.hpp>
@@ -58,7 +58,7 @@ void UniversityLeverSystem::on_player_action( const Events::PlayerActionEvent &e
 
 void UniversityLeverSystem::try_door()
 {
-  for ( auto [door_entt, door_cmp, door_pos_cmp] : reg().view<Cmp::University::Door, Cmp::Position>().each() )
+  for ( auto [door_entt, door_cmp, door_pos_cmp] : reg().view<Cmp::University::ObjectiveDoor, Cmp::Position>().each() )
   {
     if ( not door_cmp.central or not Utils::Player::is_player_facing( reg(), door_pos_cmp ) ) continue;
     if ( const auto [_, inventory_type, _] = Utils::Player::get_inventory( reg() ); inventory_type == "item.theatrekey" )
@@ -149,12 +149,12 @@ entt::entity UniversityLeverSystem::selected_path_nearby()
 void UniversityLeverSystem::open_doors()
 {
   // copied: opening a door removes the component being viewed
-  const auto door_view = reg().view<Cmp::University::Door>();
+  const auto door_view = reg().view<Cmp::University::ObjectiveDoor>();
   const std::vector<entt::entity> doors( door_view.begin(), door_view.end() );
   for ( const auto door_entt : doors )
   {
     clear_tile( door_entt );
-    reg().remove<Cmp::University::Door>( door_entt );
+    reg().remove<Cmp::University::ObjectiveDoor>( door_entt );
   }
   SPDLOG_INFO( "University doors opened: {} cells", doors.size() );
 }

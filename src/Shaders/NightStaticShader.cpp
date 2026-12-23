@@ -53,7 +53,7 @@ const sf::Glsl::Vec4 COOL_WHITE{ 0.8f, 0.85f, 1.0f, 1.0f };
 const sf::Time kGhostGraveFadeIn = sf::seconds( 1.5f );
 
 //! @brief How visible a Watchman's searchlight is, given where the Watchman stands: a Watchman inside a village building
-//! or any university region (a room, or the corridors and antechambers) is only lit while the visibility mask shows that
+//! or any university region (a room, or the corridors) is only lit while the visibility mask shows that
 //! building/region, fading with the mask. Watchmen outside village buildings or in university doorways are always fully visible.
 //! @param reg The entt registry
 //! @param npc_centre The Watchman's centre, in world pixels

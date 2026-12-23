@@ -37,6 +37,8 @@
     { "name": "crypt_room_shuffle", "path": "res/audio/crypt_room_shuffle.wav" },
     { "name": "damage_player", "path": "res/audio/damage_player.wav" },
     { "name": "digging_earth", "path": "res/audio/digging_plant.mp3" },
+    { "name": "door_banging", "path": "res/audio/door_banging.mp3" },
+    { "name": "door_breaking", "path": "res/audio/door_breaking.mp3" },
     { "name": "draw_bow", "path": "res/audio/draw_bow.mp3" },
     { "name": "drinking", "path": "res/audio/drinking.mp3" },
     { "name": "drinking_end", "path": "res/audio/drinking_end.mp3" },

@@ -12,7 +12,12 @@
 #include <Components/SceneSettings/ShowPathFinding.hpp>
 #include <Components/Stats/BaseAction.hpp>
 #include <Components/University/Chest.hpp>
+#include <Components/University/CorridorBlock.hpp>
 #include <Components/University/Lever.hpp>
+#include <Components/University/ObjectiveRoom.hpp>
+#include <Components/University/Room.hpp>
+#include <Components/University/RoomDoor.hpp>
+#include <Components/University/UtilityRoom.hpp>
 #include <Components/University/VisibilityMask.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
@@ -25,6 +30,7 @@
 #include <SceneControl/Scenes/UniversityScene.hpp>
 #include <Shaders/NightStaticShader.hpp>
 #include <Sprites/FloorMesh.hpp>
+#include <Sprites/SpriteSheet.hpp>
 #include <Systems/AnimSystem.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/FootstepSystem.hpp>
@@ -41,16 +47,23 @@
 #include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/Render/VisibilityMaskRenderSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
+#include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Stores/SystemStore.hpp>
 #include <Systems/Threats/DrKnoxSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/WatchmanSystem.hpp>
 #include <Systems/UniversityLeverSystem.hpp>
+#include <Systems/UniversityRoomDoorSystem.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/University.hpp>
 #include <Utils/Utils.hpp>
+
+#include <algorithm>
+#include <optional>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace Game::Scene
 {
@@ -86,8 +99,8 @@ void UniversityScene::on_init()
   m_world_tile_sm = Factory::Pathfinding::create_world_tile_grid( m_reg );
   random_level_sys.set_world_tile_sm( m_world_tile_sm );
 
-  // the procedurally generated building: rooms (the spawn area is one of them), then the corridors linking them.
-  // Before the navmeshes, so they pick up the blocking walls.
+  // the procedurally generated building: rooms, with corridors (the spawn area among them) in the space between.
+  // Before the navmeshes, so they pick up the blocking walls and closed doors.
   const auto [map_size_grid, map_size_px] = m_scene_data->map_size();
   const sf::FloatRect spawn_px = m_scene_data->get_spawn_area_bounds();
   const sf::IntRect spawn_cells{ Utils::Grid::px_to_cell( spawn_px.position ), Utils::Grid::px_to_cell( spawn_px.size ) };
@@ -103,21 +116,23 @@ void UniversityScene::on_init()
   building_gen.generate( map_size_grid, spawn_cells, objective_cells );
   m_sys.find<Sys::Store::Type::VisibilityMaskRenderSystem>().set_building_grid( m_building_sm );
 
-  // Watchmen spawn anywhere in the building (corridors, antechambers, rooms), but not in or right around the spawn
-  // antechamber, so none appears on top of the arriving player, nor in the authored rooms, which they never enter
+  // Watchmen spawn in the corridors and main rooms (not the utility rooms), but not in or right around the spawn area, so none
+  // appears on top of the arriving player, nor in the authored rooms, which they never enter. One shut in a room knocks
+  // its door down when it picks up the player's trail (see UniversityRoomDoorSystem)
   const sf::IntRect spawn_clear{ spawn_cells.position - sf::Vector2i{ 1, 1 }, spawn_cells.size + sf::Vector2i{ 2, 2 } };
   m_watchman_spawn_positions.clear();
   for ( const sf::Vector2i cell : Utils::Grid::cells( map_size_grid ) )
   {
-    if ( Utils::University::structure_at( m_reg, *m_building_sm, cell ) == entt::null or spawn_clear.contains( cell ) or
-         Utils::University::is_objective_at( m_reg, *m_building_sm, cell ) )
+    const entt::entity structure = Utils::University::structure_at( m_reg, *m_building_sm, cell );
+    if ( structure == entt::null or spawn_clear.contains( cell ) or Utils::University::is_objective_at( m_reg, *m_building_sm, cell ) or
+         m_reg.all_of<Cmp::University::UtilityRoom>( structure ) )
     {
       continue;
     }
     m_watchman_spawn_positions.push_back( Utils::Grid::cell_to_px( cell ) );
   }
 
-  // nor on top of a lever or chest
+  // nor on top of a lever, chest or room door
   for ( auto [lever_entt, lever_cmp, lever_pos_cmp] : m_reg.view<Cmp::University::Lever, Cmp::Position>().each() )
   {
     std::erase( m_watchman_spawn_positions, lever_pos_cmp.position );
@@ -126,6 +141,10 @@ void UniversityScene::on_init()
   {
     std::erase( m_watchman_spawn_positions, chest_pos_cmp.position );
   }
+  for ( auto [door_entt, door_cmp, door_pos_cmp] : m_reg.view<Cmp::University::RoomDoor, Cmp::Position>().each() )
+  {
+    std::erase( m_watchman_spawn_positions, door_pos_cmp.position );
+  }
 
   // darkness, torchlight and the Watchmen's searchlight cones
   Factory::Shader::add_night_static( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_px );
@@ -133,14 +152,85 @@ void UniversityScene::on_init()
   if ( auto night = Sys::ShaderSystem::find<Sprites::NightStaticShader>( m_reg, "NightStatic" ) ) { night->get().set_building_grid( m_building_sm ); }
   else { SPDLOG_WARN( "University: no NightStatic shader to give the building grid" ); }
 
-  // hides every region the player is not in: other rooms, and the corridors/antechambers while in a room
+  // hides every region the player is not in: other rooms, and the corridors while in a room
   const auto mask_entt = m_reg.create();
   m_reg.emplace<Cmp::University::VisibilityMask>( mask_entt );
   m_reg.emplace<Cmp::ZOrderValue>( mask_entt, Cmp::University::VisibilityMask::kZOrder );
 
-  auto floor_entity = m_reg.create();
-  m_reg.emplace<Sprites::FloorMesh>( floor_entity, random_level_sys.get_void_sm(), m_scene_data, "sprite.university.floor" );
-  m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
+  // the corridors (and the doorways onto them) are floored with their own sheet, everything else with the rooms'
+  auto is_corridor = [&]( sf::Vector2i cell )
+  {
+    const entt::entity structure = Utils::University::structure_at( m_reg, *m_building_sm, cell );
+    return structure != entt::null and m_reg.all_of<Cmp::University::CorridorBlock>( structure );
+  };
+  // a doorway onto a corridor (a room's, or an authored room's) is floored as corridor; one between two rooms as room
+  std::unordered_set<std::size_t> corridor_doorways;
+  auto add_corridor_doorway = [&]( const Cmp::University::StructureBase::Doorway &doorway )
+  {
+    for ( const sf::Vector2i cell : Utils::Grid::cells( doorway.cells ) )
+    {
+      if ( is_corridor( cell + doorway.outward ) ) corridor_doorways.insert( Utils::Grid::cell_index( cell, static_cast<int>( map_size_grid.x ) ) );
+    }
+  };
+  for ( auto [room_entt, room_cmp] : m_reg.view<Cmp::University::Room>().each() )
+  {
+    std::ranges::for_each( room_cmp.doorways, add_corridor_doorway );
+  }
+  for ( auto [room_entt, room_cmp] : m_reg.view<Cmp::University::ObjectiveRoom>().each() )
+  {
+    std::ranges::for_each( room_cmp.doorways, add_corridor_doorway );
+  }
+  auto is_corridor_floor = [&]( sf::Vector2i cell )
+  { return is_corridor( cell ) or corridor_doorways.contains( Utils::Grid::cell_index( cell, static_cast<int>( map_size_grid.x ) ) ); };
+  const Sprites::SpriteSheet &room_sheet = Sys::SpriteStore::instance().get( "sprite.university.floor.room" );
+  std::unordered_map<entt::entity, std::size_t> room_tiles;
+  // each doorway's room: a doorway between two rooms belongs to the one with the lower id, the one that opened it
+  std::unordered_map<std::size_t, entt::entity> doorway_rooms;
+  for ( auto [room_entt, room_cmp] : m_reg.view<Cmp::University::Room>().each() )
+  {
+    for ( const auto &doorway : room_cmp.doorways )
+    {
+      for ( const sf::Vector2i cell : Utils::Grid::cells( doorway.cells ) )
+      {
+        const std::size_t key = Utils::Grid::cell_index( cell, static_cast<int>( map_size_grid.x ) );
+        auto [it, added] = doorway_rooms.try_emplace( key, room_entt );
+        if ( not added and room_cmp.id < m_reg.get<Cmp::University::Room>( it->second ).id ) it->second = room_entt;
+      }
+    }
+  }
+  auto room_floor_entity = m_reg.create();
+  m_reg.emplace<Sprites::FloorMesh>(
+      room_floor_entity,
+      random_level_sys.get_void_sm(),
+      m_scene_data,
+      "sprite.university.floor.room",
+      [&]( sf::Vector2i cell ) { return not is_corridor_floor( cell ) and not building_gen.is_hidden_fill( cell ); },
+      // each room (the authored room too) is floored with one tile throughout, its doorways between rooms included,
+      // picked at random per room
+      [&]( sf::Vector2i cell ) -> std::optional<std::size_t>
+  {
+    entt::entity structure = Utils::University::structure_at( m_reg, *m_building_sm, cell );
+    if ( const auto doorway = doorway_rooms.find( Utils::Grid::cell_index( cell, static_cast<int>( map_size_grid.x ) ) );
+         doorway != doorway_rooms.end() )
+    {
+      structure = doorway->second;
+    }
+    if ( structure == entt::null or not m_reg.any_of<Cmp::University::Room, Cmp::University::ObjectiveRoom>( structure ) ) return std::nullopt;
+    auto [it, added] = room_tiles.try_emplace( structure, 0 );
+    if ( added ) it->second = room_sheet.get_random_texture_index();
+    return it->second;
+  }
+  );
+  m_reg.emplace<Cmp::ZOrderValue>( room_floor_entity, Sprites::FloorMesh::kZOrder );
+  auto corridor_floor_entity = m_reg.create();
+  m_reg.emplace<Sprites::FloorMesh>(
+      corridor_floor_entity,
+      random_level_sys.get_void_sm(),
+      m_scene_data,
+      "sprite.university.floor.corridor",
+      is_corridor_floor
+  );
+  m_reg.emplace<Cmp::ZOrderValue>( corridor_floor_entity, Sprites::FloorMesh::kZOrder );
 
   // create navmeshes for pathfinding
   m_generic_npc_navmesh = Factory::Pathfinding::create_npc_navmesh( m_reg );
@@ -219,6 +309,8 @@ void UniversityScene::do_update( sf::Time dt )
     m_sys.find<Sys::Store::Type::AnimSystem>().update( dt );
     m_sys.find<Sys::Store::Type::NpcSystem>().update( dt );
     m_sys.find<Sys::Store::Type::WatchmanSystem>().update( dt );
+    // after the NPCs have moved: the Watchmen stopped at closed room doors knock on them
+    m_sys.find<Sys::Store::Type::UniversityRoomDoorSystem>().update( dt );
     m_sys.find<Sys::Store::Type::DrKnoxSystem>().check_confrontation();
     m_sys.find<Sys::Store::Type::FootstepSystem>().update( dt );
     m_sys.find<Sys::Store::Type::InventorySystem>().update( dt );
@@ -259,6 +351,7 @@ void UniversityScene::reinit_navmesh()
       .init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
   m_sys.find<Sys::Store::Type::UniversityLeverSystem>().init( m_generic_npc_navmesh, m_reserved_sm );
+  m_sys.find<Sys::Store::Type::UniversityRoomDoorSystem>().init( m_generic_npc_navmesh, m_reserved_sm );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, nullptr );
 }
 

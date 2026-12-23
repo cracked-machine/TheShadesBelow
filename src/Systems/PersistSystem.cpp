@@ -180,18 +180,18 @@
 #include <Components/Persistent/ToxicImmunityMeterShimmer.hpp>
 #include <Components/Persistent/ToxicImmunityMeterTint.hpp>
 #include <Components/Persistent/UniversityAdminPathColour.hpp>
-#include <Components/Persistent/UniversityAntechamberClearance.hpp>
-#include <Components/Persistent/UniversityAntechamberMaxArea.hpp>
-#include <Components/Persistent/UniversityAntechamberMaxCount.hpp>
-#include <Components/Persistent/UniversityAntechamberMinArea.hpp>
 #include <Components/Persistent/UniversityCorridorExtraLinks.hpp>
+#include <Components/Persistent/UniversityCorridorHubClearance.hpp>
+#include <Components/Persistent/UniversityCorridorHubMaxCount.hpp>
 #include <Components/Persistent/UniversityCorridorWidth.hpp>
-#include <Components/Persistent/UniversityLeverRoomCount.hpp>
+#include <Components/Persistent/UniversityDoorKnockWear.hpp>
+#include <Components/Persistent/UniversityMainRoomMaxCount.hpp>
 #include <Components/Persistent/UniversityMaskHidesWalls.hpp>
 #include <Components/Persistent/UniversityPipePathColour.hpp>
+#include <Components/Persistent/UniversityRoomLinkMaxLength.hpp>
 #include <Components/Persistent/UniversityRoomMaxArea.hpp>
-#include <Components/Persistent/UniversityRoomMaxDoorways.hpp>
 #include <Components/Persistent/UniversityRoomMinArea.hpp>
+#include <Components/Persistent/UniversityUtilityRoomMaxCount.hpp>
 #include <Components/Persistent/UniversityWirePathColour.hpp>
 #include <Components/Persistent/VenomHealthDmgPerSec.hpp>
 #include <Components/Persistent/VertigoHealthDmgPerSec.hpp>
@@ -199,13 +199,13 @@
 #include <Components/Persistent/VillageBuildingMaxArea.hpp>
 #include <Components/Persistent/VillageBuildingMaxCount.hpp>
 #include <Components/Persistent/VillageBuildingMinArea.hpp>
+#include <Components/Persistent/VillageExteriorPropChance.hpp>
+#include <Components/Persistent/VillageFenceLineCount.hpp>
 #include <Components/Persistent/VillageMaskHidesWalls.hpp>
 #include <Components/Persistent/VillagePathMaxWidth.hpp>
 #include <Components/Persistent/VillagePathMinWidth.hpp>
-#include <Components/Persistent/VillageSignpostGridDivisions.hpp>
-#include <Components/Persistent/VillageExteriorPropChance.hpp>
-#include <Components/Persistent/VillageFenceLineCount.hpp>
 #include <Components/Persistent/VillagePotChance.hpp>
+#include <Components/Persistent/VillageSignpostGridDivisions.hpp>
 #include <Components/Persistent/VillageStorageChance.hpp>
 #include <Components/Persistent/VillageWallItemChance.hpp>
 #include <Components/Persistent/WhirlpoolMaxCount.hpp>
@@ -330,16 +330,16 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::VillagePotChance>();
   add_component<Cmp::Persist::VillagePathMinWidth>();
   add_component<Cmp::Persist::VillagePathMaxWidth>();
-  add_component<Cmp::Persist::UniversityAntechamberMaxCount>();
-  add_component<Cmp::Persist::UniversityAntechamberMinArea>();
-  add_component<Cmp::Persist::UniversityAntechamberMaxArea>();
-  add_component<Cmp::Persist::UniversityAntechamberClearance>();
-  add_component<Cmp::Persist::UniversityCorridorWidth>();
+  add_component<Cmp::Persist::UniversityMainRoomMaxCount>();
+  add_component<Cmp::Persist::UniversityUtilityRoomMaxCount>();
+  add_component<Cmp::Persist::UniversityCorridorHubMaxCount>();
+  add_component<Cmp::Persist::UniversityCorridorHubClearance>();
   add_component<Cmp::Persist::UniversityCorridorExtraLinks>();
+  add_component<Cmp::Persist::UniversityRoomLinkMaxLength>();
+  add_component<Cmp::Persist::UniversityDoorKnockWear>();
+  add_component<Cmp::Persist::UniversityCorridorWidth>();
   add_component<Cmp::Persist::UniversityRoomMinArea>();
   add_component<Cmp::Persist::UniversityRoomMaxArea>();
-  add_component<Cmp::Persist::UniversityRoomMaxDoorways>();
-  add_component<Cmp::Persist::UniversityLeverRoomCount>();
   add_component<Cmp::Persist::UniversityPipePathColour>();
   add_component<Cmp::Persist::UniversityWirePathColour>();
   add_component<Cmp::Persist::UniversityAdminPathColour>();

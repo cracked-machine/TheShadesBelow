@@ -1,29 +1,33 @@
-#include <Components/Persistent/UniversityAntechamberClearance.hpp>
-#include <Components/Persistent/UniversityAntechamberMaxArea.hpp>
-#include <Components/Persistent/UniversityAntechamberMaxCount.hpp>
-#include <Components/Persistent/UniversityAntechamberMinArea.hpp>
 #include <Components/Persistent/UniversityCorridorExtraLinks.hpp>
+#include <Components/Persistent/UniversityCorridorHubClearance.hpp>
+#include <Components/Persistent/UniversityCorridorHubMaxCount.hpp>
 #include <Components/Persistent/UniversityCorridorWidth.hpp>
-#include <Components/Persistent/UniversityLeverRoomCount.hpp>
+#include <Components/Persistent/UniversityMainRoomMaxCount.hpp>
+#include <Components/Persistent/UniversityRoomLinkMaxLength.hpp>
 #include <Components/Persistent/UniversityRoomMaxArea.hpp>
-#include <Components/Persistent/UniversityRoomMaxDoorways.hpp>
 #include <Components/Persistent/UniversityRoomMinArea.hpp>
+#include <Components/Persistent/UniversityUtilityRoomMaxCount.hpp>
+#include <Components/Player/NoPath.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
-#include <Components/SceneSettings/PlayerStartPosition.hpp>
-#include <Components/University/Antechamber.hpp>
+#include <Components/University/AdminOffice.hpp>
 #include <Components/University/Chest.hpp>
 #include <Components/University/CorridorBlock.hpp>
-#include <Components/University/Door.hpp>
+#include <Components/University/ElectricalLab.hpp>
 #include <Components/University/Lever.hpp>
 #include <Components/University/LeverPath.hpp>
+#include <Components/University/MechanicalLab.hpp>
+#include <Components/University/ObjectiveDoor.hpp>
 #include <Components/University/ObjectiveRoom.hpp>
 #include <Components/University/Room.hpp>
+#include <Components/University/RoomDoor.hpp>
+#include <Components/University/UtilityRoom.hpp>
 #include <Components/University/Wall.hpp>
 #include <Components/Wall.hpp>
 #include <Components/WorldTile.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Factory/ObstacleFactory.hpp>
+#include <Factory/UniversityDoorFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Sprites/SpriteSheet.hpp>
 #include <Systems/PersistSystem.hpp>
@@ -35,7 +39,6 @@
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
 #include <Utils/Maths.hpp>
-#include <Utils/Utils.hpp>
 
 #include <entt/entity/registry.hpp>
 #include <spdlog/spdlog.h>
@@ -43,9 +46,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <iterator>
+#include <deque>
 #include <limits>
-#include <map>
 #include <optional>
 #include <queue>
 #include <random>
@@ -77,15 +79,6 @@ bool any_neighbour8( Pred pred )
   return false;
 }
 
-//! @brief Centre cell of an antechamber's interior.
-sf::Vector2i interior_centre( const sf::IntRect &outline )
-{
-  return outline.position + outline.size / 2;
-}
-
-//! @brief The unit step out of each spawn antechamber side a corridor leaves from: north, east and south.
-constexpr std::array<Utils::Cardinal, 3> kSpawnExits{ Utils::Cardinal::North, Utils::Cardinal::East, Utils::Cardinal::South };
-
 //! @brief The `length` cells deep strip running alongside `cells`, on its `dir` side.
 sf::IntRect beyond_rect( const sf::IntRect &cells, sf::Vector2i dir, int length )
 {
@@ -108,6 +101,15 @@ sf::Vector2i stub_anchor( const sf::IntRect &cells, sf::Vector2i dir, int stub, 
   }
   const int y = cells.position.y + ( ( cells.size.y - width ) / 2 );
   return { dir.x < 0 ? cells.position.x - reach : cells.position.x + cells.size.x + reach - width, y };
+}
+
+//! @brief The spawn area sides a corridor leaves from: north, east and south.
+constexpr std::array<Utils::Cardinal, 3> kSpawnExits{ Utils::Cardinal::North, Utils::Cardinal::East, Utils::Cardinal::South };
+
+//! @brief A rect grown by `by` cells on every side.
+sf::IntRect grown( const sf::IntRect &cells, int by )
+{
+  return { cells.position - sf::Vector2i{ by, by }, cells.size + sf::Vector2i{ 2 * by, 2 * by } };
 }
 
 //! @brief Destroy every entity holding any of the components T.
@@ -174,46 +176,53 @@ void UniversityBuildingGenerator::generate(
 )
 {
   reset( map_grid_size );
+  m_spawn_cells = spawn_cells;
 
   // 0. the scene's own structures: its walls, and the authored rooms everything below leaves alone
   mark_boundary();
   mark_objective_rooms( objective_cells );
 
-  // 1. antechambers: the spawn area is the first one, then the random ones
-  // the whole spawn area is floor, map edge margin and scene walls included (not carve(), which keeps clear of both),
-  // so no building wall is ever put inside it
-  const auto spawn_entt = reg().create();
-  reg().emplace<Cmp::University::Antechamber>( spawn_entt, spawn_cells, true );
-  for ( const sf::Vector2i cell : Utils::Grid::cells( spawn_cells ) )
-  {
-    if ( in_bounds( cell ) ) set_cell( cell, CellKind::FLOOR );
-  }
-  add_floor_to_building_grid( spawn_entt, spawn_cells );
-  const sf::Vector2f start_px = Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( reg() ).position;
-  place_antechambers( Utils::Grid::px_to_cell( start_px ) );
-
-  // 2. corridors, including one out of each authored room doorway
-  connect_spawn_antechamber();
-  connect_antechambers();
+  // 1. the corridor network: hubs, joined up, with a way in from the spawn area and into the authored rooms
+  place_hubs();
+  connect_spawn();
+  connect_hubs();
   connect_objective_doorways();
 
-  // 3. walls around every antechamber and corridor
+  // 2. walls along every corridor
   mark_walls();
 
-  // 4. rooms in the space left over
-  const std::size_t room_count = carve_rooms();
+  // 3. rooms packed into the space left over, the rest walled in
+  pack_rooms();
+  wall_leftovers();
 
-  // 5. wall and cap entities, including the rooms' partition walls
+  // 4. doors where the rooms meet the corridors and each other, then corridors linking the sides left without one
+  const std::size_t door_count = add_room_doors();
+  const std::size_t link_count = link_rooms();
+  const std::size_t corridor_cells = add_corridor_blocks();
+
+  // 5. wall and cap entities
   build_wall_entities();
   verify_objective_reachable();
 
   // 6. close off the authored rooms until the right lever is pulled
   place_levers_and_doors();
 
+  std::array<int, kMainRoomTypes.size()> type_counts{};
+  for ( const auto &[interior, type] : m_main_rooms )
+  {
+    ++type_counts.at( static_cast<std::size_t>( std::ranges::find( kMainRoomTypes, type ) - kMainRoomTypes.begin() ) );
+  }
   SPDLOG_INFO(
-      "Generated university building: {} antechambers (plus the spawn antechamber), {} rooms, {} authored rooms",
-      reg().view<Cmp::University::Antechamber>().size() - 1,
-      room_count,
+      "Generated university building: {} corridor hubs, {} electrical labs, {} mechanical labs, {} admin offices, {} utility "
+      "rooms, {} corridor cells, {} room doors, {} room links, {} authored rooms",
+      m_hubs.size(),
+      type_counts.at( 0 ),
+      type_counts.at( 1 ),
+      type_counts.at( 2 ),
+      m_utility_rooms.size(),
+      corridor_cells,
+      door_count,
+      link_count,
       reg().view<Cmp::University::ObjectiveRoom>().size()
   );
 }
@@ -222,13 +231,25 @@ void UniversityBuildingGenerator::reset( sf::Vector2u map_grid_size )
 {
   m_map_size = sf::Vector2i( map_grid_size );
   m_mask.assign( std::size_t{ map_grid_size.x } * map_grid_size.y, CellKind::EMPTY );
-  m_corridor_count = 0;
-  // the structures of an earlier call, so the views below only see this call's
-  destroy_all<Cmp::University::Antechamber, Cmp::University::CorridorBlock, Cmp::University::Room, Cmp::University::ObjectiveRoom>( reg() );
+  m_room_ids.assign( m_mask.size(), kNoRoom );
+  m_room_entts.clear();
+  m_hubs.clear();
+  m_main_rooms.clear();
+  m_utility_rooms.clear();
+  m_room_count = 0;
+
+  // the structures and doors of an earlier call, so the views below only see this call's
+  const auto door_view = reg().view<Cmp::University::RoomDoor>();
+  const std::vector<entt::entity> doors( door_view.begin(), door_view.end() );
+  for ( const auto door_entt : doors )
+  {
+    Factory::UniversityDoor::destroy( reg(), door_entt, m_reserved_sm.lock(), nullptr );
+  }
+  destroy_all<Cmp::University::CorridorBlock, Cmp::University::Room, Cmp::University::ObjectiveRoom>( reg() );
   if ( const auto building_sm = m_building_sm.lock() ) building_sm->clear();
 
   // clamped, so out of range saved settings can't produce empty corridors or a negative clearance
-  m_clearance = std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversityAntechamberClearance>( reg() ).get_value() );
+  m_hub_clearance = std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversityCorridorHubClearance>( reg() ).get_value() );
   m_corridor_width = std::max( 1, Sys::PersistSystem::get<Cmp::Persist::UniversityCorridorWidth>( reg() ).get_value() );
 
   // one generator per call, seeded from the global seed when one is set, so a seeded run is repeatable
@@ -243,7 +264,7 @@ int UniversityBuildingGenerator::roll( int lo, int hi )
 void UniversityBuildingGenerator::mark_boundary()
 {
   // the scene's own walls (the boundary, authored rooms) close off whatever they border, so they never get a building
-  // wall, and are never carved through
+  // wall, and are never built over
   const auto reserved_sm = m_reserved_sm.lock();
   if ( not reserved_sm ) return;
   for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
@@ -282,13 +303,15 @@ void UniversityBuildingGenerator::mark_objective_rooms( const std::vector<sf::Ve
       {
         const sf::Vector2i d = dir.step();
         const sf::Vector2i next = cell + d;
-        if ( not in_bounds( next ) or is_protected( get_cell( next ) ) ) continue;
+        if ( not in_bounds( next ) ) continue;
+        const CellKind kind = get_cell( next );
+        if ( kind == CellKind::OBJECTIVE or kind == CellKind::BOUNDARY ) continue;
         if ( door_outward.emplace( cell_index( next ), d ).second ) door_cells.emplace_back( next, d );
       }
     }
 
     // each run of adjacent doorway cells facing the same way is one doorway; a run turning a corner is split, so each
-    // part gets its own straight stub and door sprite
+    // part gets its own door sprite
     std::vector<bool> grouped( m_mask.size(), false );
     std::vector<Doorway> doorways;
     for ( const auto &[cell, outward] : door_cells )
@@ -333,110 +356,68 @@ void UniversityBuildingGenerator::mark_objective_rooms( const std::vector<sf::Ve
   }
 }
 
-void UniversityBuildingGenerator::place_antechambers( sf::Vector2i start_cell )
+void UniversityBuildingGenerator::place_hubs()
 {
-  const int max_count = std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversityAntechamberMaxCount>( reg() ).get_value() );
-  const int min_area = Sys::PersistSystem::get<Cmp::Persist::UniversityAntechamberMinArea>( reg() ).get_value();
-  const int max_area = Sys::PersistSystem::get<Cmp::Persist::UniversityAntechamberMaxArea>( reg() ).get_value();
-  const int map_w = m_map_size.x;
-  const int map_h = m_map_size.y;
+  // the whole spawn area is corridor, map edge margin and scene walls included (not carve(), which keeps clear of both),
+  // so no building wall is ever put inside it
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_spawn_cells ) )
+  {
+    if ( in_bounds( cell ) and get_cell( cell ) != CellKind::OBJECTIVE ) set_cell( cell, CellKind::CORRIDOR );
+  }
+  const int w = m_corridor_width;
+  const int half = ( w - 1 ) / 2;
+  m_hubs.push_back( m_spawn_cells.position + ( m_spawn_cells.size / 2 ) - sf::Vector2i{ half, half } );
 
+  const int max_count = std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversityCorridorHubMaxCount>( reg() ).get_value() );
   int placed = 0;
   int attempts = 0;
   while ( placed < max_count )
   {
     if ( attempts++ >= kMaxAttempts )
     {
-      SPDLOG_WARN( "Max attempts reached when generating university antechambers, placed {}/{}.", placed, max_count );
+      SPDLOG_WARN( "Max attempts reached when placing university corridor hubs, placed {}/{}.", placed, max_count );
       break;
     }
-
-    // interior size: min_area <= iw * ih <= max_area
-    const int iw = roll( kMinInteriorSide, std::max( kMinInteriorSide, max_area / kMinInteriorSide ) );
-    const int ih_min = std::max( kMinInteriorSide, ( min_area + iw - 1 ) / iw );
-    const int ih_max = max_area / iw;
-    if ( ih_min > ih_max ) continue;
-    const int ih = roll( ih_min, ih_max );
-    if ( not is_allowed_interior( { iw, ih }, min_area ) ) continue;
-
-    // outline = interior + one-cell wall ring; keep a wall column/row and the top cap row off the map edge
-    if ( iw + 4 > map_w or ih + 5 > map_h ) continue;
-    const sf::Vector2i origin{ roll( 1, map_w - ( iw + 3 ) ), roll( 2, map_h - ( ih + 3 ) ) };
-
-    // try the rolled size, then progressively smaller ones (one cell off the longer side first) down to the minimum
-    // area, before abandoning this position
-    sf::Vector2i interior{ iw, ih };
-    auto outline_of = [&]( sf::Vector2i in ) { return sf::IntRect{ origin, in + sf::Vector2i{ 2, 2 } }; };
-    bool fits = can_place( footprint_cells( outline_of( interior ) ), start_cell );
-    while ( not fits )
-    {
-      const sf::Vector2i shrink_w{ interior.x - 1, interior.y };
-      const sf::Vector2i shrink_h{ interior.x, interior.y - 1 };
-      const std::array<sf::Vector2i, 2> candidates = interior.x >= interior.y ? std::array{ shrink_w, shrink_h } : std::array{ shrink_h, shrink_w };
-      const auto next = std::ranges::find_if( candidates, [&]( sf::Vector2i c ) { return is_allowed_interior( c, min_area ); } );
-      if ( next == candidates.end() ) break;
-      interior = *next;
-      fits = can_place( footprint_cells( outline_of( interior ) ), start_cell );
-    }
-    if ( not fits ) continue;
-
-    const sf::IntRect outline = outline_of( interior );
-    SPDLOG_DEBUG(
-        "University antechamber at ({}, {}) interior {}x{} ({} cells, rolled {}x{})",
-        origin.x,
-        origin.y,
-        interior.x,
-        interior.y,
-        interior.x * interior.y,
-        iw,
-        ih
-    );
-    const sf::IntRect interior_cells{ outline.position + sf::Vector2i{ 1, 1 }, interior };
-    const auto antechamber_entt = reg().create();
-    reg().emplace<Cmp::University::Antechamber>( antechamber_entt, interior_cells, false );
+    // the block keeps the floor margin, see is_carvable()
+    const sf::IntRect block{ { roll( 2, m_map_size.x - 2 - w ), roll( 3, m_map_size.y - 2 - w ) }, { w, w } };
+    if ( not can_place_hub( block ) ) continue;
+    m_hubs.push_back( block.position );
+    carve( block );
     ++placed;
-    carve( interior_cells );
-    add_floor_to_building_grid( antechamber_entt, interior_cells );
   }
 }
 
-void UniversityBuildingGenerator::connect_spawn_antechamber()
+bool UniversityBuildingGenerator::can_place_hub( const sf::IntRect &block ) const
 {
-  const auto antechambers = antechamber_outlines();
-  if ( antechambers.size() < 2 )
+  if ( carvable( block ) != block ) return false;
+  const sf::IntRect spaced = grown( block, m_hub_clearance );
+  if ( spaced.findIntersection( m_spawn_cells ).has_value() ) return false;
+  const sf::Vector2i size{ m_corridor_width, m_corridor_width };
+  if ( std::ranges::any_of( m_hubs, [&]( sf::Vector2i hub ) { return spaced.findIntersection( sf::IntRect{ hub, size } ).has_value(); } ) )
   {
-    SPDLOG_WARN( "No university antechambers to connect the spawn antechamber to" );
-    return;
+    return false;
   }
-
-  const sf::IntRect &spawn = antechambers.front();
-  const sf::IntRect interior{ spawn.position + sf::Vector2i{ 1, 1 }, spawn.size - sf::Vector2i{ 2, 2 } };
-  const int w = m_corridor_width;
-  // the stub runs past the spawn antechamber's clearance, so it ends beyond any antechamber's wall
-  const int stub = m_clearance + 1;
-
-  for ( const Utils::Cardinal side : kSpawnExits )
+  // off the authored rooms, and the stub and corridor start out of each of their doorways
+  for ( const auto &[room_entt, room] : reg().view<Cmp::University::ObjectiveRoom>().each() )
   {
-    const sf::Vector2i exit = side.step();
-    // a corridor-wide strip straight out of the middle of the side, ending in the corridor anchor
-    const sf::Vector2i anchor = stub_anchor( interior, exit, stub, w );
-    const sf::IntRect slice = exit.x == 0 ? sf::IntRect{ { anchor.x, interior.position.y }, { w, interior.size.y } }
-                                          : sf::IntRect{ { interior.position.x, anchor.y }, { interior.size.x, w } };
-    const unsigned int corridor_id = new_corridor();
-    carve( beyond_rect( slice, exit, std::max( stub, w ) ), corridor_id );
-
-    const auto best = nearest_antechamber( anchor, exit, false );
-    if ( not best ) continue;
-    // leave along the exit axis first, so the corridor never doubles back into the spawn antechamber
-    carve_corridor( anchor, corridor_anchor( *best ), exit.x != 0, corridor_id );
+    if ( spaced.findIntersection( room.outline() ).has_value() ) return false;
   }
+  const int approach = m_hub_clearance + 1 + m_corridor_width;
+  if ( std::ranges::any_of(
+           objective_doorways(),
+           [&]( const Doorway &door ) { return spaced.findIntersection( beyond_rect( door.cells, door.outward, approach ) ).has_value(); }
+       ) )
+  {
+    return false;
+  }
+  if ( is_wall_within( grown( block, 1 ) ) ) return false;
+  return not is_area_blocked( block );
 }
 
-std::optional<sf::IntRect> UniversityBuildingGenerator::nearest_antechamber( sf::Vector2i from, sf::Vector2i dir, bool include_spawn ) const
+std::optional<sf::Vector2i> UniversityBuildingGenerator::nearest_hub( sf::Vector2i from, sf::Vector2i dir, bool include_spawn ) const
 {
-  const auto antechambers = antechamber_outlines();
   const int w = m_corridor_width;
-  // whether an anchor lies past the corridor at `from`, heading `dir`
+  // whether a hub lies past the corridor at `from`, heading `dir`
   auto beyond = [&]( sf::Vector2i c )
   {
     if ( dir.x < 0 ) return c.x < from.x;
@@ -444,76 +425,69 @@ std::optional<sf::IntRect> UniversityBuildingGenerator::nearest_antechamber( sf:
     if ( dir.y < 0 ) return c.y < from.y;
     return c.y > from.y + w - 1;
   };
-  std::optional<std::size_t> best;
-  std::optional<std::size_t> best_any;
+  std::optional<sf::Vector2i> best;
+  std::optional<sf::Vector2i> best_any;
   int best_dist = std::numeric_limits<int>::max();
   int best_any_dist = std::numeric_limits<int>::max();
-  // the spawn antechamber is first
-  for ( std::size_t i = include_spawn ? 0 : 1; i < antechambers.size(); ++i )
+  // the spawn hub is first
+  for ( std::size_t i = include_spawn ? 0 : 1; i < m_hubs.size(); ++i )
   {
-    const sf::Vector2i anchor = corridor_anchor( antechambers.at( i ) );
-    const int d = Utils::Maths::getManhattanDistance( from, anchor );
+    const sf::Vector2i hub = m_hubs.at( i );
+    const int d = Utils::Maths::getManhattanDistance( from, hub );
     if ( d < best_any_dist )
     {
-      best_any = i;
+      best_any = hub;
       best_any_dist = d;
     }
-    if ( beyond( anchor ) and d < best_dist )
+    if ( beyond( hub ) and d < best_dist )
     {
-      best = i;
+      best = hub;
       best_dist = d;
     }
   }
   if ( not best and best_any )
   {
-    SPDLOG_WARN( "No university antechamber beyond ({}, {}) heading ({}, {}), linking the nearest one instead", from.x, from.y, dir.x, dir.y );
+    SPDLOG_WARN( "No university corridor hub beyond ({}, {}) heading ({}, {}), linking the nearest one instead", from.x, from.y, dir.x, dir.y );
     best = best_any;
   }
-  if ( not best ) return std::nullopt;
-  return antechambers.at( *best );
+  return best;
 }
 
-std::vector<sf::IntRect> UniversityBuildingGenerator::antechamber_outlines() const
+void UniversityBuildingGenerator::connect_spawn()
 {
-  std::vector<sf::IntRect> outlines;
-  for ( const auto *antechamber : in_creation_order<Cmp::University::Antechamber>() )
+  if ( m_hubs.size() < 2 )
   {
-    outlines.push_back( antechamber->outline() );
+    SPDLOG_WARN( "No university corridor hubs to connect the spawn area to" );
+    return;
   }
-  return outlines;
-}
-
-unsigned int UniversityBuildingGenerator::new_corridor()
-{
-  return m_corridor_count++;
-}
-
-std::vector<UniversityBuildingGenerator::Doorway> UniversityBuildingGenerator::objective_doorways() const
-{
-  std::vector<Doorway> doorways;
-  for ( const auto *room : in_creation_order<Cmp::University::ObjectiveRoom>() )
+  const int w = m_corridor_width;
+  // the stub runs past the hub clearance, so it ends clear of the spawn area's walls
+  const int stub = m_hub_clearance + 1;
+  for ( const Utils::Cardinal side : kSpawnExits )
   {
-    doorways.insert( doorways.end(), room->doorways.begin(), room->doorways.end() );
+    const sf::Vector2i exit = side.step();
+    // a corridor-wide strip straight out of the middle of the side, ending in the corridor anchor
+    const sf::Vector2i anchor = stub_anchor( m_spawn_cells, exit, stub, w );
+    const sf::IntRect slice = exit.x == 0 ? sf::IntRect{ { anchor.x, m_spawn_cells.position.y }, { w, m_spawn_cells.size.y } }
+                                          : sf::IntRect{ { m_spawn_cells.position.x, anchor.y }, { m_spawn_cells.size.x, w } };
+    carve( beyond_rect( slice, exit, std::max( stub, w ) ) );
+
+    const auto best = nearest_hub( anchor, exit, false );
+    if ( not best ) continue;
+    // leave along the exit axis first, so the corridor never doubles back into the spawn area
+    carve_corridor( anchor, *best, exit.x != 0 );
   }
-  return doorways;
 }
 
-void UniversityBuildingGenerator::connect_antechambers()
+void UniversityBuildingGenerator::connect_hubs()
 {
-  // the random antechambers only; the spawn antechamber (index 0) is linked by connect_spawn_antechamber()
-  const auto antechambers = antechamber_outlines();
+  // the random hubs only; the spawn hub (index 0) is linked by connect_spawn()
   const std::size_t first = 1;
-  const std::size_t count = antechambers.size();
+  const std::size_t count = m_hubs.size();
   if ( count <= first + 1 ) return;
+  auto dist = [&]( std::size_t a, std::size_t b ) { return Utils::Maths::getManhattanDistance( m_hubs.at( a ), m_hubs.at( b ) ); };
 
-  std::vector<sf::Vector2i> anchors;
-  anchors.reserve( count );
-  for ( const auto &antechamber : antechambers )
-  {
-    anchors.push_back( corridor_anchor( antechamber ) );
-  }
-
-  // Prim's minimum spanning tree over the antechamber centres
+  // Prim's minimum spanning tree over the hubs
   std::vector<std::pair<std::size_t, std::size_t>> links;
   std::vector<bool> in_tree( count, false );
   std::vector<int> best_dist( count, std::numeric_limits<int>::max() );
@@ -530,10 +504,9 @@ void UniversityBuildingGenerator::connect_antechambers()
     if ( next != first ) links.emplace_back( best_from.at( next ), next );
     for ( std::size_t i = first; i < count; ++i )
     {
-      const int d = Utils::Maths::getManhattanDistance( anchors.at( next ), anchors.at( i ) );
-      if ( not in_tree.at( i ) and d < best_dist.at( i ) )
+      if ( not in_tree.at( i ) and dist( next, i ) < best_dist.at( i ) )
       {
-        best_dist.at( i ) = d;
+        best_dist.at( i ) = dist( next, i );
         best_from.at( i ) = next;
       }
     }
@@ -547,7 +520,7 @@ void UniversityBuildingGenerator::connect_antechambers()
     linked.insert( link_key( a, b ) );
   }
 
-  // loops: each antechamber's nearest one it isn't linked to yet, shortest first
+  // loops: each hub's nearest one it isn't linked to yet, shortest first
   const int extra_pct = std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversityCorridorExtraLinks>( reg() ).get_value() );
   const auto extra_count = static_cast<std::size_t>( std::lround( static_cast<double>( count - first ) * extra_pct / 100.0 ) );
   std::vector<std::pair<std::size_t, std::size_t>> candidates;
@@ -557,25 +530,19 @@ void UniversityBuildingGenerator::connect_antechambers()
     for ( std::size_t j = first; j < count; ++j )
     {
       if ( i == j or linked.contains( link_key( i, j ) ) ) continue;
-      if ( not nearest or Utils::Maths::getManhattanDistance( anchors.at( i ), anchors.at( j ) ) <
-                              Utils::Maths::getManhattanDistance( anchors.at( i ), anchors.at( *nearest ) ) )
-        nearest = j;
+      if ( not nearest or dist( i, j ) < dist( i, *nearest ) ) nearest = j;
     }
     if ( not nearest ) continue;
     const auto link = link_key( i, *nearest );
     if ( std::ranges::find( candidates, link ) == candidates.end() ) candidates.push_back( link );
   }
-  std::ranges::sort(
-      candidates,
-      {},
-      [&]( const auto &l ) { return Utils::Maths::getManhattanDistance( anchors.at( l.first ), anchors.at( l.second ) ); }
-  );
+  std::ranges::sort( candidates, {}, [&]( const auto &l ) { return dist( l.first, l.second ); } );
   const std::size_t extras = std::min( extra_count, candidates.size() );
   links.insert( links.end(), candidates.begin(), candidates.begin() + static_cast<std::ptrdiff_t>( extras ) );
 
   for ( const auto &[a, b] : links )
   {
-    carve_corridor( anchors.at( a ), anchors.at( b ), roll( 0, 1 ) == 0, new_corridor() );
+    carve_corridor( m_hubs.at( a ), m_hubs.at( b ), roll( 0, 1 ) == 0 );
   }
   SPDLOG_DEBUG( "University corridors: {} tree links, {} extra links", count - first - 1, extras );
 }
@@ -583,642 +550,27 @@ void UniversityBuildingGenerator::connect_antechambers()
 void UniversityBuildingGenerator::connect_objective_doorways()
 {
   const int w = m_corridor_width;
-  const int stub = m_clearance + 1;
+  const int stub = m_hub_clearance + 1;
   for ( const auto &door : objective_doorways() )
   {
     // the doorway, a straight stub out of it as wide as the doorway, and the corridor anchor at the stub's far end
-    const unsigned int corridor_id = new_corridor();
-    carve( door.cells, corridor_id );
-    carve( beyond_rect( door.cells, door.outward, stub ), corridor_id );
+    carve( door.cells );
+    carve( beyond_rect( door.cells, door.outward, stub ) );
     const sf::Vector2i anchor = stub_anchor( door.cells, door.outward, stub, w );
-    carve( sf::IntRect{ anchor, { w, w } }, corridor_id );
+    carve( sf::IntRect{ anchor, { w, w } } );
 
-    const auto target = nearest_antechamber( anchor, door.outward, true );
+    const auto target = nearest_hub( anchor, door.outward, true );
     if ( not target )
     {
-      SPDLOG_WARN( "No university antechamber to link the authored room doorway at ({}, {}) to", door.cells.position.x, door.cells.position.y );
+      SPDLOG_WARN( "No university corridor hub to link the authored room doorway at ({}, {}) to", door.cells.position.x, door.cells.position.y );
       continue;
     }
     // leave along the doorway axis first, straight out of the room
-    carve_corridor( anchor, corridor_anchor( *target ), door.outward.x != 0, corridor_id );
+    carve_corridor( anchor, *target, door.outward.x != 0 );
   }
 }
 
-void UniversityBuildingGenerator::mark_walls()
-{
-  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
-  {
-    if ( get_cell( cell ) != CellKind::EMPTY ) continue;
-    const bool borders_floor = any_neighbour8( [&]( sf::Vector2i d ) { return in_bounds( cell + d ) and get_cell( cell + d ) == CellKind::FLOOR; } );
-    if ( borders_floor ) set_cell( cell, CellKind::WALL );
-  }
-}
-
-std::size_t UniversityBuildingGenerator::carve_rooms()
-{
-  const auto min_area = static_cast<std::size_t>( std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversityRoomMinArea>( reg() ).get_value() ) );
-  const auto max_area = static_cast<std::size_t>( std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversityRoomMaxArea>( reg() ).get_value() ) );
-
-  remove_slivers( sf::IntRect{ { 0, 0 }, m_map_size } );
-  std::vector<sf::Vector2i> all_empty;
-  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
-  {
-    if ( get_cell( cell ) == CellKind::EMPTY ) all_empty.push_back( cell );
-  }
-  std::vector<std::vector<sf::Vector2i>> pending = empty_components( all_empty );
-  auto push_pieces = [&]( const std::vector<sf::Vector2i> &cells )
-  {
-    auto pieces = empty_components( cells );
-    pending.insert( pending.end(), std::make_move_iterator( pieces.begin() ), std::make_move_iterator( pieces.end() ) );
-  };
-
-  // split the leftover space until every piece fits a room, dropping the pieces too small to be one; the room entities
-  // are indexed by room id
-  std::vector<entt::entity> rooms;
-  [[maybe_unused]] int partitions = 0;
-  [[maybe_unused]] int dropped = 0;
-  while ( not pending.empty() )
-  {
-    std::vector<sf::Vector2i> cells = std::move( pending.back() );
-    pending.pop_back();
-    // a later split or sliver pass may have walled some of these in, possibly cutting the piece in two
-    if ( std::erase_if( cells, [&]( sf::Vector2i cell ) { return get_cell( cell ) != CellKind::EMPTY; } ) > 0 )
-    {
-      push_pieces( cells );
-      continue;
-    }
-    if ( cells.empty() ) continue;
-
-    const sf::IntRect box = Utils::Grid::bounding_box( cells );
-    if ( cells.size() > max_area )
-    {
-      if ( split_region( cells ) )
-      {
-        ++partitions;
-        remove_slivers( box );
-        push_pieces( cells );
-        continue;
-      }
-      SPDLOG_DEBUG(
-          "University region at ({}, {}) {}x{} ({} cells) is too narrow to split, it stays one room",
-          box.position.x,
-          box.position.y,
-          box.size.x,
-          box.size.y,
-          cells.size()
-      );
-    }
-
-    if ( cells.size() < min_area or box.size.x < kMinInteriorSide or box.size.y < kMinInteriorSide )
-    {
-      // walled in, so it reads as solid rather than as a hole in the floor
-      for ( const auto &cell : cells )
-      {
-        set_cell( cell, CellKind::WALL );
-      }
-      ++dropped;
-      continue;
-    }
-
-    for ( const auto &cell : cells )
-    {
-      set_cell( cell, CellKind::FLOOR );
-    }
-    const auto room_entt = reg().create();
-    for ( const auto &cell : cells )
-    {
-      add_to_building_grid( room_entt, cell );
-    }
-    reg().emplace<Cmp::University::Room>( room_entt, rooms.size(), std::move( cells ) );
-    rooms.push_back( room_entt );
-  }
-
-  const std::size_t room_count = rooms.size();
-  const std::size_t sealed = add_doorways( rooms );
-  SPDLOG_DEBUG(
-      "University rooms: {} rooms, {} partition walls, {} pieces too small, {} rooms walled in (no doorway)",
-      room_count,
-      partitions,
-      dropped,
-      sealed
-  );
-  return room_count - sealed;
-}
-
-void UniversityBuildingGenerator::remove_slivers( const sf::IntRect &area )
-{
-  const auto clamped = area.findIntersection( sf::IntRect{ { 0, 0 }, m_map_size } );
-  if ( not clamped ) return;
-
-  auto is_empty = [&]( sf::Vector2i cell ) { return in_bounds( cell ) and get_cell( cell ) == CellKind::EMPTY; };
-  bool changed = true;
-  while ( changed )
-  {
-    changed = false;
-    for ( const sf::Vector2i cell : Utils::Grid::cells( *clamped ) )
-    {
-      if ( not is_empty( cell ) ) continue;
-      // one cell wide, across either axis
-      const bool thin_x = not is_empty( cell + sf::Vector2i{ -1, 0 } ) and not is_empty( cell + sf::Vector2i{ 1, 0 } );
-      const bool thin_y = not is_empty( cell + sf::Vector2i{ 0, -1 } ) and not is_empty( cell + sf::Vector2i{ 0, 1 } );
-      // only touches another empty cell diagonally, through a gap the player could squeeze through
-      bool pinched = false;
-      for ( const Utils::Cardinal dir : Utils::Cardinal() )
-      {
-        pinched = pinched or
-                  ( is_empty( cell + diagonal_step( dir ) ) and not is_empty( cell + dir.step() ) and not is_empty( cell + dir.next().step() ) );
-      }
-      if ( thin_x or thin_y or pinched )
-      {
-        set_cell( cell, CellKind::WALL );
-        changed = true;
-      }
-    }
-  }
-}
-
-std::vector<std::vector<sf::Vector2i>> UniversityBuildingGenerator::empty_components( const std::vector<sf::Vector2i> &seeds ) const
-{
-  std::vector<std::vector<sf::Vector2i>> components;
-  std::vector<bool> visited( m_mask.size(), false );
-  for ( const auto &seed : seeds )
-  {
-    if ( get_cell( seed ) != CellKind::EMPTY or visited.at( cell_index( seed ) ) ) continue;
-    components.push_back( flood_fill( seed, m_map_size, visited, [&]( sf::Vector2i c ) { return get_cell( c ) == CellKind::EMPTY; } ) );
-  }
-  return components;
-}
-
-bool UniversityBuildingGenerator::split_region( const std::vector<sf::Vector2i> &cells )
-{
-  const sf::IntRect box = Utils::Grid::bounding_box( cells );
-  // each side of the partition keeps at least a minimum room side
-  const int min_span = ( 2 * kMinInteriorSide ) + 1;
-  const bool can_split_x = box.size.x >= min_span;
-  const bool can_split_y = box.size.y >= min_span;
-  if ( not can_split_x and not can_split_y ) return false;
-
-  // a vertical partition across the longer x side, else a horizontal one
-  const bool vertical = can_split_x and ( box.size.x >= box.size.y or not can_split_y );
-  const int lo = ( vertical ? box.position.x : box.position.y ) + kMinInteriorSide;
-  const int hi = ( vertical ? box.position.x + box.size.x : box.position.y + box.size.y ) - 1 - kMinInteriorSide;
-  const int line = roll( lo, hi );
-
-  // a 4-connected region has a cell in every row and column of its bounding box, so the line always crosses it
-  for ( const auto &cell : cells )
-  {
-    if ( ( vertical ? cell.x : cell.y ) == line ) set_cell( cell, CellKind::WALL );
-  }
-  return true;
-}
-
-std::size_t UniversityBuildingGenerator::add_doorways( const std::vector<entt::entity> &rooms )
-{
-  const int max_doorways = std::max( 1, Sys::PersistSystem::get<Cmp::Persist::UniversityRoomMaxDoorways>( reg() ).get_value() );
-  std::vector<std::optional<std::size_t>> room_ids = room_grid();
-  // the doorways opened so far: floor that is neither a room's nor the corridors' and antechambers'
-  std::vector<bool> opened( m_mask.size(), false );
-
-  // what a doorway would open onto: a room, or (no room) corridor/antechamber floor
-  struct Side
-  {
-    std::optional<std::size_t> room;
-    bool operator==( const Side & ) const = default;
-  };
-  auto side_at = [&]( sf::Vector2i cell ) -> std::optional<Side>
-  {
-    if ( not in_bounds( cell ) ) return std::nullopt;
-    const std::size_t idx = cell_index( cell );
-    if ( room_ids.at( idx ) ) return Side{ room_ids.at( idx ) };
-    if ( get_cell( cell ) == CellKind::FLOOR and not opened.at( idx ) ) return Side{};
-    return std::nullopt;
-  };
-
-  // a wall cell between two different sides, at least one of them a room, in a straight wall run (not a corner, not
-  // next to another doorway): side `a` lies a step back from it, side `b` a step on
-  struct Candidate
-  {
-    sf::Vector2i cell;
-    sf::Vector2i step;
-    Side a;
-    Side b;
-  };
-  auto still_valid = [&]( const Candidate &door )
-  {
-    if ( get_cell( door.cell ) != CellKind::WALL ) return false;
-    for ( const Utils::Cardinal dir : Utils::Cardinal() )
-    {
-      const sf::Vector2i d = dir.step();
-      const bool across = side_at( door.cell - d ) == door.a and side_at( door.cell + d ) == door.b;
-      if ( not across ) continue;
-      const sf::Vector2i side{ d.y, d.x };
-      return get_cell( door.cell + side ) != CellKind::FLOOR and get_cell( door.cell - side ) != CellKind::FLOOR;
-    }
-    return false;
-  };
-
-  // the map's outer ring is skipped, so every candidate's neighbours are in bounds
-  std::vector<Candidate> candidates;
-  for ( const sf::Vector2i cell : Utils::Grid::cells( sf::IntRect{ { 1, 1 }, m_map_size - sf::Vector2i{ 2, 2 } } ) )
-  {
-    if ( get_cell( cell ) != CellKind::WALL ) continue;
-    for ( const auto &d : std::array{ sf::Vector2i{ 1, 0 }, sf::Vector2i{ 0, 1 } } )
-    {
-      const auto a = side_at( cell - d );
-      const auto b = side_at( cell + d );
-      if ( not a or not b or *a == *b or ( not a->room and not b->room ) ) continue;
-      const auto doorway_candidate = Candidate{
-          .cell = cell,
-          .step = d,
-          .a = *a,
-          .b = *b,
-      };
-      if ( still_valid( doorway_candidate ) ) { candidates.push_back( doorway_candidate ); }
-    }
-  }
-
-  // each room's candidates, as indices into `candidates`, so pick() only looks at its own walls
-  std::vector<std::vector<std::size_t>> room_candidates( rooms.size() );
-  for ( std::size_t i = 0; i < candidates.size(); ++i )
-  {
-    for ( const Side &side : { candidates.at( i ).a, candidates.at( i ).b } )
-    {
-      if ( side.room ) room_candidates.at( *side.room ).push_back( i );
-    }
-  }
-
-  std::vector<bool> connected( rooms.size(), false );
-  std::vector<int> doorway_count( rooms.size(), 0 );
-  // the corridors and antechambers are where every room must connect to
-  auto is_connected = [&]( const Side &side ) { return not side.room or connected.at( *side.room ); };
-  // open the doorway, and add it to the room on each side
-  auto open = [&]( const Candidate &door )
-  {
-    set_cell( door.cell, CellKind::FLOOR );
-    opened.at( cell_index( door.cell ) ) = true;
-    for ( const auto &[side, outward] : { std::pair{ door.a, door.step }, std::pair{ door.b, -door.step } } )
-    {
-      if ( not side.room ) continue;
-      ++doorway_count.at( *side.room );
-      reg()
-          .get<Cmp::University::Room>( rooms.at( *side.room ) )
-          .doorways.push_back( Doorway{
-              .cells = sf::IntRect{ door.cell, { 1, 1 } },
-              .outward = outward,
-          } );
-    }
-  };
-  // a random still-valid doorway out of `room` whose other side passes `accept`
-  auto pick = [&]( std::size_t room, auto accept ) -> std::optional<Candidate>
-  {
-    std::vector<Candidate> options;
-    for ( const std::size_t i : room_candidates.at( room ) )
-    {
-      const Candidate &door = candidates.at( i );
-      const Side &other = door.a.room == room ? door.b : door.a;
-      if ( accept( other ) and still_valid( door ) ) options.push_back( door );
-    }
-    if ( options.empty() ) return std::nullopt;
-    return options.at( static_cast<std::size_t>( roll( 0, static_cast<int>( options.size() ) - 1 ) ) );
-  };
-
-  // connect every room: straight onto a corridor or antechamber if it can, else into a room that is already connected
-  bool progress = true;
-  while ( progress )
-  {
-    progress = false;
-    for ( std::size_t room = 0; room < rooms.size(); ++room )
-    {
-      if ( connected.at( room ) ) continue;
-      auto door = pick( room, []( const Side &other ) { return not other.room; } );
-      if ( not door ) door = pick( room, is_connected );
-      if ( not door ) continue;
-      open( *door );
-      connected.at( room ) = true;
-      progress = true;
-    }
-  }
-
-  // no way in: wall the room in rather than leave it sealed off
-  std::size_t sealed = 0;
-  for ( std::size_t room = 0; room < rooms.size(); ++room )
-  {
-    if ( connected.at( room ) ) continue;
-    const auto room_entt = rooms.at( room );
-    for ( const auto &cell : reg().get<Cmp::University::Room>( room_entt ).cells )
-    {
-      set_cell( cell, CellKind::WALL );
-      room_ids.at( cell_index( cell ) ) = std::nullopt;
-      remove_from_building_grid( room_entt, cell );
-    }
-    reg().destroy( room_entt );
-    ++sealed;
-  }
-
-  // extra doorways, up to a random count per room, to any connected neighbour
-  for ( std::size_t room = 0; room < rooms.size(); ++room )
-  {
-    if ( not connected.at( room ) ) continue;
-    const int wanted = roll( 1, max_doorways );
-    while ( doorway_count.at( room ) < wanted )
-    {
-      const auto door = pick( room, is_connected );
-      if ( not door ) break;
-      open( *door );
-    }
-  }
-  return sealed;
-}
-
-void UniversityBuildingGenerator::build_wall_entities()
-{
-  const Sprites::SpriteSheet &ss_main = Sys::SpriteStore::instance().get( "sprite.university.building.wall.main" );
-  const Sprites::SpriteSheet &ss_cap = Sys::SpriteStore::instance().get( "sprite.university.building.wall.cap" );
-  const auto reserved_sm = m_reserved_sm.lock();
-  [[maybe_unused]] int wall_count = 0;
-  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
-  {
-    if ( get_cell( cell ) != CellKind::WALL ) continue;
-    const auto [wall_entt, cap_entt] = Factory::Obstacle::add_building_wall( reg(), reserved_sm.get(), world_tile_at( cell ), ss_main, ss_cap );
-    // so Watchman searchlights can't see through them, see Utils::Sight
-    reg().emplace_or_replace<Cmp::University::Wall>( wall_entt );
-    reg().emplace_or_replace<Cmp::University::WallCap>( cap_entt );
-    // the cap is drawn over the cell above, see Utils::University::has_cap_at()
-    add_to_building_grid( wall_entt, cell );
-    if ( in_bounds( cell + sf::Vector2i{ 0, -1 } ) ) add_to_building_grid( cap_entt, cell + sf::Vector2i{ 0, -1 } );
-    ++wall_count;
-  }
-  SPDLOG_DEBUG( "University building: {} wall cells", wall_count );
-}
-
-std::vector<std::optional<std::size_t>> UniversityBuildingGenerator::room_grid() const
-{
-  std::vector<std::optional<std::size_t>> room_ids( m_mask.size() );
-  for ( const auto &[room_entt, room] : reg().view<Cmp::University::Room>().each() )
-  {
-    for ( const auto &cell : room.cells )
-    {
-      room_ids.at( cell_index( cell ) ) = room.id;
-    }
-  }
-  return room_ids;
-}
-
-void UniversityBuildingGenerator::add_to_building_grid( entt::entity e, sf::Vector2i cell )
-{
-  const auto building_sm = m_building_sm.lock();
-  if ( building_sm ) building_sm->insert( e, Cmp::Position( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF ) );
-}
-
-void UniversityBuildingGenerator::add_floor_to_building_grid( entt::entity e, const sf::IntRect &cells )
-{
-  for ( const sf::Vector2i cell : Utils::Grid::cells( cells ) )
-  {
-    if ( in_bounds( cell ) and get_cell( cell ) == CellKind::FLOOR ) add_to_building_grid( e, cell );
-  }
-}
-
-void UniversityBuildingGenerator::remove_from_building_grid( entt::entity e, sf::Vector2i cell )
-{
-  const auto building_sm = m_building_sm.lock();
-  if ( building_sm ) building_sm->remove( e, Cmp::Position( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF ) );
-}
-
-std::vector<bool> UniversityBuildingGenerator::reachable_from_spawn() const
-{
-  std::vector<bool> reached( m_mask.size(), false );
-  const auto antechambers = antechamber_outlines();
-  if ( antechambers.empty() ) return reached;
-  const sf::Vector2i start = interior_centre( antechambers.front() );
-  if ( not in_bounds( start ) or get_cell( start ) != CellKind::FLOOR ) return reached;
-  flood_fill( start, m_map_size, reached, [&]( sf::Vector2i c ) { return get_cell( c ) == CellKind::FLOOR; } );
-  return reached;
-}
-
-std::vector<sf::Vector2i> UniversityBuildingGenerator::lever_candidates()
-{
-  const std::vector<bool> reached = reachable_from_spawn();
-  const auto room_ids = room_grid();
-  std::map<std::size_t, std::vector<sf::Vector2i>> room_cells;
-  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
-  {
-    const auto room = room_ids.at( cell_index( cell ) );
-    if ( not room or not reached.at( cell_index( cell ) ) ) continue;
-    const bool clear = not any_neighbour8( [&]( sf::Vector2i d )
-    { return not in_bounds( cell + d ) or room_ids.at( cell_index( cell + d ) ) != room; } );
-    // the reserved grid holds the wall caps by now
-    if ( clear and not is_area_blocked( sf::IntRect{ cell, { 1, 1 } } ) ) room_cells[*room].push_back( cell );
-  }
-
-  std::vector<sf::Vector2i> candidates;
-  candidates.reserve( room_cells.size() );
-  for ( const auto &[room, cells] : room_cells )
-  {
-    candidates.push_back( cells.at( static_cast<std::size_t>( roll( 0, static_cast<int>( cells.size() ) - 1 ) ) ) );
-  }
-  std::ranges::shuffle( candidates, m_rng );
-  return candidates;
-}
-
-void UniversityBuildingGenerator::place_levers_and_doors()
-{
-  const auto doorways = objective_doorways();
-  const auto antechambers = antechamber_outlines();
-  if ( doorways.empty() or antechambers.empty() ) return;
-
-  const sf::Vector2i spawn_centre = interior_centre( antechambers.front() );
-  const Doorway central = *std::ranges::min_element(
-      doorways,
-      {},
-      [&]( const Doorway &door ) { return Utils::Maths::getManhattanDistance( spawn_centre, door.cells.position ); }
-  );
-
-  UniversityLeverRouter::Map map{
-      .size = m_map_size,
-      .floor = std::vector<bool>( m_mask.size() ),
-      .capped = std::vector<bool>( m_mask.size() ),
-      .door = central.cells,
-      .outward = central.outward,
-  };
-  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
-  {
-    map.floor.at( cell_index( cell ) ) = get_cell( cell ) == CellKind::FLOOR;
-    map.capped.at( cell_index( cell ) ) = is_capped( cell );
-  }
-  const auto wanted = static_cast<std::size_t>( std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversityLeverRoomCount>( reg() ).get_value() ) );
-  const auto groups = UniversityLeverRouter( std::move( map ) ).route( lever_candidates(), wanted );
-  if ( groups.empty() )
-  {
-    SPDLOG_WARN( "No university room for a lever or chest: the authored rooms are left unlocked" );
-    return;
-  }
-  if ( groups.size() < std::min( wanted, UniversityLeverRouter::kMaxGroups ) )
-  {
-    SPDLOG_WARN( "Only {} university main paths fit without overlapping", groups.size() );
-  }
-
-  const Sprites::SpriteSheet &ss_door = Sys::SpriteStore::instance().get( "sprite.university.door" );
-  for ( const auto &door : doorways )
-  {
-    const bool is_central = door.cells == central.cells;
-    // a doorway to the north or south lies in a horizontal wall, one to the east or west in a vertical wall
-    const std::size_t sprite_idx = door.outward.x == 0 ? Cmp::University::Door::kHorizontalSprite : Cmp::University::Door::kVerticalSprite;
-    for ( const sf::Vector2i cell : Utils::Grid::cells( door.cells ) )
-    {
-      reg().emplace_or_replace<Cmp::University::Door>( add_blocking_tile( cell, ss_door, sprite_idx ), is_central );
-    }
-  }
-
-  using Path = Cmp::University::LeverPath;
-  auto add_path = [&]( Path::Group group, const UniversityLeverRouter::Line &line, entt::entity target )
-  {
-    const auto path_entt = reg().create();
-    auto &path_cmp = reg().emplace<Path>( path_entt );
-    path_cmp.group = group;
-    path_cmp.target = target;
-    path_cmp.dogleg.points = line.points();
-    reg().emplace<Cmp::ZOrderValue>( path_entt, Path::kZOrder );
-  };
-
-  const Sprites::SpriteSheet &ss_lever = Sys::SpriteStore::instance().get( "sprite.university.lever" );
-  const Sprites::SpriteSheet &ss_chest = Sys::SpriteStore::instance().get( "sprite.university.chest" );
-  std::vector<Path::Group> kinds{ Path::Group::PIPES, Path::Group::WIRES, Path::Group::ADMIN };
-  static_assert( UniversityLeverRouter::kMaxGroups == 3, "one kind per group" );
-  std::size_t placed = 0;
-  for ( const auto &group : groups )
-  {
-    const auto kind_it = kinds.begin() + roll( 0, static_cast<int>( kinds.size() ) - 1 );
-    const Path::Group kind = *kind_it;
-    kinds.erase( kind_it );
-
-    for ( const auto &line : group.main_path )
-    {
-      add_path( kind, line, entt::null );
-    }
-    for ( const auto &branch : group.branches )
-    {
-      entt::entity target_entt = entt::null;
-      if ( kind == Path::Group::ADMIN )
-      {
-        target_entt = add_blocking_tile( branch.target, ss_chest, 0 );
-        reg().emplace_or_replace<Cmp::University::Chest>( target_entt );
-      }
-      else
-      {
-        target_entt = add_blocking_tile( branch.target, ss_lever, Cmp::University::Lever::kClosedSprite );
-        reg().emplace_or_replace<Cmp::University::Lever>( target_entt );
-      }
-      add_path( kind, branch.line, target_entt );
-      ++placed;
-      SPDLOG_INFO( "University {} at ({}, {})", kind == Path::Group::ADMIN ? "chest" : "lever", branch.target.x, branch.target.y );
-    }
-  }
-  if ( placed < wanted ) { SPDLOG_WARN( "Only {} of {} university rooms with a lever or chest fit", placed, wanted ); }
-}
-
-entt::entity UniversityBuildingGenerator::add_blocking_tile( sf::Vector2i cell, const Sprites::SpriteSheet &ss, std::size_t sprite_idx )
-{
-  const auto entt = world_tile_at( cell );
-  const Cmp::Position pos_cmp = reg().get<Cmp::Position>( entt );
-  Factory::Obstacle::add_obstacle( reg(), entt );
-  Factory::Obstacle::decorate_obstacle( reg(), entt, pos_cmp, ss, sprite_idx, ss.zorder( sprite_idx, pos_cmp.y() ) );
-  if ( const auto reserved_sm = m_reserved_sm.lock() ) { reserved_sm->insert( entt, pos_cmp ); }
-  return entt;
-}
-
-void UniversityBuildingGenerator::verify_objective_reachable() const
-{
-  const auto doorways = objective_doorways();
-  if ( doorways.empty() ) return;
-  const std::vector<bool> reached = reachable_from_spawn();
-
-  [[maybe_unused]] std::size_t unreached = 0;
-  for ( const auto &door : doorways )
-  {
-    if ( reached.at( cell_index( door.cells.position ) ) ) continue;
-    SPDLOG_WARN(
-        "University authored room doorway at ({}, {}) can't be reached from the spawn antechamber",
-        door.cells.position.x,
-        door.cells.position.y
-    );
-    ++unreached;
-  }
-  SPDLOG_DEBUG( "University authored rooms: {}/{} doorways reachable from the spawn antechamber", doorways.size() - unreached, doorways.size() );
-}
-
-sf::IntRect UniversityBuildingGenerator::footprint_cells( const sf::IntRect &outline )
-{
-  return { { outline.position.x, outline.position.y - 1 }, { outline.size.x, outline.size.y + 1 } };
-}
-
-bool UniversityBuildingGenerator::is_allowed_interior( sf::Vector2i interior, int min_area )
-{
-  return interior.x >= kMinInteriorSide and interior.y >= kMinInteriorSide and interior.x * interior.y >= min_area and
-         std::max( interior.x, interior.y ) <= kMaxInteriorSideRatio * std::min( interior.x, interior.y );
-}
-
-bool UniversityBuildingGenerator::can_place( const sf::IntRect &footprint, sf::Vector2i start_cell ) const
-{
-  const sf::IntRect spaced{
-      footprint.position - sf::Vector2i{ m_clearance, m_clearance },
-      footprint.size + sf::Vector2i{ 2 * m_clearance, 2 * m_clearance }
-  };
-  if ( spaced.contains( start_cell ) ) return false;
-  for ( const auto &antechamber : antechamber_outlines() )
-  {
-    if ( spaced.findIntersection( footprint_cells( antechamber ) ).has_value() ) return false;
-  }
-  if ( is_wall_within( spaced ) ) return false;
-  // off the authored rooms, and the stub and corridor start out of each of their doorways
-  for ( const auto &[room_entt, room] : reg().view<Cmp::University::ObjectiveRoom>().each() )
-  {
-    if ( spaced.findIntersection( room.outline() ).has_value() ) return false;
-  }
-  const int approach = m_clearance + 1 + m_corridor_width;
-  if ( std::ranges::any_of(
-           objective_doorways(),
-           [&]( const Doorway &door ) { return spaced.findIntersection( beyond_rect( door.cells, door.outward, approach ) ).has_value(); }
-       ) )
-  {
-    return false;
-  }
-  return not is_area_blocked( footprint );
-}
-
-bool UniversityBuildingGenerator::is_wall_within( const sf::IntRect &cells ) const
-{
-  const auto reserved_sm = m_reserved_sm.lock();
-  if ( not reserved_sm ) return false;
-  return std::ranges::any_of( Utils::Grid::cells( cells ), [&]( sf::Vector2i cell ) { return has_scene_wall( *reserved_sm, cell ); } );
-}
-
-bool UniversityBuildingGenerator::has_scene_wall( const PathFinding::SpatialHashGrid &reserved_sm, sf::Vector2i cell ) const
-{
-  const Cmp::Position pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
-  return std::ranges::any_of( reserved_sm.at( pos ), [&]( entt::entity e ) { return reg().valid( e ) and reg().all_of<Cmp::Wall>( e ); } );
-}
-
-bool UniversityBuildingGenerator::is_area_blocked( const sf::IntRect &cells ) const
-{
-  const auto reserved_sm = m_reserved_sm.lock();
-  const auto item_sm = m_item_sm.lock();
-  return std::ranges::any_of(
-      Utils::Grid::cells( cells ),
-      [&]( sf::Vector2i cell )
-  {
-    const Cmp::Position pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
-    return ( reserved_sm and not reserved_sm->at( pos ).empty() ) or ( item_sm and not item_sm->at( pos ).empty() );
-  }
-  );
-}
-
-sf::Vector2i UniversityBuildingGenerator::corridor_anchor( const sf::IntRect &outline ) const
-{
-  const int half = ( m_corridor_width - 1 ) / 2;
-  return interior_centre( outline ) - sf::Vector2i{ half, half };
-}
-
-void UniversityBuildingGenerator::carve_corridor( sf::Vector2i from, sf::Vector2i to, bool horizontal_first, unsigned int corridor_id )
+void UniversityBuildingGenerator::carve_corridor( sf::Vector2i from, sf::Vector2i to, bool horizontal_first )
 {
   // the preferred L-shape, else the other one, else a route around whatever authored room is in the way
   for ( const bool h_first : std::array{ horizontal_first, not horizontal_first } )
@@ -1227,7 +579,7 @@ void UniversityBuildingGenerator::carve_corridor( sf::Vector2i from, sf::Vector2
     if ( std::ranges::any_of( legs, [&]( const sf::IntRect &leg ) { return is_carve_blocked( leg ); } ) ) continue;
     for ( const auto &leg : legs )
     {
-      carve( leg, corridor_id );
+      carve( leg );
     }
     return;
   }
@@ -1238,13 +590,13 @@ void UniversityBuildingGenerator::carve_corridor( sf::Vector2i from, sf::Vector2
     SPDLOG_WARN( "No university corridor route around the authored rooms from ({}, {}) to ({}, {})", from.x, from.y, to.x, to.y );
     for ( const auto &leg : corridor_legs( from, to, horizontal_first ) )
     {
-      carve( leg, corridor_id );
+      carve( leg );
     }
     return;
   }
   for ( const auto &anchor : route )
   {
-    carve( sf::IntRect{ anchor, { m_corridor_width, m_corridor_width } }, corridor_id );
+    carve( sf::IntRect{ anchor, { m_corridor_width, m_corridor_width } } );
   }
 }
 
@@ -1336,7 +688,7 @@ sf::IntRect UniversityBuildingGenerator::carvable( const sf::IntRect &cells ) co
   const sf::Vector2i lo{ std::max( cells.position.x, 2 ), std::max( cells.position.y, 3 ) };
   const sf::Vector2i hi{
       std::min( cells.position.x + cells.size.x - 1, m_map_size.x - 3 ),
-      std::min( cells.position.y + cells.size.y - 1, m_map_size.y - 3 )
+      std::min( cells.position.y + cells.size.y - 1, m_map_size.y - 3 ),
   };
   return { lo, hi - lo + sf::Vector2i{ 1, 1 } };
 }
@@ -1346,29 +698,893 @@ bool UniversityBuildingGenerator::is_carve_blocked( const sf::IntRect &cells ) c
   return std::ranges::any_of( Utils::Grid::cells( carvable( cells ) ), [&]( sf::Vector2i cell ) { return is_protected( get_cell( cell ) ); } );
 }
 
-void UniversityBuildingGenerator::carve( const sf::IntRect &cells, std::optional<unsigned int> corridor_id )
+void UniversityBuildingGenerator::carve( const sf::IntRect &cells )
 {
   for ( const sf::Vector2i cell : Utils::Grid::cells( carvable( cells ) ) )
   {
-    // floor keeps its owner (an antechamber, or the corridor carved first); authored rooms and scene walls stay as authored
-    if ( get_cell( cell ) != CellKind::EMPTY ) continue;
-    set_cell( cell, CellKind::FLOOR );
-    if ( not corridor_id ) continue;
-    const auto block_entt = reg().create();
-    reg().emplace<Cmp::University::CorridorBlock>( block_entt, cell, *corridor_id );
-    add_to_building_grid( block_entt, cell );
+    // authored rooms and scene walls stay as authored
+    if ( get_cell( cell ) == CellKind::EMPTY ) set_cell( cell, CellKind::CORRIDOR );
   }
+}
+
+void UniversityBuildingGenerator::mark_walls()
+{
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
+  {
+    if ( get_cell( cell ) != CellKind::EMPTY ) continue;
+    const bool borders_corridor = any_neighbour8( [&]( sf::Vector2i d )
+    { return in_bounds( cell + d ) and get_cell( cell + d ) == CellKind::CORRIDOR; } );
+    if ( borders_corridor ) set_cell( cell, CellKind::WALL );
+  }
+}
+
+template <typename Tag>
+void UniversityBuildingGenerator::add_room( const sf::IntRect &interior )
+{
+  const std::size_t id = m_room_count++;
+  for ( const sf::Vector2i cell : Utils::Grid::cells( grown( interior, 1 ) ) )
+  {
+    if ( interior.contains( cell ) )
+    {
+      set_cell( cell, CellKind::ROOM );
+      m_room_ids.at( cell_index( cell ) ) = id;
+    }
+    // the walls between rooms: the rest of the ring is a corridor's or another room's wall already
+    else if ( get_cell( cell ) == CellKind::EMPTY ) { set_cell( cell, CellKind::WALL ); }
+  }
+  const auto room_entt = reg().create();
+  reg().emplace<Cmp::University::Room>( room_entt, id, interior );
+  m_room_entts.push_back( room_entt );
+  reg().emplace<Tag>( room_entt );
+  for ( const sf::Vector2i cell : Utils::Grid::cells( interior ) )
+  {
+    add_to_building_grid( room_entt, cell );
+  }
+}
+
+void UniversityBuildingGenerator::pack_rooms()
+{
+  const int max_main = std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversityMainRoomMaxCount>( reg() ).get_value() );
+  const int max_utility = std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversityUtilityRoomMaxCount>( reg() ).get_value() );
+  const int min_area = Sys::PersistSystem::get<Cmp::Persist::UniversityRoomMinArea>( reg() ).get_value();
+  const int max_area = Sys::PersistSystem::get<Cmp::Persist::UniversityRoomMaxArea>( reg() ).get_value();
+
+  std::array<int, kMainRoomTypes.size()> counts{};
+  std::size_t turn = 0;
+  // every pass fills part of the space (with a room or with wall), so this always ends
+  while ( const auto space = largest_empty_rect() )
+  {
+    if ( space->size.x < kMinInteriorSide or space->size.y < kMinInteriorSide ) break;
+
+    // a main room while any type is short, its types taking turns, else a utility room
+    std::optional<Group> type;
+    std::optional<sf::Vector2i> size;
+    if ( std::ranges::any_of( counts, [&]( int count ) { return count < max_main; } ) )
+    {
+      while ( counts.at( turn % counts.size() ) >= max_main )
+      {
+        ++turn;
+      }
+      size = roll_main_size( space->size, min_area, max_area );
+      if ( size ) type = kMainRoomTypes.at( turn % counts.size() );
+    }
+    if ( not size and static_cast<int>( m_utility_rooms.size() ) < max_utility )
+    {
+      size = sf::Vector2i{
+          std::min( roll( kUtilityMinSide, kUtilityMaxSide ), space->size.x ),
+          std::min( roll( kUtilityMinSide, kUtilityMaxSide ), space->size.y ),
+      };
+    }
+    if ( not size )
+    {
+      wall_in( *space );
+      continue;
+    }
+
+    // in a corner of the space, one whose walls reach a corridor or a room, so the room can be reached
+    const sf::Vector2i lo = space->position;
+    const sf::Vector2i hi = space->position + space->size - *size;
+    std::array<sf::Vector2i, 4> corners{ lo, sf::Vector2i{ hi.x, lo.y }, sf::Vector2i{ lo.x, hi.y }, hi };
+    std::ranges::shuffle( corners, m_rng );
+    auto reachable = [&]( sf::Vector2i origin )
+    {
+      for ( const Utils::Cardinal side : Utils::Cardinal() )
+      {
+        if ( door_run( sf::IntRect{ origin, *size }, side.step(), m_room_count ) ) return true;
+      }
+      return false;
+    };
+    const auto corner = std::ranges::find_if( corners, reachable );
+    if ( corner == corners.end() )
+    {
+      wall_in( sf::IntRect{ corners.front(), *size } );
+      continue;
+    }
+
+    const sf::IntRect interior{ *corner, *size };
+    if ( not type )
+    {
+      m_utility_rooms.push_back( interior );
+      add_room<Cmp::University::UtilityRoom>( interior );
+      SPDLOG_DEBUG( "University utility room at ({}, {}) interior {}x{}", interior.position.x, interior.position.y, size->x, size->y );
+      continue;
+    }
+    m_main_rooms.emplace_back( interior, *type );
+    switch ( *type )
+    {
+      case Group::WIRES:
+        add_room<Cmp::University::ElectricalLab>( interior );
+        break;
+      case Group::PIPES:
+        add_room<Cmp::University::MechanicalLab>( interior );
+        break;
+      case Group::ADMIN:
+        add_room<Cmp::University::AdminOffice>( interior );
+        break;
+    }
+    ++counts.at( turn % counts.size() );
+    ++turn;
+    SPDLOG_DEBUG( "University main room at ({}, {}) interior {}x{}", interior.position.x, interior.position.y, size->x, size->y );
+  }
+}
+
+std::optional<sf::IntRect> UniversityBuildingGenerator::largest_empty_rect() const
+{
+  // the largest rectangle in a histogram, row by row: heights[x] is the run of free cells ending at this row in column x
+  auto is_free = [&]( sf::Vector2i cell ) { return get_cell( cell ) == CellKind::EMPTY and is_carvable( cell ); };
+  std::vector<int> heights( static_cast<std::size_t>( m_map_size.x ) + 1, 0 );
+  std::optional<sf::IntRect> best;
+  int best_area = 0;
+  std::vector<int> stack;
+  for ( int y = 0; y < m_map_size.y; ++y )
+  {
+    for ( int x = 0; x < m_map_size.x; ++x )
+    {
+      auto &h = heights.at( static_cast<std::size_t>( x ) );
+      h = is_free( { x, y } ) ? h + 1 : 0;
+    }
+    // the sentinel column (height 0) at the end flushes the stack
+    stack.clear();
+    for ( int x = 0; x <= m_map_size.x; ++x )
+    {
+      const int h = heights.at( static_cast<std::size_t>( x ) );
+      while ( not stack.empty() and heights.at( static_cast<std::size_t>( stack.back() ) ) >= h )
+      {
+        const int top_h = heights.at( static_cast<std::size_t>( stack.back() ) );
+        stack.pop_back();
+        const int left = stack.empty() ? 0 : stack.back() + 1;
+        const int width = x - left;
+        if ( top_h * width > best_area )
+        {
+          best_area = top_h * width;
+          best = sf::IntRect{ { left, y - top_h + 1 }, { width, top_h } };
+        }
+      }
+      stack.push_back( x );
+    }
+  }
+  return best;
+}
+
+std::optional<sf::Vector2i> UniversityBuildingGenerator::roll_main_size( sf::Vector2i space, int min_area, int max_area )
+{
+  constexpr int kTries = 16;
+  for ( int i = 0; i < kTries; ++i )
+  {
+    // min_area <= iw * ih <= max_area, within the space and the side ratio
+    const int iw_max = std::min( space.x, max_area / kMinInteriorSide );
+    if ( iw_max < kMinInteriorSide ) return std::nullopt;
+    const int iw = roll( kMinInteriorSide, iw_max );
+    const int ih_min = std::max( { kMinInteriorSide, ( min_area + iw - 1 ) / iw, ( iw + kMaxInteriorSideRatio - 1 ) / kMaxInteriorSideRatio } );
+    const int ih_max = std::min( { space.y, max_area / iw, iw * kMaxInteriorSideRatio } );
+    if ( ih_min > ih_max ) continue;
+    const sf::Vector2i size{ iw, roll( ih_min, ih_max ) };
+    if ( is_allowed_interior( size, min_area ) ) return size;
+  }
+  return std::nullopt;
+}
+
+void UniversityBuildingGenerator::wall_in( const sf::IntRect &cells )
+{
+  for ( const sf::Vector2i cell : Utils::Grid::cells( cells ) )
+  {
+    if ( in_bounds( cell ) and get_cell( cell ) == CellKind::EMPTY ) set_cell( cell, CellKind::FILL );
+  }
+}
+
+void UniversityBuildingGenerator::wall_leftovers()
+{
+  // the empty space outside the building (reached from the map edge without crossing a wall) stays as it is; the rest,
+  // too small or past the room counts, is walled in so it reads as solid rather than as a hole in the floor
+  std::vector<bool> outside( m_mask.size(), false );
+  auto is_empty = [&]( sf::Vector2i c ) { return get_cell( c ) == CellKind::EMPTY; };
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
+  {
+    const bool on_edge = cell.x == 0 or cell.y == 0 or cell.x == m_map_size.x - 1 or cell.y == m_map_size.y - 1;
+    if ( on_edge and is_empty( cell ) and not outside.at( cell_index( cell ) ) ) flood_fill( cell, m_map_size, outside, is_empty );
+  }
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
+  {
+    if ( is_empty( cell ) and not outside.at( cell_index( cell ) ) ) set_cell( cell, CellKind::FILL );
+  }
+}
+
+std::size_t UniversityBuildingGenerator::add_corridor_blocks()
+{
+  auto is_corridor = [&]( sf::Vector2i c ) { return get_cell( c ) == CellKind::CORRIDOR; };
+  std::size_t corridor_cells = 0;
+  unsigned int region = 0;
+  std::vector<bool> grouped( m_mask.size(), false );
+  for ( const sf::Vector2i seed : Utils::Grid::cells( m_map_size ) )
+  {
+    if ( not is_corridor( seed ) or grouped.at( cell_index( seed ) ) ) continue;
+    for ( const auto &cell : flood_fill( seed, m_map_size, grouped, is_corridor ) )
+    {
+      const auto block_entt = reg().create();
+      reg().emplace<Cmp::University::CorridorBlock>( block_entt, cell, region );
+      add_to_building_grid( block_entt, cell );
+      ++corridor_cells;
+    }
+    ++region;
+  }
+  // the room links are regions of their own, joined to the rest through the rooms
+  SPDLOG_DEBUG( "University corridors: {} regions", region );
+  return corridor_cells;
+}
+
+std::optional<UniversityBuildingGenerator::DoorRun>
+UniversityBuildingGenerator::door_run( const sf::IntRect &interior, sf::Vector2i outward, std::size_t room_id ) const
+{
+  // the wall cells along this side (the corners excluded), in order
+  const sf::IntRect side = beyond_rect( interior, outward, 1 );
+  const sf::Vector2i along = outward.x == 0 ? sf::Vector2i{ 1, 0 } : sf::Vector2i{ 0, 1 };
+  const int length = outward.x == 0 ? side.size.x : side.size.y;
+
+  // what lies past a wall cell: a corridor (rank 0), an earlier room (1) or a later one (2), with the room's id
+  struct Beyond
+  {
+    int rank;
+    std::size_t room;
+    bool operator==( const Beyond & ) const = default;
+  };
+  auto beyond = [&]( sf::Vector2i wall ) -> std::optional<Beyond>
+  {
+    const sf::Vector2i out = wall + outward;
+    if ( not in_bounds( wall ) or not in_bounds( out ) ) return std::nullopt;
+    const CellKind kind = get_cell( wall );
+    if ( not is_wall( kind ) and kind != CellKind::DOOR ) return std::nullopt;
+    if ( get_cell( out ) == CellKind::CORRIDOR ) return Beyond{ 0, kNoRoom };
+    if ( get_cell( out ) != CellKind::ROOM ) return std::nullopt;
+    const std::size_t other = m_room_ids.at( cell_index( out ) );
+    return Beyond{ other < room_id ? 1 : 2, other };
+  };
+
+  std::optional<DoorRun> best;
+  int best_rank = std::numeric_limits<int>::max();
+  int best_len = 0;
+  int i = 0;
+  while ( i < length )
+  {
+    const auto first = beyond( side.position + along * i );
+    if ( not first )
+    {
+      ++i;
+      continue;
+    }
+    // a run: the cells in a row with the same neighbour past them
+    int end = i + 1;
+    while ( end < length and beyond( side.position + along * end ) == first )
+    {
+      ++end;
+    }
+    const int len = end - i;
+    if ( first->rank < best_rank or ( first->rank == best_rank and len > best_len ) )
+    {
+      bool has_door = false;
+      for ( int j = i; j < end; ++j )
+      {
+        has_door = has_door or get_cell( side.position + along * j ) == CellKind::DOOR;
+      }
+      best = DoorRun{
+          .cell = side.position + along * ( i + ( ( len - 1 ) / 2 ) ),
+          .has_door = has_door,
+      };
+      best_rank = first->rank;
+      best_len = len;
+    }
+    i = end;
+  }
+  return best;
+}
+
+std::size_t UniversityBuildingGenerator::add_room_doors()
+{
+  // the rooms in creation (id) order, so a seeded run opens and closes the same doors, and a room's earlier neighbours
+  // have their doors first
+  std::size_t door_count = 0;
+  for ( std::size_t id = 0; id < m_room_entts.size(); ++id )
+  {
+    const sf::IntRect interior = reg().get<Cmp::University::Room>( m_room_entts.at( id ) );
+    for ( const Utils::Cardinal side : Utils::Cardinal() )
+    {
+      const sf::Vector2i outward = side.step();
+      const auto run = door_run( interior, outward, id );
+      // a room on the other side may have put a door in this wall already
+      if ( not run or run->has_door ) continue;
+      add_door( id, run->cell, outward );
+      ++door_count;
+    }
+  }
+  return door_count;
+}
+
+void UniversityBuildingGenerator::add_door( std::size_t room_id, sf::Vector2i cell, sf::Vector2i outward )
+{
+  set_cell( cell, CellKind::DOOR );
+  const Doorway door{
+      .cells = sf::IntRect{ cell, { 1, 1 } },
+      .outward = outward,
+  };
+  reg().get<Cmp::University::Room>( m_room_entts.at( room_id ) ).doorways.push_back( door );
+  // the room on the other side shares the doorway
+  const sf::Vector2i out = cell + outward;
+  if ( in_bounds( out ) and get_cell( out ) == CellKind::ROOM )
+  {
+    reg()
+        .get<Cmp::University::Room>( m_room_entts.at( m_room_ids.at( cell_index( out ) ) ) )
+        .doorways.push_back( Doorway{
+            .cells = door.cells,
+            .outward = -outward,
+        } );
+  }
+  // by the wall of the room the doorway is in
+  const std::size_t sprite_idx = Cmp::University::ObjectiveDoor::sprite_for( outward );
+  Factory::UniversityDoor::create( reg(), cell, world_tile_at( cell ), sprite_idx, roll( 0, 1 ) == 0, m_reserved_sm.lock() );
+}
+
+std::size_t UniversityBuildingGenerator::link_rooms()
+{
+  const int max_length = std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversityRoomLinkMaxLength>( reg() ).get_value() );
+  if ( max_length == 0 ) return 0;
+
+  // a cell a link may run through: leftover fill with no floor around it, so the link keeps a wall on every side
+  auto linkable = [&]( sf::Vector2i cell )
+  {
+    if ( not in_bounds( cell ) or not is_carvable( cell ) or get_cell( cell ) != CellKind::FILL ) return false;
+    return not any_neighbour8( [&]( sf::Vector2i d ) { return in_bounds( cell + d ) and is_floor( get_cell( cell + d ) ); } );
+  };
+  auto interior_of = [&]( std::size_t id ) -> sf::IntRect { return reg().get<Cmp::University::Room>( m_room_entts.at( id ) ); };
+  auto side_has_door = [&]( const sf::IntRect &interior, sf::Vector2i outward )
+  {
+    return std::ranges::any_of(
+        Utils::Grid::cells( beyond_rect( interior, outward, 1 ) ),
+        [&]( sf::Vector2i cell ) { return in_bounds( cell ) and get_cell( cell ) == CellKind::DOOR; }
+    );
+  };
+
+  // the far end of a link: the last path cell, the wall cell past it that becomes a door, and that room
+  struct Goal
+  {
+    sf::Vector2i cell;
+    sf::Vector2i wall;
+    sf::Vector2i outward;
+    std::size_t room;
+  };
+  // the other room whose doorless side lies one wall cell past `cell`, if any
+  auto goal_at = [&]( sf::Vector2i cell, std::size_t from_room ) -> std::optional<Goal>
+  {
+    for ( const Utils::Cardinal dir : Utils::Cardinal() )
+    {
+      const sf::Vector2i d = dir.step();
+      const sf::Vector2i wall = cell + d;
+      const sf::Vector2i inside = wall + d;
+      if ( not in_bounds( inside ) or not is_wall( get_cell( wall ) ) or get_cell( inside ) != CellKind::ROOM ) continue;
+      const std::size_t other = m_room_ids.at( cell_index( inside ) );
+      if ( other == from_room or side_has_door( interior_of( other ), -d ) ) continue;
+      return Goal{
+          .cell = cell,
+          .wall = wall,
+          .outward = -d,
+          .room = other,
+      };
+    }
+    return std::nullopt;
+  };
+
+  constexpr std::size_t kNone = std::numeric_limits<std::size_t>::max();
+  const int w = m_corridor_width;
+  std::size_t link_count = 0;
+  for ( std::size_t id = 0; id < m_room_entts.size(); ++id )
+  {
+    const sf::IntRect interior = interior_of( id );
+    for ( const Utils::Cardinal side : Utils::Cardinal() )
+    {
+      const sf::Vector2i outward = side.step();
+      if ( side_has_door( interior, outward ) ) continue;
+
+      // the wall cells of this side with fill a link can start in past them, nearest the side's centre first, so a tie
+      // puts the door nearer the centre
+      const sf::IntRect side_cells = beyond_rect( interior, outward, 1 );
+      const sf::Vector2i centre = side_cells.position + ( side_cells.size - sf::Vector2i{ 1, 1 } ) / 2;
+      std::vector<sf::Vector2i> walls;
+      for ( const sf::Vector2i wall : Utils::Grid::cells( side_cells ) )
+      {
+        if ( in_bounds( wall ) and is_wall( get_cell( wall ) ) and linkable( wall + outward ) ) walls.push_back( wall );
+      }
+      if ( walls.empty() ) continue;
+      std::ranges::stable_sort( walls, {}, [&]( sf::Vector2i wall ) { return Utils::Maths::getManhattanDistance( wall, centre ); } );
+
+      // breadth first through the fill, a corridor-wide block at a time (by its top-left cell), from every block just
+      // past a start wall to the nearest one next to another room's doorless side
+      auto block_at = [&]( sf::Vector2i anchor ) { return sf::IntRect{ anchor, { w, w } }; };
+      auto block_ok = [&]( sf::Vector2i anchor ) { return std::ranges::all_of( Utils::Grid::cells( block_at( anchor ) ), linkable ); };
+      std::vector<int> dist( m_mask.size(), 0 );
+      std::vector<std::size_t> prev( m_mask.size(), kNone );
+      std::vector<std::size_t> start_wall( m_mask.size(), kNone );
+      std::deque<sf::Vector2i> open;
+      for ( const sf::Vector2i wall : walls )
+      {
+        // the blocks holding the cell past the wall, lying wholly beyond the wall
+        const sf::Vector2i start = wall + outward;
+        for ( int k = 0; k < w; ++k )
+        {
+          sf::Vector2i anchor = start;
+          if ( outward.x == 0 )
+          {
+            anchor.x -= k;
+            if ( outward.y < 0 ) anchor.y -= w - 1;
+          }
+          else
+          {
+            anchor.y -= k;
+            if ( outward.x < 0 ) anchor.x -= w - 1;
+          }
+          if ( not in_bounds( anchor ) or dist.at( cell_index( anchor ) ) != 0 or not block_ok( anchor ) ) continue;
+          dist.at( cell_index( anchor ) ) = 1;
+          start_wall.at( cell_index( anchor ) ) = cell_index( wall );
+          open.push_back( anchor );
+        }
+      }
+      std::optional<Goal> goal;
+      sf::Vector2i goal_anchor;
+      while ( not open.empty() and not goal )
+      {
+        const sf::Vector2i anchor = open.front();
+        open.pop_front();
+        for ( const sf::Vector2i cell : Utils::Grid::cells( block_at( anchor ) ) )
+        {
+          goal = goal_at( cell, id );
+          if ( goal ) break;
+        }
+        if ( goal )
+        {
+          goal_anchor = anchor;
+          break;
+        }
+        if ( dist.at( cell_index( anchor ) ) >= max_length ) continue;
+        for ( const Utils::Cardinal dir : Utils::Cardinal() )
+        {
+          const sf::Vector2i next = anchor + dir.step();
+          if ( not in_bounds( next ) or dist.at( cell_index( next ) ) != 0 or not block_ok( next ) ) continue;
+          dist.at( cell_index( next ) ) = dist.at( cell_index( anchor ) ) + 1;
+          prev.at( cell_index( next ) ) = cell_index( anchor );
+          open.push_back( next );
+        }
+      }
+      if ( not goal ) continue;
+
+      // carve the path's blocks back to its start, then a door at each end
+      auto anchor_of = [&]( std::size_t idx )
+      { return sf::Vector2i{ static_cast<int>( idx ) % m_map_size.x, static_cast<int>( idx ) / m_map_size.x }; };
+      std::size_t idx = cell_index( goal_anchor );
+      while ( true )
+      {
+        for ( const sf::Vector2i cell : Utils::Grid::cells( block_at( anchor_of( idx ) ) ) )
+        {
+          set_cell( cell, CellKind::CORRIDOR );
+        }
+        if ( prev.at( idx ) == kNone ) break;
+        idx = prev.at( idx );
+      }
+      add_door( id, anchor_of( start_wall.at( idx ) ), outward );
+      add_door( goal->room, goal->wall, goal->outward );
+      ++link_count;
+      SPDLOG_DEBUG( "University room link from room {} to room {}, {} steps", id, goal->room, dist.at( cell_index( goal_anchor ) ) );
+    }
+  }
+  return link_count;
+}
+
+void UniversityBuildingGenerator::build_wall_entities()
+{
+  const Sprites::SpriteSheet &ss_main = Sys::SpriteStore::instance().get( "sprite.university.building.wall.main" );
+  const Sprites::SpriteSheet &ss_cap = Sys::SpriteStore::instance().get( "sprite.university.building.wall.cap" );
+  const auto reserved_sm = m_reserved_sm.lock();
+
+  // fill with walls all round never borders the floor: it is left blank (see is_hidden_fill()), rather than drawn as a
+  // wall and a cap sprite per cell
+  auto walled = [&]( sf::Vector2i cell ) { return not in_bounds( cell ) or is_wall( get_cell( cell ) ) or get_cell( cell ) == CellKind::BOUNDARY; };
+  m_hidden_fill.assign( m_mask.size(), false );
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
+  {
+    m_hidden_fill.at( cell_index( cell ) ) = get_cell( cell ) == CellKind::FILL and
+                                             not any_neighbour8( [&]( sf::Vector2i d ) { return not walled( cell + d ); } );
+  }
+
+  [[maybe_unused]] int wall_count = 0;
+  [[maybe_unused]] int hidden_count = 0;
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
+  {
+    if ( not is_wall( get_cell( cell ) ) ) continue;
+    const sf::Vector2i above = cell + sf::Vector2i{ 0, -1 };
+    if ( is_hidden_fill( cell ) )
+    {
+      // still blocking, but with no sprite of its own
+      const auto tile_entt = world_tile_at( cell );
+      const Cmp::Position tile_pos_cmp = reg().get<Cmp::Position>( tile_entt );
+      Factory::Obstacle::add_obstacle( reg(), tile_entt );
+      reg().emplace_or_replace<Cmp::Player::NoPath>( tile_entt );
+      reg().emplace_or_replace<Cmp::University::Wall>( tile_entt );
+      if ( reserved_sm ) reserved_sm->insert( tile_entt, tile_pos_cmp );
+      add_to_building_grid( tile_entt, cell );
+      // its cap is only needed over a wall above that is drawn as a sprite
+      if ( in_bounds( above ) and is_wall( get_cell( above ) ) and not is_hidden_fill( above ) )
+      {
+        const auto cap_entt = reg().create();
+        const Cmp::Position cap_pos_cmp( { tile_pos_cmp.x(), tile_pos_cmp.y() - tile_pos_cmp.size.y }, tile_pos_cmp.size );
+        reg().emplace<Cmp::Position>( cap_entt, cap_pos_cmp );
+        const float cap_zorder = Factory::Obstacle::cap_zorder_over_walls(
+            reg(),
+            reserved_sm.get(),
+            tile_pos_cmp,
+            cap_pos_cmp,
+            ss_cap.zorder( 0, tile_pos_cmp.y() )
+        );
+        Factory::Obstacle::decorate_obstacle( reg(), cap_entt, cap_pos_cmp, ss_cap, 0, cap_zorder, false );
+        Factory::Obstacle::add_obstacle_cap( reg(), cap_entt );
+        reg().emplace_or_replace<Cmp::University::WallCap>( cap_entt );
+        if ( reserved_sm ) reserved_sm->insert( cap_entt, cap_pos_cmp );
+        add_to_building_grid( cap_entt, above );
+      }
+      ++hidden_count;
+      continue;
+    }
+
+    const auto [wall_entt, cap_entt] = Factory::Obstacle::add_building_wall( reg(), reserved_sm.get(), world_tile_at( cell ), ss_main, ss_cap );
+    // so Watchman searchlights can't see through them, see Utils::Sight
+    reg().emplace_or_replace<Cmp::University::Wall>( wall_entt );
+    reg().emplace_or_replace<Cmp::University::WallCap>( cap_entt );
+    add_to_building_grid( wall_entt, cell );
+    // the cap is drawn over the cell above, see Utils::University::has_cap_at(); none over a doorway (the wall below a
+    // door in a room's east or west side), so the door and its gap stay in sight, nor over hidden fill, which is
+    // left blank
+    if ( in_bounds( above ) and ( get_cell( above ) == CellKind::DOOR or is_hidden_fill( above ) ) )
+    {
+      if ( reserved_sm ) reserved_sm->remove( cap_entt, reg().get<Cmp::Position>( cap_entt ) );
+      reg().destroy( cap_entt );
+    }
+    else if ( in_bounds( above ) ) { add_to_building_grid( cap_entt, above ); }
+    ++wall_count;
+  }
+  SPDLOG_DEBUG( "University building: {} wall cells, {} hidden fill cells", wall_count, hidden_count );
+}
+
+bool UniversityBuildingGenerator::is_hidden_fill( sf::Vector2i cell ) const
+{
+  return in_bounds( cell ) and cell_index( cell ) < m_hidden_fill.size() and m_hidden_fill.at( cell_index( cell ) );
+}
+
+void UniversityBuildingGenerator::add_to_building_grid( entt::entity e, sf::Vector2i cell )
+{
+  const auto building_sm = m_building_sm.lock();
+  if ( building_sm ) building_sm->insert( e, Cmp::Position( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF ) );
+}
+
+std::vector<bool> UniversityBuildingGenerator::reachable_from_spawn() const
+{
+  std::vector<bool> reached( m_mask.size(), false );
+  const sf::Vector2i start = m_spawn_cells.position + ( m_spawn_cells.size / 2 );
+  if ( not in_bounds( start ) or not is_floor( get_cell( start ) ) ) return reached;
+  flood_fill( start, m_map_size, reached, [&]( sf::Vector2i c ) { return is_floor( get_cell( c ) ); } );
+  return reached;
+}
+
+UniversityLeverRouter::Candidates UniversityBuildingGenerator::lever_candidates( std::vector<bool> &floor, const sf::IntRect &central_door )
+{
+  const std::vector<bool> reached = reachable_from_spawn();
+  // the lever or chest, and the spur to it, of each main room, by lever path group
+  std::array<std::vector<std::pair<sf::Vector2i, std::vector<sf::Vector2i>>>, UniversityLeverRouter::kMaxGroups> picks;
+  for ( const auto &[interior, type] : m_main_rooms )
+  {
+    std::vector<sf::Vector2i> cells;
+    for ( const sf::Vector2i cell : Utils::Grid::cells( interior ) )
+    {
+      if ( not reached.at( cell_index( cell ) ) ) continue;
+      const bool clear = not any_neighbour8( [&]( sf::Vector2i d ) { return not interior.contains( cell + d ); } );
+      // the reserved grid holds the wall caps by now
+      if ( clear and not is_area_blocked( sf::IntRect{ cell, { 1, 1 } } ) ) cells.push_back( cell );
+    }
+    // the room's doorways onto a corridor: its lines come in through one of them
+    const auto &room = reg().get<Cmp::University::Room>( m_room_entts.at( m_room_ids.at( cell_index( interior.position ) ) ) );
+    std::vector<Doorway> corridor_doors;
+    for ( const auto &door : room.doorways )
+    {
+      if ( get_cell( door.cells.position + door.outward ) == CellKind::CORRIDOR ) corridor_doors.push_back( door );
+    }
+    if ( cells.empty() or corridor_doors.empty() )
+    {
+      SPDLOG_WARN(
+          "University main room at ({}, {}) has no cell for a lever or chest, or no door onto a corridor",
+          interior.position.x,
+          interior.position.y
+      );
+      continue;
+    }
+    const sf::Vector2i target = cells.at( static_cast<std::size_t>( roll( 0, static_cast<int>( cells.size() ) - 1 ) ) );
+
+    // the spur: in through the corridor door nearest the target, straight on to the target's row or column, then across
+    const Doorway door = *std::ranges::min_element(
+        corridor_doors,
+        {},
+        [&]( const Doorway &d ) { return Utils::Maths::getManhattanDistance( d.cells.position, target ); }
+    );
+    std::vector<sf::Vector2i> spur{ door.cells.position };
+    sf::Vector2i cell = door.cells.position - door.outward;
+    spur.push_back( cell );
+    auto walk = [&]( int sf::Vector2i::*axis )
+    {
+      while ( cell.*axis != target.*axis )
+      {
+        cell.*axis += target.*axis > cell.*axis ? 1 : -1;
+        spur.push_back( cell );
+      }
+    };
+    if ( door.outward.x == 0 )
+    {
+      walk( &sf::Vector2i::y );
+      walk( &sf::Vector2i::x );
+    }
+    else
+    {
+      walk( &sf::Vector2i::x );
+      walk( &sf::Vector2i::y );
+    }
+    picks.at( static_cast<std::size_t>( type ) ).emplace_back( target, std::move( spur ) );
+  }
+  for ( const auto &group : picks )
+  {
+    for ( const auto &[target, spur] : group )
+    {
+      for ( const sf::Vector2i cell : spur )
+      {
+        floor.at( cell_index( cell ) ) = true;
+      }
+    }
+  }
+
+  // only the targets the lines can reach from the central door over the corridors
+  std::vector<bool> on_line( m_mask.size(), false );
+  for ( const sf::Vector2i seed : Utils::Grid::cells( central_door ) )
+  {
+    if ( in_bounds( seed ) and floor.at( cell_index( seed ) ) and not on_line.at( cell_index( seed ) ) )
+    {
+      flood_fill( seed, m_map_size, on_line, [&]( sf::Vector2i c ) { return floor.at( cell_index( c ) ); } );
+    }
+  }
+  UniversityLeverRouter::Candidates candidates;
+  for ( std::size_t group = 0; group < picks.size(); ++group )
+  {
+    for ( const auto &[target, spur] : picks.at( group ) )
+    {
+      if ( on_line.at( cell_index( target ) ) ) { candidates.at( group ).push_back( target ); }
+      else { SPDLOG_WARN( "University lever or chest at ({}, {}) can't be reached over the corridors", target.x, target.y ); }
+    }
+    std::ranges::shuffle( candidates.at( group ), m_rng );
+  }
+  return candidates;
+}
+
+void UniversityBuildingGenerator::place_levers_and_doors()
+{
+  const auto doorways = objective_doorways();
+  if ( doorways.empty() ) return;
+
+  const sf::Vector2i spawn_centre = m_spawn_cells.position + ( m_spawn_cells.size / 2 );
+  const Doorway central = *std::ranges::min_element(
+      doorways,
+      {},
+      [&]( const Doorway &door ) { return Utils::Maths::getManhattanDistance( spawn_centre, door.cells.position ); }
+  );
+
+  UniversityLeverRouter::Map map{
+      .size = m_map_size,
+      .floor = std::vector<bool>( m_mask.size() ),
+      .capped = std::vector<bool>( m_mask.size() ),
+      .door = central.cells,
+      .outward = central.outward,
+  };
+  // the lines keep to the corridors (and the doors onto them); lever_candidates() adds the spur into each target's room
+  for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
+  {
+    const CellKind kind = get_cell( cell );
+    bool corridor_door = false;
+    if ( kind == CellKind::DOOR )
+    {
+      for ( const Utils::Cardinal dir : Utils::Cardinal() )
+      {
+        const sf::Vector2i next = cell + dir.step();
+        corridor_door = corridor_door or ( in_bounds( next ) and get_cell( next ) == CellKind::CORRIDOR );
+      }
+    }
+    map.floor.at( cell_index( cell ) ) = kind == CellKind::CORRIDOR or corridor_door;
+    map.capped.at( cell_index( cell ) ) = is_capped( cell );
+  }
+  const UniversityLeverRouter::Candidates candidates = lever_candidates( map.floor, central.cells );
+  std::size_t wanted = 0;
+  for ( const auto &group : candidates )
+  {
+    wanted += group.size();
+  }
+  const auto groups = UniversityLeverRouter( std::move( map ) ).route( candidates );
+  if ( groups.empty() )
+  {
+    SPDLOG_WARN( "No university room for a lever or chest: the authored rooms are left unlocked" );
+    return;
+  }
+
+  const Sprites::SpriteSheet &ss_door = Sys::SpriteStore::instance().get( "sprite.university.door" );
+  for ( const auto &door : doorways )
+  {
+    const bool is_central = door.cells == central.cells;
+    // by the wall of the authored room the doorway is in
+    const std::size_t sprite_idx = Cmp::University::ObjectiveDoor::sprite_for( door.outward );
+    for ( const sf::Vector2i cell : Utils::Grid::cells( door.cells ) )
+    {
+      reg().emplace_or_replace<Cmp::University::ObjectiveDoor>( add_blocking_tile( cell, ss_door, sprite_idx ), is_central );
+    }
+  }
+
+  using Path = Cmp::University::LeverPath;
+  auto add_path = [&]( Path::Group group, const UniversityLeverRouter::Line &line, entt::entity target )
+  {
+    const auto path_entt = reg().create();
+    auto &path_cmp = reg().emplace<Path>( path_entt );
+    path_cmp.group = group;
+    path_cmp.target = target;
+    path_cmp.dogleg.points = line.points();
+    reg().emplace<Cmp::ZOrderValue>( path_entt, Path::kZOrder );
+  };
+
+  const Sprites::SpriteSheet &ss_lever = Sys::SpriteStore::instance().get( "sprite.university.lever" );
+  const Sprites::SpriteSheet &ss_chest = Sys::SpriteStore::instance().get( "sprite.university.chest" );
+  std::size_t placed = 0;
+  for ( const auto &group : groups )
+  {
+    // the group is the main room type its lines lead to
+    const auto kind = static_cast<Path::Group>( group.index );
+    for ( const auto &line : group.main_path )
+    {
+      add_path( kind, line, entt::null );
+    }
+    for ( const auto &branch : group.branches )
+    {
+      entt::entity target_entt = entt::null;
+      if ( kind == Path::Group::ADMIN )
+      {
+        target_entt = add_blocking_tile( branch.target, ss_chest, 0 );
+        reg().emplace_or_replace<Cmp::University::Chest>( target_entt );
+      }
+      else
+      {
+        target_entt = add_blocking_tile( branch.target, ss_lever, Cmp::University::Lever::kClosedSprite );
+        reg().emplace_or_replace<Cmp::University::Lever>( target_entt );
+      }
+      add_path( kind, branch.line, target_entt );
+      ++placed;
+      SPDLOG_INFO( "University {} at ({}, {})", kind == Path::Group::ADMIN ? "chest" : "lever", branch.target.x, branch.target.y );
+    }
+  }
+  if ( placed < wanted ) { SPDLOG_WARN( "Only {} of {} university main rooms got a lever or chest line that fits", placed, wanted ); }
+}
+
+entt::entity UniversityBuildingGenerator::add_blocking_tile( sf::Vector2i cell, const Sprites::SpriteSheet &ss, std::size_t sprite_idx )
+{
+  const auto entt = world_tile_at( cell );
+  const Cmp::Position pos_cmp = reg().get<Cmp::Position>( entt );
+  Factory::Obstacle::add_obstacle( reg(), entt );
+  Factory::Obstacle::decorate_obstacle( reg(), entt, pos_cmp, ss, sprite_idx, ss.zorder( sprite_idx, pos_cmp.y() ) );
+  if ( const auto reserved_sm = m_reserved_sm.lock() ) { reserved_sm->insert( entt, pos_cmp ); }
+  return entt;
+}
+
+void UniversityBuildingGenerator::verify_objective_reachable() const
+{
+  const auto doorways = objective_doorways();
+  if ( doorways.empty() ) return;
+  const std::vector<bool> reached = reachable_from_spawn();
+
+  [[maybe_unused]] std::size_t unreached = 0;
+  for ( const auto &door : doorways )
+  {
+    if ( reached.at( cell_index( door.cells.position ) ) ) continue;
+    SPDLOG_WARN( "University authored room doorway at ({}, {}) can't be reached from the spawn area", door.cells.position.x, door.cells.position.y );
+    ++unreached;
+  }
+  SPDLOG_DEBUG( "University authored rooms: {}/{} doorways reachable from the spawn area", doorways.size() - unreached, doorways.size() );
+}
+
+std::vector<UniversityBuildingGenerator::Doorway> UniversityBuildingGenerator::objective_doorways() const
+{
+  std::vector<Doorway> doorways;
+  for ( const auto *room : in_creation_order<Cmp::University::ObjectiveRoom>() )
+  {
+    doorways.insert( doorways.end(), room->doorways.begin(), room->doorways.end() );
+  }
+  return doorways;
+}
+
+bool UniversityBuildingGenerator::is_allowed_interior( sf::Vector2i interior, int min_area )
+{
+  return interior.x >= kMinInteriorSide and interior.y >= kMinInteriorSide and interior.x * interior.y >= min_area and
+         std::max( interior.x, interior.y ) <= kMaxInteriorSideRatio * std::min( interior.x, interior.y );
+}
+
+bool UniversityBuildingGenerator::is_wall_within( const sf::IntRect &cells ) const
+{
+  const auto reserved_sm = m_reserved_sm.lock();
+  if ( not reserved_sm ) return false;
+  return std::ranges::any_of( Utils::Grid::cells( cells ), [&]( sf::Vector2i cell ) { return has_scene_wall( *reserved_sm, cell ); } );
+}
+
+bool UniversityBuildingGenerator::has_scene_wall( const PathFinding::SpatialHashGrid &reserved_sm, sf::Vector2i cell ) const
+{
+  const Cmp::Position pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
+  return std::ranges::any_of( reserved_sm.at( pos ), [&]( entt::entity e ) { return reg().valid( e ) and reg().all_of<Cmp::Wall>( e ); } );
+}
+
+bool UniversityBuildingGenerator::is_area_blocked( const sf::IntRect &cells ) const
+{
+  const auto reserved_sm = m_reserved_sm.lock();
+  const auto item_sm = m_item_sm.lock();
+  return std::ranges::any_of(
+      Utils::Grid::cells( cells ),
+      [&]( sf::Vector2i cell )
+  {
+    const Cmp::Position pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
+    return ( reserved_sm and not reserved_sm->at( pos ).empty() ) or ( item_sm and not item_sm->at( pos ).empty() );
+  }
+  );
 }
 
 bool UniversityBuildingGenerator::is_capped( sf::Vector2i cell ) const
 {
   const sf::Vector2i below = cell + sf::Vector2i{ 0, 1 };
-  return in_bounds( below ) and get_cell( below ) == CellKind::WALL;
+  return in_bounds( below ) and is_wall( get_cell( below ) ) and get_cell( cell ) != CellKind::DOOR;
 }
 
 bool UniversityBuildingGenerator::is_protected( CellKind kind )
 {
   return kind == CellKind::OBJECTIVE or kind == CellKind::BOUNDARY;
+}
+
+bool UniversityBuildingGenerator::is_wall( CellKind kind )
+{
+  return kind == CellKind::WALL or kind == CellKind::FILL;
+}
+
+bool UniversityBuildingGenerator::is_floor( CellKind kind )
+{
+  return kind == CellKind::ROOM or kind == CellKind::CORRIDOR or kind == CellKind::DOOR;
+}
+
+bool UniversityBuildingGenerator::is_carvable( sf::Vector2i cell ) const
+{
+  return cell.x >= 2 and cell.y >= 3 and cell.x <= m_map_size.x - 3 and cell.y <= m_map_size.y - 3;
+}
+
+bool UniversityBuildingGenerator::in_bounds( const sf::IntRect &cells ) const
+{
+  return in_bounds( cells.position ) and in_bounds( cells.position + cells.size - sf::Vector2i{ 1, 1 } );
 }
 
 bool UniversityBuildingGenerator::in_bounds( sf::Vector2i cell ) const

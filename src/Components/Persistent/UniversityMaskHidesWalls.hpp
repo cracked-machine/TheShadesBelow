@@ -6,7 +6,7 @@
 namespace Game::Cmp::Persist
 {
 
-//! @brief Whether the university visibility mask also hides the walls, caps and doorways of hidden regions (those bordering no visible room, corridor or antechamber). The map's outer wall is never hidden. See Sys::VisibilityMaskRenderSystem.
+//! @brief Whether the university visibility mask also hides the walls, caps and doorways of hidden regions (those bordering no visible room or corridor). The map's outer wall is never hidden. See Sys::VisibilityMaskRenderSystem.
 class UniversityMaskHidesWalls : public BasePersistent<bool>
 {
 public:

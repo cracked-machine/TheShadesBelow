@@ -71,6 +71,7 @@ class TeleportSystem;
 class TooltipOverlaySystem;
 class DrKnoxSystem;
 class UniversityLeverSystem;
+class UniversityRoomDoorSystem;
 class VillageSignpostSystem;
 class VillageHorseSystem;
 class VillageStorageSystem;
@@ -196,6 +197,8 @@ public:
     DrKnoxSystem,
     //! @brief Key for UniversityLeverSystem.
     UniversityLeverSystem,
+    //! @brief Key for UniversityRoomDoorSystem.
+    UniversityRoomDoorSystem,
     //! @brief Key for VillageSignpostSystem.
     VillageSignpostSystem,
     //! @brief Key for VillageHorseSystem.
@@ -339,6 +342,7 @@ template<> struct Store::SystemTraits<Store::Type::SinkHoleHazardSystem>     { u
 template<> struct Store::SystemTraits<Store::Type::WatchmanSystem>           { using type = WatchmanSystem; };
 template<> struct Store::SystemTraits<Store::Type::DrKnoxSystem>             { using type = DrKnoxSystem; };
 template<> struct Store::SystemTraits<Store::Type::UniversityLeverSystem>    { using type = UniversityLeverSystem; };
+template<> struct Store::SystemTraits<Store::Type::UniversityRoomDoorSystem> { using type = UniversityRoomDoorSystem; };
 template<> struct Store::SystemTraits<Store::Type::VillageSignpostSystem>    { using type = VillageSignpostSystem; };
 template<> struct Store::SystemTraits<Store::Type::VillageHorseSystem>       { using type = VillageHorseSystem; };
 template<> struct Store::SystemTraits<Store::Type::VillageStorageSystem>     { using type = VillageStorageSystem; };

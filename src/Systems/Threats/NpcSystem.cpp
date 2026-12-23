@@ -133,6 +133,7 @@
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Profiling.hpp>
+#include <Utils/University.hpp>
 #include <Utils/Utils.hpp>
 
 #include <SFML/Audio/Sound.hpp>
@@ -1408,8 +1409,10 @@ bool NpcSystem::step_straight( PathFinding::SpatialHashGrid &navmesh, entt::enti
   const bool avoids_spawn = reg().all_of<Cmp::Npc::AvoidsSpawn>( npc_entity );
   const bool cells_free = std::ranges::all_of( footprint_cmp->world_cells( target ), [&]( const Cmp::Position &cell )
   {
+    // a closed university room door is only walked up to by pathfind_toward(), never stepped through
     return PathFinding::is_walkable( reg(), navmesh, cell ) and ( ignores_light or not lights.blocks( cell, {} ) ) and
-           not( avoids_spawn and Utils::Player::is_in_spawn( reg(), cell ) );
+           not( avoids_spawn and Utils::Player::is_in_spawn( reg(), cell ) ) and
+           Utils::University::closed_room_door_at( reg(), cell.position ) == entt::null;
   } );
   if ( not cells_free ) return false;
   if ( not ignore_occupied and Utils::Npc::next_cells_occupied( reg(), npc_entity, *footprint_cmp, target ) ) return false;

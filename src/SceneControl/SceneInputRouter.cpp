@@ -52,6 +52,7 @@
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 #include <Systems/ShopSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
+#include <Systems/UniversityRoomDoorSystem.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
 
@@ -307,6 +308,14 @@ void SceneInputRouter::university_scene_state_handler()
     {
       if ( keyPressed->scancode == sf::Keyboard::Scancode::P ) { toggle_pause(); }
     }
+    // a left click opens or closes the room door under the mouse, once per press
+    else if ( const auto *mousePressed = event->getIf<sf::Event::MouseButtonPressed>() )
+    {
+      if ( mousePressed->button == sf::Mouse::Button::Left and not mouse_on_inventory() )
+      {
+        get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::TOGGLE_DOOR ) );
+      }
+    }
   }
 
   process_move_keys();
@@ -316,7 +325,9 @@ void SceneInputRouter::university_scene_state_handler()
     get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::ACTIVATE ) );
     get_systems_event_queue().trigger( Events::PlayerActionEvent( swap_inventory_action() ) );
   }
-  if ( not imgui_wants_mouse() and not mouse_on_inventory() and sf::Mouse::isButtonPressed( sf::Mouse::Button::Left ) )
+  // no swing while the click is on a door the player can open or close
+  if ( not imgui_wants_mouse() and not mouse_on_inventory() and sf::Mouse::isButtonPressed( sf::Mouse::Button::Left ) and
+       Sys::UniversityRoomDoorSystem::clickable_door( reg(), m_window ) == entt::null )
   {
     get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::ATTACK ) );
   }

@@ -23,8 +23,10 @@ namespace
 constexpr std::size_t kVerticesPerTile = 6;
 } // namespace
 
-FloorMesh::FloorMesh( const PathFinding::SpatialHashGrid &void_sm, const Scene::SceneDataSharedPtr &scene_data,
-                      const Sys::SpriteKey &sheet_key )
+FloorMesh::FloorMesh(
+    const PathFinding::SpatialHashGrid &void_sm, const Scene::SceneDataSharedPtr &scene_data, const Sys::SpriteKey &sheet_key,
+    const std::function<bool( sf::Vector2i )> &include, const std::function<std::optional<std::size_t>( sf::Vector2i )> &tile_for
+)
     : m_sheet_key{ sheet_key }
 {
   if ( not scene_data ) throw std::runtime_error( "FloorMesh: Scene::SceneDataSharedPtr is not initialised" );
@@ -39,11 +41,13 @@ FloorMesh::FloorMesh( const PathFinding::SpatialHashGrid &void_sm, const Scene::
 
   for ( const sf::Vector2i cell : Utils::Grid::cells( map_size_grid ) )
   {
+    if ( include and not include( cell ) ) continue;
     const sf::Vector2f cell_pos = Utils::Grid::cell_to_px( cell );
     if ( not void_sm.at( Cmp::Position( cell_pos, Constants::kGridSizePxF ) ).empty() ) continue;
 
     // the sheet's quads are in local space from (0, 0): offset them to this cell
-    const auto &tile = sheet.get_vertex_array( sheet.get_random_texture_index( rng ) );
+    const std::optional<std::size_t> chosen = tile_for ? tile_for( cell ) : std::nullopt;
+    const auto &tile = sheet.get_vertex_array( chosen and *chosen < sheet.sheet_size() ? *chosen : sheet.get_random_texture_index( rng ) );
     for ( std::size_t i = 0; i < kVerticesPerTile; ++i )
     {
       m_mesh.push_back( { .position = tile[i].position + cell_pos, .color = sf::Color::White, .texCoords = tile[i].texCoords } );

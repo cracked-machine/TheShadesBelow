@@ -39,8 +39,8 @@
 #include <Components/Stats/SpawnAction.hpp>
 #include <Components/UUID.hpp>
 #include <Components/University/Chest.hpp>
-#include <Components/University/Door.hpp>
 #include <Components/University/Lever.hpp>
+#include <Components/University/ObjectiveDoor.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/AddInventoryEvent.hpp>
 #include <Events/ConsumeRefusedEvent.hpp>
@@ -482,8 +482,8 @@ void InventorySystem::swap_inventory( bool whole_stack )
     if ( Utils::Player::is_player_near( reg(), chest_pos_cmp ) and not is_on_world_item() ) return;
   }
 
-  // likewise if player is facing the locked central Cmp::University::Door
-  for ( auto [door_entt, door_cmp, door_pos_cmp] : reg().view<Cmp::University::Door, Cmp::Position>().each() )
+  // likewise if player is facing the locked central Cmp::University::ObjectiveDoor
+  for ( auto [door_entt, door_cmp, door_pos_cmp] : reg().view<Cmp::University::ObjectiveDoor, Cmp::Position>().each() )
   {
     if ( door_cmp.central and Utils::Player::is_player_facing( reg(), door_pos_cmp ) ) return;
   }

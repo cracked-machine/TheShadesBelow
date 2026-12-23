@@ -1,10 +1,10 @@
 #include <Utils/University.hpp>
 
 #include <Components/Position.hpp>
-#include <Components/University/Antechamber.hpp>
 #include <Components/University/CorridorBlock.hpp>
 #include <Components/University/ObjectiveRoom.hpp>
 #include <Components/University/Room.hpp>
+#include <Components/University/RoomDoor.hpp>
 #include <Components/University/Wall.hpp>
 #include <Components/Wall.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
@@ -37,7 +37,7 @@ entt::entity structure_at( const entt::registry &reg, const PathFinding::Spatial
   for ( const entt::entity e : building_sm.bucket_at( pos ) )
   {
     if ( reg.valid( e ) and
-         reg.any_of<Cmp::University::Antechamber, Cmp::University::CorridorBlock, Cmp::University::Room, Cmp::University::ObjectiveRoom>( e ) )
+         reg.any_of<Cmp::University::CorridorBlock, Cmp::University::Room, Cmp::University::ObjectiveRoom>( e ) )
     {
       return e;
     }
@@ -47,7 +47,7 @@ entt::entity structure_at( const entt::registry &reg, const PathFinding::Spatial
 
 bool fades_together( const entt::registry &reg, entt::entity structure )
 {
-  return reg.valid( structure ) and reg.any_of<Cmp::University::Antechamber, Cmp::University::CorridorBlock>( structure );
+  return reg.valid( structure ) and reg.all_of<Cmp::University::CorridorBlock>( structure );
 }
 
 bool has_cap_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
@@ -69,6 +69,16 @@ bool is_objective_at( const entt::registry &reg, const PathFinding::SpatialHashG
     if ( std::ranges::any_of( room.doorways, [&]( const auto &door ) { return door.cells.contains( cell ); } ) ) return true;
   }
   return false;
+}
+
+entt::entity closed_room_door_at( const entt::registry &reg, sf::Vector2f px )
+{
+  const sf::Vector2i cell = Grid::px_to_cell( px );
+  for ( const auto &[door_entt, door_cmp, door_pos_cmp] : reg.view<Cmp::University::RoomDoor, Cmp::Position>().each() )
+  {
+    if ( not door_cmp.open and Grid::px_to_cell( door_pos_cmp.position ) == cell ) return door_entt;
+  }
+  return entt::null;
 }
 
 } // namespace Game::Utils::University

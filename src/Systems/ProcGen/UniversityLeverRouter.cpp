@@ -58,39 +58,66 @@ UniversityLeverRouter::UniversityLeverRouter( Map map )
   }
 }
 
-std::vector<UniversityLeverRouter::Group> UniversityLeverRouter::route( const std::vector<sf::Vector2i> &candidates, std::size_t count )
+std::vector<UniversityLeverRouter::Group> UniversityLeverRouter::route( const Candidates &candidates )
 {
+  m_cell_group.assign( m_map.floor.size(), kNone );
+  for ( std::size_t group = 0; group < candidates.size(); ++group )
+  {
+    for ( const auto &cell : candidates.at( group ) )
+    {
+      m_cell_group.at( cell_index( cell ) ) = static_cast<int>( group );
+    }
+  }
+
   m_routes.clear();
-  add_main_paths( candidates, std::min( { count, kMaxGroups, m_starts.size() } ) );
+  add_main_paths( candidates );
   if ( m_routes.empty() ) return {};
 
   // from here on the main paths stay where they are
   m_group.assign( m_used.size(), kNone );
   m_joinable.assign( m_used.size(), false );
-  m_targets.clear();
+  for ( auto &targets : m_targets )
+  {
+    targets.clear();
+  }
   for ( const auto &route : m_routes )
   {
+    const int group = group_of( route.target );
     for ( std::size_t i = 0; i < route.lanes.size(); ++i )
     {
       const auto idx = static_cast<std::size_t>( node_at( route.lanes.at( i ) ) );
-      m_group.at( idx ) = static_cast<int>( m_targets.size() );
+      m_group.at( idx ) = group;
       m_joinable.at( idx ) = i >= kLeadLanes and cell_of( route.lanes.at( i ) ) != route.target;
     }
-    m_targets.push_back( { route.target } );
+    m_targets.at( static_cast<std::size_t>( group ) ).push_back( route.target );
   }
-  add_branches( candidates, count );
+  add_branches( candidates );
 
   std::vector<Group> groups;
-  for ( const auto &targets : m_targets )
+  for ( std::size_t index = 0; index < m_targets.size(); ++index )
   {
-    groups.push_back( split( targets ) );
+    if ( m_targets.at( index ).empty() ) continue;
+    Group group = split( m_targets.at( index ) );
+    group.index = index;
+    groups.push_back( std::move( group ) );
   }
   return groups;
 }
 
-void UniversityLeverRouter::add_main_paths( const std::vector<sf::Vector2i> &candidates, std::size_t count )
+void UniversityLeverRouter::add_main_paths( const Candidates &candidates )
 {
-  // score every set of centres by its smallest gap: between two of them, or between one and the door. The door matters less
+  // the groups that get a main path: every non-empty one, as many as the door has starts for
+  std::vector<std::size_t> groups;
+  for ( std::size_t group = 0; group < candidates.size(); ++group )
+  {
+    if ( not candidates.at( group ).empty() ) groups.push_back( group );
+  }
+  if ( groups.size() > m_starts.size() ) groups.resize( m_starts.size() );
+  const std::size_t count = groups.size();
+  if ( count == 0 ) return;
+
+  // score every set of centres, one per group, by its smallest gap: between two of them, or between one and the door.
+  // The door matters less
   struct Centres
   {
     float gap;
@@ -98,28 +125,26 @@ void UniversityLeverRouter::add_main_paths( const std::vector<sf::Vector2i> &can
   };
   auto door_gap = [&]( sf::Vector2i cell ) { return kDoorGapWeight * distance( cell, m_map.door.position ); };
   std::vector<Centres> sets;
-  auto add_sets = [&]( auto &self, const Centres &chosen, std::size_t first ) -> void
+  auto add_sets = [&]( auto &self, const Centres &chosen ) -> void
   {
     if ( chosen.cells.size() == count )
     {
       sets.push_back( chosen );
       return;
     }
-    for ( std::size_t i = first; i < candidates.size(); ++i )
+    for ( const auto &cell : candidates.at( groups.at( chosen.cells.size() ) ) )
     {
       Centres next = chosen;
-      next.gap = std::min( next.gap, door_gap( candidates.at( i ) ) );
-      for ( const auto &cell : chosen.cells )
+      next.gap = std::min( next.gap, door_gap( cell ) );
+      for ( const auto &other : chosen.cells )
       {
-        next.gap = std::min( next.gap, distance( candidates.at( i ), cell ) );
+        next.gap = std::min( next.gap, distance( cell, other ) );
       }
-      next.cells.push_back( candidates.at( i ) );
-      self( self, next, i + 1 );
+      next.cells.push_back( cell );
+      self( self, next );
     }
   };
-  count = std::min( count, candidates.size() );
-  if ( count == 0 ) return;
-  add_sets( add_sets, Centres{ .gap = std::numeric_limits<float>::max(), .cells = {} }, 0 );
+  add_sets( add_sets, Centres{ .gap = std::numeric_limits<float>::max(), .cells = {} } );
 
   // Choose among the well spread sets in the candidates' (random) order, so that not every building gets the most extreme
   // one. Neighbouring sets have centres in common, so step through them
@@ -142,12 +167,16 @@ void UniversityLeverRouter::add_main_paths( const std::vector<sf::Vector2i> &can
     keep_if_better();
   }
 
-  // none fits: add centres one by one instead, each the furthest from those so far that does fit
+  // none fits: add centres one by one instead, each the furthest from those so far that does fit, from a group without one
   if ( best.size() < count )
   {
     m_routes.clear();
     sync_links();
-    std::vector<sf::Vector2i> remaining = candidates;
+    std::vector<sf::Vector2i> remaining;
+    for ( const std::size_t group : groups )
+    {
+      remaining.insert( remaining.end(), candidates.at( group ).begin(), candidates.at( group ).end() );
+    }
     while ( m_routes.size() < count and not remaining.empty() )
     {
       const auto furthest = std::ranges::max_element( remaining, {}, [&]( sf::Vector2i cell )
@@ -160,8 +189,13 @@ void UniversityLeverRouter::add_main_paths( const std::vector<sf::Vector2i> &can
         return gap;
       } );
       const sf::Vector2i cell = *furthest;
-      remaining.erase( furthest );
-      add_line( cell );
+      if ( add_line( cell ) )
+      {
+        // the group has its centre
+        const int group = group_of( cell );
+        std::erase_if( remaining, [&]( sf::Vector2i other ) { return group_of( other ) == group; } );
+      }
+      else { remaining.erase( furthest ); }
     }
     keep_if_better();
   }
@@ -177,27 +211,21 @@ void UniversityLeverRouter::add_main_paths( const std::vector<sf::Vector2i> &can
   }
 }
 
-void UniversityLeverRouter::add_branches( const std::vector<sf::Vector2i> &candidates, std::size_t count )
+void UniversityLeverRouter::add_branches( const Candidates &candidates )
 {
-  // per group, the rooms still to try: those on its own side first, then by distance from its centre. Lines only ever get
-  // more in the way, so a room a group can't reach once needn't be tried again
-  std::vector<std::deque<sf::Vector2i>> queues;
-  for ( const auto &targets : m_targets )
+  // per group, its own targets still to try, by distance from its centre. Lines only ever get more in the way, so a
+  // target a group can't reach once needn't be tried again
+  std::array<std::deque<sf::Vector2i>, kMaxGroups> queues;
+  for ( std::size_t group = 0; group < m_targets.size(); ++group )
   {
-    const sf::Vector2i centre = targets.front();
-    auto order = [&]( sf::Vector2i cell )
-    {
-      const float own = distance( cell, centre );
-      const bool other_side = std::ranges::any_of( m_targets, [&]( const auto &other ) { return distance( cell, other.front() ) < own; } );
-      return std::pair{ other_side, own };
-    };
-    std::vector<sf::Vector2i> cells = candidates;
-    std::ranges::stable_sort( cells, {}, order );
-    queues.emplace_back( cells.begin(), cells.end() );
+    if ( m_targets.at( group ).empty() ) continue;
+    const sf::Vector2i centre = m_targets.at( group ).front();
+    std::vector<sf::Vector2i> cells = candidates.at( group );
+    std::ranges::stable_sort( cells, {}, [&]( sf::Vector2i cell ) { return distance( cell, centre ); } );
+    queues.at( group ).assign( cells.begin(), cells.end() );
   }
 
-  // the groups take turns, until none can reach another room
-  std::size_t placed = m_targets.size();
+  // the groups take turns, until none can reach another target
   bool any_added = true;
   while ( any_added )
   {
@@ -206,15 +234,13 @@ void UniversityLeverRouter::add_branches( const std::vector<sf::Vector2i> &candi
     {
       auto &queue = queues.at( group );
       bool added = false;
-      while ( placed < count and not added and not queue.empty() )
+      while ( not added and not queue.empty() )
       {
         const sf::Vector2i cell = queue.front();
         queue.pop_front();
         added = not m_is_target.at( cell_index( cell ) ) and add_branch( cell, static_cast<int>( group ) );
       }
-      if ( not added ) continue;
-      ++placed;
-      any_added = true;
+      any_added = any_added or added;
     }
   }
 }

@@ -176,18 +176,18 @@
 #include <Components/Persistent/ToxicImmunityMeterShimmer.hpp>
 #include <Components/Persistent/ToxicImmunityMeterTint.hpp>
 #include <Components/Persistent/UniversityAdminPathColour.hpp>
-#include <Components/Persistent/UniversityAntechamberClearance.hpp>
-#include <Components/Persistent/UniversityAntechamberMaxArea.hpp>
-#include <Components/Persistent/UniversityAntechamberMaxCount.hpp>
-#include <Components/Persistent/UniversityAntechamberMinArea.hpp>
 #include <Components/Persistent/UniversityCorridorExtraLinks.hpp>
+#include <Components/Persistent/UniversityCorridorHubClearance.hpp>
+#include <Components/Persistent/UniversityCorridorHubMaxCount.hpp>
 #include <Components/Persistent/UniversityCorridorWidth.hpp>
-#include <Components/Persistent/UniversityLeverRoomCount.hpp>
+#include <Components/Persistent/UniversityDoorKnockWear.hpp>
+#include <Components/Persistent/UniversityMainRoomMaxCount.hpp>
 #include <Components/Persistent/UniversityMaskHidesWalls.hpp>
 #include <Components/Persistent/UniversityPipePathColour.hpp>
+#include <Components/Persistent/UniversityRoomLinkMaxLength.hpp>
 #include <Components/Persistent/UniversityRoomMaxArea.hpp>
-#include <Components/Persistent/UniversityRoomMaxDoorways.hpp>
 #include <Components/Persistent/UniversityRoomMinArea.hpp>
+#include <Components/Persistent/UniversityUtilityRoomMaxCount.hpp>
 #include <Components/Persistent/UniversityWirePathColour.hpp>
 #include <Components/Persistent/VenomHealthDmgPerSec.hpp>
 #include <Components/Persistent/VertigoHealthDmgPerSec.hpp>
@@ -195,13 +195,13 @@
 #include <Components/Persistent/VillageBuildingMaxArea.hpp>
 #include <Components/Persistent/VillageBuildingMaxCount.hpp>
 #include <Components/Persistent/VillageBuildingMinArea.hpp>
+#include <Components/Persistent/VillageExteriorPropChance.hpp>
+#include <Components/Persistent/VillageFenceLineCount.hpp>
 #include <Components/Persistent/VillageMaskHidesWalls.hpp>
 #include <Components/Persistent/VillagePathMaxWidth.hpp>
 #include <Components/Persistent/VillagePathMinWidth.hpp>
-#include <Components/Persistent/VillageSignpostGridDivisions.hpp>
-#include <Components/Persistent/VillageExteriorPropChance.hpp>
-#include <Components/Persistent/VillageFenceLineCount.hpp>
 #include <Components/Persistent/VillagePotChance.hpp>
+#include <Components/Persistent/VillageSignpostGridDivisions.hpp>
 #include <Components/Persistent/VillageStorageChance.hpp>
 #include <Components/Persistent/VillageWallItemChance.hpp>
 #include <Components/Persistent/WhirlpoolMaxCount.hpp>
@@ -650,16 +650,16 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::VillagePathMinWidth>();
     render_setting<Cmp::Persist::VillagePathMaxWidth>();
     render_setting<Cmp::Persist::VillageMaskHidesWalls>();
-    render_setting<Cmp::Persist::UniversityAntechamberMaxCount>();
-    render_setting<Cmp::Persist::UniversityAntechamberMinArea>();
-    render_setting<Cmp::Persist::UniversityAntechamberMaxArea>();
-    render_setting<Cmp::Persist::UniversityAntechamberClearance>();
-    render_setting<Cmp::Persist::UniversityCorridorWidth>();
+    render_setting<Cmp::Persist::UniversityMainRoomMaxCount>();
+    render_setting<Cmp::Persist::UniversityUtilityRoomMaxCount>();
+    render_setting<Cmp::Persist::UniversityCorridorHubMaxCount>();
+    render_setting<Cmp::Persist::UniversityCorridorHubClearance>();
     render_setting<Cmp::Persist::UniversityCorridorExtraLinks>();
+    render_setting<Cmp::Persist::UniversityRoomLinkMaxLength>();
+    render_setting<Cmp::Persist::UniversityDoorKnockWear>();
+    render_setting<Cmp::Persist::UniversityCorridorWidth>();
     render_setting<Cmp::Persist::UniversityRoomMinArea>();
     render_setting<Cmp::Persist::UniversityRoomMaxArea>();
-    render_setting<Cmp::Persist::UniversityRoomMaxDoorways>();
-    render_setting<Cmp::Persist::UniversityLeverRoomCount>();
     render_setting<Cmp::Persist::UniversityPipePathColour>();
     render_setting<Cmp::Persist::UniversityWirePathColour>();
     render_setting<Cmp::Persist::UniversityAdminPathColour>();

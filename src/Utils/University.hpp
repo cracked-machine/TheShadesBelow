@@ -9,19 +9,19 @@ namespace Game::PathFinding { class SpatialHashGrid; }
 // clang-format on
 
 //! @brief Queries of the university building, through the scene's building grid: a Sys::ProcGen::UniversityBuildingGenerator
-//!        grid holding every structure (Cmp::University::Antechamber, Cmp::University::CorridorBlock, Cmp::University::Room,
+//!        grid holding every structure (Cmp::University::CorridorBlock, Cmp::University::Room,
 //!        Cmp::University::ObjectiveRoom) and wall (Cmp::University::Wall, Cmp::University::WallCap, Cmp::Wall) entity at its
 //!        cells.
 namespace Game::Utils::University
 {
 
-//! @brief The structure at a cell: its Cmp::University::Antechamber, Cmp::University::CorridorBlock, Cmp::University::Room
-//!        or Cmp::University::ObjectiveRoom entity.
+//! @brief The structure at a cell: its Cmp::University::CorridorBlock, Cmp::University::Room or
+//!        Cmp::University::ObjectiveRoom entity.
 //! @return The entity, or entt::null for a wall, a doorway between generated rooms, or empty space.
 [[nodiscard]] entt::entity structure_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
 
 //! @brief Whether a structure is shown and hidden together with every other one like it, rather than on its own: the
-//!        antechambers and corridors fade as one, each room on its own.
+//!        corridors fade as one, each room on its own.
 //! @param structure A structure entity, see structure_at().
 [[nodiscard]] bool fades_together( const entt::registry &reg, entt::entity structure );
 
@@ -33,6 +33,11 @@ namespace Game::Utils::University
 
 //! @brief Whether a cell is inside a scene-authored room (Cmp::University::ObjectiveRoom) or one of its doorways.
 [[nodiscard]] bool is_objective_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
+
+//! @brief The closed university room door (Cmp::University::RoomDoor) in the grid cell holding `px`, if any.
+//! @param px A world position, in pixels.
+//! @return The door entity, or entt::null if there is none or it is open.
+[[nodiscard]] entt::entity closed_room_door_at( const entt::registry &reg, sf::Vector2f px );
 
 } // namespace Game::Utils::University
 

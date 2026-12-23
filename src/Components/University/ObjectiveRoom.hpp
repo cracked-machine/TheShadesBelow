@@ -13,7 +13,7 @@ namespace Game::Cmp::University
 //! @brief A room authored in the scene (levelgen "objective" tiles), with its own wall ring; generation leaves it as
 //!        authored.
 //! @details The rectangle is the interior's bounding box and `cells` the interior; outline() adds the wall ring. Its doorways
-//!          are the gaps in that ring, each closed by a Cmp::University::Door.
+//!          are the gaps in that ring, each closed by a Cmp::University::ObjectiveDoor.
 class ObjectiveRoom : public StructureBase
 {
 public:

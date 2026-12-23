@@ -2,35 +2,32 @@
 #define SRC_COMPONENTS_UNIVERSITY_ROOM_HPP__
 
 #include <Components/University/StructureBase.hpp>
-#include <Utils/Grid.hpp>
 
 #include <cstddef>
-#include <utility>
-#include <vector>
 
 namespace Game::Cmp::University
 {
 
-//! @brief A generated room of the university building: a piece of the space left around the antechambers and corridors.
-//! @details Rooms aren't rectangular, so the rectangle is the bounding box and `cells` the interior. Its doorways are the
-//!          one-cell gaps opened into the corridors or a neighbouring room.
+//! @brief A generated room of the university building: a rectangle with its own wall ring, placed by
+//!        Sys::ProcGen::UniversityBuildingGenerator.
+//! @details The rectangle is the interior; outline() adds the wall ring. Its doorways are the centre cells of the sides
+//!          that face a corridor, each closed (or not) by a Cmp::University::RoomDoor. What kind of room it is, is given
+//!          by a tag on the same entity: Cmp::University::ElectricalLab, Cmp::University::MechanicalLab,
+//!          Cmp::University::AdminOffice (the main rooms) or Cmp::University::UtilityRoom.
 class Room : public StructureBase
 {
 public:
-  //! @brief Construct a room from its interior cells.
+  //! @brief Construct a room covering the given interior.
   //! @param id The room's id: its index among the generated rooms, from 0.
-  //! @param cells The interior cells, in grid cells.
-  Room( std::size_t id, std::vector<sf::Vector2i> cells )
-      : StructureBase( Utils::Grid::bounding_box( cells ) ),
-        id( id ),
-        cells( std::move( cells ) )
+  //! @param interior The interior, in grid cells.
+  Room( std::size_t id, sf::IntRect interior )
+      : StructureBase( interior ),
+        id( id )
   {
   }
 
   //! @brief The room's id: its index among the generated rooms, from 0.
   std::size_t id{ 0 };
-  //! @brief The interior cells, in grid cells.
-  std::vector<sf::Vector2i> cells;
 };
 
 } // namespace Game::Cmp::University

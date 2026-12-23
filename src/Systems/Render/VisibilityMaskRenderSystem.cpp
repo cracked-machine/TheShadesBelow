@@ -107,7 +107,7 @@ void VisibilityMaskRenderSystem::update_university_mask( Cmp::University::Visibi
       [&]( sf::Vector2f px ) { return structure_at( Utils::Grid::px_to_cell( px ) ); }
   );
   auto overlaps = [&]( entt::entity structure ) { return std::ranges::find( under_player, structure ) != under_player.end(); };
-  // the corridors and antechambers are shown while the player overlaps any of them, or stands squarely in a doorway
+  // the corridors are shown while the player overlaps any of them, or stands squarely in a doorway
   // (on no structure at all)
   const bool corridors_shown = std::ranges::any_of(
                                    under_player,

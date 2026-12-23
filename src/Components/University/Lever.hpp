@@ -6,8 +6,8 @@
 namespace Game::Cmp::University
 {
 
-//! @brief A lever in a generated room. Only the one whose Cmp::University::LeverPath is selected opens the authored room's
-//!        doors (Cmp::University::Door); the others do nothing. Placed by
+//! @brief A lever in an electrical or mechanical lab (Cmp::University::ElectricalLab, Cmp::University::MechanicalLab). Only the one whose Cmp::University::LeverPath is selected opens the authored room's
+//!        doors (Cmp::University::ObjectiveDoor); the others do nothing. Placed by
 //!        Sys::ProcGen::UniversityBuildingGenerator and pulled via Sys::UniversityLeverSystem.
 struct Lever
 {

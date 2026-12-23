@@ -6,7 +6,7 @@
 namespace Game::Events
 {
 
-//! @brief Notification that the player tried the university's central door while it is locked.
+//! @brief Notification that the player tried the university's central door (Cmp::University::ObjectiveDoor) while it is locked.
 //! @note Sent by Sys::UniversityLeverSystem. See Sys::TooltipOverlaySystem.
 struct UniversityDoorLockedEvent
 {

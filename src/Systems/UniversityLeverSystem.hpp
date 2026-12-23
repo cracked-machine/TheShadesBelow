@@ -17,10 +17,10 @@ namespace Game::Sys
 {
 
 //! @brief The search for the way into the university's authored room.
-//! @details Several generated rooms hold a lever (Cmp::University::Lever) or a chest (Cmp::University::Chest). Lines lead to
+//! @details Every main room holds a lever (Cmp::University::Lever) or a chest (Cmp::University::Chest). Lines lead to
 //!          them from the central door (Cmp::University::LeverPath): one main path per group of rooms, with a branch per
 //!          room. When the player tries that door (Events::UniversityDoorLockedEvent), a random branch is selected.
-//!          Pulling its lever removes every Cmp::University::Door. Its chest instead gives the player an
+//!          Pulling its lever removes every Cmp::University::ObjectiveDoor. Its chest instead gives the player an
 //!          "item.theatrekey", which does so when held at the central door. The other levers and chests do nothing. Placed
 //!          by ProcGen::UniversityBuildingGenerator.
 class UniversityLeverSystem : public ProcGen::DoglegMarkerSystem

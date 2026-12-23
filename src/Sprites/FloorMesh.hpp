@@ -8,6 +8,9 @@
 #include <SFML/Graphics/Vertex.hpp>
 #include <SFML/System/Vector2.hpp>
 
+#include <cstddef>
+#include <functional>
+#include <optional>
 #include <vector>
 
 namespace Game::PathFinding
@@ -19,8 +22,8 @@ namespace Game::Sprites
 {
 
 //! @brief The whole floor of a scene as one static mesh, drawn in a single call.
-//! @details Each non-void map cell gets one tile picked at random (honouring `weights`) from a spritesheets.json
-//! sheet. Batching keeps the floor to one z-order queue entry and one draw call, rather than one sprite per cell.
+//! @details Each non-void map cell gets one tile picked at random (honouring `weights`), or as the caller chooses, from a
+//! spritesheets.json sheet. Batching keeps the floor to one z-order queue entry and one draw call, rather than one sprite per cell.
 class FloorMesh : public sf::Drawable
 {
 public:
@@ -31,7 +34,14 @@ public:
   //! @param void_sm Cells with anything in this grid are left without floor.
   //! @param scene_data Scene whose map size the floor covers.
   //! @param sheet_key spritesheets.json sheet the floor tiles are picked from, e.g. "sprite.crypt.floor".
-  FloorMesh( const PathFinding::SpatialHashGrid &void_sm, const Scene::SceneDataSharedPtr &scene_data, const Sys::SpriteKey &sheet_key );
+  //! @param include If set, only the cells (in grid cells) it accepts get a tile, e.g. to floor a scene's corridors and
+  //! rooms with different sheets.
+  //! @param tile_for If set, the sheet's sprite index (in [0, sprite count)) for a cell, e.g. one per room; a cell it gives
+  //! none for gets a random tile.
+  FloorMesh(
+      const PathFinding::SpatialHashGrid &void_sm, const Scene::SceneDataSharedPtr &scene_data, const Sys::SpriteKey &sheet_key,
+      const std::function<bool( sf::Vector2i )> &include = {}, const std::function<std::optional<std::size_t>( sf::Vector2i )> &tile_for = {}
+  );
 
   //! @brief Remove the floor tile under the given world position, e.g. where a sinkhole opened. No-op if there is none.
   //! @param pos World-space position, snapped to the grid.

@@ -1,6 +1,6 @@
 #include <Components/AnimData.hpp>
 #include <Components/Position.hpp>
-#include <Components/University/Door.hpp>
+#include <Components/University/ObjectiveDoor.hpp>
 #include <Components/University/Wall.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Wall.hpp>
@@ -34,7 +34,7 @@ std::vector<sf::FloatRect> collect_blockers( entt::registry &reg )
     blockers.push_back( wall_pos_cmp );
   }
   // the university's closed doors
-  for ( auto [door_entt, door_cmp, door_pos_cmp] : reg.view<Cmp::University::Door, Cmp::Position>().each() )
+  for ( auto [door_entt, door_cmp, door_pos_cmp] : reg.view<Cmp::University::ObjectiveDoor, Cmp::Position>().each() )
   {
     blockers.push_back( door_pos_cmp );
   }

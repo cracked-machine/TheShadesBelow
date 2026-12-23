@@ -18,7 +18,7 @@ namespace Game::Scene
 {
 
 //! @brief The university scene: the hand-authored res/scenes/university.json boundary, containing a procedurally generated
-//! building of antechambers linked by corridors, with rooms filling the space around them (see
+//! building of typed rooms with corridors filling the space between them (see
 //! Sys::ProcGen::UniversityBuildingGenerator).
 class UniversityScene : public Scene<Events::ProcessUniversitySceneInputEvent>
 {
@@ -64,7 +64,7 @@ private:
   //! @brief Re-wires the scene's navmeshes into the systems that depend on them
   void reinit_navmesh();
 
-  //! @brief Cells (pixels) Watchmen may spawn on: corridor, antechamber and room floor away from the spawn antechamber.
+  //! @brief Cells (pixels) Watchmen may spawn on: corridor and room floor away from the spawn area.
   //! Set by on_init().
   std::vector<sf::Vector2f> m_watchman_spawn_positions;
 

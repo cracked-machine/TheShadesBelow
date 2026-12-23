@@ -5,7 +5,8 @@
 namespace Game::Cmp::Persist
 {
 
-//! @brief Extra corridors added on top of the university's spanning tree to make loops, as a percentage of the antechamber count. See ProcGen::UniversityBuildingGenerator::generate().
+//! @brief Extra corridors added on top of the university's spanning tree to make loops, as a percentage of the corridor hub
+//! count. See ProcGen::UniversityBuildingGenerator::generate().
 class UniversityCorridorExtraLinks : public BasePersistent<int>
 {
 public:

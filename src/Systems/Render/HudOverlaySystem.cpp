@@ -41,6 +41,7 @@
 #include <Components/Toxicity/Venom.hpp>
 #include <Components/Toxicity/Vertigo.hpp>
 #include <Components/UUID.hpp>
+#include <Components/University/WearLevel.hpp>
 #include <Factory/ParticleFactory.hpp>
 #include <SFML/System/Time.hpp>
 #include <Sprites/SpriteSheet.hpp>
@@ -826,6 +827,13 @@ void HudOverlaySystem::render_world_health_bars()
     }
     else { continue; }
     render_bar( entity, bounds, health_cmp.m_level );
+  }
+
+  // university room doors worn by NPCs knocking on them; an unworn door shows nothing
+  for ( auto [door_entt, wear_cmp, pos_cmp] : reg().view<Cmp::University::WearLevel, Cmp::Position>().each() )
+  {
+    if ( wear_cmp.m_level >= Cmp::University::WearLevel::kFull ) continue;
+    render_bar( door_entt, pos_cmp, wear_cmp.m_level );
   }
 
   // dropped items that rot in the world (items.json spawn_action.wear, e.g. foraged berries) show their wear level

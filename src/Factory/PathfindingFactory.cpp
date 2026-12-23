@@ -6,6 +6,7 @@
 #include <Components/Player/NoPath.hpp>
 #include <Components/Position.hpp>
 #include <Components/UUID.hpp>
+#include <Components/University/RoomDoor.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Village/Path.hpp>
 #include <Components/WorldTile.hpp>
@@ -115,6 +116,12 @@ PathFinding::SpatialHashGridSharedPtr create_university_watchman_navmesh( entt::
   for ( auto [pos_entt, pos_cmp] : reg.view<Cmp::Position>().each() )
   {
     if ( Utils::University::is_objective_at( reg, building_sm, Utils::Grid::px_to_cell( pos_cmp.getCenter() ) ) ) { navmesh->remove_all( pos_cmp ); }
+  }
+  // the room doorways, through closed doors too: the Watchman is held at the door by pathfind_toward() until it is open
+  // or knocked down. The world tile keeps the cell walkable once the door is gone
+  for ( auto [door_entt, door_cmp, door_pos_cmp] : reg.view<Cmp::University::RoomDoor, Cmp::Position>().each() )
+  {
+    if ( reg.valid( door_cmp.tile ) ) navmesh->insert( door_cmp.tile, door_pos_cmp );
   }
   return navmesh;
 }

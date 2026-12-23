@@ -4,8 +4,8 @@
 namespace Game::Cmp::University
 {
 
-//! @brief A "sprite.university.chest" in a generated room. Only the one whose Cmp::University::LeverPath is selected holds
-//!        the "item.theatrekey" that opens the authored room's doors (Cmp::University::Door); the others do nothing. Placed
+//! @brief A "sprite.university.chest" in an admin office (Cmp::University::AdminOffice). Only the one whose Cmp::University::LeverPath is selected holds
+//!        the "item.theatrekey" that opens the authored room's doors (Cmp::University::ObjectiveDoor); the others do nothing. Placed
 //!        by Sys::ProcGen::UniversityBuildingGenerator and opened via Sys::UniversityLeverSystem.
 struct Chest
 {

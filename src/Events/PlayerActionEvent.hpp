@@ -46,7 +46,10 @@ struct PlayerActionEvent
     BURN,
     //! @brief Activate key (Space) is held this frame: activates the selected "requires_activation" item (items.json),
     //! e.g. witchesbroom flight. See Sys::InventorySystem and Cmp::Player::ItemActivated.
-    ACTIVATE_ITEM
+    ACTIVATE_ITEM,
+    //! @brief Left click (once per press): open or close the university room door under the mouse, if the player is near
+    //! it. See Sys::UniversityRoomDoorSystem.
+    TOGGLE_DOOR
   };
 
   //! @brief Construct a new PlayerActionEvent object

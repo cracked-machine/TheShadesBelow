@@ -858,36 +858,60 @@
     "detail": "Village: max path width (cells)",
     "format": "%d"
   },
-  "UniversityAntechamberMaxCount": {
+  "UniversityMainRoomMaxCount": {
     "type": "int",
-    "value": 60,
-    "min_value": 1,
-    "max_value": 60,
-    "detail": "University: max antechamber count",
-    "format": "%d"
-  },
-  "UniversityAntechamberMinArea": {
-    "type": "int",
-    "value": 9,
-    "min_value": 9,
-    "max_value": 50,
-    "detail": "University: min antechamber interior area (cells)",
-    "format": "%d"
-  },
-  "UniversityAntechamberMaxArea": {
-    "type": "int",
-    "value": 120,
-    "min_value": 50,
-    "max_value": 400,
-    "detail": "University: max antechamber interior area (cells)",
-    "format": "%d"
-  },
-  "UniversityAntechamberClearance": {
-    "type": "int",
-    "value": 2,
-    "min_value": 2,
+    "value": 4,
+    "min_value": 0,
     "max_value": 10,
-    "detail": "University: min clearance between antechambers (cells)",
+    "detail": "University: max count per main room type (electrical lab, mechanical lab, admin office)",
+    "format": "%d"
+  },
+  "UniversityUtilityRoomMaxCount": {
+    "type": "int",
+    "value": 40,
+    "min_value": 0,
+    "max_value": 100,
+    "detail": "University: max utility room count",
+    "format": "%d"
+  },
+  "UniversityCorridorHubMaxCount": {
+    "type": "int",
+    "value": 40,
+    "min_value": 1,
+    "max_value": 80,
+    "detail": "University: max corridor hub count",
+    "format": "%d"
+  },
+  "UniversityCorridorHubClearance": {
+    "type": "int",
+    "value": 4,
+    "min_value": 2,
+    "max_value": 12,
+    "detail": "University: min spacing between corridor hubs (cells)",
+    "format": "%d"
+  },
+  "UniversityCorridorExtraLinks": {
+    "type": "int",
+    "value": 15,
+    "min_value": 0,
+    "max_value": 100,
+    "detail": "University: extra corridor links (% of hubs)",
+    "format": "%d"
+  },
+  "UniversityRoomLinkMaxLength": {
+    "type": "int",
+    "value": 12,
+    "min_value": 0,
+    "max_value": 40,
+    "detail": "University: max length of corridors linking room sides (cells, 0 = off)",
+    "format": "%d"
+  },
+  "UniversityDoorKnockWear": {
+    "type": "int",
+    "value": 34,
+    "min_value": 1,
+    "max_value": 100,
+    "detail": "University: door wear removed per NPC knock",
     "format": "%d"
   },
   "UniversityCorridorWidth": {
@@ -898,44 +922,20 @@
     "detail": "University: corridor width (cells)",
     "format": "%d"
   },
-  "UniversityCorridorExtraLinks": {
-    "type": "int",
-    "value": 15,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "University: extra corridor links (% of antechambers)",
-    "format": "%d"
-  },
   "UniversityRoomMinArea": {
     "type": "int",
-    "value": 12,
-    "min_value": 4,
-    "max_value": 100,
-    "detail": "University: min room area (cells)",
+    "value": 100,
+    "min_value": 9,
+    "max_value": 200,
+    "detail": "University: min main room interior area (cells)",
     "format": "%d"
   },
   "UniversityRoomMaxArea": {
     "type": "int",
-    "value": 150,
-    "min_value": 30,
-    "max_value": 600,
-    "detail": "University: max room area before splitting (cells)",
-    "format": "%d"
-  },
-  "UniversityRoomMaxDoorways": {
-    "type": "int",
-    "value": 2,
-    "min_value": 1,
-    "max_value": 4,
-    "detail": "University: max doorways per room",
-    "format": "%d"
-  },
-  "UniversityLeverRoomCount": {
-    "type": "int",
-    "value": 12,
-    "min_value": 1,
-    "max_value": 30,
-    "detail": "University: rooms with a lever or chest",
+    "value": 200,
+    "min_value": 12,
+    "max_value": 400,
+    "detail": "University: max main room interior area (cells)",
     "format": "%d"
   },
   "UniversityPipePathColour": {

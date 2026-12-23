@@ -6,23 +6,22 @@
 namespace Game::Cmp::University
 {
 
-//! @brief A single floor cell of a corridor of the university building, tagged with the id of the corridor it belongs to,
-//!        as Cmp::Crypt::PassageBlock is for the crypt's passages.
-//! @details A cell where corridors cross, or where a corridor runs through an antechamber, belongs to whichever was
-//!          carved first, so each cell has at most one block.
+//! @brief A single floor cell of the university building's corridors, tagged with the id of the connected corridor region
+//!        it belongs to, as Cmp::Crypt::PassageBlock is for the crypt's passages.
+//! @details The corridors join the corridor hubs, the player spawn area and the ObjectiveRoom doorways; normally one region.
 class CorridorBlock : public sf::Vector2i
 {
 public:
   //! @brief Construct a corridor block.
   //! @param cell The block's cell, in grid cells.
-  //! @param corridor_id Id of the corridor this block belongs to.
+  //! @param corridor_id Id of the corridor region this block belongs to.
   CorridorBlock( sf::Vector2i cell, unsigned int corridor_id )
       : sf::Vector2i( cell ),
         corridor_id( corridor_id )
   {
   }
 
-  //! @brief Id of the corridor this block belongs to.
+  //! @brief Id of the corridor region this block belongs to.
   unsigned int corridor_id{ 0 };
 };
 

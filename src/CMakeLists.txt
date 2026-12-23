@@ -100,6 +100,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WatchmanSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/DrKnoxSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/UniversityLeverSystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/UniversityRoomDoorSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageSignpostSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageHorseSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageStorageSystem.cpp
@@ -157,6 +158,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Factory/NpcFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/LootFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/ObstacleFactory.cpp
+    ${CMAKE_SOURCE_DIR}/src/Factory/UniversityDoorFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/BombFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/ItemFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/CryptFactory.cpp

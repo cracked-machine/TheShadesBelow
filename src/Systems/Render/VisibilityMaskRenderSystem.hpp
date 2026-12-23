@@ -65,8 +65,8 @@ private:
   //! @brief Step the mask's fade towards the inside or outside mask.
   static void update_fade( Cmp::Village::VisibilityMask &mask_cmp, bool inside, sf::Time dt );
 
-  //! @brief Fade each university room in while the player's bounds overlap it, and out otherwise; the corridors and
-  //! antechambers fade as one (see Utils::University::fades_together()), and also stay in while the player stands
+  //! @brief Fade each university room in while the player's bounds overlap it, and out otherwise; the corridors
+  //! fade as one (see Utils::University::fades_together()), and also stay in while the player stands
   //! squarely in a doorway. Then rebuild the mask's vertices over the structures' cells (only the strip above a wall cap
   //! in a capped cell). With Cmp::Persist::UniversityMaskHidesWalls, also mask walls, caps and doorways as much as the
   //! most visible structure they border, except the scene's own walls (the map's outer wall). No-op without a building

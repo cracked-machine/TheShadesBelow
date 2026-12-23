@@ -1142,11 +1142,24 @@
         }
       }
     },
-    "sprite.university.floor": {
+    "sprite.university.floor.room": {
       "spritesheet": {
-        "displayname": "sprite.university.floor",
+        "displayname": "sprite.university.floor.room",
         "texture_path": "res/textures/universityfloor.png",
         "sprite_indices": [0, 1, 2, 3],
+        "framerate": 0,
+        "indices_per_sequence": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.university.floor.corridor": {
+      "spritesheet": {
+        "displayname": "sprite.university.floor.corridor",
+        "texture_path": "res/textures/universityfloor.png",
+        "sprite_indices": [4, 5, 6, 7],
         "framerate": 0,
         "indices_per_sequence": 1,
         "grid_size": {
@@ -3571,9 +3584,9 @@
     "sprite.university.door": {
       "spritesheet": {
         "displayname": "sprite.university.door",
-        "RelativeZOrder": [-5, -5],
+        "RelativeZOrder": [-5, -5, -5, -5],
         "texture_path": "res/textures/university.png",
-        "sprite_indices": [20, 21],
+        "sprite_indices": [20, 21, 22, 23],
         "indices_per_sequence": 1,
         "framerate": 0,
         "grid_size": {
