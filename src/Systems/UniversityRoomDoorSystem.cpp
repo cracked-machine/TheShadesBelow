@@ -92,9 +92,13 @@ void UniversityRoomDoorSystem::on_player_action( const Events::PlayerActionEvent
       get_systems_event_queue().trigger( Events::UpdatePlayerPositionEvent( back ) );
     }
     Factory::UniversityDoor::close( reg(), door_entt, m_reserved_sm.lock(), m_npc_navmesh.lock() );
+    m_sound_bank.get_effect( "door_closing" ).play();
   }
-  else { Factory::UniversityDoor::open( reg(), door_entt, m_reserved_sm.lock(), m_npc_navmesh.lock() ); }
-  m_sound_bank.get_effect( "crypt_open" ).play();
+  else
+  {
+    Factory::UniversityDoor::open( reg(), door_entt, m_reserved_sm.lock(), m_npc_navmesh.lock() );
+    m_sound_bank.get_effect( "door_opening" ).play();
+  }
 }
 
 void UniversityRoomDoorSystem::update( sf::Time dt )

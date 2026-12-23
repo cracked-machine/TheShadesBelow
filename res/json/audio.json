@@ -39,6 +39,8 @@
     { "name": "digging_earth", "path": "res/audio/digging_plant.mp3" },
     { "name": "door_banging", "path": "res/audio/door_banging.mp3" },
     { "name": "door_breaking", "path": "res/audio/door_breaking.mp3" },
+    { "name": "door_opening", "path": "res/audio/door_opening.mp3" },
+    { "name": "door_closing", "path": "res/audio/door_closing.mp3" },
     { "name": "draw_bow", "path": "res/audio/draw_bow.mp3" },
     { "name": "drinking", "path": "res/audio/drinking.mp3" },
     { "name": "drinking_end", "path": "res/audio/drinking_end.mp3" },

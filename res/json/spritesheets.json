@@ -3595,6 +3595,20 @@
         }
       }
     },
+    "sprite.university.switch": {
+      "spritesheet": {
+        "displayname": "sprite.university.switch",
+        "RelativeZOrder": [-5],
+        "texture_path": "res/textures/university.png",
+        "sprite_indices": [1,11],
+        "indices_per_sequence": 1,
+        "framerate": 0,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
     "sprite.university.lever": {
       "spritesheet": {
         "displayname": "sprite.university.lever",
