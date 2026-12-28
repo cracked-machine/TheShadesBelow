@@ -135,7 +135,8 @@ void LevelCompleteScene::on_enter()
   if ( m_just_spawned )
   {
     Sys::BaseSystem::get_systems_event_queue().trigger(
-        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position ) );
+        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position )
+    );
     m_just_spawned = false;
   }
 
@@ -199,8 +200,11 @@ void LevelCompleteScene::build_tally()
   {
     const auto *anim_cmp = m_reg.try_get<Cmp::AnimData>( slot_entt );
     const std::size_t sprite_index = anim_cmp ? anim_cmp->getFrameIndexOffset() : slot_cmp.m_item->icon_sprite_index();
-    m_tally_entries.insert( m_tally_entries.end(), slot_item_count( slot_entt ),
-                            { .type = type, .item = slot_cmp.m_item->item_type, .sprite_index = sprite_index } );
+    m_tally_entries.insert(
+        m_tally_entries.end(),
+        slot_item_count( slot_entt ),
+        { .type = type, .item = slot_cmp.m_item->item_type, .sprite_index = sprite_index }
+    );
   };
 
   const auto jar_items = Sys::ItemStore::instance().get_item_matches( kPreservedJars );
@@ -303,8 +307,7 @@ std::pair<std::optional<Sys::LevelCompleteOverlaySystem::Icon>, sf::Color> Level
   switch ( entry.type )
   {
     case TallyEntry::Type::BARREL_PART:
-      return { Sys::LevelCompleteOverlaySystem::Icon{ .sprite = Sys::SpriteKey( std::string( Cmp::Cart::Barrel{}.name( entry.part ) ) ) },
-               highlight };
+      return { Sys::LevelCompleteOverlaySystem::Icon{ .sprite = Sys::SpriteKey( Cmp::Cart::Barrel{}.name( entry.part ) ) }, highlight };
     case TallyEntry::Type::FULL_BARREL:
       // the bonus has no item of its own: the table is clear while the cart panel highlights the whole barrel
       return { std::nullopt, highlight };
@@ -378,35 +381,41 @@ void LevelCompleteScene::render( sf::Time dt )
   // accumulator keeps counting up after the last entry, see do_update().
   const bool show_continue = allow_continue and std::fmod( m_scorecheck_accumulator.asSeconds(), kContinueFlashPeriod ) < kContinueFlashPeriod / 2.f;
   auto &overlay_sys = m_sys.find<Sys::Store::Type::LevelCompleteOverlaySystem>();
-  overlay_sys.render( dt, {
-                              .barrels = m_barrels,
-                              .barrel_progress = barrel_progress,
-                              .icon_rows = icon_rows,
-                              .counts =
-                                  {
-                                      .score_wealth = m_score_wealth,
-                                      .barrel_parts = counted( TallyEntry::Type::BARREL_PART ),
-                                      .full_barrels = counted( TallyEntry::Type::FULL_BARREL ),
-                                      .inventory_jars = counted( TallyEntry::Type::INVENTORY_JAR ),
-                                      .inventory_parts = counted( TallyEntry::Type::INVENTORY_PART ),
-                                  },
-                              .table_item = item,
-                              .table_highlight = item_highlight,
-                              .show_continue = show_continue,
-                          } );
+  overlay_sys.render(
+      dt,
+      {
+          .barrels = m_barrels,
+          .barrel_progress = barrel_progress,
+          .icon_rows = icon_rows,
+          .counts =
+              {
+                  .score_wealth = m_score_wealth,
+                  .barrel_parts = counted( TallyEntry::Type::BARREL_PART ),
+                  .full_barrels = counted( TallyEntry::Type::FULL_BARREL ),
+                  .inventory_jars = counted( TallyEntry::Type::INVENTORY_JAR ),
+                  .inventory_parts = counted( TallyEntry::Type::INVENTORY_PART ),
+              },
+          .table_item = item,
+          .table_highlight = item_highlight,
+          .show_continue = show_continue,
+      }
+  );
 }
 
 void LevelCompleteScene::reinit_navmesh()
 {
-  m_sys.find<Sys::Store::Type::NpcSystem>().init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh }, nullptr,
-                                                  m_loot_sm, m_item_sm );
+  m_sys.find<Sys::Store::Type::NpcSystem>()
+      .init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh }, nullptr, m_loot_sm, m_item_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, nullptr, m_loot_sm );
-  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
-                                                        m_ghost_navmesh );
+  m_sys.find<Sys::Store::Type::InventorySystem>()
+      .init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, nullptr );
 }
 
-entt::registry &LevelCompleteScene::registry() { return m_reg; }
+entt::registry &LevelCompleteScene::registry()
+{
+  return m_reg;
+}
 
 } // namespace Game::Scene

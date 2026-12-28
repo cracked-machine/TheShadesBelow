@@ -198,9 +198,9 @@ std::vector<sf::Vector2f> HazardFieldSystem<HazardType>::init_hazard_field( std:
 
 //! @copydoc HazardFieldSystem::promote_to_hazard_cell()
 template <ValidHazard HazardType>
-void HazardFieldSystem<HazardType>::promote_to_hazard_cell( entt::entity entity, const Cmp::Position pos,
-                                                            const PathFinding::SpatialHashGridSharedPtr &reserved_sm,
-                                                            entt::entity field_entt )
+void HazardFieldSystem<HazardType>::promote_to_hazard_cell(
+    entt::entity entity, const Cmp::Position pos, const PathFinding::SpatialHashGridSharedPtr &reserved_sm, entt::entity field_entt
+)
 {
   Factory::Obstacle::remove_obstacle( reg(), entity, Factory::Obstacle::DeleteExtras::Yes, reserved_sm );
   // grass doesn't reserve its cell, so a hazard can seed or spread onto it: the hazard replaces it
@@ -212,7 +212,7 @@ void HazardFieldSystem<HazardType>::promote_to_hazard_cell( entt::entity entity,
   // clang-format off
   reg().template emplace_or_replace<HazardType>( entity ).field = field_entt;
   reg().template emplace_or_replace<Cmp::AnimData>( entity, Cmp::AnimData::Config{
-        .sprite_type =  Sys::SpriteKey( std::string( Traits::sprite_type ) ),
+        .sprite_type =  Sys::SpriteKey( Traits::sprite_type ),
         .enabled = true
   });
   // clang-format on
@@ -261,12 +261,15 @@ bool HazardFieldSystem<HazardType>::holds_protected_item( const Cmp::Position &p
 {
   const auto item_sm = m_item_sm.lock();
   if ( not item_sm ) return false;
-  return std::ranges::any_of( item_sm->at( pos ), [&]( entt::entity item_entt )
+  return std::ranges::any_of(
+      item_sm->at( pos ),
+      [&]( entt::entity item_entt )
   {
     if ( not reg().valid( item_entt ) ) return false;
     const auto *item_cmp = reg().template try_get<Cmp::WorldItem>( item_entt );
     return item_cmp and ( item_cmp->item_type == "item.cryptkey" or item_cmp->item_type.str().starts_with( "item.preservedjar" ) );
-  } );
+  }
+  );
 }
 
 //! @copydoc HazardFieldSystem::holds_chest()
@@ -419,8 +422,7 @@ void HazardFieldSystem<HazardType>::warn_orphaned_cells()
   for ( auto [hazard_entity, hazard_cmp] : reg().template view<HazardType>().each() )
   {
     if ( reg().valid( hazard_cmp.field ) and reg().template all_of<typename Traits::FieldType>( hazard_cmp.field ) ) continue;
-    SPDLOG_WARN( "{} cell {} has no field entity: it will never spread", std::string( Traits::sprite_type ),
-                 static_cast<uint32_t>( hazard_entity ) );
+    SPDLOG_WARN( "{} cell {} has no field entity: it will never spread", std::string( Traits::sprite_type ), static_cast<uint32_t>( hazard_entity ) );
     m_warned_orphans = true;
     return;
   }
@@ -467,9 +469,10 @@ void HazardFieldSystem<HazardType>::on_cell_promoted( [[maybe_unused]] entt::ent
 
 //! @brief No default: every hazard type must specialise this hook in its own .cpp.
 template <ValidHazard HazardType>
-bool HazardFieldSystem<HazardType>::on_player_contact( [[maybe_unused]] entt::entity pc_entt, [[maybe_unused]] Cmp::PlayerStats &player_stats,
-                                                       [[maybe_unused]] const Cmp::Position &player_pos, [[maybe_unused]] entt::entity hazard_entt,
-                                                       [[maybe_unused]] const Cmp::Position &hazard_pos )
+bool HazardFieldSystem<HazardType>::on_player_contact(
+    [[maybe_unused]] entt::entity pc_entt, [[maybe_unused]] Cmp::PlayerStats &player_stats, [[maybe_unused]] const Cmp::Position &player_pos,
+    [[maybe_unused]] entt::entity hazard_entt, [[maybe_unused]] const Cmp::Position &hazard_pos
+)
 {
   static_assert( false, "specialise HazardFieldSystem<HazardType>::on_player_contact for this hazard" );
   return false;

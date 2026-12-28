@@ -7,7 +7,6 @@
 #include <Components/Crypt/RoomLavaPitCell.hpp>
 #include <Components/Direction.hpp>
 #include <Components/Grave/PlantMultiBlock.hpp>
-#include <Components/Plant/ActiveProximity.hpp>
 #include <Components/Hazard/SinkholeCell.hpp>
 #include <Components/Inventory/PlayerInventorySlot.hpp>
 #include <Components/Inventory/StingDamage.hpp>
@@ -48,6 +47,7 @@
 #include <Components/Persistent/TachycardiaHealthDmgPerSec.hpp>
 #include <Components/Persistent/VenomHealthDmgPerSec.hpp>
 #include <Components/Persistent/VertigoHealthDmgPerSec.hpp>
+#include <Components/Plant/ActiveProximity.hpp>
 #include <Components/Player/ArrowCompass.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/ExtraLife.hpp>
@@ -105,9 +105,9 @@
 #include <Systems/ParticleSystem.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PlayerSystem.hpp>
-#include <Systems/Threats/AttractorSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
+#include <Systems/Threats/AttractorSystem.hpp>
 #include <Utils/Cardinal.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
@@ -130,8 +130,9 @@
 namespace Game::Sys
 {
 
-PlayerSystem::PlayerSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank,
-                            entt::dispatcher &scenemanager_event_dispatcher )
+PlayerSystem::PlayerSystem(
+    entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::dispatcher &scenemanager_event_dispatcher
+)
     : BaseSystem( reg, window, sound_bank ),
       m_scenemanager_event_dispatcher( scenemanager_event_dispatcher )
 {
@@ -206,15 +207,9 @@ void PlayerSystem::on_player_pull_event( const Events::PlayerPullEvent &event )
 
   // resolve each axis on its own so the player slides along whatever blocks the other one
   const sf::Vector2f horizontal( target.x + event.m_displacement.x, target.y );
-  if ( event.m_displacement.x != 0.f and is_valid_move( sf::FloatRect( horizontal, player_pos.size ) ) )
-  {
-    target = horizontal;
-  }
+  if ( event.m_displacement.x != 0.f and is_valid_move( sf::FloatRect( horizontal, player_pos.size ) ) ) { target = horizontal; }
   const sf::Vector2f vertical( target.x, target.y + event.m_displacement.y );
-  if ( event.m_displacement.y != 0.f and is_valid_move( sf::FloatRect( vertical, player_pos.size ) ) )
-  {
-    target = vertical;
-  }
+  if ( event.m_displacement.y != 0.f and is_valid_move( sf::FloatRect( vertical, player_pos.size ) ) ) { target = vertical; }
 
   if ( target != player_pos.position ) on_update_player_position_event( Events::UpdatePlayerPositionEvent( target ) );
 }
@@ -246,8 +241,13 @@ void PlayerSystem::update( sf::Time dt )
   if ( not m_last_written_pos ) { m_last_written_pos = current_player_pos; }
   else if ( *m_last_written_pos != current_player_pos )
   {
-    SPDLOG_ERROR( "Player Cmp::Position was modified directly ({},{} -> {},{}): trigger Events::UpdatePlayerPositionEvent instead",
-                  m_last_written_pos->x, m_last_written_pos->y, current_player_pos.x, current_player_pos.y );
+    SPDLOG_ERROR(
+        "Player Cmp::Position was modified directly ({},{} -> {},{}): trigger Events::UpdatePlayerPositionEvent instead",
+        m_last_written_pos->x,
+        m_last_written_pos->y,
+        current_player_pos.x,
+        current_player_pos.y
+    );
     PROFILED( sync_player_navmesh( *m_last_written_pos ) );
   }
 
@@ -273,15 +273,23 @@ void PlayerSystem::update( sf::Time dt )
   else
   {
     PROFILED( set_player_on_fire() );
-    PROFILED( check_burning_particle_collision( Cmp::Particle::LavaFireballParticleSprite::kTagSuffix,
-                                                Sys::PersistSystem::get<Cmp::Persist::LavaFireballDamage>( reg() ).get_value() ) );
-    PROFILED( check_burning_particle_collision( Cmp::Particle::LavaFireballParticleSprite::kAzazelTagSuffix,
-                                                Sys::PersistSystem::get<Cmp::Persist::AzazelFireballDamage>( reg() ).get_value() ) );
-    PROFILED( check_burning_particle_collision( Cmp::Particle::EmberParticleSprite::kTagSuffix,
-                                                Sys::PersistSystem::get<Cmp::Persist::EmberDamage>( reg() ).get_value() ) );
-    PROFILED( check_burning_particle_collision( Cmp::Particle::LightningRodParticleSprite::kTagSuffix,
-                                                Sys::PersistSystem::get<Cmp::Persist::LightningRodDebrisDamage>( reg() ).get_value(),
-                                                Cmp::Player::Mortality::State::SHOCKED ) );
+    PROFILED( check_burning_particle_collision(
+        Cmp::Particle::LavaFireballParticleSprite::kTagSuffix,
+        Sys::PersistSystem::get<Cmp::Persist::LavaFireballDamage>( reg() ).get_value()
+    ) );
+    PROFILED( check_burning_particle_collision(
+        Cmp::Particle::LavaFireballParticleSprite::kAzazelTagSuffix,
+        Sys::PersistSystem::get<Cmp::Persist::AzazelFireballDamage>( reg() ).get_value()
+    ) );
+    PROFILED( check_burning_particle_collision(
+        Cmp::Particle::EmberParticleSprite::kTagSuffix,
+        Sys::PersistSystem::get<Cmp::Persist::EmberDamage>( reg() ).get_value()
+    ) );
+    PROFILED( check_burning_particle_collision(
+        Cmp::Particle::LightningRodParticleSprite::kTagSuffix,
+        Sys::PersistSystem::get<Cmp::Persist::LightningRodDebrisDamage>( reg() ).get_value(),
+        Cmp::Player::Mortality::State::SHOCKED
+    ) );
     PROFILED( update_luck_drift( dt ) );
     PROFILED( check_player_can_push( dt ) );
     PROFILED( check_player_can_pull( dt ) );
@@ -401,8 +409,11 @@ void PlayerSystem::move_obstacle( const sf::FloatRect &target_position )
     // velocity vector
     auto player_velocity = Cmp::RectBounds::scaled( player_direction.componentWiseMul( Constants::kGridSizePxF ), target_position.size, 1 );
     // where we want the player to end up after the move (used for pull only)
-    auto player_dest_position = Cmp::RectBounds::scaled( Utils::Player::get_position( reg() ).position + player_velocity.position(),
-                                                         Constants::kGridSizePxF, 1 );
+    auto player_dest_position = Cmp::RectBounds::scaled(
+        Utils::Player::get_position( reg() ).position + player_velocity.position(),
+        Constants::kGridSizePxF,
+        1
+    );
     // where we want the obstacle to end up after the move (push and pull)
     auto obstacle_dest_position = Cmp::RectBounds::scaled( selected_pos_cmp.position + player_velocity.position(), Constants::kGridSizePxF, 1 );
 
@@ -492,8 +503,15 @@ void PlayerSystem::move_obstacle( const sf::FloatRect &target_position )
 
           if ( any_obstacle_on_rune )
           {
-            Factory::Particle::add_rune_ps( m_reg, "ruin.rune.particle.active", 1.f, 10.f, rune_uuid_cmp,
-                                            { rune_pos_cmp.position.x + 8.f, rune_pos_cmp.position.y }, 5000 );
+            Factory::Particle::add_rune_ps(
+                m_reg,
+                "ruin.rune.particle.active",
+                1.f,
+                10.f,
+                rune_uuid_cmp,
+                { rune_pos_cmp.position.x + 8.f, rune_pos_cmp.position.y },
+                5000
+            );
           }
           else
           {
@@ -620,8 +638,10 @@ void PlayerSystem::update_player_position( sf::Time dt )
       can_move = true;
       resolved_dir_vector.x = direction.x;
     }
-    else if ( const auto hazard_entt = Utils::Collision::find_lethal_hazard( reg(),
-                                                                             Utils::Collision::lethal_hazard_probe( reg(), next_horizontal_move ) );
+    else if ( const auto hazard_entt = Utils::Collision::find_lethal_hazard(
+                  reg(),
+                  Utils::Collision::lethal_hazard_probe( reg(), next_horizontal_move )
+              );
               hazard_entt != entt::null )
     {
       // blocked by a lethal hazard: balance half over its edge
@@ -645,8 +665,10 @@ void PlayerSystem::update_player_position( sf::Time dt )
       can_move = true;
       resolved_dir_vector.y = direction.y;
     }
-    else if ( const auto hazard_entt = Utils::Collision::find_lethal_hazard( reg(),
-                                                                             Utils::Collision::lethal_hazard_probe( reg(), next_vertical_move ) );
+    else if ( const auto hazard_entt = Utils::Collision::find_lethal_hazard(
+                  reg(),
+                  Utils::Collision::lethal_hazard_probe( reg(), next_vertical_move )
+              );
               hazard_entt != entt::null )
     {
       // blocked by a lethal hazard: balance half over its edge
@@ -763,9 +785,9 @@ void PlayerSystem::update_player_animation()
   if ( const auto *balance_cmp = reg().try_get<Cmp::Player::HazardBalance>( Utils::Player::get_entity( reg() ) ) )
   {
     // indexed by Utils::Cardinal::Value: East, South, West, North
-    static constexpr std::array<std::string_view, Utils::Cardinal::Count> kWobbleSprites{ "sprite.player.wobble.east", "sprite.player.wobble.south",
-                                                                                          "sprite.player.wobble.west", "sprite.player.wobble.north" };
-    anim_cmp.m_sprite_type = Sys::SpriteKey( std::string( kWobbleSprites[balance_cmp->hazard_cell_dir.value()] ) );
+    static constexpr std::array<std::string_view, Utils::Cardinal::Count>
+        kWobbleSprites{ "sprite.player.wobble.east", "sprite.player.wobble.south", "sprite.player.wobble.west", "sprite.player.wobble.north" };
+    anim_cmp.m_sprite_type = Sys::SpriteKey( kWobbleSprites[balance_cmp->hazard_cell_dir.value()] );
     anim_cmp.m_enabled = true;
     anim_cmp.clear_framerate_override();
     last_dir = balance_cmp->hazard_cell_dir.vector();
@@ -949,18 +971,24 @@ void PlayerSystem::apply_timed_action_side_effects( sf::Time dt )
     };
     if ( player_stats.toxidrome().at<Cmp::Toxicity::Hypoxia>() == 100 )
     {
-      apply_health_dmg( Sys::PersistSystem::get<Cmp::Persist::HypoxiaHealthDmgPerSec>( reg() ).get_value(),
-                        Cmp::Player::Mortality::State::SUFFOCATED );
+      apply_health_dmg(
+          Sys::PersistSystem::get<Cmp::Persist::HypoxiaHealthDmgPerSec>( reg() ).get_value(),
+          Cmp::Player::Mortality::State::SUFFOCATED
+      );
     }
     if ( player_stats.toxidrome().at<Cmp::Toxicity::Tachycardia>() == 100 )
     {
-      apply_health_dmg( Sys::PersistSystem::get<Cmp::Persist::TachycardiaHealthDmgPerSec>( reg() ).get_value(),
-                        Cmp::Player::Mortality::State::CARDIACARREST );
+      apply_health_dmg(
+          Sys::PersistSystem::get<Cmp::Persist::TachycardiaHealthDmgPerSec>( reg() ).get_value(),
+          Cmp::Player::Mortality::State::CARDIACARREST
+      );
     }
     if ( player_stats.toxidrome().at<Cmp::Toxicity::Bradycardia>() == 100 )
     {
-      apply_health_dmg( Sys::PersistSystem::get<Cmp::Persist::BradycardiaHealthDmgPerSec>( reg() ).get_value(),
-                        Cmp::Player::Mortality::State::CARDIACARREST );
+      apply_health_dmg(
+          Sys::PersistSystem::get<Cmp::Persist::BradycardiaHealthDmgPerSec>( reg() ).get_value(),
+          Cmp::Player::Mortality::State::CARDIACARREST
+      );
     }
     if ( player_stats.toxidrome().at<Cmp::Toxicity::Venom>() == 100 )
     {
@@ -968,13 +996,17 @@ void PlayerSystem::apply_timed_action_side_effects( sf::Time dt )
     }
     if ( player_stats.toxidrome().at<Cmp::Toxicity::Vertigo>() == 100 )
     {
-      apply_health_dmg( Sys::PersistSystem::get<Cmp::Persist::VertigoHealthDmgPerSec>( reg() ).get_value(),
-                        Cmp::Player::Mortality::State::TERRIFIED );
+      apply_health_dmg(
+          Sys::PersistSystem::get<Cmp::Persist::VertigoHealthDmgPerSec>( reg() ).get_value(),
+          Cmp::Player::Mortality::State::TERRIFIED
+      );
     }
     if ( player_stats.toxidrome().at<Cmp::Toxicity::Hallucinogen>() == 100 )
     {
-      apply_health_dmg( Sys::PersistSystem::get<Cmp::Persist::HallucinogenHealthDmgPerSec>( reg() ).get_value(),
-                        Cmp::Player::Mortality::State::INSANITY );
+      apply_health_dmg(
+          Sys::PersistSystem::get<Cmp::Persist::HallucinogenHealthDmgPerSec>( reg() ).get_value(),
+          Cmp::Player::Mortality::State::INSANITY
+      );
     }
     if ( player_stats.fear() == 100 )
     {
@@ -986,8 +1018,10 @@ void PlayerSystem::apply_timed_action_side_effects( sf::Time dt )
     }
     if ( m_player_is_on_fire )
     {
-      apply_health_dmg( Sys::PersistSystem::get<Cmp::Persist::PlayerOnFireHealthDmgPerSec>( reg() ).get_value(),
-                        Cmp::Player::Mortality::State::IGNITED );
+      apply_health_dmg(
+          Sys::PersistSystem::get<Cmp::Persist::PlayerOnFireHealthDmgPerSec>( reg() ).get_value(),
+          Cmp::Player::Mortality::State::IGNITED
+      );
     }
 
     m_timed_action_sync_clock = sf::Time::Zero;
@@ -1031,7 +1065,10 @@ void PlayerSystem::update_stat_popup( sf::Time dt )
   m_stat_popup_timer = sf::Time::Zero;
 }
 
-bool PlayerSystem::is_player_in_light() { return Utils::Collision::is_position_illuminated( reg(), Utils::Player::get_position( reg() ) ); }
+bool PlayerSystem::is_player_in_light()
+{
+  return Utils::Collision::is_position_illuminated( reg(), Utils::Player::get_position( reg() ) );
+}
 
 void PlayerSystem::apply_inventory_modifiers( sf::Time dt )
 {
@@ -1065,7 +1102,8 @@ void PlayerSystem::apply_plant_proximity_modifiers( sf::Time dt )
   std::vector<entt::entity> worn_out_plants;
   // a copy: spawning NPCs below adds Cmp::Position components, which can reallocate the storage a reference points into
   const Cmp::Position player_pos = Utils::Player::get_position( reg() );
-  for ( auto [plant_entt, plant_mb_cmp, plant_worlditem_cmp] : reg().view<Cmp::PlantMultiBlock, Cmp::WorldItem, Cmp::Plant::ActiveProximity>().each() )
+  for ( auto [plant_entt, plant_mb_cmp, plant_worlditem_cmp] :
+        reg().view<Cmp::PlantMultiBlock, Cmp::WorldItem, Cmp::Plant::ActiveProximity>().each() )
   {
     // only plants whose proximity_action does something are tagged: grass and most others are skipped by the view
     auto &[proximity_action, proximity_timer] = plant_worlditem_cmp.at<Cmp::ProximityAction>();
@@ -1098,7 +1136,8 @@ void PlayerSystem::apply_plant_proximity_modifiers( sf::Time dt )
     {
       play_action_sfx( proximity_action );
       get_systems_event_queue().trigger(
-          Events::GrimoireItemUpdateEvent( plant_worlditem_cmp.item_type, Cmp::ProximityAction::kKey, proximity_action ) );
+          Events::GrimoireItemUpdateEvent( plant_worlditem_cmp.item_type, Cmp::ProximityAction::kKey, proximity_action )
+      );
       // reset now, otherwise side effects and rewards re-trigger every frame while the player is outside the closer range check below
       proximity_timer = sf::Time::Zero;
     }
@@ -1110,8 +1149,14 @@ void PlayerSystem::apply_plant_proximity_modifiers( sf::Time dt )
     const auto &player_stats = Utils::Player::get_stats( reg() );
     auto stat_snapshot = [&]()
     {
-      return std::make_tuple( player_stats.health(), player_stats.fear(), player_stats.despair(), player_stats.infamy(), player_stats.luck(),
-                              std::unordered_map<entt::id_type, int>( player_stats.toxidrome().begin(), player_stats.toxidrome().end() ) );
+      return std::make_tuple(
+          player_stats.health(),
+          player_stats.fear(),
+          player_stats.despair(),
+          player_stats.infamy(),
+          player_stats.luck(),
+          std::unordered_map<entt::id_type, int>( player_stats.toxidrome().begin(), player_stats.toxidrome().end() )
+      );
     };
     const auto stats_before = stat_snapshot();
     Utils::Player::apply_action_from_world_item<Cmp::ProximityAction>( reg(), plant_entt );
@@ -1179,8 +1224,18 @@ void PlayerSystem::set_player_on_fire()
       constexpr auto particle_lifetime = 2.f;
       constexpr auto particle_count = 600;
       auto uuid = Cmp::UUID::generate();
-      Factory::Particle::add_flame( reg(), kPlayerFireTag, uuid, flame_emitter_pos, player_pos.position.y + Constants::kGridSizePxF.y, ps_scale,
-                                    particle_size, particle_speed, particle_lifetime, particle_count );
+      Factory::Particle::add_flame(
+          reg(),
+          kPlayerFireTag,
+          uuid,
+          flame_emitter_pos,
+          player_pos.position.y + Constants::kGridSizePxF.y,
+          ps_scale,
+          particle_size,
+          particle_speed,
+          particle_lifetime,
+          particle_count
+      );
     }
     // stll burning
     Factory::Particle::update_position( reg(), kPlayerFireTag, flame_emitter_pos );

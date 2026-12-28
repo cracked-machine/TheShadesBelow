@@ -34,6 +34,13 @@ public:
   {
   }
 
+  //! @brief Construct a key from a string_view. Implicit so that string_views can be used directly as keys.
+  //! @param value
+  StoreKey( std::string_view value )
+      : m_value( value )
+  {
+  }
+
   //! @brief Construct a key from a runtime string.
   //! @param value
   explicit StoreKey( std::string value )
@@ -42,14 +49,23 @@ public:
   }
 
   //! @brief Get the underlying string.
-  [[nodiscard]] const std::string &str() const { return m_value; }
+  [[nodiscard]] const std::string &str() const
+  {
+    return m_value;
+  }
 
   //! @brief Check whether the key contains the given substring.
   //! @param s
-  [[nodiscard]] bool contains( std::string_view s ) const { return m_value.contains( s ); }
+  [[nodiscard]] bool contains( std::string_view s ) const
+  {
+    return m_value.contains( s );
+  }
 
   //! @brief Check whether the key is empty.
-  [[nodiscard]] bool empty() const { return m_value.empty(); }
+  [[nodiscard]] bool empty() const
+  {
+    return m_value.empty();
+  }
 
   //! @brief Keys of the same store compare and order by their underlying string.
   //! @note A member is enough here (no friend needed): since C++20 the compiler also tries the reversed
@@ -81,7 +97,10 @@ const std::string &format_as( const StoreKey<Tag> &key )
 template <typename Tag>
 struct std::hash<Game::Sys::StoreKey<Tag>>
 {
-  std::size_t operator()( const Game::Sys::StoreKey<Tag> &key ) const noexcept { return std::hash<std::string>{}( key.str() ); }
+  std::size_t operator()( const Game::Sys::StoreKey<Tag> &key ) const noexcept
+  {
+    return std::hash<std::string>{}( key.str() );
+  }
 };
 
 #endif // SRC_SYSTEMS_STORES_STOREKEY_HPP__

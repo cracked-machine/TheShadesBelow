@@ -84,7 +84,7 @@ void UniversityRoomDoorSystem::on_player_action( const Events::PlayerActionEvent
       const sf::Vector2f door_centre = door_pos_cmp.getCenter();
       sf::Vector2f back = player_pos_cmp.position;
       // a door in a horizontal wall is passed through north-south, one in a vertical wall east-west
-      if ( Cmp::University::ObjectiveDoor::is_horizontal( door_cmp.sprite_idx ) )
+      if ( Cmp::University::ObjectiveDoor::is_horizontal( door_cmp.sprite_key ) )
       {
         back.y = door_pos_cmp.position.y + ( player_centre.y < door_centre.y ? -player_pos_cmp.size.y : door_pos_cmp.size.y );
       }

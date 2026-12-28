@@ -4,6 +4,7 @@
 #include <PathFinding/SmartPointers.hpp>
 
 #include <SFML/System/Vector2.hpp>
+#include <Systems/Stores/StoreKey.hpp>
 #include <entt/entity/fwd.hpp>
 
 #include <cstddef>
@@ -18,12 +19,12 @@ namespace Game::Factory::UniversityDoor
 //! @brief Create a room door, open or closed, with a full Cmp::University::WearLevel.
 //! @param cell The doorway cell, in grid cells.
 //! @param tile The world tile entity at that cell.
-//! @param sprite_idx "sprite.university.door" index drawn while closed.
+//! @param sprite_key The spritesheet.json key.
 //! @param open Whether the door starts open.
 //! @param reserved_sm The scene's reserved grid: a closed door is added to it.
 //! @return The door entity.
 entt::entity create(
-    entt::registry &reg, sf::Vector2i cell, entt::entity tile, std::size_t sprite_idx, bool open,
+    entt::registry &reg, sf::Vector2i cell, entt::entity tile, const Sys::SpriteKey &sprite_key, bool open,
     const PathFinding::SpatialHashGridSharedPtr &reserved_sm
 );
 

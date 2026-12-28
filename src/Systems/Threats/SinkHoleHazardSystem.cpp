@@ -1,14 +1,14 @@
 #include <Systems/Threats/SinkHoleHazardSystem.hpp>
 
+#include <Components/AnimData.hpp>
 #include <Components/Hazard/SinkholeCorners.hpp>
 #include <Components/Player/HazardBalance.hpp>
 #include <Events/PlayerMortalityEvent.hpp>
-#include <Components/AnimData.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Systems/Render/RenderGameSystem.hpp>
+#include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Player.hpp>
-#include <Utils/Collision.hpp>
 
 #include <array>
 #include <cstdint>
@@ -96,13 +96,14 @@ void update_sinkhole_sprite( entt::registry &reg, const PathFinding::SpatialHash
   if ( corner_mask != 0 ) { reg.emplace_or_replace<Cmp::Hazard::SinkholeCorners>( entity, corner_mask ); }
   else { reg.remove<Cmp::Hazard::SinkholeCorners>( entity ); }
 
-  if ( auto *anim_cmp = reg.try_get<Cmp::AnimData>( entity ) ) { anim_cmp->m_sprite_type = Sys::SpriteKey( std::string( kSinkholeSprites[mask] ) ); }
+  if ( auto *anim_cmp = reg.try_get<Cmp::AnimData>( entity ) ) { anim_cmp->m_sprite_type = Sys::SpriteKey( kSinkholeSprites[mask] ); }
 }
 
 //! @brief Re-sprite a newly added sinkhole cell and each of its 8 surrounding sinkhole neighbours so the shared edges
 //! open up and the field reads as one continuous sinkhole.
-void retile_sinkhole_cell_and_neighbours( entt::registry &reg, const PathFinding::SpatialHashGrid &field_sm, entt::entity entity,
-                                          const Cmp::Position &pos )
+void retile_sinkhole_cell_and_neighbours(
+    entt::registry &reg, const PathFinding::SpatialHashGrid &field_sm, entt::entity entity, const Cmp::Position &pos
+)
 {
   update_sinkhole_sprite( reg, field_sm, entity, pos );
 
@@ -132,8 +133,10 @@ void HazardFieldSystem<Cmp::SinkholeCell>::on_cell_promoted( entt::entity entity
 }
 
 template <>
-bool HazardFieldSystem<Cmp::SinkholeCell>::on_player_contact( entt::entity pc_entt, [[maybe_unused]] Cmp::PlayerStats &player_stats,
-                                                              const Cmp::Position &player_pos, entt::entity hazard_entt, const Cmp::Position &hazard_pos )
+bool HazardFieldSystem<Cmp::SinkholeCell>::on_player_contact(
+    entt::entity pc_entt, [[maybe_unused]] Cmp::PlayerStats &player_stats, const Cmp::Position &player_pos, entt::entity hazard_entt,
+    const Cmp::Position &hazard_pos
+)
 {
   // balancing over a lethal hazard's edge: PlayerSystem::update_hazard_balance() decides whether they fall into that
   // cell, but a new cell opening under them still kills them below

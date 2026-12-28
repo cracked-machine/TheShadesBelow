@@ -128,7 +128,7 @@ GraveyardPoiGroup assign_pois( const std::array<sf::Vector2f, 4> &by_quadrant )
 //! @param sprite_type Sprite of the building, used for its footprint size
 void check_poi_footprint( const SceneData &scene_data, sf::Vector2f pos, std::string_view sprite_type )
 {
-  const auto &ss = Sys::SpriteStore::instance().get( Sys::SpriteKey( std::string( sprite_type ) ) );
+  const auto &ss = Sys::SpriteStore::instance().get( Sys::SpriteKey( sprite_type ) );
   if ( not scene_data.is_open_footprint( pos, sf::Vector2u( ss.get_grid_size() ) ) )
   {
     SPDLOG_ERROR( "{} at 'poi' marker ({}, {}) overlaps non-open levelgen tiles", sprite_type, pos.x, pos.y );

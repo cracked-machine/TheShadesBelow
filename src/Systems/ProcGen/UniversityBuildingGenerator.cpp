@@ -1042,8 +1042,8 @@ void UniversityBuildingGenerator::add_door( std::size_t room_id, sf::Vector2i ce
         } );
   }
   // by the wall of the room the doorway is in
-  const std::size_t sprite_idx = Cmp::University::ObjectiveDoor::sprite_for( outward );
-  Factory::UniversityDoor::create( reg(), cell, world_tile_at( cell ), sprite_idx, roll( 0, 1 ) == 0, m_reserved_sm.lock() );
+  const std::string_view sprite_type = Cmp::University::ObjectiveDoor::sprite_for( outward );
+  Factory::UniversityDoor::create( reg(), cell, world_tile_at( cell ), sprite_type, roll( 0, 1 ) == 0, m_reserved_sm.lock() );
 }
 
 std::size_t UniversityBuildingGenerator::link_rooms()
@@ -1429,15 +1429,15 @@ void UniversityBuildingGenerator::place_levers_and_doors()
     return;
   }
 
-  const Sprites::SpriteSheet &ss_door = Sys::SpriteStore::instance().get( "sprite.university.door" );
   for ( const auto &door : doorways )
   {
     const bool is_central = door.cells == central.cells;
     // by the wall of the authored room the doorway is in
-    const std::size_t sprite_idx = Cmp::University::ObjectiveDoor::sprite_for( door.outward );
+    const std::string_view sprite_type = Cmp::University::ObjectiveDoor::sprite_for( door.outward );
+    const Sprites::SpriteSheet &ss_door = Sys::SpriteStore::instance().get( Sys::SpriteKey( sprite_type ) );
     for ( const sf::Vector2i cell : Utils::Grid::cells( door.cells ) )
     {
-      reg().emplace_or_replace<Cmp::University::ObjectiveDoor>( add_blocking_tile( cell, ss_door, sprite_idx ), is_central );
+      reg().emplace_or_replace<Cmp::University::ObjectiveDoor>( add_blocking_tile( cell, ss_door, 0 ), is_central );
     }
   }
 

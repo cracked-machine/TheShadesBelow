@@ -65,8 +65,10 @@
 namespace Game::Sys
 {
 
-SceneInputRouter::SceneInputRouter( entt::registry &reg, sf::RenderWindow &m_window, Audio::SoundBank &sound_bank,
-                                    entt::dispatcher &nav_event_dispatcher, entt::dispatcher &scenemanager_event_dispatcher )
+SceneInputRouter::SceneInputRouter(
+    entt::registry &reg, sf::RenderWindow &m_window, Audio::SoundBank &sound_bank, entt::dispatcher &nav_event_dispatcher,
+    entt::dispatcher &scenemanager_event_dispatcher
+)
     : Sys::BaseSystem( reg, m_window, sound_bank ),
       m_nav_event_dispatcher( nav_event_dispatcher ),
       m_scenemanager_event_dispatcher( scenemanager_event_dispatcher )
@@ -619,8 +621,10 @@ void SceneInputRouter::level_complete_scene_state_handler()
       if ( keyPressed->scancode == sf::Keyboard::Scancode::R )
       {
         // the deepest level ends the run, otherwise the player restocks at the shop before the next level
-        enqueue( Utils::Player::is_final_level_depth( reg() ) ? Events::SceneManagerEvent::Type::RETURN_TO_TITLE
-                                                              : Events::SceneManagerEvent::Type::ENTER_SHOP );
+        enqueue(
+            Utils::Player::is_final_level_depth( reg() ) ? Events::SceneManagerEvent::Type::RETURN_TO_TITLE
+                                                         : Events::SceneManagerEvent::Type::ENTER_SHOP
+        );
       }
     }
   }
@@ -647,7 +651,10 @@ void SceneInputRouter::pause_overlay_input_handler()
   }
 }
 
-bool SceneInputRouter::is_paused() { return Sys::OverlayArbitrationSystem::active_modal( reg() ) == Sys::OverlayArbitrationSystem::Modal::PAUSEMENU; }
+bool SceneInputRouter::is_paused()
+{
+  return Sys::OverlayArbitrationSystem::active_modal( reg() ) == Sys::OverlayArbitrationSystem::Modal::PAUSEMENU;
+}
 
 void SceneInputRouter::toggle_pause()
 {
@@ -803,8 +810,8 @@ void SceneInputRouter::process_inventory_slot_input( const sf::Event &event, boo
   {
     // the number row only: scancodes never match the numpad keys, which are debug keys
     using sf::Keyboard::Scancode;
-    static constexpr std::array<Scancode, Cmp::kMaxInventorySlots> kSlotKeys{ Scancode::Num1, Scancode::Num2, Scancode::Num3, Scancode::Num4,
-                                                                              Scancode::Num5 };
+    static constexpr std::array<Scancode, Cmp::kMaxInventorySlots>
+        kSlotKeys{ Scancode::Num1, Scancode::Num2, Scancode::Num3, Scancode::Num4, Scancode::Num5 };
     const auto it = std::ranges::find( kSlotKeys, keyPressed->scancode );
     if ( it == kSlotKeys.end() ) return;
     const auto idx = static_cast<uint8_t>( std::distance( kSlotKeys.begin(), it ) );
@@ -973,7 +980,7 @@ void SceneInputRouter::try_handle_debug_key( [[maybe_unused]] sf::Keyboard::Scan
       {
         if ( not filled ) empty_parts.push_back( name );
       }
-      barrel_cmp.fill( Sys::SpriteKey( std::string( empty_parts.at( Cmp::RandomInt( 0, static_cast<int>( empty_parts.size() ) - 1 ).gen() ) ) ) );
+      barrel_cmp.fill( Sys::SpriteKey( empty_parts.at( Cmp::RandomInt( 0, static_cast<int>( empty_parts.size() ) - 1 ).gen() ) ) );
       break;
     }
   }
@@ -1010,7 +1017,10 @@ void SceneInputRouter::resize_window( sf::Vector2u size )
   m_window.setView( sf::View( visibleArea ) );
 }
 
-void SceneInputRouter::queue_buy_item_event( uint8_t item_idx ) { get_systems_event_queue().enqueue( Events::BuyShopItemEvent( item_idx ) ); }
+void SceneInputRouter::queue_buy_item_event( uint8_t item_idx )
+{
+  get_systems_event_queue().enqueue( Events::BuyShopItemEvent( item_idx ) );
+}
 
 void SceneInputRouter::request_quit_prompt()
 {
