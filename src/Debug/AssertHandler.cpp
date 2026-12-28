@@ -3,10 +3,17 @@
 
 #include <Debug/AssertHandler.hpp>
 
+#include <csignal>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <string>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 #if defined( TSB_HAS_STD_STACKTRACE )
 #include <stacktrace>

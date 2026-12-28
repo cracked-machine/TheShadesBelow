@@ -1,13 +1,8 @@
 #ifndef SRC_DEBUG_ASSERTHANDLER_HPP__
 #define SRC_DEBUG_ASSERTHANDLER_HPP__
 
-#include <csignal>
-#include <cstdlib>
-
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#endif
+// NOTE: this header is the first entry in the precompiled header (src/CMakeLists.txt) so that ENTT_ASSERT is defined
+// before EnTT's config.h. Keep its includes minimal: whatever it includes ends up in every translation unit.
 
 namespace Debug
 {
@@ -37,6 +32,7 @@ void install_crash_logging( const char *stderr_path );
 //! @def ENTT_ASSERT
 //! @brief Replaces the default EnTT assert macro with one that routes failures through
 //! Debug::assert_handler() for richer diagnostic output (stack trace, message, location).
+//! @note Active in all builds, including Release (deliberately ignores NDEBUG), so EnTT misuse is logged rather than UB.
 #ifdef ENTT_ASSERT
 #undef ENTT_ASSERT
 #endif

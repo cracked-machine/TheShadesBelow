@@ -1,4 +1,4 @@
-#include "Debug/AssertHandler.hpp" // Include this first for custom assertions
+#include "Debug/AssertHandler.hpp" // also force-included first via the precompiled header (see src/CMakeLists.txt)
 
 #define SPDLOG_ACTIVE_LEVEL SPDLOG_LEVEL_INFO
 #include <Engine.hpp>

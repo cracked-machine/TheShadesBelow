@@ -208,6 +208,9 @@ add_executable(${TARGET}
 
 target_precompile_headers(TheShadesBelow PRIVATE
 
+    # Must come first: defines ENTT_ASSERT before EnTT's config.h, so EnTT asserts go through Debug::assert_handler
+    <Debug/AssertHandler.hpp>
+
     # STL
     <vector>
     <queue>
@@ -278,7 +281,7 @@ target_compile_options(${TARGET} PRIVATE
     >
 )
 
-# Already be disabled with release
-# May add some performance benefit with debug but has obvious disadvantages
+# EnTT asserts are active in all configs (incl. Release) and go through Debug::assert_handler, so failures are logged;
+# see ENTT_ASSERT in Debug/AssertHandler.hpp. Defining this would remove them, turning misuse into UB.
 # target_compile_definitions(${TARGET} PUBLIC ENTT_DISABLE_ASSERT)
 
