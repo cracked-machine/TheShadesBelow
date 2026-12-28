@@ -1,9 +1,12 @@
 #include <Components/AbsoluteRenderOffset.hpp>
 #include <Components/Position.hpp>
+#include <Components/University/CorridorBlock.hpp>
+#include <Components/University/ObjectiveRoom.hpp>
+#include <Components/University/Room.hpp>
 #include <Components/University/RoomDoor.hpp>
 #include <Components/University/WearLevel.hpp>
 #include <Factory/ObstacleFactory.hpp>
-#include <Factory/UniversityDoorFactory.hpp>
+#include <Factory/UniversityFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Sprites/SpriteSheet.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
@@ -12,10 +15,12 @@
 
 #include <entt/entity/registry.hpp>
 
-namespace Game::Factory::UniversityDoor
+#include <vector>
+
+namespace Game::Factory::University
 {
 
-entt::entity create(
+entt::entity create_door(
     entt::registry &reg, sf::Vector2i cell, entt::entity tile, const Sys::SpriteKey &sprite_key, bool open,
     const PathFinding::SpatialHashGridSharedPtr &reserved_sm
 )
@@ -34,11 +39,11 @@ entt::entity create(
   );
   reg.emplace_or_replace<Cmp::University::WearLevel>( door );
   reg.emplace_or_replace<Cmp::AbsoluteRenderOffset>( door, Cmp::University::RoomDoor::kRenderOffset );
-  if ( not open ) close( reg, door, reserved_sm, nullptr );
+  if ( not open ) close_door( reg, door, reserved_sm, nullptr );
   return door;
 }
 
-void open(
+void open_door(
     entt::registry &reg, entt::entity door, const PathFinding::SpatialHashGridSharedPtr &reserved_sm,
     const PathFinding::SpatialHashGridSharedPtr &npc_navmesh
 )
@@ -51,7 +56,7 @@ void open(
   if ( npc_navmesh and reg.valid( door_cmp->tile ) ) npc_navmesh->insert( door_cmp->tile, reg.get<Cmp::Position>( door ) );
 }
 
-void close(
+void close_door(
     entt::registry &reg, entt::entity door, const PathFinding::SpatialHashGridSharedPtr &reserved_sm,
     const PathFinding::SpatialHashGridSharedPtr &npc_navmesh
 )
@@ -68,15 +73,32 @@ void close(
   if ( npc_navmesh ) npc_navmesh->remove_all( pos_cmp );
 }
 
-void destroy(
+void destroy_door(
     entt::registry &reg, entt::entity door, const PathFinding::SpatialHashGridSharedPtr &reserved_sm,
     const PathFinding::SpatialHashGridSharedPtr &npc_navmesh
 )
 {
   if ( not reg.valid( door ) ) return;
-  open( reg, door, reserved_sm, npc_navmesh );
+  open_door( reg, door, reserved_sm, npc_navmesh );
   if ( npc_navmesh ) npc_navmesh->remove( door, reg.get<Cmp::Position>( door ) );
   reg.destroy( door );
 }
 
-} // namespace Game::Factory::UniversityDoor
+void destroy_building( entt::registry &reg, const PathFinding::SpatialHashGridSharedPtr &reserved_sm )
+{
+  // copied out first: destroying a door changes the view being walked
+  const auto door_view = reg.view<Cmp::University::RoomDoor>();
+  const std::vector<entt::entity> doors( door_view.begin(), door_view.end() );
+  for ( const auto door : doors )
+  {
+    destroy_door( reg, door, reserved_sm, nullptr );
+  }
+  const auto corridor_view = reg.view<Cmp::University::CorridorBlock>();
+  reg.destroy( corridor_view.begin(), corridor_view.end() );
+  const auto room_view = reg.view<Cmp::University::Room>();
+  reg.destroy( room_view.begin(), room_view.end() );
+  const auto objective_view = reg.view<Cmp::University::ObjectiveRoom>();
+  reg.destroy( objective_view.begin(), objective_view.end() );
+}
+
+} // namespace Game::Factory::University

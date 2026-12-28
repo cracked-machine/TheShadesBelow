@@ -394,7 +394,7 @@ void VillagePropGenerator::scatter_exterior( sf::Vector2u map_grid_size )
   }
 
   // every cell but the last row and column
-  auto cells = std::ranges::to<std::vector>( Utils::Grid::cells( map_size - sf::Vector2i{ 1, 1 } ) );
+  auto cells = Utils::Grid::cells( map_size - sf::Vector2i{ 1, 1 } );
   Cmp::RandomInt shuffle_rng{ 0, 1 };
   std::ranges::shuffle( cells, shuffle_rng );
 

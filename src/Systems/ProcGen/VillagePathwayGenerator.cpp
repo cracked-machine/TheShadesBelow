@@ -15,6 +15,7 @@
 #include <Systems/ProcGen/VillagePathwayGenerator.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Cardinal.hpp>
+#include <Utils/Compass.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
 #include <Utils/Utils.hpp>
@@ -37,13 +38,6 @@ namespace Game::Sys::ProcGen
 
 namespace
 {
-
-//! @brief 4-connected neighbour offsets.
-constexpr std::array<sf::Vector2i, 4> kNeighbours{ sf::Vector2i{ 1, 0 }, sf::Vector2i{ -1, 0 }, sf::Vector2i{ 0, 1 }, sf::Vector2i{ 0, -1 } };
-
-//! @brief 8-connected neighbour offsets, for the distance field.
-constexpr std::array<sf::Vector2i, 8> kNeighbours8{ sf::Vector2i{ 1, 0 }, sf::Vector2i{ -1, 0 }, sf::Vector2i{ 0, 1 },  sf::Vector2i{ 0, -1 },
-                                                    sf::Vector2i{ 1, 1 }, sf::Vector2i{ -1, 1 }, sf::Vector2i{ 1, -1 }, sf::Vector2i{ -1, -1 } };
 
 //! @brief Distance-field label of cells nearest the scene's boundary wall.
 constexpr int kBoundaryLabel{ -2 };
@@ -221,7 +215,7 @@ void VillagePathwayGenerator::generate( sf::Vector2u map_grid_size )
                doorway_count );
 }
 
-bool VillagePathwayGenerator::in_bounds( sf::Vector2i cell ) const { return cell.x >= 0 and cell.y >= 0 and cell.x < m_map_w and cell.y < m_map_h; }
+bool VillagePathwayGenerator::in_bounds( sf::Vector2i cell ) const { return Utils::Grid::in_bounds( cell, { m_map_w, m_map_h } ); }
 
 int VillagePathwayGenerator::index( sf::Vector2i cell ) const { return cell.y * m_map_w + cell.x; }
 
@@ -375,12 +369,13 @@ std::vector<bool> VillagePathwayGenerator::make_ridge_grid( const std::vector<bo
     const auto [d, current] = open.top();
     open.pop();
     if ( d > dist.at( current ) ) continue;
-    for ( const sf::Vector2i &step : kNeighbours8 )
+    for ( const Utils::Compass dir : Utils::Compass::all() )
     {
+      const sf::Vector2i step = dir.step();
       const sf::Vector2i next_cell = cell_of( current ) + step;
       if ( not in_bounds( next_cell ) ) continue;
       const int next = index( next_cell );
-      const float nd = d + ( step.x != 0 and step.y != 0 ? std::numbers::sqrt2_v<float> : 1.f );
+      const float nd = d + ( dir.is_ordinal() ? std::numbers::sqrt2_v<float> : 1.f );
       if ( nd >= dist.at( next ) ) continue;
       dist.at( next ) = nd;
       label.at( next ) = label.at( current );
@@ -394,8 +389,9 @@ std::vector<bool> VillagePathwayGenerator::make_ridge_grid( const std::vector<bo
   {
     const int own = label.at( idx );
     if ( own < 0 or blocked.at( idx ) ) continue;
-    for ( const sf::Vector2i &step : kNeighbours )
+    for ( const Utils::Compass dir : Utils::Compass::cardinals() )
     {
+      const sf::Vector2i step = dir.step();
       const sf::Vector2i next_cell = cell_of( idx ) + step;
       if ( not in_bounds( next_cell ) ) continue;
       const int other = label.at( index( next_cell ) );
@@ -420,8 +416,9 @@ sf::Vector2i VillagePathwayGenerator::nearest_free( sf::Vector2i cell, const std
     const sf::Vector2i current = frontier.front();
     frontier.pop();
     if ( not blocked.at( index( current ) ) ) return current;
-    for ( const sf::Vector2i &step : kNeighbours )
+    for ( const Utils::Compass dir : Utils::Compass::cardinals() )
     {
+      const sf::Vector2i step = dir.step();
       const sf::Vector2i next = current + step;
       if ( not in_bounds( next ) or seen.at( index( next ) ) ) continue;
       seen.at( index( next ) ) = true;
@@ -454,8 +451,9 @@ std::vector<sf::Vector2i> VillagePathwayGenerator::route_to( const std::vector<s
       reached = current;
       break;
     }
-    for ( const sf::Vector2i &step : kNeighbours )
+    for ( const Utils::Compass dir : Utils::Compass::cardinals() )
     {
+      const sf::Vector2i step = dir.step();
       const sf::Vector2i next_cell = cell_of( current ) + step;
       if ( not in_bounds( next_cell ) ) continue;
       const int next = index( next_cell );
@@ -481,26 +479,15 @@ std::vector<sf::Vector2i> VillagePathwayGenerator::route_to( const std::vector<s
 std::vector<int> VillagePathwayGenerator::label_components( const std::vector<bool> &network, int &component_count ) const
 {
   std::vector<int> components( network.size(), -1 );
+  std::vector<bool> visited( network.size(), false );
+  auto on_network = [&]( sf::Vector2i cell ) { return network.at( index( cell ) ); };
   component_count = 0;
   for ( int idx = 0; idx < static_cast<int>( network.size() ); ++idx )
   {
-    if ( not network.at( idx ) or components.at( idx ) >= 0 ) continue;
-    std::queue<int> frontier;
-    frontier.push( idx );
-    components.at( idx ) = component_count;
-    while ( not frontier.empty() )
+    if ( not network.at( idx ) or visited.at( idx ) ) continue;
+    for ( const sf::Vector2i cell : Utils::Grid::flood_fill( cell_of( idx ), { m_map_w, m_map_h }, visited, on_network ) )
     {
-      const int current = frontier.front();
-      frontier.pop();
-      for ( const sf::Vector2i &step : kNeighbours )
-      {
-        const sf::Vector2i next_cell = cell_of( current ) + step;
-        if ( not in_bounds( next_cell ) ) continue;
-        const int next = index( next_cell );
-        if ( not network.at( next ) or components.at( next ) >= 0 ) continue;
-        components.at( next ) = component_count;
-        frontier.push( next );
-      }
+      components.at( index( cell ) ) = component_count;
     }
     ++component_count;
   }

@@ -158,7 +158,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Factory/NpcFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/LootFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/ObstacleFactory.cpp
-    ${CMAKE_SOURCE_DIR}/src/Factory/UniversityDoorFactory.cpp
+    ${CMAKE_SOURCE_DIR}/src/Factory/UniversityFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/BombFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/ItemFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/CryptFactory.cpp
@@ -185,6 +185,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Utils/ImGuiTheme.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/Maths.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/Player.cpp
+    ${CMAKE_SOURCE_DIR}/src/Utils/Grid.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/Npc.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/Collision.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/Sight.cpp

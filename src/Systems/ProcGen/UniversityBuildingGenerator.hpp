@@ -51,7 +51,7 @@ namespace Game::Sys::ProcGen
 //!             reached, the space left over is walled in (FILL).
 //!          4. Doors. On every room side, the centre of the longest stretch of wall facing a corridor (else an earlier
 //!             room, else a later one) becomes a doorway with a door (Cmp::University::RoomDoor, see
-//!             Factory::UniversityDoor), randomly open or closed. A wall shared by two rooms gets one door at most.
+//!             Factory::University::create_door()), randomly open or closed. A wall shared by two rooms gets one door at most.
 //!             Then the sides still without a door are linked to nearby rooms' sides by corridors through the
 //!             walled-in space, up to Cmp::Persist::UniversityRoomLinkMaxLength cells long (see link_rooms()).
 //!          5. Every wall cell becomes a blocking "sprite.university.building.wall.main" wall, with a
@@ -301,9 +301,6 @@ private:
   //! @brief Whether new floor may go on a cell: two cells off the left/right/bottom map edge and three off the top, room
   //!        for the boundary, a wall and (at the top) the wall's cap.
   [[nodiscard]] bool is_carvable( sf::Vector2i cell ) const;
-
-  //! @brief Whether a rect lies wholly inside the map.
-  [[nodiscard]] bool in_bounds( const sf::IntRect &cells ) const;
 
   //! @brief Whether a cell lies inside the map.
   [[nodiscard]] bool in_bounds( sf::Vector2i cell ) const;

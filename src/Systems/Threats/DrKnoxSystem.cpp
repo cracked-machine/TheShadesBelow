@@ -23,6 +23,7 @@
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Threats/DrKnoxSystem.hpp>
+#include <Utils/Compass.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
 #include <Utils/Npc.hpp>
@@ -46,10 +47,13 @@ namespace Game::Sys
 namespace
 {
 
-//! @brief 8-connected neighbour offsets: Dr Knox walks diagonally too, like his PathFinding::QueryCompass::BOTH
-//! in Utils::Npc::pathfind_toward().
-constexpr std::array<sf::Vector2i, 8> kNeighbours{ sf::Vector2i{ 1, 0 },  sf::Vector2i{ -1, 0 }, sf::Vector2i{ 0, 1 },   sf::Vector2i{ 0, -1 },
-                                                   sf::Vector2i{ 1, 1 },  sf::Vector2i{ 1, -1 }, sf::Vector2i{ -1, 1 }, sf::Vector2i{ -1, -1 } };
+//! @brief The 8-connected steps of the route search: Dr Knox walks diagonally too, like his PathFinding::QueryCompass::BOTH
+//! in Utils::Npc::pathfind_toward(). Straight steps come first so that, among equally short routes, the breadth-first
+//! search settles on the straighter one.
+constexpr std::array<Utils::Compass, 8> kRouteSteps{
+    Utils::Compass::East,      Utils::Compass::West,      Utils::Compass::South,     Utils::Compass::North,
+    Utils::Compass::SouthEast, Utils::Compass::NorthEast, Utils::Compass::SouthWest, Utils::Compass::NorthWest,
+};
 
 //! @brief A grid cell as a hash key.
 std::int64_t cell_key( sf::Vector2i cell )
@@ -159,9 +163,9 @@ void DrKnoxSystem::plan_route( entt::entity knox_entt, entt::entity university_e
   {
     const sf::Vector2i cell = frontier.front();
     frontier.pop();
-    for ( const sf::Vector2i offset : kNeighbours )
+    for ( const Utils::Compass dir : kRouteSteps )
     {
-      const sf::Vector2i next = cell + offset;
+      const sf::Vector2i next = cell + dir.step();
       if ( parents.contains( cell_key( next ) ) or not is_route_cell( *navmesh, university_interior, next ) ) continue;
       parents.emplace( cell_key( next ), cell );
       if ( next == goal )

@@ -13,7 +13,7 @@
 #include <Components/University/WearLevel.hpp>
 #include <Events/PlayerActionEvent.hpp>
 #include <Events/UpdatePlayerPositionEvent.hpp>
-#include <Factory/UniversityDoorFactory.hpp>
+#include <Factory/UniversityFactory.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderSystem.hpp>
@@ -91,12 +91,12 @@ void UniversityRoomDoorSystem::on_player_action( const Events::PlayerActionEvent
       else { back.x = door_pos_cmp.position.x + ( player_centre.x < door_centre.x ? -player_pos_cmp.size.x : door_pos_cmp.size.x ); }
       get_systems_event_queue().trigger( Events::UpdatePlayerPositionEvent( back ) );
     }
-    Factory::UniversityDoor::close( reg(), door_entt, m_reserved_sm.lock(), m_npc_navmesh.lock() );
+    Factory::University::close_door( reg(), door_entt, m_reserved_sm.lock(), m_npc_navmesh.lock() );
     m_sound_bank.get_effect( "door_closing" ).play();
   }
   else
   {
-    Factory::UniversityDoor::open( reg(), door_entt, m_reserved_sm.lock(), m_npc_navmesh.lock() );
+    Factory::University::open_door( reg(), door_entt, m_reserved_sm.lock(), m_npc_navmesh.lock() );
     m_sound_bank.get_effect( "door_opening" ).play();
   }
 }
@@ -125,7 +125,7 @@ void UniversityRoomDoorSystem::update( sf::Time dt )
         reg().get<Cmp::Position>( door_entt ).x(),
         reg().get<Cmp::Position>( door_entt ).y()
     );
-    Factory::UniversityDoor::destroy( reg(), door_entt, m_reserved_sm.lock(), m_npc_navmesh.lock() );
+    Factory::University::destroy_door( reg(), door_entt, m_reserved_sm.lock(), m_npc_navmesh.lock() );
     // the breaking cuts off the last knock
     m_sound_bank.get_effect( "door_banging" ).stop();
     m_sound_bank.get_effect( "door_breaking" ).play();

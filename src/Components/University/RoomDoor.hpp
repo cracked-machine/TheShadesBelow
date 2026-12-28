@@ -14,7 +14,7 @@ namespace Game::Cmp::University
 //!        Cmp::University::WearLevel. Placed open or closed at random by Sys::ProcGen::UniversityBuildingGenerator.
 //! @details The player opens and closes it (Sys::UniversityRoomDoorSystem). Closed, it is a blocking obstacle drawn with
 //!          "sprite.university.door": NPCs knock it down, but the Watchmen's searchlights shine through it. Open, it is
-//!          neither. See Factory::UniversityDoor.
+//!          neither. See Factory::University.
 struct RoomDoor
 {
 
