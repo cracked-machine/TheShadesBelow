@@ -101,11 +101,6 @@ private:
   //!        room.
   enum class CellKind : std::uint8_t { EMPTY, ROOM, CORRIDOR, DOOR, WALL, FILL, BOUNDARY, OBJECTIVE };
 
-  //! @brief A gap in a structure's walls.
-  using Doorway = Cmp::University::StructureBase::Doorway;
-  //! @brief A main room type, by the lever path group that leads to it.
-  using Group = Cmp::University::LeverPath::Group;
-
   //! @brief Placement attempts before giving up on reaching the hub count.
   static constexpr int kMaxAttempts{ 3000 };
   //! @brief Minimum interior width/height in grid cells of a main room.
@@ -121,7 +116,11 @@ private:
   //! @brief m_room_ids value of a cell outside every room.
   static constexpr std::size_t kNoRoom{ std::numeric_limits<std::size_t>::max() };
   //! @brief The main room types, in the order they take turns to be placed.
-  static constexpr std::array<Group, 3> kMainRoomTypes{ Group::WIRES, Group::PIPES, Group::ADMIN };
+  static constexpr std::array<Cmp::University::LeverPath::Group, 3> kMainRoomTypes{
+      Cmp::University::LeverPath::Group::WIRES,
+      Cmp::University::LeverPath::Group::PIPES,
+      Cmp::University::LeverPath::Group::ADMIN,
+  };
 
   //! @brief Read the generation settings, clear the per-call state and destroy the structures and doors of any earlier
   //!        call, ready for a map of the given size.
@@ -276,7 +275,7 @@ private:
   void verify_objective_reachable() const;
 
   //! @brief Every authored room's doorways, flattened, in the order the rooms were created.
-  [[nodiscard]] std::vector<Doorway> objective_doorways() const;
+  [[nodiscard]] std::vector<Cmp::University::StructureBase::Doorway> objective_doorways() const;
 
   //! @brief Whether an interior size keeps the minimum side, the minimum area and the aspect ratio limit.
   static bool is_allowed_interior( sf::Vector2i interior, int min_area );
@@ -337,7 +336,7 @@ private:
   //! @brief The player spawn area, in grid cells, for the current generate() call.
   sf::IntRect m_spawn_cells;
   //! @brief The main room interiors placed in the current generate() call, with their types.
-  std::vector<std::pair<sf::IntRect, Group>> m_main_rooms;
+  std::vector<std::pair<sf::IntRect, Cmp::University::LeverPath::Group>> m_main_rooms;
   //! @brief The utility room interiors placed in the current generate() call.
   std::vector<sf::IntRect> m_utility_rooms;
   //! @brief The top-left cells of the corridor hubs' corridor-wide blocks; the spawn hub is first.
