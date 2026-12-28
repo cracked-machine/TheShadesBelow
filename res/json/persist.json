@@ -938,6 +938,22 @@
     "detail": "University: max main room interior area (cells)",
     "format": "%d"
   },
+  "UniversityDeskChance": {
+    "type": "int",
+    "value": 35,
+    "min_value": 0,
+    "max_value": 100,
+    "detail": "University: desks along main room edges (% of free edge cells)",
+    "format": "%d"
+  },
+  "UniversityDeskDecorationChance": {
+    "type": "int",
+    "value": 60,
+    "min_value": 0,
+    "max_value": 100,
+    "detail": "University: desks with books or glassware (%)",
+    "format": "%d"
+  },
   "UniversityPipePathColour": {
     "type": "sf::Color",
     "value" : {

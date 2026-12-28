@@ -64,6 +64,11 @@ namespace Game::Sys::ProcGen
 //!             (Cmp::University::LeverPath, see UniversityLeverRouter): the wires group leads to the electrical labs, the
 //!             pipes group to the mechanical labs and the admin group to the admin offices. The lines keep to the
 //!             corridors, entering only the room they lead to.
+//!          7. Desks. Blocking "sprite.university.furniture.desk" desks (Cmp::University::Desk) line the north, east and
+//!             west edges of the main rooms, Cmp::Persist::UniversityDeskChance percent of the free edge cells. Each has
+//!             "sprite.university.decoration.books" or "sprite.university.decoration.glassware" on it
+//!             (Cmp::Persist::UniversityDeskDecorationChance percent), or nothing. A desk never stands beside a doorway,
+//!             on a lever line, directly above or below another desk, or where it would cut part of its room off.
 //!          Each structure entity and each wall, cap and scene wall entity is added to the building grid at its cells, for
 //!          Utils::University's lookups. A second generate() call replaces the structures and doors of the first.
 class UniversityBuildingGenerator : public BaseSystem
@@ -266,6 +271,21 @@ private:
   //!        doorways whether their doors are open or not, without passing through an authored room.
   [[nodiscard]] std::vector<bool> reachable_from_spawn() const;
 
+  //! @brief Line the main rooms' north, east and west edges with desks, see the class details.
+  //! @return The number of desks.
+  std::size_t place_desks();
+
+  //! @brief Whether a cell holds something that can't be walked through: an obstacle in the reserved grid (a lever,
+  //!        chest or desk; not a wall cap).
+  [[nodiscard]] bool is_obstructed( sf::Vector2i cell ) const;
+
+  //! @brief Whether a cell holds a Cmp::University::Desk.
+  [[nodiscard]] bool has_desk( sf::Vector2i cell ) const;
+
+  //! @brief Whether every unobstructed cell of a room interior can be reached from `seed` without leaving the interior,
+  //!        were `blocked` obstructed too.
+  [[nodiscard]] bool is_interior_connected( const sf::IntRect &interior, sf::Vector2i seed, sf::Vector2i blocked ) const;
+
   //! @brief Turn a cell's world tile into a blocking obstacle with the given sprite, and add it to the reserved grid.
   //! @param sprite_idx Index into the sprite sheet's "sprite_indices".
   //! @return The world tile entity.
@@ -344,6 +364,8 @@ private:
   std::vector<bool> m_hidden_fill;
   //! @brief Per cell, row-major: the Room::id of the room whose interior holds it, else kNoRoom.
   std::vector<std::size_t> m_room_ids;
+  //! @brief Per cell, row-major: room cells that lever lines run through (their spurs), which desks keep off.
+  std::vector<bool> m_keep_clear;
   //! @brief The number of Cmp::University::Room entities made in the current generate() call: the next Room::id.
   std::size_t m_room_count{ 0 };
   //! @brief Cmp::Persist::UniversityCorridorHubClearance for the current generate() call.

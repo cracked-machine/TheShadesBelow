@@ -29,6 +29,7 @@
 #include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/UUID.hpp>
 #include <Components/University/Chest.hpp>
+#include <Components/University/Desk.hpp>
 #include <Components/University/Lever.hpp>
 #include <Components/University/RoomDoor.hpp>
 #include <Components/University/UtilityRoom.hpp>
@@ -475,7 +476,7 @@ void WatchmanSystem::set_university_spawn_positions( const Scene::SceneData &sce
     m_path_positions.push_back( Utils::Grid::cell_to_px( cell ) );
   }
 
-  // nor on top of a lever, chest or room door
+  // nor on top of a lever, chest, desk or room door
   for ( auto [lever_entt, lever_cmp, lever_pos_cmp] : reg().view<Cmp::University::Lever, Cmp::Position>().each() )
   {
     std::erase( m_path_positions, lever_pos_cmp.position );
@@ -483,6 +484,10 @@ void WatchmanSystem::set_university_spawn_positions( const Scene::SceneData &sce
   for ( auto [chest_entt, chest_cmp, chest_pos_cmp] : reg().view<Cmp::University::Chest, Cmp::Position>().each() )
   {
     std::erase( m_path_positions, chest_pos_cmp.position );
+  }
+  for ( auto [desk_entt, desk_cmp, desk_pos_cmp] : reg().view<Cmp::University::Desk, Cmp::Position>().each() )
+  {
+    std::erase( m_path_positions, desk_pos_cmp.position );
   }
   for ( auto [door_entt, door_cmp, door_pos_cmp] : reg().view<Cmp::University::RoomDoor, Cmp::Position>().each() )
   {

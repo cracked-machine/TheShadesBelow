@@ -18,7 +18,7 @@ SpriteSheet::SpriteSheet( Sys::SpriteKey type, std::string display_name, ZOrderM
                           const std::filesystem::path &spritesheet_png, const std::vector<uint32_t> &spritesheet_selections, sf::Vector2i grid_size,
                           unsigned int indices_per_sequence, std::vector<bool> walking_collision_mask, std::vector<bool> flying_collision_mask,
                           sf::Vector2i door_position, std::vector<sf::Vector2f> particle_offsets, float framerate,
-                          std::vector<sf::Vector2f> talisman_offsets, const std::vector<float> &weights )
+                          std::vector<sf::Vector2f> talisman_offsets, const std::vector<float> &weights, sf::Vector2f render_offset )
     : m_sprite_type{ std::move( type ) },
       m_display_name( std::move( display_name ) ),
       m_zorder_mode( zorder_mode ),
@@ -30,6 +30,7 @@ SpriteSheet::SpriteSheet( Sys::SpriteKey type, std::string display_name, ZOrderM
       m_door_position( door_position ),
       m_particle_offsets( std::move( particle_offsets ) ),
       m_talisman_offsets( std::move( talisman_offsets ) ),
+      m_render_offset( render_offset ),
       m_framerate{ normalise_framerate( framerate, indices_per_sequence, m_sprite_type ) }
 {
   m_spritesheet_texture = std::make_unique<sf::Texture>();
@@ -60,7 +61,7 @@ SpriteSheet::SpriteSheet( Sys::SpriteKey type, std::string display_name, ZOrderM
                           sf::Texture tilemap_texture, const std::vector<uint32_t> &tilemap_picks, sf::Vector2i grid_size,
                           unsigned int indices_per_sequence, std::vector<bool> walking_collision_mask, std::vector<bool> flying_collision_mask,
                           sf::Vector2i door_position, std::vector<sf::Vector2f> particle_offsets, float framerate,
-                          std::vector<sf::Vector2f> talisman_offsets )
+                          std::vector<sf::Vector2f> talisman_offsets, sf::Vector2f render_offset )
     : m_sprite_type{ std::move( type ) },
       m_display_name( std::move( display_name ) ),
       m_zorder_mode( zorder_mode ),
@@ -72,6 +73,7 @@ SpriteSheet::SpriteSheet( Sys::SpriteKey type, std::string display_name, ZOrderM
       m_door_position( door_position ),
       m_particle_offsets( std::move( particle_offsets ) ),
       m_talisman_offsets( std::move( talisman_offsets ) ),
+      m_render_offset( render_offset ),
       m_framerate{ normalise_framerate( framerate, indices_per_sequence, m_sprite_type ) }
 {
   SPDLOG_DEBUG( "Loaded tilemap texture" );

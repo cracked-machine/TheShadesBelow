@@ -62,6 +62,7 @@ void SpriteStore::init_store()
         Utils::JsonDeserializer::get_float( spritesheet_json, "framerate" ),
         Utils::JsonDeserializer::get_vector2f_array( spritesheet_json, "talisman_offsets" ),
         Utils::JsonDeserializer::get_float_array( spritesheet_json, "weights" ),
+        Utils::JsonDeserializer::get_vector2f( spritesheet_json, "render_offset", sf::Vector2f{} ),
 
     };
 

@@ -230,4 +230,11 @@ sf::Vector2i JsonDeserializer::get_vector2i( const nlohmann::json &j, const std:
   return j.contains( field ) ? JsonDeserializer::get_vector2i( j, field, loc ) : default_val;
 }
 
+sf::Vector2f JsonDeserializer::get_vector2f( const nlohmann::json &j, const std::string &field, sf::Vector2f default_val, std::source_location loc )
+{
+  if ( not j.contains( field ) ) return default_val;
+  const auto &obj = j.at( field );
+  return { get_float( obj, "x", loc ), get_float( obj, "y", loc ) };
+}
+
 } // namespace Game::Utils

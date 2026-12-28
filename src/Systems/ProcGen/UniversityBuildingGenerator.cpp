@@ -2,6 +2,8 @@
 #include <Components/Persistent/UniversityCorridorHubClearance.hpp>
 #include <Components/Persistent/UniversityCorridorHubMaxCount.hpp>
 #include <Components/Persistent/UniversityCorridorWidth.hpp>
+#include <Components/Persistent/UniversityDeskChance.hpp>
+#include <Components/Persistent/UniversityDeskDecorationChance.hpp>
 #include <Components/Persistent/UniversityMainRoomMaxCount.hpp>
 #include <Components/Persistent/UniversityRoomLinkMaxLength.hpp>
 #include <Components/Persistent/UniversityRoomMaxArea.hpp>
@@ -9,10 +11,12 @@
 #include <Components/Persistent/UniversityUtilityRoomMaxCount.hpp>
 #include <Components/Player/NoPath.hpp>
 #include <Components/Position.hpp>
+#include <Components/Obstacle.hpp>
 #include <Components/Random.hpp>
 #include <Components/University/AdminOffice.hpp>
 #include <Components/University/Chest.hpp>
 #include <Components/University/CorridorBlock.hpp>
+#include <Components/University/Desk.hpp>
 #include <Components/University/ElectricalLab.hpp>
 #include <Components/University/Lever.hpp>
 #include <Components/University/LeverPath.hpp>
@@ -123,6 +127,9 @@ void UniversityBuildingGenerator::generate( const Scene::SceneData &scene_data, 
   // 6. close off the authored rooms until the right lever is pulled
   place_levers_and_doors();
 
+  // 7. desks along the main rooms' walls, kept off the lever lines
+  const std::size_t desk_count = place_desks();
+
   std::array<int, kMainRoomTypes.size()> type_counts{};
   for ( const auto &[interior, type] : m_main_rooms )
   {
@@ -130,7 +137,7 @@ void UniversityBuildingGenerator::generate( const Scene::SceneData &scene_data, 
   }
   SPDLOG_INFO(
       "Generated university building: {} corridor hubs, {} electrical labs, {} mechanical labs, {} admin offices, {} utility "
-      "rooms, {} corridor cells, {} room doors, {} room links, {} authored rooms",
+      "rooms, {} corridor cells, {} room doors, {} room links, {} authored rooms, {} desks",
       m_hubs.size(),
       type_counts.at( 0 ),
       type_counts.at( 1 ),
@@ -139,7 +146,8 @@ void UniversityBuildingGenerator::generate( const Scene::SceneData &scene_data, 
       corridor_cells,
       door_count,
       link_count,
-      reg().view<Cmp::University::ObjectiveRoom>().size()
+      reg().view<Cmp::University::ObjectiveRoom>().size(),
+      desk_count
   );
 }
 
@@ -148,6 +156,7 @@ void UniversityBuildingGenerator::reset( sf::Vector2u map_grid_size )
   m_map_size = sf::Vector2i( map_grid_size );
   m_mask.assign( std::size_t{ map_grid_size.x } * map_grid_size.y, CellKind::EMPTY );
   m_room_ids.assign( m_mask.size(), kNoRoom );
+  m_keep_clear.assign( m_mask.size(), false );
   m_room_entts.clear();
   m_hubs.clear();
   m_main_rooms.clear();
@@ -1249,6 +1258,7 @@ UniversityLeverRouter::Candidates UniversityBuildingGenerator::lever_candidates(
       for ( const sf::Vector2i cell : spur )
       {
         floor.at( cell_index( cell ) ) = true;
+        m_keep_clear.at( cell_index( cell ) ) = true;
       }
     }
   }
@@ -1376,6 +1386,101 @@ void UniversityBuildingGenerator::place_levers_and_doors()
     }
   }
   if ( placed < wanted ) { SPDLOG_WARN( "Only {} of {} university main rooms got a lever or chest line that fits", placed, wanted ); }
+}
+
+std::size_t UniversityBuildingGenerator::place_desks()
+{
+  const int desk_chance = Sys::PersistSystem::get<Cmp::Persist::UniversityDeskChance>( reg() ).get_value();
+  const int decoration_chance = Sys::PersistSystem::get<Cmp::Persist::UniversityDeskDecorationChance>( reg() ).get_value();
+  if ( desk_chance <= 0 ) return 0;
+
+  const Sprites::SpriteSheet &ss_desk = Sys::SpriteStore::instance().get( Sys::SpriteKey( Factory::University::kDeskSprite ) );
+  constexpr std::array<std::string_view, 2> kDecorations{ "sprite.university.decoration.books", "sprite.university.decoration.glassware" };
+  auto random_index = [&]( const Sprites::SpriteSheet &ss ) { return static_cast<std::size_t>( roll( 0, static_cast<int>( ss.sheet_size() ) - 1 ) ); };
+
+  std::size_t placed = 0;
+  for ( const auto &[interior, type] : m_main_rooms )
+  {
+    const auto &room = reg().get<Cmp::University::Room>( m_room_entts.at( m_room_ids.at( cell_index( interior.position ) ) ) );
+    if ( room.doorways.empty() ) continue;
+    // the connectivity check floods from just inside a doorway, which a desk never takes
+    const sf::Vector2i seed = room.doorways.front().cells.position - room.doorways.front().outward;
+
+    // the north row, and the west and east columns below it; the south row sits under the wall caps
+    const int left = interior.position.x;
+    const int right = interior.position.x + interior.size.x - 1;
+    const int top = interior.position.y;
+    const int bottom = interior.position.y + interior.size.y - 1;
+    std::vector<sf::Vector2i> edge;
+    for ( int x = left; x <= right; ++x )
+    {
+      edge.emplace_back( x, top );
+    }
+    for ( int y = top + 1; y < bottom; ++y )
+    {
+      edge.emplace_back( left, y );
+      if ( right != left ) edge.emplace_back( right, y );
+    }
+
+    std::ranges::shuffle( edge, m_rng );
+    for ( const sf::Vector2i cell : edge )
+    {
+      if ( roll( 1, 100 ) > desk_chance ) continue;
+      if ( m_keep_clear.at( cell_index( cell ) ) or is_capped( cell ) or is_area_blocked( sf::IntRect{ cell, { 1, 1 } } ) ) continue;
+      bool by_door = false;
+      for ( const Utils::Cardinal dir : Utils::Cardinal() )
+      {
+        const sf::Vector2i next = cell + dir.step();
+        by_door = by_door or ( in_bounds( next ) and get_cell( next ) == CellKind::DOOR );
+      }
+      // the desk sprite stands taller than its cell, so desks stacked up the east and west walls would overlap: keep a
+      // gap between them (the north row is unaffected, nothing above it holds a desk)
+      const bool desk_above_or_below = has_desk( cell + sf::Vector2i{ 0, -1 } ) or has_desk( cell + sf::Vector2i{ 0, 1 } );
+      if ( by_door or desk_above_or_below or not is_interior_connected( interior, seed, cell ) ) continue;
+
+      const entt::entity tile = world_tile_at( cell );
+      std::optional<Factory::University::DeskDecoration> decoration;
+      if ( roll( 1, 100 ) <= decoration_chance )
+      {
+        const Sys::SpriteKey key( kDecorations.at( static_cast<std::size_t>( roll( 0, 1 ) ) ) );
+        decoration = Factory::University::DeskDecoration{
+            .sprite_key = key,
+            .sprite_idx = random_index( Sys::SpriteStore::instance().get( key ) ),
+        };
+      }
+      Factory::University::create_desk( reg(), tile, random_index( ss_desk ), decoration, m_reserved_sm.lock() );
+      add_to_building_grid( tile, cell );
+      ++placed;
+    }
+  }
+  return placed;
+}
+
+bool UniversityBuildingGenerator::is_obstructed( sf::Vector2i cell ) const
+{
+  const auto reserved_sm = m_reserved_sm.lock();
+  if ( not reserved_sm ) return false;
+  const Cmp::Position pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
+  return std::ranges::any_of( reserved_sm->at( pos ), [&]( entt::entity e ) { return reg().valid( e ) and reg().all_of<Cmp::Obstacle>( e ); } );
+}
+
+bool UniversityBuildingGenerator::has_desk( sf::Vector2i cell ) const
+{
+  const auto reserved_sm = m_reserved_sm.lock();
+  if ( not reserved_sm or not in_bounds( cell ) ) return false;
+  const Cmp::Position pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
+  return std::ranges::any_of( reserved_sm->at( pos ), [&]( entt::entity e ) { return reg().valid( e ) and reg().all_of<Cmp::University::Desk>( e ); } );
+}
+
+bool UniversityBuildingGenerator::is_interior_connected( const sf::IntRect &interior, sf::Vector2i seed, sf::Vector2i blocked ) const
+{
+  auto open = [&]( sf::Vector2i c ) { return interior.contains( c ) and c != blocked and not is_obstructed( c ); };
+  if ( not open( seed ) ) return false;
+  std::vector<bool> visited( m_mask.size(), false );
+  Utils::Grid::flood_fill( seed, m_map_size, visited, open );
+  return std::ranges::all_of(
+      Utils::Grid::cells( interior ), [&]( sf::Vector2i c ) { return visited.at( cell_index( c ) ) or not open( c ); }
+  );
 }
 
 entt::entity UniversityBuildingGenerator::add_blocking_tile( sf::Vector2i cell, const Sprites::SpriteSheet &ss, std::size_t sprite_idx )

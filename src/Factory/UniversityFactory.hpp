@@ -8,6 +8,8 @@
 #include <entt/entity/fwd.hpp>
 
 #include <cstddef>
+#include <optional>
+#include <string_view>
 
 //! @brief Create and destroy the entities of the university's generated building, and open and close its room doors.
 //! @details Each room door (Cmp::University::RoomDoor) is its own entity, on top of the world tile at its cell, so
@@ -50,9 +52,35 @@ void destroy_door(
     const PathFinding::SpatialHashGridSharedPtr &npc_navmesh
 );
 
+//! @brief A desk decoration: the sprite (e.g. "sprite.university.decoration.books") and its index.
+struct DeskDecoration
+{
+  //! @brief The spritesheet.json key.
+  Sys::SpriteKey sprite_key;
+  //! @brief Index into the sprite sheet's "sprite_indices".
+  std::size_t sprite_idx{ 0 };
+};
+
+//! @brief The spritesheet.json key of a desk.
+inline constexpr std::string_view kDeskSprite{ "sprite.university.furniture.desk" };
+
+//! @brief Turn a world tile into a blocking desk (Cmp::University::Desk) and add it to the reserved grid. If given, its
+//!        decoration is a separate, non-blocking entity (Cmp::University::DeskDecoration) drawn over it in the same cell.
+//!        Both are drawn shifted by their sprite sheet's "render_offset".
+//! @param tile The world tile entity at the desk's cell.
+//! @param desk_idx Index into kDeskSprite's "sprite_indices".
+//! @param decoration What stands on the desk, if anything.
+//! @param reserved_sm The scene's reserved grid: the desk is added to it.
+//! @return The desk (tile) entity.
+entt::entity create_desk(
+    entt::registry &reg, entt::entity tile, std::size_t desk_idx, const std::optional<DeskDecoration> &decoration,
+    const PathFinding::SpatialHashGridSharedPtr &reserved_sm
+);
+
 //! @brief Destroy the whole generated building: every room door (see destroy_door()), corridor block
-//!        (Cmp::University::CorridorBlock), room (Cmp::University::Room) and objective room
-//!        (Cmp::University::ObjectiveRoom). The world tiles and walls under them are left alone.
+//!        (Cmp::University::CorridorBlock), room (Cmp::University::Room), objective room
+//!        (Cmp::University::ObjectiveRoom) and desk decoration (Cmp::University::DeskDecoration). The world tiles and
+//!        walls under them, desks included, are left alone.
 //! @param reserved_sm The scene's reserved grid: closed doors are taken off it.
 void destroy_building( entt::registry &reg, const PathFinding::SpatialHashGridSharedPtr &reserved_sm );
 

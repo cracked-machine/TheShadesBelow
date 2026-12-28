@@ -1181,6 +1181,50 @@
         }
       }
     },
+    "sprite.university.furniture.desk": {
+      "spritesheet": {
+        "displayname": "sprite.university.furniture.desk",
+        "texture_path": "res/textures/university.png",
+        "RelativeZOrder": [-16,-16,-16,-16,-16],
+        "sprite_indices": [30,31,32,33,34],
+        "framerate": 0,
+        "indices_per_sequence": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.university.decoration.books": {
+      "spritesheet": {
+        "displayname": "sprite.university.decoration.books",
+        "render_offset": { "x": 0, "y": -10 },
+        "texture_path": "res/textures/university.png",
+        "RelativeZOrder": [-8,-8,-8,-8,-8],
+        "sprite_indices": [40,41,42,43,44],
+        "framerate": 0,
+        "indices_per_sequence": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.university.decoration.glassware": {
+      "spritesheet": {
+        "displayname": "sprite.university.decoration.glassware",
+        "render_offset": { "x": 0, "y": -10 },
+        "texture_path": "res/textures/university.png",
+        "RelativeZOrder": [-8,-8,-8,-8,-8],
+        "sprite_indices": [50,51,52,53,54,55],
+        "framerate": 0,
+        "indices_per_sequence": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
     "sprite.graveyard.detonated": {
       "spritesheet": {
         "displayname": "sprite.graveyard.detonated",
@@ -3598,6 +3642,7 @@
       "spritesheet": {
         "displayname": "sprite.university.door.north",
         "RelativeZOrder": [-5],
+        "render_offset": { "x": 0, "y": -5 },
         "texture_path": "res/textures/university.png",
         "sprite_indices": [12],
         "indices_per_sequence": 1,
@@ -3612,6 +3657,7 @@
       "spritesheet": {
         "displayname": "sprite.university.door.south",
         "RelativeZOrder": [-5],
+        "render_offset": { "x": 0, "y": -5 },
         "texture_path": "res/textures/university.png",
         "sprite_indices": [11],
         "indices_per_sequence": 1,
@@ -3626,6 +3672,7 @@
       "spritesheet": {
         "displayname": "sprite.university.door.east",
         "RelativeZOrder": [-5],
+        "render_offset": { "x": 0, "y": -5 },
         "texture_path": "res/textures/university.png",
         "sprite_indices": [13],
         "indices_per_sequence": 1,
@@ -3640,6 +3687,7 @@
       "spritesheet": {
         "displayname": "sprite.university.door.west",
         "RelativeZOrder": [-5],
+        "render_offset": { "x": 0, "y": -5 },
         "texture_path": "res/textures/university.png",
         "sprite_indices": [13],
         "indices_per_sequence": 1,

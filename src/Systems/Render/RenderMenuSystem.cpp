@@ -178,6 +178,8 @@
 #include <Components/Persistent/UniversityAdminPathColour.hpp>
 #include <Components/Persistent/UniversityCorridorExtraLinks.hpp>
 #include <Components/Persistent/UniversityCorridorHubClearance.hpp>
+#include <Components/Persistent/UniversityDeskChance.hpp>
+#include <Components/Persistent/UniversityDeskDecorationChance.hpp>
 #include <Components/Persistent/UniversityCorridorHubMaxCount.hpp>
 #include <Components/Persistent/UniversityCorridorWidth.hpp>
 #include <Components/Persistent/UniversityDoorKnockWear.hpp>
@@ -655,6 +657,8 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::UniversityCorridorHubClearance>();
     render_setting<Cmp::Persist::UniversityCorridorExtraLinks>();
     render_setting<Cmp::Persist::UniversityRoomLinkMaxLength>();
+    render_setting<Cmp::Persist::UniversityDeskChance>();
+    render_setting<Cmp::Persist::UniversityDeskDecorationChance>();
     render_setting<Cmp::Persist::UniversityDoorKnockWear>();
     render_setting<Cmp::Persist::UniversityCorridorWidth>();
     render_setting<Cmp::Persist::UniversityRoomMinArea>();

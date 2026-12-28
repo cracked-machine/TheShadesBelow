@@ -182,6 +182,8 @@
 #include <Components/Persistent/UniversityAdminPathColour.hpp>
 #include <Components/Persistent/UniversityCorridorExtraLinks.hpp>
 #include <Components/Persistent/UniversityCorridorHubClearance.hpp>
+#include <Components/Persistent/UniversityDeskChance.hpp>
+#include <Components/Persistent/UniversityDeskDecorationChance.hpp>
 #include <Components/Persistent/UniversityCorridorHubMaxCount.hpp>
 #include <Components/Persistent/UniversityCorridorWidth.hpp>
 #include <Components/Persistent/UniversityDoorKnockWear.hpp>
@@ -336,6 +338,8 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::UniversityCorridorHubClearance>();
   add_component<Cmp::Persist::UniversityCorridorExtraLinks>();
   add_component<Cmp::Persist::UniversityRoomLinkMaxLength>();
+  add_component<Cmp::Persist::UniversityDeskChance>();
+  add_component<Cmp::Persist::UniversityDeskDecorationChance>();
   add_component<Cmp::Persist::UniversityDoorKnockWear>();
   add_component<Cmp::Persist::UniversityCorridorWidth>();
   add_component<Cmp::Persist::UniversityRoomMinArea>();

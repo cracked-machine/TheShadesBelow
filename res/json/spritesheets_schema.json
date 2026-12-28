@@ -124,6 +124,20 @@
                 "additionalProperties": false
               }
             },
+            "render_offset": {
+              "type": "object",
+              "description": "Pixel offset applied where the sprite is drawn, without moving its position or collision. Optional, defaults to (0, 0). Applied by code that opts in, e.g. the university room doors, desks and desk decorations.",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              },
+              "required": ["x", "y"],
+              "additionalProperties": false
+            },
             "texture_path": {
               "type": "string",
               "description": "Path to the texture file",

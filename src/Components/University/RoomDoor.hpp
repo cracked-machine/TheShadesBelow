@@ -1,7 +1,6 @@
 #ifndef SRC_COMPONENTS_UNIVERSITY_ROOMDOOR_HPP__
 #define SRC_COMPONENTS_UNIVERSITY_ROOMDOOR_HPP__
 
-#include <SFML/System/Vector2.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 #include <entt/entity/entity.hpp>
 
@@ -17,8 +16,6 @@ namespace Game::Cmp::University
 //!          neither. See Factory::University.
 struct RoomDoor
 {
-
-  static constexpr sf::Vector2f kRenderOffset{ 0.f, -5.f };
   //! @brief Whether the door is open.
   bool open{ true };
   //! @brief "sprite.university.door" index drawn while closed, for the wall of its room it is in: see

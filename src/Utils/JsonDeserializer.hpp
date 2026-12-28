@@ -184,6 +184,15 @@ public:
   static sf::Vector2i get_vector2i( const nlohmann::json &j, const std::string &field, sf::Vector2i default_val,
                                     std::source_location loc = std::source_location::current() );
 
+  //! @brief Get an optional field as a 2D float vector, read from its "x" and "y" sub-fields.
+  //! @param j The JSON object to read from.
+  //! @param field The field name.
+  //! @param default_val Value returned if `field` is absent.
+  //! @param loc Caller location, used in error messages (defaults to the call site).
+  //! @return sf::Vector2f The parsed vector, or `default_val` if the field is absent.
+  static sf::Vector2f get_vector2f( const nlohmann::json &j, const std::string &field, sf::Vector2f default_val,
+                                    std::source_location loc = std::source_location::current() );
+
 protected:
   //! @brief Non-public destructor — this class is a static-only helper, not meant to be instantiated or owned polymorphically.
   ~JsonDeserializer() = default;

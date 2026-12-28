@@ -1,10 +1,15 @@
+#include <Components/AbsoluteAlpha.hpp>
 #include <Components/AbsoluteRenderOffset.hpp>
+#include <Components/AnimData.hpp>
 #include <Components/Position.hpp>
 #include <Components/University/CorridorBlock.hpp>
+#include <Components/University/Desk.hpp>
+#include <Components/University/DeskDecoration.hpp>
 #include <Components/University/ObjectiveRoom.hpp>
 #include <Components/University/Room.hpp>
 #include <Components/University/RoomDoor.hpp>
 #include <Components/University/WearLevel.hpp>
+#include <Components/ZOrderValue.hpp>
 #include <Factory/ObstacleFactory.hpp>
 #include <Factory/UniversityFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
@@ -19,6 +24,17 @@
 
 namespace Game::Factory::University
 {
+
+namespace
+{
+
+//! @brief Shift an entity's drawing by its sprite sheet's "render_offset", if it has one.
+void apply_render_offset( entt::registry &reg, entt::entity entity, const Sprites::SpriteSheet &ss )
+{
+  if ( ss.render_offset() != sf::Vector2f{} ) reg.emplace_or_replace<Cmp::AbsoluteRenderOffset>( entity, ss.render_offset() );
+}
+
+} // namespace
 
 entt::entity create_door(
     entt::registry &reg, sf::Vector2i cell, entt::entity tile, const Sys::SpriteKey &sprite_key, bool open,
@@ -38,7 +54,7 @@ entt::entity create_door(
       }
   );
   reg.emplace_or_replace<Cmp::University::WearLevel>( door );
-  reg.emplace_or_replace<Cmp::AbsoluteRenderOffset>( door, Cmp::University::RoomDoor::kRenderOffset );
+  apply_render_offset( reg, door, Sys::SpriteStore::instance().get( sprite_key ) );
   if ( not open ) close_door( reg, door, reserved_sm, nullptr );
   return door;
 }
@@ -84,6 +100,41 @@ void destroy_door(
   reg.destroy( door );
 }
 
+entt::entity create_desk(
+    entt::registry &reg, entt::entity tile, std::size_t desk_idx, const std::optional<DeskDecoration> &decoration,
+    const PathFinding::SpatialHashGridSharedPtr &reserved_sm
+)
+{
+  const Cmp::Position pos_cmp = reg.get<Cmp::Position>( tile );
+  const Sprites::SpriteSheet &ss_desk = Sys::SpriteStore::instance().get( Sys::SpriteKey( kDeskSprite ) );
+  Obstacle::add_obstacle( reg, tile );
+  Obstacle::decorate_obstacle( reg, tile, pos_cmp, ss_desk, desk_idx, ss_desk.zorder( desk_idx, pos_cmp.y() ) );
+  apply_render_offset( reg, tile, ss_desk );
+  if ( reserved_sm ) reserved_sm->insert( tile, pos_cmp );
+
+  auto &desk_cmp = reg.emplace_or_replace<Cmp::University::Desk>( tile );
+  if ( not decoration ) return tile;
+
+  // a separate entity, so it sorts over the desk by its own (higher) RelativeZOrder and never blocks
+  const Sprites::SpriteSheet &ss_decoration = Sys::SpriteStore::instance().get( decoration->sprite_key );
+  const auto decoration_entt = reg.create();
+  reg.emplace<Cmp::Position>( decoration_entt, pos_cmp );
+  reg.emplace<Cmp::ZOrderValue>( decoration_entt, ss_decoration.zorder( decoration->sprite_idx, pos_cmp.y() ) );
+  reg.emplace<Cmp::AbsoluteAlpha>( decoration_entt, 255 );
+  reg.emplace<Cmp::AnimData>(
+      decoration_entt,
+      Cmp::AnimData::Config{
+          .sprite_type = decoration->sprite_key,
+          .frame_index_offset = decoration->sprite_idx,
+          .enabled = true,
+      }
+  );
+  reg.emplace<Cmp::University::DeskDecoration>( decoration_entt );
+  apply_render_offset( reg, decoration_entt, ss_decoration );
+  desk_cmp.decoration = decoration_entt;
+  return tile;
+}
+
 void destroy_building( entt::registry &reg, const PathFinding::SpatialHashGridSharedPtr &reserved_sm )
 {
   // copied out first: destroying a door changes the view being walked
@@ -99,6 +150,8 @@ void destroy_building( entt::registry &reg, const PathFinding::SpatialHashGridSh
   reg.destroy( room_view.begin(), room_view.end() );
   const auto objective_view = reg.view<Cmp::University::ObjectiveRoom>();
   reg.destroy( objective_view.begin(), objective_view.end() );
+  const auto decoration_view = reg.view<Cmp::University::DeskDecoration>();
+  reg.destroy( decoration_view.begin(), decoration_view.end() );
 }
 
 } // namespace Game::Factory::University
