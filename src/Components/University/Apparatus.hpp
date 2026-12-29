@@ -15,7 +15,7 @@ namespace Game::Cmp::University
 //!        locked, and a trap. On the Cmp::University::ApparatusMultiBlock root entity.
 //! @details Pulling the room's lever (Cmp::University::Lever) starts the warmup: it shakes, plays its warmup sfx, and
 //!          its room pulses red (Sprites::ApparatusPulseShader). After the warmup duration it runs: it plays its
-//!          activation sfx and damages the player and NPCs in its room with lightning or grave damp. After the
+//!          activation sfx and damages the player and NPCs in its room with lightning or steam vapour. After the
 //!          activation duration it goes idle again and its lever resets. Configured by
 //!          res/json/apparatus.json (Cmp::University::ApparatusConfig), placed by
 //!          Sys::ProcGen::UniversityBuildingGenerator (see Factory::University::create_apparatus()) and run by
@@ -28,7 +28,7 @@ struct Apparatus
     IDLE,
     //! @brief Its lever is pulled: shaking, its room tinted, until the warmup duration is up.
     WARMUP,
-    //! @brief Running: lightning or grave damp damaging its room until the activation duration is up.
+    //! @brief Running: lightning or steam vapour damaging its room until the activation duration is up.
     ACTIVE
   };
 
@@ -46,8 +46,6 @@ struct Apparatus
   sf::Time elapsed{ sf::Time::Zero };
   //! @brief Time since the last damage tick, while running.
   sf::Time since_damage{ sf::Time::Zero };
-  //! @brief Time since its grave damp last spread, while running (Cmp::University::ApparatusConfig::Effect::DAMP).
-  sf::Time since_spread{ sf::Time::Zero };
 };
 
 } // namespace Game::Cmp::University

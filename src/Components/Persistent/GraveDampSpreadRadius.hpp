@@ -5,7 +5,7 @@
 namespace Game::Cmp::Persist
 {
 
-//! @brief Furthest a GraveDamp cloud spreads from its grave, in grid cells. See Sys::GraveDampSystem.
+//! @brief Furthest a GraveDamp cloud spreads from its grave, in grid cells. See Sys::FumeSystem.
 class GraveDampSpreadRadius : public BasePersistent<uint8_t>
 {
 public:

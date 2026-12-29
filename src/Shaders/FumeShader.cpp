@@ -1,8 +1,10 @@
-#include <Shaders/GraveDampShader.hpp>
+#include <Shaders/FumeShader.hpp>
 
+#include <Components/Hazard/FumeCell.hpp>
 #include <Components/Hazard/GraveDampCell.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
 #include <Components/Position.hpp>
+#include <Components/University/SteamVapourCell.hpp>
 #include <Shaders/UniformBuilder.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
@@ -17,7 +19,8 @@
 namespace Game::Sprites
 {
 
-void GraveDampShader::update( entt::registry &reg, sf::Time dt )
+template <typename FumeType>
+void FumeShader<FumeType>::update( entt::registry &reg, sf::Time dt )
 {
   m_timer += dt;
   const sf::Vector2u display_size = Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( reg );
@@ -34,12 +37,14 @@ void GraveDampShader::update( entt::registry &reg, sf::Time dt )
 
   m_density_pixels.assign( static_cast<std::size_t>( size.x ) * static_cast<std::size_t>( size.y ) * 4, 0 );
   bool any_visible = false;
-  for ( auto [damp_entt, damp_cmp, pos_cmp] : reg.view<Cmp::GraveDampCell, Cmp::Position>().each() )
+  auto fume_view = reg.view<Cmp::FumeCell, Cmp::Position, FumeType>();
+  for ( auto fume_entt : fume_view )
   {
+    const auto &[fume_cmp, pos_cmp] = fume_view.template get<Cmp::FumeCell, Cmp::Position>( fume_entt );
     const sf::Vector2i cell = Utils::Grid::px_to_cell( pos_cmp.getCenter() );
     if ( not cells.contains( cell ) ) continue;
-    const float fade_in = std::clamp( damp_cmp.age / kFadeIn, 0.f, 1.f );
-    const float fade_out = std::clamp( ( damp_cmp.lifetime - damp_cmp.age ) / kFadeOut, 0.f, 1.f );
+    const float fade_in = std::clamp( fume_cmp.age / kFadeIn, 0.f, 1.f );
+    const float fade_out = std::clamp( ( fume_cmp.lifetime - fume_cmp.age ) / kFadeOut, 0.f, 1.f );
     const float density = fade_in * fade_out;
     if ( density <= 0.f ) continue;
 
@@ -57,7 +62,7 @@ void GraveDampShader::update( entt::registry &reg, sf::Time dt )
   {
     if ( not m_density_texture.resize( texture_size ) )
     {
-      SPDLOG_ERROR( "Failed to resize the GraveDamp density texture to {}x{}", size.x, size.y );
+      SPDLOG_ERROR( "Failed to resize the fume density texture to {}x{}", size.x, size.y );
       active( false );
       return;
     }
@@ -76,10 +81,17 @@ void GraveDampShader::update( entt::registry &reg, sf::Time dt )
       .set( "density_origin", sf::Glsl::Ivec2{ origin } )
       .set( "density_size", sf::Glsl::Ivec2{ size } )
       .set( "cell_px", Constants::kGridSizePxF )
+      .set( "dark_colour", m_palette.dark )
+      .set( "mid_colour", m_palette.mid )
+      .set( "pale_colour", m_palette.pale )
+      .set( "max_alpha", m_palette.max_alpha )
       .apply( &get_shader() );
 
   // anchored off the top-left of the world so the (doubled) render texture covers the map edges, as the night static
   set_position( { -200, -100 } );
 }
+
+template class FumeShader<Cmp::GraveDampCell>;
+template class FumeShader<Cmp::University::SteamVapourCell>;
 
 } // namespace Game::Sprites

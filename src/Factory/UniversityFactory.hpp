@@ -3,7 +3,6 @@
 
 #include <PathFinding/SmartPointers.hpp>
 
-#include <SFML/System/Time.hpp>
 #include <SFML/System/Vector2.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 #include <entt/entity/fwd.hpp>
@@ -93,19 +92,7 @@ entt::entity create_apparatus(
     const PathFinding::SpatialHashGridSharedPtr &reserved_sm, const PathFinding::SpatialHashGridSharedPtr &world_tile_sm
 );
 
-//! @brief Release a cell of grave damp for a running apparatus: a Cmp::GraveDampCell (drawn by Sprites::GraveDampShader)
-//!        tagged Cmp::University::ApparatusDamp.
-//! @param apparatus The Cmp::University::Apparatus root entity releasing it.
-//! @param cell The grid cell it covers.
-//! @param lifetime How long it lives: it thins out over the last Sprites::GraveDampShader::kFadeOut of it.
-//! @return The cell entity.
-entt::entity add_apparatus_damp( entt::registry &reg, entt::entity apparatus, sf::Vector2i cell, sf::Time lifetime );
-
-//! @brief Destroy every grave damp cell an apparatus released (see add_apparatus_damp()).
-void destroy_apparatus_damp( entt::registry &reg, entt::entity apparatus );
-
-//! @brief Destroy an apparatus: its root, its overlay if any, its grave damp (see destroy_apparatus_damp()), and its
-//!        segments (taking them off the reserved grid).
+//! @brief Destroy an apparatus: its root, its overlay if any, and its segments (taking them off the reserved grid).
 //! @param reserved_sm The scene's reserved grid.
 void destroy_apparatus( entt::registry &reg, entt::entity apparatus, const PathFinding::SpatialHashGridSharedPtr &reserved_sm );
 

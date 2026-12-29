@@ -12,6 +12,9 @@
 #include <Components/Grave/PlantMultiBlock.hpp>
 #include <Components/Grave/PlantSegment.hpp>
 #include <Components/Grave/Segment.hpp>
+#include <Components/Hazard/FumeCell.hpp>
+#include <Components/Hazard/FumeCloud.hpp>
+#include <Components/Hazard/GraveDampCell.hpp>
 #include <Components/Health.hpp>
 #include <Components/Inventory/BlastProof.hpp>
 #include <Components/Inventory/WearLevel.hpp>
@@ -128,6 +131,7 @@
 #include <Utils/Cardinal.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
+#include <Utils/HazardContact.hpp>
 #include <Utils/Maths.hpp>
 #include <Utils/Npc.hpp>
 #include <Utils/Optimizations.hpp>
@@ -675,6 +679,37 @@ void NpcSystem::init( const Factory::Npc::NavGrids &nav_grids, const PathFinding
   }
 }
 
+void NpcSystem::check_fume_damage()
+{
+  if ( not reg().view<Cmp::GraveDampCell>().empty() )
+  {
+    Utils::Hazard::damage_npcs_entering<Cmp::FumeCell, Cmp::GraveDampCell>( reg(), get_systems_event_queue(), Cmp::Npc::HazardKind::GRAVE_DAMP );
+  }
+
+  for ( auto [cloud_entt, cloud_cmp] : reg().view<Cmp::FumeCloud>().each() )
+  {
+    if ( cloud_cmp.npc_tick < cloud_cmp.damage.interval ) continue;
+    cloud_cmp.npc_tick = sf::Time::Zero;
+    if ( cloud_cmp.damage.npc <= 0 ) continue;
+
+    // collect first: a killed NPC's handlers destroy entities
+    std::vector<entt::entity> npcs;
+    for ( auto [npc_entt, npc_cmp, npc_pos_cmp, npc_health_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Position, Cmp::Health>().each() )
+    {
+      if ( Utils::Hazard::in_fume_cloud( reg(), npc_pos_cmp, cloud_entt ) ) npcs.push_back( npc_entt );
+    }
+    for ( const auto npc_entt : npcs )
+    {
+      if ( not reg().valid( npc_entt ) ) continue;
+      if ( Utils::Player::apply_damage( reg(), npc_entt, static_cast<float>( cloud_cmp.damage.npc ) ) )
+      {
+        get_systems_event_queue().trigger( Events::DestroyNpcEvent( npc_entt ) );
+        SPDLOG_INFO( "NPC {} killed by fumes", static_cast<int>( npc_entt ) );
+      }
+    }
+  }
+}
+
 void NpcSystem::update( sf::Time dt )
 {
 
@@ -720,6 +755,7 @@ void NpcSystem::update( sf::Time dt )
   PROFILED( check_elderflute_banish() );
   PROFILED( check_plant_kill_npc( dt ) );
   PROFILED( check_plant_damage_npc( dt ) );
+  PROFILED( check_fume_damage() );
   PROFILED( check_npc_proximity( dt ) );
 
   // collision detection off (F1) only spares the player: hazards still kill NPCs

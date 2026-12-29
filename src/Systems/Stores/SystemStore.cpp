@@ -55,7 +55,7 @@
 #include <Systems/Threats/BombSystem.hpp>
 #include <Systems/Threats/CorruptionHazardSystem.hpp>
 #include <Systems/Threats/DrKnoxSystem.hpp>
-#include <Systems/Threats/GraveDampSystem.hpp>
+#include <Systems/Threats/FumeSystem.hpp>
 #include <Systems/Threats/LightningSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/ShockwaveSystem.hpp>
@@ -98,7 +98,7 @@ Store::Store(
   emplace<Type::CorruptionHazardSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::CryptSystem>( m_initial_reg, window, sound_bank, scenemanager_event_dispatcher );
   emplace<Type::FootstepSystem>( m_initial_reg, window, sound_bank );
-  emplace<Type::GraveDampSystem>( m_initial_reg, window, sound_bank );
+  emplace<Type::FumeSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::GraveSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::FlyingSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::GrimoireOverlaySystem>( m_initial_reg, window, sound_bank );

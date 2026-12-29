@@ -111,6 +111,12 @@ private:
   //! @brief Attempt to burn a plant
   void try_burn_plant();
 
+  //! @brief Fume damage (see Sys::FumeSystem): for every fume cloud (Cmp::FumeCloud) whose plant tick has reached its
+  //! damage interval, reset the tick and take the cloud's plant damage from every plant (grass included) standing in it.
+  //! A plant taken to zero health is killed with Events::PlantKilledEvent::Cause::GRAVE_DAMP: it drops its destroy_action
+  //! reward and its spawned NPCs die with it.
+  void check_fume_damage();
+
   //! @brief Update the plant burning in progress
   //! @param dt
   void update_burning_plants( sf::Time dt );

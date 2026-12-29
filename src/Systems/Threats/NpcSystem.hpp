@@ -236,6 +236,14 @@ private:
   //! @param dt Frame time, advancing each plant's Cmp::Plant::DamageNpcTimers.
   void check_plant_damage_npc( sf::Time dt );
 
+  //! @brief Fume damage (see Sys::FumeSystem):
+  //! - For every fume cloud (Cmp::FumeCloud) whose npc tick has reached its damage interval, reset the tick and take the
+  //!   cloud's npc damage from every NPC standing in it.
+  //! - GraveDamp (Cmp::GraveDampCell) also damages NPCs once per cell entered, by their "damage_from_hazard"
+  //!   "grave_damp" (npc.json).
+  //! NPCs taken to zero health die via Events::DestroyNpcEvent.
+  void check_fume_damage();
+
   //! @brief Find a suitable knockback position for the player
   //! @param npc_direction
   //! @param npc_bounds The NPC's collision bounds; the player is pushed clear of all of it.

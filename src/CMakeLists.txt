@@ -47,7 +47,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Shaders/DizzyEchoShader.cpp
     ${CMAKE_SOURCE_DIR}/src/Shaders/DollyZoomShader.cpp
     ${CMAKE_SOURCE_DIR}/src/Shaders/ScreenShudderShader.cpp
-    ${CMAKE_SOURCE_DIR}/src/Shaders/GraveDampShader.cpp
+    ${CMAKE_SOURCE_DIR}/src/Shaders/FumeShader.cpp
     ${CMAKE_SOURCE_DIR}/src/Sprites/SpriteSheet.cpp
     ${CMAKE_SOURCE_DIR}/src/Sprites/FloorMesh.cpp
     ${CMAKE_SOURCE_DIR}/src/Sprites/Shockwave.cpp
@@ -110,7 +110,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/HazardFieldSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/SinkHoleHazardSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/CorruptionHazardSystem.cpp
-    ${CMAKE_SOURCE_DIR}/src/Systems/Threats/GraveDampSystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/Threats/FumeSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/AttractorSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WormholeSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WhirlpoolSystem.cpp

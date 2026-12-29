@@ -64,7 +64,7 @@
 #include <Systems/TeleportSystem.hpp>
 #include <Systems/Threats/BombSystem.hpp>
 #include <Systems/Threats/CorruptionHazardSystem.hpp>
-#include <Systems/Threats/GraveDampSystem.hpp>
+#include <Systems/Threats/FumeSystem.hpp>
 #include <Systems/Threats/LightningSystem.hpp>
 #include <Systems/Threats/SinkHoleHazardSystem.hpp>
 #include <Systems/Threats/WatchmanSystem.hpp>
@@ -402,7 +402,7 @@ void GraveyardScene::do_update( sf::Time dt )
     }
 
     PROFILED( m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().update( dt ) );
-    PROFILED( m_sys.find<Sys::Store::Type::GraveDampSystem>().update( dt ) );
+    PROFILED( m_sys.find<Sys::Store::Type::FumeSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::BombSystem>().update( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::LootSystem>().check_loot_collision( dt ) );
     PROFILED( m_sys.find<Sys::Store::Type::LootSystem>().update_loot_container_particles() );
@@ -479,7 +479,7 @@ void GraveyardScene::reinit_system_spatial_maps()
   // the hazard systems are shared with the crypt: restore the graveyard rules and re-index this registry's cells
   m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().configure( {} );
   m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().configure( {} );
-  m_sys.find<Sys::Store::Type::GraveDampSystem>().init( m_world_tile_sm );
+  m_sys.find<Sys::Store::Type::FumeSystem>().init( m_world_tile_sm );
 }
 
 entt::registry &GraveyardScene::registry()

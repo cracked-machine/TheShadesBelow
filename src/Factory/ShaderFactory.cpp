@@ -1,4 +1,6 @@
+#include <Components/Hazard/GraveDampCell.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
+#include <Components/University/SteamVapourCell.hpp>
 #include <Factory/ShaderFactory.hpp>
 #include <Shaders/ApparatusPulseShader.hpp>
 #include <Shaders/CircularDistortionShader.hpp>
@@ -8,7 +10,7 @@
 #include <Shaders/DollyZoomShader.hpp>
 #include <Shaders/DrippingBloodShader.hpp>
 #include <Shaders/FloodWaterShader.hpp>
-#include <Shaders/GraveDampShader.hpp>
+#include <Shaders/FumeShader.hpp>
 #include <Shaders/MistShader.hpp>
 #include <Shaders/NightStaticShader.hpp>
 #include <Shaders/RedVignetteShader.hpp>
@@ -58,10 +60,39 @@ void add_night_static( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixe
 void add_grave_damp( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel )
 {
   sf::Vector2u map_size_pixel_2u( map_size_pixel );
-  auto grave_damp_shader = std::make_unique<Sprites::GraveDampShader>( "res/shaders/Generic.vert", "res/shaders/GraveDamp.frag",
-                                                                       map_size_pixel_2u.componentWiseMul( { 2, 2 } ) );
+  // mustard yellow over olive
+  auto grave_damp_shader = std::make_unique<Sprites::FumeShader<Cmp::GraveDampCell>>(
+      "res/shaders/Generic.vert",
+      "res/shaders/Fume.frag",
+      map_size_pixel_2u.componentWiseMul( { 2, 2 } ),
+      Sprites::FumeShaderBase::Palette{
+          .dark = { 0.45f, 0.40f, 0.08f },
+          .mid = { 0.80f, 0.66f, 0.14f },
+          .pale = { 0.93f, 0.86f, 0.45f },
+          .max_alpha = 0.65f,
+      }
+  );
   grave_damp_shader->set_tag( "GraveDamp" );
   shader_sys.add( std::move( grave_damp_shader ), Cmp::ZOrderValue( 30000.f ) );
+}
+
+void add_steam_vapour( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel )
+{
+  sf::Vector2u map_size_pixel_2u( map_size_pixel );
+  // white over cool grey
+  auto steam_vapour_shader = std::make_unique<Sprites::FumeShader<Cmp::University::SteamVapourCell>>(
+      "res/shaders/Generic.vert",
+      "res/shaders/Fume.frag",
+      map_size_pixel_2u.componentWiseMul( { 2, 2 } ),
+      Sprites::FumeShaderBase::Palette{
+          .dark = { 0.60f, 0.63f, 0.68f },
+          .mid = { 0.85f, 0.87f, 0.90f },
+          .pale = { 1.f, 1.f, 1.f },
+          .max_alpha = 0.55f,
+      }
+  );
+  steam_vapour_shader->set_tag( "SteamVapour" );
+  shader_sys.add( std::move( steam_vapour_shader ), Cmp::ZOrderValue( 30000.f ) );
 }
 
 void add_crypt_flood( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel )

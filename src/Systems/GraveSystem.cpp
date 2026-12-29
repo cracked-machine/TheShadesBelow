@@ -6,11 +6,18 @@
 #include <Components/Grave/KeyGrave.hpp>
 #include <Components/Grave/MultiBlock.hpp>
 #include <Components/Grave/TripWire.hpp>
+#include <Components/Hazard/FumeCloud.hpp>
+#include <Components/Hazard/GraveDampCell.hpp>
 #include <Components/Inventory/BlastProof.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/Particle/GraveHaloParticleSprite.hpp>
 #include <Components/Persistent/DiggingCooldownThreshold.hpp>
 #include <Components/Persistent/DiggingDamagePerHit.hpp>
+#include <Components/Persistent/GraveDampDuration.hpp>
+#include <Components/Persistent/GraveDampPlantDamage.hpp>
+#include <Components/Persistent/GraveDampPlayerDamage.hpp>
+#include <Components/Persistent/GraveDampSpreadPeriod.hpp>
+#include <Components/Persistent/GraveDampSpreadRadius.hpp>
 #include <Components/Persistent/ShovelGraveDigWear.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/DiggingTimer.hpp>
@@ -25,7 +32,7 @@
 #include <Events/CreateNpcEvent.hpp>
 #include <Events/ExhumeGraveEvent.hpp>
 #include <Events/PlayerActionEvent.hpp>
-#include <Events/SpawnGraveDampEvent.hpp>
+#include <Events/SpawnFumesEvent.hpp>
 #include <Events/UpdateDmgEvent.hpp>
 #include <Factory/ParticleFactory.hpp>
 #include <Systems/GraveSystem.hpp>
@@ -34,6 +41,7 @@
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Stores/ItemStore.hpp>
+#include <Utils/Constants.hpp>
 #include <Utils/Maths.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
@@ -310,11 +318,28 @@ void GraveSystem::open_grave( entt::entity grave_entity, Cmp::AnimData &grave_an
     case Cmp::Grave::Consequence::Type::TALISMAN:
       spawn_grave_loot( Sys::ItemStore::instance().get_item_matches( "item.talisman*" ), grave_entity, by );
       break;
-    case Cmp::Grave::Consequence::Type::GRAVE_DAMP:
+    case Cmp::Grave::Consequence::Type::GRAVE_DAMP: {
       SPDLOG_DEBUG( "Grave released GraveDamp." );
       m_sound_bank.get_effect( "grave_damp_release" ).play();
-      get_systems_event_queue().trigger( Events::SpawnGraveDampEvent( grave_bounds( grave_entity ) ) );
+      const float radius_cells = Sys::PersistSystem::get<Cmp::Persist::GraveDampSpreadRadius>( reg() ).get_value();
+      const Cmp::FumeCloud::Damage damage{
+          .player = Sys::PersistSystem::get<Cmp::Persist::GraveDampPlayerDamage>( reg() ).get_value(),
+          // NPCs take GraveDamp damage per cell entered instead, see Sys::NpcSystem::check_fume_damage()
+          .npc = 0,
+          .plant = Sys::PersistSystem::get<Cmp::Persist::GraveDampPlantDamage>( reg() ).get_value(),
+          .interval = sf::seconds( 1.f ),
+          .player_death = Cmp::Player::Mortality::State::SUFFOCATED,
+      };
+      get_systems_event_queue().trigger( Events::SpawnFumesEvent<Cmp::GraveDampCell>{
+          .area = grave_bounds( grave_entity ),
+          .radius_px = radius_cells * Constants::kGridSizePxF.x,
+          .bounds = std::nullopt,
+          .spread_period = sf::seconds( Sys::PersistSystem::get<Cmp::Persist::GraveDampSpreadPeriod>( reg() ).get_value() ),
+          .lifetime = sf::seconds( Sys::PersistSystem::get<Cmp::Persist::GraveDampDuration>( reg() ).get_value() ),
+          .damage = damage,
+      } );
       break;
+    }
   }
 }
 

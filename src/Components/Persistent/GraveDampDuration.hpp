@@ -6,7 +6,7 @@
 namespace Game::Cmp::Persist
 {
 
-//! @brief Seconds a GraveDamp cloud lingers after a grave releases it, before its last cells despawn. See Sys::GraveDampSystem.
+//! @brief Seconds a GraveDamp cloud lingers after a grave releases it, before its last cells despawn. See Sys::FumeSystem.
 struct GraveDampDuration : public BasePersistent<float>
 {
   //! @brief Construct with an initial value and optional min/max bounds.

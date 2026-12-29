@@ -5,7 +5,7 @@
 namespace Game::Cmp::Persist
 {
 
-//! @brief Health the player loses per 1 second tick while standing in GraveDamp. See Sys::GraveDampSystem.
+//! @brief Health the player loses per 1 second tick while standing in GraveDamp. See Sys::FumeSystem.
 class GraveDampPlayerDamage : public BasePersistent<uint8_t>
 {
 public:

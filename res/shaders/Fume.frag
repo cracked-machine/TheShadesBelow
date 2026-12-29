@@ -1,6 +1,7 @@
 #version 330
 
-// GraveDamp: billowing mustard-yellow fumes over the grid cells of a GraveDamp cloud (see GraveDampShader).
+// Fumes: billowing fumes over the grid cells of a fume cloud, in the palette its FumeShader gives: mustard-yellow
+// GraveDamp, white steam vapour.
 
 // elapsed time, seconds
 uniform float time;
@@ -10,7 +11,7 @@ uniform vec2 resolution;
 uniform vec2 view_top_left;
 uniform vec2 view_size;
 
-// one texel per grid cell, alpha = GraveDamp density (0..1). Linear filtering blends neighbouring cells
+// one texel per grid cell, alpha = fume density (0..1). Linear filtering blends neighbouring cells
 uniform sampler2D density_cells;
 uniform ivec2 density_origin; // grid cell of texel (0,0)
 uniform ivec2 density_size;   // in cells
@@ -18,10 +19,13 @@ uniform vec2 cell_px;         // world size of a grid cell
 
 out vec4 out_color;
 
-const vec3 MUSTARD = vec3( 0.80, 0.66, 0.14 );
-const vec3 OLIVE = vec3( 0.45, 0.40, 0.08 );
-const vec3 PALE = vec3( 0.93, 0.86, 0.45 );
-const float MAX_ALPHA = 0.65;
+// palette: the noise mixes between dark and mid, with pale wisps on the thickest crests
+uniform vec3 dark_colour;
+uniform vec3 mid_colour;
+uniform vec3 pale_colour;
+// opacity of the thickest fumes
+uniform float max_alpha;
+
 // how far, in world pixels, the noise pushes the cloud's edge around
 const float EDGE_WOBBLE_PX = 10.0;
 
@@ -88,9 +92,9 @@ void main()
   if ( density <= 0.001 ) discard;
 
   float gas = smoothstep( 0.1, 0.85, density * ( 0.5 + 0.9 * billow ) );
-  vec3 color = mix( OLIVE, MUSTARD, smoothstep( 0.25, 0.75, swirl ) );
+  vec3 color = mix( dark_colour, mid_colour, smoothstep( 0.25, 0.75, swirl ) );
   // pale wisps on the thickest crests
-  color = mix( color, PALE, smoothstep( 0.7, 0.95, billow * density ) * 0.5 );
+  color = mix( color, pale_colour, smoothstep( 0.7, 0.95, billow * density ) * 0.5 );
 
-  out_color = vec4( color, gas * MAX_ALPHA );
+  out_color = vec4( color, gas * max_alpha );
 }

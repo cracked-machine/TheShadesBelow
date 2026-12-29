@@ -58,7 +58,7 @@
       "duration": 10.0,
       "sfx": { "loop": "crypt_room_shuffle" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
-      "effect": { "type": "damp", "spread_interval": 0.25 },
+      "effect": { "type": "steam", "spread_interval": 0.25 },
       "damage": { "player": 15, "npc": 50, "interval": 1.0, "player_death": "suffocated" }
     }
   },
@@ -79,7 +79,7 @@
       "duration": 10.0,
       "sfx": { "loop": "crypt_room_shuffle" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
-      "effect": { "type": "damp", "spread_interval": 0.25 },
+      "effect": { "type": "steam", "spread_interval": 0.25 },
       "damage": { "player": 15, "npc": 50, "interval": 1.0, "player_death": "suffocated" }
     }
   }

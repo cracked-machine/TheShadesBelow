@@ -7,6 +7,7 @@
 #include <Components/Crypt/RoomLavaPitCell.hpp>
 #include <Components/Direction.hpp>
 #include <Components/Grave/PlantMultiBlock.hpp>
+#include <Components/Hazard/FumeCloud.hpp>
 #include <Components/Hazard/SinkholeCell.hpp>
 #include <Components/Inventory/PlayerInventorySlot.hpp>
 #include <Components/Inventory/StingDamage.hpp>
@@ -112,6 +113,7 @@
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Crypt.hpp>
+#include <Utils/HazardContact.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Profiling.hpp>
 #include <Utils/Utils.hpp>
@@ -290,6 +292,7 @@ void PlayerSystem::update( sf::Time dt )
         Sys::PersistSystem::get<Cmp::Persist::LightningRodDebrisDamage>( reg() ).get_value(),
         Cmp::Player::Mortality::State::SHOCKED
     ) );
+    PROFILED( check_fume_damage() );
     PROFILED( update_luck_drift( dt ) );
     PROFILED( check_player_can_push( dt ) );
     PROFILED( check_player_can_pull( dt ) );
@@ -1304,6 +1307,41 @@ void PlayerSystem::kill_player_if_stats_are_max()
       cause = Cmp::Player::Mortality::State::EXHAUSTED;
     }
     on_player_mortality_event( Events::PlayerMortalityEvent( cause, Utils::Player::get_position( reg() ) ) );
+  }
+}
+
+void PlayerSystem::check_fume_damage()
+{
+  for ( auto [cloud_entt, cloud_cmp] : reg().view<Cmp::FumeCloud>().each() )
+  {
+    if ( cloud_cmp.player_tick < cloud_cmp.damage.interval ) continue;
+    cloud_cmp.player_tick = sf::Time::Zero;
+
+    if ( cloud_cmp.damage.player <= 0 ) continue;
+    if ( not Utils::scene_setting<Cmp::SceneSettings::CollisionDetection>( reg() ).enabled ) continue;
+    // drifting over the fumes - no damage
+    if ( Utils::Player::is_flying( reg() ) ) continue;
+
+    for ( auto [pc_entt, player_cmp, player_stats_cmp, player_mort_cmp, player_pos_cmp] :
+          reg().view<Cmp::Player::Character, Cmp::PlayerStats, Cmp::Player::Mortality, Cmp::Position>().each() )
+    {
+      // dont spam death events while the player is already dying or dead
+      if ( player_mort_cmp.state != Cmp::Player::Mortality::State::ALIVE ) continue;
+      if ( not Utils::Hazard::in_fume_cloud( reg(), player_pos_cmp, cloud_entt ) ) continue;
+
+      player_stats_cmp.apply( { Cmp::Stats::Health{ -cloud_cmp.damage.player }, {}, {}, {}, {}, {} } );
+      player_mort_cmp.last_damage_cause = cloud_cmp.damage.player_death;
+      // flash the red vignette, see Sprites::RedVignetteShader
+      reg().emplace_or_replace<Cmp::Player::TookDamage>( pc_entt );
+      SPDLOG_DEBUG( "Applying fume damage {}", cloud_cmp.damage.player );
+
+      m_sound_bank.get_effect( "cough" + std::to_string( m_cough_picker.gen() ) ).play();
+
+      if ( player_stats_cmp.health() <= 0 )
+      {
+        get_systems_event_queue().trigger( Events::PlayerMortalityEvent( cloud_cmp.damage.player_death, Utils::Player::get_position( reg() ) ) );
+      }
+    }
   }
 }
 

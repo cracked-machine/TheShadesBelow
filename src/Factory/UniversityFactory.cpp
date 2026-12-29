@@ -1,12 +1,10 @@
 #include <Components/AbsoluteAlpha.hpp>
 #include <Components/AbsoluteRenderOffset.hpp>
 #include <Components/AnimData.hpp>
-#include <Components/Hazard/GraveDampCell.hpp>
 #include <Components/Obstacle.hpp>
 #include <Components/Position.hpp>
 #include <Components/UUID.hpp>
 #include <Components/University/Apparatus.hpp>
-#include <Components/University/ApparatusDamp.hpp>
 #include <Components/University/ApparatusMultiBlock.hpp>
 #include <Components/University/ApparatusSegment.hpp>
 #include <Components/University/CorridorBlock.hpp>
@@ -171,33 +169,9 @@ entt::entity create_apparatus(
   return root_entt;
 }
 
-entt::entity add_apparatus_damp( entt::registry &reg, entt::entity apparatus, sf::Vector2i cell, sf::Time lifetime )
-{
-  const Cmp::Position pos_cmp( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
-  // spreads no further than the room in any case; the origin only matters to Sys::GraveDampSystem
-  const sf::Vector2f origin = reg.valid( apparatus ) and reg.all_of<Cmp::Position>( apparatus ) ? reg.get<Cmp::Position>( apparatus ).getCenter()
-                                                                                                : pos_cmp.getCenter();
-  const auto damp_entt = reg.create();
-  reg.emplace<Cmp::Position>( damp_entt, pos_cmp );
-  reg.emplace<Cmp::GraveDampCell>( damp_entt, origin, lifetime );
-  reg.emplace<Cmp::University::ApparatusDamp>( damp_entt, apparatus );
-  return damp_entt;
-}
-
-void destroy_apparatus_damp( entt::registry &reg, entt::entity apparatus )
-{
-  std::vector<entt::entity> cells;
-  for ( auto [damp_entt, damp_cmp] : reg.view<Cmp::University::ApparatusDamp>().each() )
-  {
-    if ( damp_cmp.apparatus == apparatus ) cells.push_back( damp_entt );
-  }
-  reg.destroy( cells.begin(), cells.end() );
-}
-
 void destroy_apparatus( entt::registry &reg, entt::entity apparatus, const PathFinding::SpatialHashGridSharedPtr &reserved_sm )
 {
   if ( not reg.valid( apparatus ) ) return;
-  destroy_apparatus_damp( reg, apparatus );
   if ( const auto *apparatus_cmp = reg.try_get<Cmp::University::Apparatus>( apparatus ); apparatus_cmp and reg.valid( apparatus_cmp->overlay ) )
   {
     reg.destroy( apparatus_cmp->overlay );

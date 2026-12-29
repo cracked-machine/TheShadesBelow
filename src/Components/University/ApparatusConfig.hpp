@@ -75,9 +75,9 @@ struct ApparatusConfig
   enum class Effect : std::uint8_t {
     //! @brief Every damage tick a lightning bolt arcs from it to the player and each NPC in the room, damaging them.
     LIGHTNING,
-    //! @brief Grave damp (Cmp::GraveDampCell) spreads out from it to fill the room; every damage tick damages the player
-    //!        and NPCs standing in it.
-    DAMP
+    //! @brief Steam vapour (Cmp::University::SteamVapourCell, see Sys::FumeSystem) spreads out from it to fill the room;
+    //!        every damage tick damages the player and NPCs standing in it.
+    STEAM
   };
 
   //! @brief From the end of the warmup until it goes idle and its lever resets.
@@ -91,9 +91,9 @@ struct ApparatusConfig
     Shake shake;
     //! @brief See Effect.
     Effect effect{ Effect::LIGHTNING };
-    //! @brief Effect::DAMP only: time between the damp's spreading steps. Each step every edge cell of the cloud spreads
+    //! @brief Effect::STEAM only: time between the steam's spreading steps. Each step every edge cell of the cloud spreads
     //!        to each free neighbour in the room with a 1 in 2 chance.
-    sf::Time damp_spread_interval{ sf::seconds( 0.25f ) };
+    sf::Time steam_spread_interval{ sf::seconds( 0.25f ) };
     //! @brief Player health taken per damage tick.
     int player_damage{ 0 };
     //! @brief NPC health (out of 100) taken per damage tick.

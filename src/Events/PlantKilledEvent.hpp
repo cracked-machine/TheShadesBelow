@@ -13,7 +13,7 @@ namespace Game::Events
 //! destroys the NPCs it spawned (e.g. a red campion's adders) and removes it.
 //! - Cause::WEAPON (a player's shovel or arrow): the destroy_action is also applied to the player, with its side
 //!   effects and sfx, and a shovel kill drops one of its forage_action reward items.
-//! - Cause::GRAVE_DAMP (see Sys::GraveDampSystem): the player wasn't involved, so the plant just withers - no stats,
+//! - Cause::GRAVE_DAMP (see Sys::FumeSystem): the player wasn't involved, so the plant just withers - no stats,
 //!   side effects or sfx, and the reward is dropped beside it rather than picked up.
 struct PlantKilledEvent
 {

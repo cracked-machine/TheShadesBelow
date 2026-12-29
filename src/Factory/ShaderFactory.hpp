@@ -30,11 +30,17 @@ void add_water( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel );
 //! @param map_size_pixel
 void add_night_static( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel );
 
-//! @brief Register the GraveDamp fumes overlay shader (see Sprites::GraveDampShader). Its z-order sits above the world
-//! sprites but below add_night_static's, so the night tints the fumes.
+//! @brief Register the GraveDamp fumes overlay shader: a Sprites::FumeShader drawing the Cmp::GraveDampCell fumes mustard
+//! yellow. Its z-order sits above the world sprites but below add_night_static's, so the night tints the fumes.
 //! @param shader_sys
 //! @param map_size_pixel
 void add_grave_damp( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel );
+
+//! @brief Register the steam vapour overlay shader: a Sprites::FumeShader drawing the Cmp::University::SteamVapourCell
+//! fumes white. Same z-order as add_grave_damp's.
+//! @param shader_sys
+//! @param map_size_pixel
+void add_steam_vapour( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel );
 
 //! @brief Register the Flooded crypt's water surface shader (see Sprites::CryptFloodShader). Its z-order sits just
 //! above the floor and below every sprite, so sprites stand in the water. It stays inactive unless the scene has a

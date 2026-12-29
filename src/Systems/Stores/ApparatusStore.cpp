@@ -165,12 +165,12 @@ Config::Activation make_activation( const nlohmann::json &j )
   const auto &effect = j.at( "effect" );
   const auto type = effect.at( "type" ).get<std::string>();
   if ( type == "lightning" ) { activation.effect = Config::Effect::LIGHTNING; }
-  else if ( type == "damp" )
+  else if ( type == "steam" )
   {
-    activation.effect = Config::Effect::DAMP;
-    activation.damp_spread_interval = sf::seconds( make_number( effect, "activation effect", "spread_interval", kPositive ) );
+    activation.effect = Config::Effect::STEAM;
+    activation.steam_spread_interval = sf::seconds( make_number( effect, "activation effect", "spread_interval", kPositive ) );
   }
-  else { throw std::runtime_error( std::format( "unknown activation effect type '{}', expected lightning or damp", type ) ); }
+  else { throw std::runtime_error( std::format( "unknown activation effect type '{}', expected lightning or steam", type ) ); }
   return activation;
 }
 

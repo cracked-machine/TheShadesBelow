@@ -29,7 +29,7 @@ public:
     CADAVER,
     //! @brief Drops a torch item.
     TORCH,
-    //! @brief Releases a cloud of GraveDamp (Cmp::GraveDampCell) around the grave, see Sys::GraveDampSystem.
+    //! @brief Releases a cloud of GraveDamp (Cmp::GraveDampCell) around the grave, see Sys::FumeSystem.
     GRAVE_DAMP,
   };
 

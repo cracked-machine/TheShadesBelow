@@ -31,7 +31,7 @@ class CartOverlaySystem;
 class CorruptionHazardSystem;
 class CryptSystem;
 class FootstepSystem;
-class GraveDampSystem;
+class FumeSystem;
 class GraveSystem;
 class FlyingSystem;
 class GrimoireOverlaySystem;
@@ -117,8 +117,8 @@ public:
     ActionSystem,
     //! @brief Key for FootstepSystem.
     FootstepSystem,
-    //! @brief Key for GraveDampSystem.
-    GraveDampSystem,
+    //! @brief Key for FumeSystem.
+    FumeSystem,
     //! @brief Key for GraveSystem.
     GraveSystem,
     //! @brief Key for FlyingSystem.
@@ -306,7 +306,7 @@ template<> struct Store::SystemTraits<Store::Type::CryptSystem>              { u
 template<> struct Store::SystemTraits<Store::Type::DiffusionLtdAggrSystem>   { using type = ProcGen::DLASystem; };
 template<> struct Store::SystemTraits<Store::Type::DowsingGuideSystem>       { using type = ProcGen::DowsingGuideSystem; };
 template<> struct Store::SystemTraits<Store::Type::FootstepSystem>           { using type = FootstepSystem; };
-template<> struct Store::SystemTraits<Store::Type::GraveDampSystem>          { using type = GraveDampSystem; };
+template<> struct Store::SystemTraits<Store::Type::FumeSystem>               { using type = FumeSystem; };
 template<> struct Store::SystemTraits<Store::Type::GraveSystem>              { using type = GraveSystem; };
 template<> struct Store::SystemTraits<Store::Type::FlyingSystem>             { using type = FlyingSystem; };
 template<> struct Store::SystemTraits<Store::Type::GrimoireOverlaySystem>    { using type = GrimoireOverlaySystem; };

@@ -14,7 +14,7 @@ enum class HazardKind {
   SINKHOLE,
   //! @brief Corruption cells, Cmp::CorruptionCell. Applied once per cell entered.
   CORRUPTION,
-  //! @brief GraveDamp cells, Cmp::GraveDampCell. Applied once per cell entered.
+  //! @brief GraveDamp cells, Cmp::FumeCell marked Cmp::GraveDampCell. Applied once per cell entered.
   GRAVE_DAMP,
 };
 

@@ -44,6 +44,7 @@
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
 #include <Systems/Threats/DrKnoxSystem.hpp>
+#include <Systems/Threats/FumeSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/WatchmanSystem.hpp>
 #include <Systems/UniversityApparatusSystem.hpp>
@@ -97,10 +98,11 @@ void UniversityScene::on_init()
   building_gen.generate( *m_scene_data, objective_cells );
 
   m_sys.find<Sys::Store::Type::WatchmanSystem>().set_university_spawn_positions( *m_scene_data, *m_building_sm );
+  // the steam a running mechanical apparatus fills its room with (Sys::UniversityApparatusSystem)
+  m_sys.find<Sys::Store::Type::FumeSystem>().init( m_world_tile_sm );
 
-  // the grave damp a running mechanical apparatus fills its room with (Sys::UniversityApparatusSystem), as the graveyard
   const auto [_, map_size_px] = m_scene_data->map_size();
-  Factory::Shader::add_grave_damp( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_px );
+  Factory::Shader::add_steam_vapour( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_px );
   // darkness, torchlight and the Watchmen's searchlight cones
   Factory::Shader::add_night_static( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_px );
   // a warming up apparatus's room pulsing, over the darkness
@@ -214,6 +216,8 @@ void UniversityScene::do_update( sf::Time dt )
     // after everyone has moved: the apparatus damage whoever is in their rooms now
     m_sys.find<Sys::Store::Type::UniversityLeverSystem>().update( dt );
     m_sys.find<Sys::Store::Type::UniversityApparatusSystem>().update( dt );
+    // spread and age the apparatus's steam, and advance its damage ticks for the Player/Npc systems
+    m_sys.find<Sys::Store::Type::FumeSystem>().update( dt );
     // walls and closed doors stop particles, e.g. the Watchmen's gunfire
     m_sys.find<Sys::Store::Type::ParticleSystem>().check_collsion( {} );
     m_sys.find<Sys::Store::Type::ParticleSystem>().update( dt );

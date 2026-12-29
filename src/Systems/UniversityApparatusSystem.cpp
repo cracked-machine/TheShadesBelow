@@ -2,7 +2,6 @@
 #include <Components/AbsoluteAlpha.hpp>
 #include <Components/AbsoluteRenderOffset.hpp>
 #include <Components/AnimData.hpp>
-#include <Components/Hazard/GraveDampCell.hpp>
 #include <Components/Health.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Player/Character.hpp>
@@ -14,21 +13,20 @@
 #include <Components/Stats/PlayerStats.hpp>
 #include <Components/University/Apparatus.hpp>
 #include <Components/University/ApparatusConfig.hpp>
-#include <Components/University/ApparatusDamp.hpp>
 #include <Components/University/ApparatusMultiBlock.hpp>
 #include <Components/University/Lever.hpp>
 #include <Components/University/Room.hpp>
+#include <Components/University/SteamVapourCell.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/DestroyNpcEvent.hpp>
 #include <Events/PlayerMortalityEvent.hpp>
+#include <Events/SpawnFumesEvent.hpp>
 #include <Factory/LightningFactory.hpp>
-#include <Factory/UniversityFactory.hpp>
-#include <Shaders/GraveDampShader.hpp>
+#include <Shaders/FumeShader.hpp>
 #include <Sprites/SpriteSheet.hpp>
 #include <Systems/Stores/ApparatusStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/UniversityApparatusSystem.hpp>
-#include <Utils/Cardinal.hpp>
 #include <Utils/Grid.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
@@ -70,14 +68,13 @@ void UniversityApparatusSystem::update( sf::Time dt )
     else
     {
       apparatus_cmp.since_damage += dt;
-      update_active( apparatus_entt, apparatus_cmp, config, dt );
+      update_active( apparatus_entt, apparatus_cmp, config );
     }
 
     if ( apparatus_cmp.state == State::WARMUP ) wanted.insert( config.warmup.sfx );
     if ( apparatus_cmp.state == State::ACTIVE ) wanted.insert( config.activation.sfx );
   }
   play_sounds( wanted );
-  age_damp( dt );
   Factory::Lightning::destroy_expired_strikes( reg() );
 }
 
@@ -99,7 +96,7 @@ void UniversityApparatusSystem::update_warmup(
 }
 
 void UniversityApparatusSystem::update_active(
-    entt::entity apparatus_entt, Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config, sf::Time dt
+    entt::entity apparatus_entt, Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config
 )
 {
   if ( apparatus_cmp.elapsed >= config.activation.duration )
@@ -109,20 +106,12 @@ void UniversityApparatusSystem::update_active(
   }
   shake( apparatus_entt, config, config.activation.shake, apparatus_cmp.elapsed / config.activation.duration );
 
-  if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::DAMP )
-  {
-    apparatus_cmp.since_spread += dt;
-    while ( apparatus_cmp.since_spread >= config.activation.damp_spread_interval )
-    {
-      apparatus_cmp.since_spread -= config.activation.damp_spread_interval;
-      spread_damp( apparatus_entt, apparatus_cmp, config );
-    }
-  }
-
-  if ( apparatus_cmp.since_damage >= config.activation.damage_interval )
+  // steam's damage is dealt by the systems of those standing in it, see Sys::FumeSystem
+  if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::LIGHTNING and
+       apparatus_cmp.since_damage >= config.activation.damage_interval )
   {
     apparatus_cmp.since_damage -= config.activation.damage_interval;
-    damage_room( apparatus_entt, apparatus_cmp, config );
+    strike_room( apparatus_entt, apparatus_cmp, config );
   }
 }
 
@@ -141,18 +130,9 @@ void UniversityApparatusSystem::activate(
   apparatus_cmp.state = Cmp::University::Apparatus::State::ACTIVE;
   apparatus_cmp.elapsed = sf::Time::Zero;
   apparatus_cmp.since_damage = sf::Time::Zero;
-  apparatus_cmp.since_spread = sf::Time::Zero;
   set_render_offset( apparatus_entt, config, {} );
 
-  // the damp starts over the apparatus itself
-  if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::DAMP )
-  {
-    const auto &mb_cmp = reg().get<Cmp::University::ApparatusMultiBlock>( apparatus_entt );
-    for ( const sf::Vector2i cell : Utils::Grid::cells( Utils::Grid::px_to_cells( mb_cmp ) ) )
-    {
-      Factory::University::add_apparatus_damp( reg(), apparatus_entt, cell, damp_lifetime( apparatus_cmp, config ) );
-    }
-  }
+  if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::STEAM ) release_steam( apparatus_entt, apparatus_cmp, config );
 
   if ( config.overlay and not reg().valid( apparatus_cmp.overlay ) )
   {
@@ -174,7 +154,31 @@ void UniversityApparatusSystem::activate(
   }
 
   SPDLOG_INFO( "University {} running", apparatus_cmp.type );
-  damage_room( apparatus_entt, apparatus_cmp, config );
+  if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::LIGHTNING ) strike_room( apparatus_entt, apparatus_cmp, config );
+}
+
+void UniversityApparatusSystem::release_steam(
+    entt::entity apparatus_entt, const Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config
+)
+{
+  const auto *room_cmp = reg().try_get<Cmp::University::Room>( apparatus_cmp.room );
+  if ( not room_cmp ) return;
+  // starts over the apparatus itself and fills the room, thick until the run ends then thinning out
+  get_systems_event_queue().trigger( Events::SpawnFumesEvent<Cmp::University::SteamVapourCell>{
+      .area = reg().get<Cmp::University::ApparatusMultiBlock>( apparatus_entt ),
+      .radius_px = std::nullopt,
+      .bounds = static_cast<const sf::IntRect &>( *room_cmp ),
+      .spread_period = config.activation.steam_spread_interval,
+      .lifetime = config.activation.duration + Sprites::FumeShaderBase::kFadeOut,
+      .damage =
+          Cmp::FumeCloud::Damage{
+              .player = config.activation.player_damage,
+              .npc = config.activation.npc_damage,
+              .plant = 0,
+              .interval = config.activation.damage_interval,
+              .player_death = config.activation.player_death,
+          },
+  } );
 }
 
 void UniversityApparatusSystem::deactivate(
@@ -203,96 +207,16 @@ void UniversityApparatusSystem::deactivate(
   SPDLOG_INFO( "University {} stopped", apparatus_cmp.type );
 }
 
-sf::Time UniversityApparatusSystem::damp_lifetime( const Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config )
-{
-  // thick until the run ends (give or take, so the cloud breaks up unevenly), then thinning out
-  const sf::Time remaining = std::max( config.activation.duration - apparatus_cmp.elapsed, sf::Time::Zero );
-  return remaining + Sprites::GraveDampShader::kFadeOut + sf::seconds( m_damp_jitter.gen() );
-}
-
-void UniversityApparatusSystem::spread_damp(
+void UniversityApparatusSystem::strike_room(
     entt::entity apparatus_entt, const Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config
 )
 {
-  const auto *room_cmp = reg().try_get<Cmp::University::Room>( apparatus_cmp.room );
-  if ( not room_cmp ) return;
-  const auto &room_cells = static_cast<const sf::IntRect &>( *room_cmp );
-
-  // the cells it has reached: it fills the room's interior (over desks and the apparatus) and never leaves it
-  std::vector<bool> reached( static_cast<std::size_t>( room_cells.size.x ) * static_cast<std::size_t>( room_cells.size.y ), false );
-  const auto index = [&]( sf::Vector2i cell ) { return Utils::Grid::cell_index( cell - room_cells.position, room_cells.size.x ); };
-  std::vector<std::pair<entt::entity, sf::Vector2i>> edge;
-  for ( auto [damp_entt, damp_cmp, grave_damp_cmp, pos_cmp] : reg().view<Cmp::University::ApparatusDamp, Cmp::GraveDampCell, Cmp::Position>().each() )
-  {
-    if ( damp_cmp.apparatus != apparatus_entt ) continue;
-    const sf::Vector2i cell = Utils::Grid::px_to_cell( pos_cmp.getCenter() );
-    if ( room_cells.contains( cell ) ) reached.at( index( cell ) ) = true;
-    if ( grave_damp_cmp.active ) edge.emplace_back( damp_entt, cell );
-  }
-
-  // each edge cell takes each free neighbour with a 1 in 2 chance, so the cloud's front billows unevenly
-  std::vector<sf::Vector2i> new_cells;
-  for ( const auto &[damp_entt, cell] : edge )
-  {
-    bool can_still_spread = false;
-    for ( const Utils::Cardinal dir : Utils::Cardinal() )
-    {
-      const sf::Vector2i next = cell + dir.step();
-      if ( not room_cells.contains( next ) or reached.at( index( next ) ) ) continue;
-      can_still_spread = true;
-      if ( m_spread_picker.gen() != 0 ) continue;
-      reached.at( index( next ) ) = true;
-      new_cells.push_back( next );
-    }
-    if ( not can_still_spread ) reg().get<Cmp::GraveDampCell>( damp_entt ).active = false;
-  }
-  for ( const sf::Vector2i cell : new_cells )
-  {
-    Factory::University::add_apparatus_damp( reg(), apparatus_entt, cell, damp_lifetime( apparatus_cmp, config ) );
-  }
-}
-
-void UniversityApparatusSystem::age_damp( sf::Time dt )
-{
-  std::vector<entt::entity> expired;
-  for ( auto [damp_entt, damp_cmp, grave_damp_cmp] : reg().view<Cmp::University::ApparatusDamp, Cmp::GraveDampCell>().each() )
-  {
-    grave_damp_cmp.age += dt;
-    if ( grave_damp_cmp.age >= grave_damp_cmp.lifetime ) expired.push_back( damp_entt );
-  }
-  reg().destroy( expired.begin(), expired.end() );
-}
-
-void UniversityApparatusSystem::damage_room(
-    entt::entity apparatus_entt, const Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config
-)
-{
-  using Effect = Cmp::University::ApparatusConfig::Effect;
   const auto *room_cmp = reg().try_get<Cmp::University::Room>( apparatus_cmp.room );
   if ( not room_cmp ) return;
   const auto &room_cells = static_cast<const sf::IntRect &>( *room_cmp );
   const sf::FloatRect room_px = Utils::Grid::cell_to_px( room_cells );
-
-  // who it hits: anyone in the room for lightning, anyone in its cloud for damp
-  std::vector<bool> damp_cells;
-  if ( config.activation.effect == Effect::DAMP )
-  {
-    damp_cells.assign( static_cast<std::size_t>( room_cells.size.x ) * static_cast<std::size_t>( room_cells.size.y ), false );
-    for ( auto [damp_entt, damp_cmp, pos_cmp] : reg().view<Cmp::University::ApparatusDamp, Cmp::Position>().each() )
-    {
-      const sf::Vector2i cell = Utils::Grid::px_to_cell( pos_cmp.getCenter() );
-      if ( damp_cmp.apparatus != apparatus_entt or not room_cells.contains( cell ) ) continue;
-      damp_cells.at( Utils::Grid::cell_index( cell - room_cells.position, room_cells.size.x ) ) = true;
-    }
-  }
-  const auto damp_at = [&]( sf::Vector2i cell )
-  { return room_cells.contains( cell ) and damp_cells.at( Utils::Grid::cell_index( cell - room_cells.position, room_cells.size.x ) ); };
-  const auto is_hit = [&]( const sf::FloatRect &rect )
-  {
-    if ( not rect.findIntersection( room_px ) ) return false;
-    if ( config.activation.effect != Effect::DAMP ) return true;
-    return std::ranges::any_of( Utils::Grid::cells( Utils::Grid::px_to_cells( rect ) ), damp_at );
-  };
+  // anyone in the room is hit
+  const auto is_hit = [&]( const sf::FloatRect &rect ) { return rect.findIntersection( room_px ).has_value(); };
 
   std::vector<sf::Vector2f> struck;
   if ( const auto player_px = damage_player( is_hit, config ) ) struck.push_back( *player_px );
@@ -317,26 +241,23 @@ void UniversityApparatusSystem::damage_room(
     }
   }
 
-  if ( config.activation.effect == Effect::LIGHTNING )
+  // a bolt to everyone hit; with no one in the room, to a random spot in it
+  if ( struck.empty() )
   {
-    // a bolt to everyone hit; with no one in the room, to a random spot in it
-    if ( struck.empty() )
-    {
-      const sf::Vector2i spot = room_cells.position +
-                                sf::Vector2i{ Cmp::RandomInt( 0, room_cells.size.x - 1 ).gen(), Cmp::RandomInt( 0, room_cells.size.y - 1 ).gen() };
-      struck.push_back( Utils::Grid::cell_centre_px( spot ) );
-    }
-    // bolts are drawn one after another: only as many as fit in a damage interval, or they would pile up. Everyone is
-    // still damaged
-    const sf::Time bolt_time = Factory::Lightning::kStrikeDuration * static_cast<float>( kStrikesPerBolt );
-    const auto max_bolts = std::max<std::size_t>( 1, static_cast<std::size_t>( config.activation.damage_interval / bolt_time ) );
-    const sf::Vector2f origin = reg().get<Cmp::Position>( apparatus_entt ).getCenter();
-    for ( const sf::Vector2f target : struck | std::views::take( max_bolts ) )
-    {
-      Factory::Lightning::create_strike( reg(), origin, target, kStrikesPerBolt );
-    }
-    m_sound_bank.get_effect( "lightning_strike" ).play();
+    const sf::Vector2i spot = room_cells.position +
+                              sf::Vector2i{ Cmp::RandomInt( 0, room_cells.size.x - 1 ).gen(), Cmp::RandomInt( 0, room_cells.size.y - 1 ).gen() };
+    struck.push_back( Utils::Grid::cell_centre_px( spot ) );
   }
+  // bolts are drawn one after another: only as many as fit in a damage interval, or they would pile up. Everyone is
+  // still damaged
+  const sf::Time bolt_time = Factory::Lightning::kStrikeDuration * static_cast<float>( kStrikesPerBolt );
+  const auto max_bolts = std::max<std::size_t>( 1, static_cast<std::size_t>( config.activation.damage_interval / bolt_time ) );
+  const sf::Vector2f origin = reg().get<Cmp::Position>( apparatus_entt ).getCenter();
+  for ( const sf::Vector2f target : struck | std::views::take( max_bolts ) )
+  {
+    Factory::Lightning::create_strike( reg(), origin, target, kStrikesPerBolt );
+  }
+  m_sound_bank.get_effect( "lightning_strike" ).play();
 }
 
 std::optional<sf::Vector2f>
@@ -356,11 +277,7 @@ UniversityApparatusSystem::damage_player( const std::function<bool( const sf::Fl
     player_mort_cmp.last_damage_cause = config.activation.player_death;
     // flash the red vignette, see Sprites::RedVignetteShader
     reg().emplace_or_replace<Cmp::Player::TookDamage>( pc_entt );
-    if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::DAMP )
-    {
-      m_sound_bank.get_effect( "cough" + std::to_string( m_cough_picker.gen() ) ).play();
-    }
-    else { m_sound_bank.get_effect( "damage_player" ).play(); }
+    m_sound_bank.get_effect( "damage_player" ).play();
 
     if ( player_stats_cmp.health() <= 0 )
     {

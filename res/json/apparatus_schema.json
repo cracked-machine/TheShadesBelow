@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "University apparatus objects",
-  "description": "The apparatus placed in the centre of each university electrical/mechanical lab. Pulling the room's lever starts its warmup, then its activation, which damages the player and NPCs in the room with lightning or grave damp. See Sys::UniversityApparatusSystem.",
+  "description": "The apparatus placed in the centre of each university electrical/mechanical lab. Pulling the room's lever starts its warmup, then its activation, which damages the player and NPCs in the room with lightning or steam vapour. See Sys::UniversityApparatusSystem.",
   "type": "object",
   "definitions": {
     "sprite_ref": {
@@ -116,11 +116,11 @@
                 },
                 {
                   "type": "object",
-                  "description": "Grave damp spreads out from it until it fills the room (never leaving it), and thins out once the run ends. Every damage tick hurts the player and NPCs standing in it",
+                  "description": "Steam vapour spreads out from it until it fills the room (never leaving it), and thins out once the run ends. Every damage tick hurts the player and NPCs standing in it",
                   "required": ["type", "spread_interval"],
                   "additionalProperties": false,
                   "properties": {
-                    "type": { "const": "damp" },
+                    "type": { "const": "steam" },
                     "spread_interval": { "type": "number", "exclusiveMinimum": 0, "description": "Seconds between spreading steps: each step every cell at the cloud's edge takes each free neighbour with a 1 in 2 chance" }
                   }
                 }

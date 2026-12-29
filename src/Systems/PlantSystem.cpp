@@ -4,6 +4,7 @@
 #include <Components/DroppedBy.hpp>
 #include <Components/Grave/PlantMultiBlock.hpp>
 #include <Components/Grave/PlantSegment.hpp>
+#include <Components/Hazard/FumeCloud.hpp>
 #include <Components/Health.hpp>
 #include <Components/Inventory/StingDamage.hpp>
 #include <Components/Inventory/WorldItem.hpp>
@@ -17,10 +18,10 @@
 #include <Components/Persistent/PlantWearPerForage.hpp>
 #include <Components/Plant/BurningTimer.hpp>
 #include <Components/Plant/Grass.hpp>
-#include <Components/RectBounds.hpp>
-#include <Components/Ruin/Cobweb.hpp>
 #include <Components/Player/DiggingTimer.hpp>
 #include <Components/Position.hpp>
+#include <Components/RectBounds.hpp>
+#include <Components/Ruin/Cobweb.hpp>
 #include <Components/SelectedPosition.hpp>
 #include <Components/Stats/ActionReward.hpp>
 #include <Components/Stats/BurnAction.hpp>
@@ -34,11 +35,11 @@
 #include <Events/DestroyLootEvent.hpp>
 #include <Events/DestroyNpcEvent.hpp>
 #include <Events/DestroyPlantEvent.hpp>
-#include <Events/PlantKilledEvent.hpp>
-#include <Events/WeaponHitEvent.hpp>
 #include <Events/GrimoireItemUpdateEvent.hpp>
+#include <Events/PlantKilledEvent.hpp>
 #include <Events/PlayerActionEvent.hpp>
 #include <Events/UpdateDmgEvent.hpp>
+#include <Events/WeaponHitEvent.hpp>
 #include <Factory/MultiblockFactory.hpp>
 #include <Factory/ParticleFactory.hpp>
 #include <Factory/PlantFactory.hpp>
@@ -53,6 +54,7 @@
 #include <Systems/Stores/StoreKey.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
+#include <Utils/HazardContact.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
 
@@ -97,6 +99,30 @@ void PlantSystem::update( sf::Time dt )
   Factory::Particle::delete_expired_particle_sprites( reg(), std::string( Cmp::Particle::EmberParticleSprite::kPlantTag ) );
 
   update_burning_plants( dt );
+  check_fume_damage();
+}
+
+void PlantSystem::check_fume_damage()
+{
+  for ( auto [cloud_entt, cloud_cmp] : reg().view<Cmp::FumeCloud>().each() )
+  {
+    if ( cloud_cmp.plant_tick < cloud_cmp.damage.interval ) continue;
+    cloud_cmp.plant_tick = sf::Time::Zero;
+    if ( cloud_cmp.damage.plant <= 0 ) continue;
+
+    // collect first: a killed plant's handlers destroy entities, and may spawn reward items
+    std::vector<entt::entity> plants;
+    for ( auto [plant_entt, plant_mb_cmp, plant_health_cmp] : reg().view<Cmp::PlantMultiBlock, Cmp::Health>().each() )
+    {
+      if ( Utils::Hazard::in_fume_cloud( reg(), plant_mb_cmp, cloud_entt ) ) plants.push_back( plant_entt );
+    }
+    for ( auto plant_entt : plants )
+    {
+      if ( not reg().valid( plant_entt ) ) continue;
+      if ( not Utils::Player::apply_damage( reg(), plant_entt, static_cast<float>( cloud_cmp.damage.plant ) ) ) continue;
+      get_systems_event_queue().trigger( Events::PlantKilledEvent( plant_entt, Sys::ItemKey{}, Events::PlantKilledEvent::Cause::GRAVE_DAMP ) );
+    }
+  }
 }
 
 void PlantSystem::on_player_action( const Events::PlayerActionEvent &event )

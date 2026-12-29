@@ -6,7 +6,7 @@
 namespace Game::Cmp::Persist
 {
 
-//! @brief Seconds between GraveDamp spread ticks. See Sys::GraveDampSystem.
+//! @brief Seconds between GraveDamp spread ticks. See Sys::FumeSystem.
 struct GraveDampSpreadPeriod : public BasePersistent<float>
 {
   //! @brief Construct with an initial value and optional min/max bounds.

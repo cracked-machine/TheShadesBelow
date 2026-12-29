@@ -25,6 +25,7 @@
 #include <Components/Grave/Segment.hpp>
 #include <Components/Hazard/CorruptionCell.hpp>
 #include <Components/Hazard/Field.hpp>
+#include <Components/Hazard/FumeCell.hpp>
 #include <Components/Hazard/GraveDampCell.hpp>
 #include <Components/Hazard/SinkholeCell.hpp>
 #include <Components/Inventory/WorldItem.hpp>
@@ -58,6 +59,7 @@
 #include <Components/Spring/HealingSpringBuildingMultiBlock.hpp>
 #include <Components/Spring/HealingSpringBuildingSegment.hpp>
 #include <Components/Spring/HealingSpringEntrance.hpp>
+#include <Components/University/SteamVapourCell.hpp>
 #include <Components/University/VisibilityMask.hpp>
 #include <Components/Village/VisibilityMask.hpp>
 #include <Components/Wall.hpp>
@@ -87,6 +89,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <iterator>
 #include <set>
 #include <string>
 #include <tracy/Tracy.hpp>
@@ -449,7 +452,10 @@ void DebugOverlaySystem::render_ui_misc_stats()
                  static_cast<unsigned>( reg().view<Cmp::Hazard::CorruptionField>().size() ) );
     ImGui::Text( "Sinkhole - %u (%u fields)", static_cast<unsigned>( reg().view<Cmp::SinkholeCell>().size() ),
                  static_cast<unsigned>( reg().view<Cmp::Hazard::SinkholeField>().size() ) );
-    ImGui::Text( "GraveDamp - %u", static_cast<unsigned>( reg().view<Cmp::GraveDampCell>().size() ) );
+    auto grave_damp_view = reg().view<Cmp::FumeCell, Cmp::GraveDampCell>();
+    ImGui::Text( "GraveDamp - %u", static_cast<unsigned>( std::distance( grave_damp_view.begin(), grave_damp_view.end() ) ) );
+    auto steam_vapour_view = reg().view<Cmp::FumeCell, Cmp::University::SteamVapourCell>();
+    ImGui::Text( "SteamVapour - %u", static_cast<unsigned>( std::distance( steam_vapour_view.begin(), steam_vapour_view.end() ) ) );
     ImGui::Text( "CryptPassageBlocks - %u", static_cast<unsigned>( reg().view<Cmp::Crypt::PassageBlock>().size() ) );
   }
   ImGui::End();

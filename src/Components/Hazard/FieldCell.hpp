@@ -16,10 +16,10 @@ struct FieldCell
   //! fields; inactive hazard fields are inner hazard fields and can be skipped by the spread algorithm.
   bool active{ true };
 
-  //! @brief The field entity (see Cmp::Hazard::Field) this cell belongs to; only that field spreads from it. Null for
-  //! cells without field entities (Cmp::GraveDampCell). If the field entity is destroyed while the cell lives, the
-  //! cell is orphaned: it still harms whoever stands in it but never spreads again (HazardFieldSystem logs a warning).
-  //! The full entity id, version included, is kept, so a recycled id never adopts the orphan.
+  //! @brief The field entity this cell belongs to (Cmp::Hazard::Field, or Cmp::FumeCloud for a Cmp::FumeCell); only that
+  //! field spreads from it. If the field entity is destroyed while the cell lives, the cell is orphaned: it still harms
+  //! whoever stands in it but never spreads again (HazardFieldSystem logs a warning). The full entity id, version
+  //! included, is kept, so a recycled id never adopts the orphan.
   entt::entity field{ entt::null };
 };
 

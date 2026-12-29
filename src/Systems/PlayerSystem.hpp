@@ -3,6 +3,7 @@
 
 #include <Components/Direction.hpp>
 #include <Components/Player/Mortality.hpp>
+#include <Components/Random.hpp>
 #include <PathFinding/SmartPointers.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Utils/Cardinal.hpp>
@@ -155,6 +156,12 @@ private:
   void check_burning_particle_collision( std::string_view tag_suffix, int damage,
                                          Cmp::Player::Mortality::State death_state = Cmp::Player::Mortality::State::IGNITED );
 
+  //! @brief Damage tick for every fume cloud (Cmp::FumeCloud) whose player tick has reached its damage interval: reset
+  //! the tick and, if the player is standing in the cloud, alive, grounded and colliding, take the cloud's player damage,
+  //! flash the red vignette (Cmp::Player::TookDamage) and play a random "coughN" sfx. At zero health they die as the
+  //! cloud's damage says. See Sys::FumeSystem.
+  void check_fume_damage();
+
   //! @brief Attempt to knock the player back one cell, away from the source of the particle that hit them.
   //! Does nothing if every candidate cell is blocked or hazardous.
   //! @param emitter_pos World position the particle was emitted from
@@ -269,6 +276,11 @@ private:
   //! Deliberately separate from Cmp::LastDirection, which tracks facing intent for dig/interact checks
   //! and must keep updating even when the player is blocked - unlike this, which must not.
   Cmp::Direction m_last_committed_axis{ sf::Vector2f{ 1.f, 0.f } };
+
+  //! @brief Number of "coughN" sfx in res/json/audio.json.
+  static constexpr int kCoughSfxCount = 5;
+  //! @brief Picks which of the "cough1".."cough5" sfx plays, see check_fume_damage().
+  Cmp::RandomInt m_cough_picker{ 1, kCoughSfxCount };
 
   const std::string kPlayerFireTag = "graveyard.player.particle.flame";
   bool m_player_is_on_fire = false;

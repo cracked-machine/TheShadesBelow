@@ -6,7 +6,7 @@ namespace Game::Cmp::Persist
 {
 
 //! @brief Health every plant (grass and cobwebs included) loses per 1 second tick while standing in GraveDamp. See
-//! Sys::GraveDampSystem.
+//! Sys::FumeSystem.
 class GraveDampPlantDamage : public BasePersistent<uint8_t>
 {
 public:
