@@ -329,6 +329,8 @@ void GraveSystem::open_grave( entt::entity grave_entity, Cmp::AnimData &grave_an
           .plant = Sys::PersistSystem::get<Cmp::Persist::GraveDampPlantDamage>( reg() ).get_value(),
           .interval = sf::seconds( 1.f ),
           .player_death = Cmp::Player::Mortality::State::SUFFOCATED,
+          .npc_death_anim = std::nullopt,
+          .npc_death_sfx = std::nullopt,
       };
       get_systems_event_queue().trigger( Events::SpawnFumesEvent<Cmp::GraveDampCell>{
           .area = grave_bounds( grave_entity ),

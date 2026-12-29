@@ -1,11 +1,13 @@
 #ifndef SRC_UTILS_UNIVERSITY_HPP__
 #define SRC_UTILS_UNIVERSITY_HPP__
 
+#include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
 #include <entt/entity/fwd.hpp>
 
 // clang-format off
 namespace Game::PathFinding { class SpatialHashGrid; }
+namespace Game::Cmp::University { struct Apparatus; }
 // clang-format on
 
 //! @brief Queries of the university building, through the scene's building grid: a Sys::ProcGen::UniversityBuildingGenerator
@@ -56,6 +58,12 @@ namespace Game::Utils::University
 //!        (Cmp::University::Room, Cmp::University::ObjectiveRoom) that opens onto a corridor. A doorway between two
 //!        rooms is floored as room.
 [[nodiscard]] bool is_corridor_floor( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
+
+//! @brief Whether `rect` overlaps the room (Cmp::University::Room) an apparatus stands in: everyone there is struck by
+//!        its lightning.
+//! @param rect World-space bounds, e.g. the player's or an NPC's position.
+//! @return false if the apparatus has no room.
+[[nodiscard]] bool in_apparatus_room( const entt::registry &reg, const Cmp::University::Apparatus &apparatus, const sf::FloatRect &rect );
 
 } // namespace Game::Utils::University
 

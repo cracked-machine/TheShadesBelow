@@ -243,8 +243,13 @@ private:
   //!   cloud's npc damage from every NPC standing in it.
   //! - GraveDamp (Cmp::GraveDampCell) also damages NPCs once per cell entered, by their "damage_from_hazard"
   //!   "grave_damp" (npc.json).
-  //! NPCs taken to zero health die via Events::DestroyNpcEvent.
+  //! NPCs taken to zero health die via Events::DestroyNpcEvent, with the cloud's npc_death_anim and npc_death_sfx if it has them.
   void check_fume_damage();
+
+  //! @brief For every running lightning apparatus (Cmp::University::Apparatus) whose npc tick has reached its damage
+  //! interval, reset the tick and take its npc damage from every NPC in its room. NPCs taken to zero health die via
+  //! Events::DestroyNpcEvent, playing its npc_death_anim and npc_death_sfx. The bolts are drawn by Sys::UniversityApparatusSystem.
+  void check_apparatus_damage();
 
   //! @brief Find a suitable knockback position for the player
   //! @param npc_direction

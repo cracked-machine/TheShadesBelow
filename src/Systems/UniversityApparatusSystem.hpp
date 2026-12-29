@@ -11,8 +11,6 @@
 #include <SFML/System/Vector2.hpp>
 #include <entt/entity/entity.hpp>
 
-#include <functional>
-#include <optional>
 #include <set>
 #include <string>
 
@@ -30,8 +28,9 @@ namespace Game::Sys
 //!          Sprites::ApparatusPulseShader tints its room. After the warmup duration it is ACTIVE: it shakes as its
 //!          "activation" "shake" says, shows its overlay sprite if it has one, loops its activation sfx, and every
 //!          damage interval (the first at once) damages the player and NPCs. Its "effect" decides how:
-//!          - "lightning": everyone in its room is struck by a bolt from it (Factory::Lightning::create_strike()), an
-//!            NPC taken to zero health dying via Events::DestroyNpcEvent. With no one there, the bolt hits a random
+//!          - "lightning": everyone in its room is struck by a bolt from it (Factory::Lightning::create_strike()). The
+//!            damage itself is dealt by Sys::PlayerSystem / Sys::NpcSystem from the apparatus's player/npc ticks, which
+//!            this system advances, an NPC killed playing the apparatus's npc_death_anim. With no one there, the bolt hits a random
 //!            cell of the room, and a desk on that cell is destroyed, bursting into shards
 //!            (Cmp::Particle::FurnitureExplosionParticleSprite) that hurt the player and NPCs.
 //!          - "steam": it releases steam vapour (Events::SpawnFumesEvent<Cmp::University::SteamVapourCell>) that
@@ -84,19 +83,15 @@ private:
   //!        It damages as the apparatus's "damage" says, see Sys::FumeSystem.
   void release_steam( entt::entity apparatus_entt, const Cmp::University::ApparatusConfig &config );
 
-  //! @brief Lightning damage tick: damage the player and the NPCs in the apparatus's room, with a bolt arcing from the
-  //!        apparatus to each of them, or to a random spot in the room if no one is there (see strike_furniture()).
+  //! @brief Lightning damage tick: a bolt arcs from the apparatus to the player and each NPC in its room it can damage,
+  //!        or to a random spot in the room if no one is there (see strike_furniture()). Their damage is dealt by
+  //!        Sys::PlayerSystem / Sys::NpcSystem, see Cmp::University::Apparatus::player_tick / npc_tick.
   void strike_room( entt::entity apparatus_entt, const Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config );
 
   //! @brief A bolt hit `cell` directly: if a desk stands there, it bursts into shards and is destroyed
   //!        (Factory::University::destroy_desk()).
   //! @param cell The struck cell, in grid cells.
   void strike_furniture( sf::Vector2i cell );
-
-  //! @brief Damage the player, if `is_hit` says their position is hit, with the damage sfx.
-  //! @return The player's centre if they were hit.
-  std::optional<sf::Vector2f>
-  damage_player( const std::function<bool( const sf::FloatRect & )> &is_hit, const Cmp::University::ApparatusConfig &config );
 
   //! @brief Set the apparatus's drawing offset: its sprite sheet's "render_offset" plus `shake`.
   void set_render_offset( entt::entity apparatus_entt, const Cmp::University::ApparatusConfig &config, sf::Vector2f shake );

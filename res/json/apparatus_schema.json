@@ -152,7 +152,7 @@
             "damage": {
               "type": "object",
               "description": "Damage dealt to everyone the effect reaches: once at the start, then every interval",
-              "required": ["player", "npc", "interval", "player_death"],
+              "required": ["player", "npc", "interval", "player_death", "npc_death_anim", "npc_death_sfx"],
               "additionalProperties": false,
               "properties": {
                 "player": { "type": "integer", "minimum": 0, "description": "Player health taken per tick" },
@@ -161,7 +161,13 @@
                 "player_death": {
                   "enum": ["shocked", "squished", "ignited", "skewered", "suffocated"],
                   "description": "How the player dies if a tick kills them"
-                }
+                },
+                "npc_death_anim": {
+                  "type": "string",
+                  "pattern": "^sprite\\.death\\.anim\\.",
+                  "description": "Sprite played where an NPC killed by a tick stood"
+                },
+                "npc_death_sfx": { "type": "string", "description": "audio.json sound played when a tick kills an NPC" }
               }
             }
           }

@@ -89,6 +89,8 @@
 #include <Components/Toxicity/Venom.hpp>
 #include <Components/Toxicity/Vertigo.hpp>
 #include <Components/UUID.hpp>
+#include <Components/University/Apparatus.hpp>
+#include <Components/University/ApparatusConfig.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/CreateLootEvent.hpp>
 #include <Events/DestroyPlantEvent.hpp>
@@ -108,6 +110,7 @@
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PlayerSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
+#include <Systems/Stores/ApparatusStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Threats/AttractorSystem.hpp>
 #include <Utils/Cardinal.hpp>
@@ -117,6 +120,7 @@
 #include <Utils/HazardContact.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Profiling.hpp>
+#include <Utils/University.hpp>
 #include <Utils/Utils.hpp>
 
 #include <SFML/Graphics/Rect.hpp>
@@ -300,6 +304,7 @@ void PlayerSystem::update( sf::Time dt )
         Cmp::Player::Mortality::State::SHOCKED
     ) );
     PROFILED( check_fume_damage() );
+    PROFILED( check_apparatus_damage() );
     PROFILED( update_luck_drift( dt ) );
     PROFILED( check_player_can_push( dt ) );
     PROFILED( check_player_can_pull( dt ) );
@@ -1347,6 +1352,41 @@ void PlayerSystem::check_fume_damage()
       if ( player_stats_cmp.health() <= 0 )
       {
         get_systems_event_queue().trigger( Events::PlayerMortalityEvent( cloud_cmp.damage.player_death, Utils::Player::get_position( reg() ) ) );
+      }
+    }
+  }
+}
+
+void PlayerSystem::check_apparatus_damage()
+{
+  using Apparatus = Cmp::University::Apparatus;
+  for ( auto [apparatus_entt, apparatus_cmp] : reg().view<Apparatus>().each() )
+  {
+    if ( apparatus_cmp.state != Apparatus::State::ACTIVE ) continue;
+    const auto &activation = Sys::ApparatusStore::instance().get( apparatus_cmp.type ).activation;
+    if ( activation.effect != Cmp::University::ApparatusConfig::Effect::LIGHTNING ) continue;
+    if ( apparatus_cmp.player_tick < activation.damage_interval ) continue;
+    apparatus_cmp.player_tick = sf::Time::Zero;
+
+    if ( activation.player_damage <= 0 ) continue;
+    if ( not Utils::scene_setting<Cmp::SceneSettings::CollisionDetection>( reg() ).enabled ) continue;
+
+    for ( auto [pc_entt, player_cmp, player_stats_cmp, player_mort_cmp, player_pos_cmp] :
+          reg().view<Cmp::Player::Character, Cmp::PlayerStats, Cmp::Player::Mortality, Cmp::Position>().each() )
+    {
+      // dont spam death events while the player is already dying or dead
+      if ( player_mort_cmp.state != Cmp::Player::Mortality::State::ALIVE ) continue;
+      if ( not Utils::University::in_apparatus_room( reg(), apparatus_cmp, player_pos_cmp ) ) continue;
+
+      player_stats_cmp.apply( { Cmp::Stats::Health{ -activation.player_damage }, {}, {}, {}, {}, {} } );
+      player_mort_cmp.last_damage_cause = activation.player_death;
+      // flash the red vignette, see Sprites::RedVignetteShader
+      reg().emplace_or_replace<Cmp::Player::TookDamage>( pc_entt );
+      m_sound_bank.get_effect( "damage_player" ).play();
+
+      if ( player_stats_cmp.health() <= 0 )
+      {
+        get_systems_event_queue().trigger( Events::PlayerMortalityEvent( activation.player_death, Utils::Player::get_position( reg() ) ) );
       }
     }
   }

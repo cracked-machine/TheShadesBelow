@@ -1,6 +1,7 @@
 #include <Utils/University.hpp>
 
 #include <Components/Position.hpp>
+#include <Components/University/Apparatus.hpp>
 #include <Components/University/CorridorBlock.hpp>
 #include <Components/University/ObjectiveRoom.hpp>
 #include <Components/University/Room.hpp>
@@ -124,6 +125,13 @@ bool is_corridor_floor( const entt::registry &reg, const PathFinding::SpatialHas
     if ( std::ranges::any_of( room.doorways, onto_corridor ) ) return true;
   }
   return false;
+}
+
+bool in_apparatus_room( const entt::registry &reg, const Cmp::University::Apparatus &apparatus, const sf::FloatRect &rect )
+{
+  const auto *room_cmp = reg.try_get<Cmp::University::Room>( apparatus.room );
+  if ( not room_cmp ) return false;
+  return rect.findIntersection( Grid::cell_to_px( static_cast<const sf::IntRect &>( *room_cmp ) ) ).has_value();
 }
 
 } // namespace Game::Utils::University

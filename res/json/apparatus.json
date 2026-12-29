@@ -8,7 +8,8 @@
       "sfx": { "loop": "tick_hit" },
       "shake": { "start_px": 0.45, "end_px": 1.5 },
       "tint": {
-        "colour": { "r": 200, "g": 20, "b": 20 }, "strength": 0.25, "pulse_hz": 0.6, "trough": 0.0,
+        "colour": { "r": 200, "g": 20, "b": 20 }, 
+        "strength": 0.25, "pulse_hz": 0.6, "trough": 0.0,
         "fade_rate": 4.0, "off_strength": 0.002, "edge_cells": 1.0, "add_weight": 0.5
       }
     },
@@ -17,7 +18,12 @@
       "sfx": { "loop": "burning" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
       "effect": { "type": "lightning" },
-      "damage": { "player": 10, "npc": 20, "interval": 1.0, "player_death": "shocked" }
+      "damage": 
+      { 
+        "player": 10, "npc": 20, "interval": 1.0, "player_death": "shocked", 
+        "npc_death_anim": "sprite.death.anim.bloodsplat", 
+        "npc_death_sfx": "player_blood_splat" 
+      }
     }
   },
   "apparatus.electrical2": {
@@ -29,7 +35,8 @@
       "sfx": { "loop": "tick_hit" },
       "shake": { "start_px": 0.45, "end_px": 1.5 },
       "tint": {
-        "colour": { "r": 200, "g": 20, "b": 20 }, "strength": 0.25, "pulse_hz": 0.6, "trough": 0.0,
+        "colour": { "r": 200, "g": 20, "b": 20 }, 
+        "strength": 0.25, "pulse_hz": 0.6, "trough": 0.0,
         "fade_rate": 4.0, "off_strength": 0.002, "edge_cells": 1.0, "add_weight": 0.5
       }
     },
@@ -38,7 +45,12 @@
       "sfx": { "loop": "burning" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
       "effect": { "type": "lightning" },
-      "damage": { "player": 10, "npc": 20, "interval": 1.0, "player_death": "shocked" }
+      "damage": 
+      { 
+        "player": 10, "npc": 20, "interval": 1.0, "player_death": "shocked", 
+        "npc_death_anim": "sprite.death.anim.bloodsplat", 
+        "npc_death_sfx": "player_blood_splat" 
+      }
     }
   },
   "apparatus.mechanical1": {
@@ -50,7 +62,8 @@
       "sfx": { "loop": "tick_hit" },
       "shake": { "start_px": 0.45, "end_px": 1.5 },
       "tint": {
-        "colour": { "r": 200, "g": 20, "b": 20 }, "strength": 0.25, "pulse_hz": 0.6, "trough": 0.0,
+        "colour": { "r": 200, "g": 20, "b": 20 }, 
+        "strength": 0.25, "pulse_hz": 0.6, "trough": 0.0,
         "fade_rate": 4.0, "off_strength": 0.002, "edge_cells": 1.0, "add_weight": 0.5
       }
     },
@@ -59,7 +72,12 @@
       "sfx": { "loop": "crypt_room_shuffle" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
       "effect": { "type": "steam", "spread_interval": 0.25 },
-      "damage": { "player": 10, "npc": 20, "interval": 1.0, "player_death": "suffocated" }
+      "damage": 
+      { 
+        "player": 10, "npc": 20, "interval": 1.0, "player_death": "suffocated", 
+        "npc_death_anim": "sprite.death.anim.bloodsplat", 
+        "npc_death_sfx": "player_blood_splat"
+      }
     }
   },
   "apparatus.mechanical2": {
@@ -71,7 +89,8 @@
       "sfx": { "loop": "tick_hit" },
       "shake": { "start_px": 0.45, "end_px": 1.5 },
       "tint": {
-        "colour": { "r": 200, "g": 20, "b": 20 }, "strength": 0.25, "pulse_hz": 0.6, "trough": 0.0,
+        "colour": { "r": 200, "g": 20, "b": 20 }, 
+        "strength": 0.25, "pulse_hz": 0.6, "trough": 0.0,
         "fade_rate": 4.0, "off_strength": 0.002, "edge_cells": 1.0, "add_weight": 0.5
       }
     },
@@ -80,7 +99,12 @@
       "sfx": { "loop": "crypt_room_shuffle" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
       "effect": { "type": "steam", "spread_interval": 0.25 },
-      "damage": { "player": 10, "npc": 20, "interval": 1.0, "player_death": "suffocated" }
+      "damage": 
+      { 
+        "player": 10, "npc": 20, "interval": 1.0, "player_death": "suffocated", 
+        "npc_death_anim": "sprite.death.anim.bloodsplat", 
+        "npc_death_sfx": "player_blood_splat" 
+      }
     }
   }
 }

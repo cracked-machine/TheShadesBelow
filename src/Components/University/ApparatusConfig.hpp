@@ -105,6 +105,10 @@ struct ApparatusConfig
     sf::Time damage_interval{ sf::seconds( 1.f ) };
     //! @brief How the player dies if a damage tick kills them.
     Cmp::Player::Mortality::State player_death{ Cmp::Player::Mortality::State::SHOCKED };
+    //! @brief Death animation played where an NPC killed by a damage tick stood.
+    Sys::SpriteKey npc_death_anim{ "sprite.death.anim.bloodsplat" };
+    //! @brief audio.json sound played when a damage tick kills an NPC.
+    std::string npc_death_sfx{ "player_blood_splat" };
   };
 
   //! @brief See Room.

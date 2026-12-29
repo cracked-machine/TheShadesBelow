@@ -44,8 +44,14 @@ struct Apparatus
   State state{ State::IDLE };
   //! @brief Time spent in the current state.
   sf::Time elapsed{ sf::Time::Zero };
-  //! @brief Time since the last damage tick, while running.
+  //! @brief Time since the last damage tick, while running: when the lightning bolts are drawn.
   sf::Time since_damage{ sf::Time::Zero };
+  //! @brief Effect::LIGHTNING only: time since it last damaged the player. Sys::UniversityApparatusSystem advances it
+  //!        while running, Sys::PlayerSystem resets it.
+  sf::Time player_tick{ sf::Time::Zero };
+  //! @brief Effect::LIGHTNING only: time since it last damaged the NPCs. Sys::UniversityApparatusSystem advances it
+  //!        while running, Sys::NpcSystem resets it.
+  sf::Time npc_tick{ sf::Time::Zero };
 };
 
 } // namespace Game::Cmp::University

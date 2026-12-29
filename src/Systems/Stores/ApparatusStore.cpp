@@ -140,6 +140,8 @@ Config::Activation make_activation( const nlohmann::json &j )
       .npc_damage = make_damage( "npc" ),
       .damage_interval = sf::seconds( make_number( damage, "activation damage", "interval", kPositive ) ),
       .player_death = make_death( damage.at( "player_death" ).get<std::string>() ),
+      .npc_death_anim = Sys::SpriteKey( damage.at( "npc_death_anim" ).get<std::string>() ),
+      .npc_death_sfx = damage.at( "npc_death_sfx" ).get<std::string>(),
   };
 
   const auto &effect = j.at( "effect" );

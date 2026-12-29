@@ -162,6 +162,12 @@ private:
   //! cloud's damage says. See Sys::FumeSystem.
   void check_fume_damage();
 
+  //! @brief Damage tick for every running lightning apparatus (Cmp::University::Apparatus) whose player tick has reached
+  //! its damage interval: reset the tick and, if the player is in its room, alive and colliding, take its player damage,
+  //! flash the red vignette (Cmp::Player::TookDamage) and play the "damage_player" sfx. At zero health they die as its
+  //! "player_death" says. The bolts are drawn by Sys::UniversityApparatusSystem.
+  void check_apparatus_damage();
+
   //! @brief Attempt to knock the player back one cell, away from the source of the particle that hit them.
   //! Does nothing if every candidate cell is blocked or hazardous.
   //! @param emitter_pos World position the particle was emitted from

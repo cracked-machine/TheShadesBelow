@@ -7,11 +7,8 @@
 #include <Components/Particle/FurnitureExplosionParticleSprite.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/Mortality.hpp>
-#include <Components/Player/TookDamage.hpp>
 #include <Components/Position.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
-#include <Components/Stats/BaseAction.hpp>
-#include <Components/Stats/PlayerStats.hpp>
 #include <Components/UUID.hpp>
 #include <Components/University/Apparatus.hpp>
 #include <Components/University/ApparatusConfig.hpp>
@@ -21,8 +18,6 @@
 #include <Components/University/Room.hpp>
 #include <Components/University/SteamVapourCell.hpp>
 #include <Components/ZOrderValue.hpp>
-#include <Events/DestroyNpcEvent.hpp>
-#include <Events/PlayerMortalityEvent.hpp>
 #include <Events/SpawnFumesEvent.hpp>
 #include <Factory/LightningFactory.hpp>
 #include <Factory/ParticleFactory.hpp>
@@ -35,7 +30,7 @@
 #include <Systems/UniversityApparatusSystem.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
-#include <Utils/Player.hpp>
+#include <Utils/University.hpp>
 #include <Utils/Utils.hpp>
 
 #include <entt/entity/registry.hpp>
@@ -86,6 +81,12 @@ void UniversityApparatusSystem::update( sf::Time dt )
     else
     {
       apparatus_cmp.since_damage += dt;
+      // lightning's damage is dealt by Sys::PlayerSystem / Sys::NpcSystem once these reach the damage interval
+      if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::LIGHTNING )
+      {
+        apparatus_cmp.player_tick += dt;
+        apparatus_cmp.npc_tick += dt;
+      }
       update_active( apparatus_entt, apparatus_cmp, config );
     }
 
@@ -125,7 +126,7 @@ void UniversityApparatusSystem::update_active(
   }
   shake( apparatus_entt, config, config.activation.shake, apparatus_cmp.elapsed / config.activation.duration );
 
-  // steam's damage is dealt by the systems of those standing in it, see Sys::FumeSystem
+  // the damage of both is dealt by Sys::PlayerSystem / Sys::NpcSystem: steam's from its cloud, see Sys::FumeSystem
   if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::LIGHTNING and
        apparatus_cmp.since_damage >= config.activation.damage_interval )
   {
@@ -149,6 +150,9 @@ void UniversityApparatusSystem::activate(
   apparatus_cmp.state = Cmp::University::Apparatus::State::ACTIVE;
   apparatus_cmp.elapsed = sf::Time::Zero;
   apparatus_cmp.since_damage = sf::Time::Zero;
+  // so the first damage lands at once
+  apparatus_cmp.player_tick = config.activation.damage_interval;
+  apparatus_cmp.npc_tick = config.activation.damage_interval;
   set_render_offset( apparatus_entt, config, {} );
 
   if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::STEAM ) release_steam( apparatus_entt, config );
@@ -193,6 +197,8 @@ void UniversityApparatusSystem::release_steam( entt::entity apparatus_entt, cons
               .plant = 0,
               .interval = config.activation.damage_interval,
               .player_death = config.activation.player_death,
+              .npc_death_anim = config.activation.npc_death_anim,
+              .npc_death_sfx = config.activation.npc_death_sfx,
           },
   } );
 }
@@ -230,30 +236,27 @@ void UniversityApparatusSystem::strike_room(
   const auto *room_cmp = reg().try_get<Cmp::University::Room>( apparatus_cmp.room );
   if ( not room_cmp ) return;
   const auto &room_cells = static_cast<const sf::IntRect &>( *room_cmp );
-  const sf::FloatRect room_px = Utils::Grid::cell_to_px( room_cells );
-  // anyone in the room is hit
-  const auto is_hit = [&]( const sf::FloatRect &rect ) { return rect.findIntersection( room_px ).has_value(); };
+  // anyone in the room is hit: only the bolts are drawn here, the damage is dealt by Sys::PlayerSystem / Sys::NpcSystem
+  const auto is_hit = [&]( const sf::FloatRect &rect ) { return Utils::University::in_apparatus_room( reg(), apparatus_cmp, rect ); };
 
   std::vector<sf::Vector2f> struck;
-  if ( const auto player_px = damage_player( is_hit, config ) ) struck.push_back( *player_px );
+  if ( config.activation.player_damage > 0 and Utils::scene_setting<Cmp::SceneSettings::CollisionDetection>( reg() ).enabled )
+  {
+    for ( auto [pc_entt, player_cmp, player_mort_cmp, player_pos_cmp] :
+          reg().view<Cmp::Player::Character, Cmp::Player::Mortality, Cmp::Position>().each() )
+    {
+      if ( player_mort_cmp.state == Cmp::Player::Mortality::State::ALIVE and is_hit( player_pos_cmp ) )
+      {
+        struck.push_back( player_pos_cmp.getCenter() );
+      }
+    }
+  }
 
   if ( config.activation.npc_damage > 0 )
   {
-    // collect first: a killed NPC's handlers destroy entities
-    std::vector<std::pair<entt::entity, sf::Vector2f>> npcs;
     for ( auto [npc_entt, npc_cmp, npc_pos_cmp, npc_health_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Position, Cmp::Health>().each() )
     {
-      if ( is_hit( npc_pos_cmp ) ) npcs.emplace_back( npc_entt, npc_pos_cmp.getCenter() );
-    }
-    for ( const auto &[npc_entt, npc_px] : npcs )
-    {
-      if ( not reg().valid( npc_entt ) ) continue;
-      struck.push_back( npc_px );
-      if ( Utils::Player::apply_damage( reg(), npc_entt, static_cast<float>( config.activation.npc_damage ) ) )
-      {
-        get_systems_event_queue().trigger( Events::DestroyNpcEvent( npc_entt ) );
-        SPDLOG_INFO( "NPC {} killed by {}", static_cast<int>( npc_entt ), apparatus_cmp.type );
-      }
+      if ( is_hit( npc_pos_cmp ) ) struck.push_back( npc_pos_cmp.getCenter() );
     }
   }
 
@@ -311,34 +314,6 @@ void UniversityApparatusSystem::strike_furniture( sf::Vector2i cell )
 
   Factory::University::destroy_desk( reg(), desk_entt, reserved_sm, m_npc_navmesh.lock() );
   SPDLOG_INFO( "University desk {} destroyed by lightning", static_cast<int>( desk_entt ) );
-}
-
-std::optional<sf::Vector2f>
-UniversityApparatusSystem::damage_player( const std::function<bool( const sf::FloatRect & )> &is_hit, const Cmp::University::ApparatusConfig &config )
-{
-  if ( config.activation.player_damage <= 0 ) return std::nullopt;
-  if ( not Utils::scene_setting<Cmp::SceneSettings::CollisionDetection>( reg() ).enabled ) return std::nullopt;
-
-  for ( auto [pc_entt, player_cmp, player_stats_cmp, player_mort_cmp, player_pos_cmp] :
-        reg().view<Cmp::Player::Character, Cmp::PlayerStats, Cmp::Player::Mortality, Cmp::Position>().each() )
-  {
-    // dont spam death events while the player is already dying or dead
-    if ( player_mort_cmp.state != Cmp::Player::Mortality::State::ALIVE ) continue;
-    if ( not is_hit( player_pos_cmp ) ) continue;
-
-    player_stats_cmp.apply( { Cmp::Stats::Health{ -config.activation.player_damage }, {}, {}, {}, {}, {} } );
-    player_mort_cmp.last_damage_cause = config.activation.player_death;
-    // flash the red vignette, see Sprites::RedVignetteShader
-    reg().emplace_or_replace<Cmp::Player::TookDamage>( pc_entt );
-    m_sound_bank.get_effect( "damage_player" ).play();
-
-    if ( player_stats_cmp.health() <= 0 )
-    {
-      get_systems_event_queue().trigger( Events::PlayerMortalityEvent( config.activation.player_death, Utils::Player::get_position( reg() ) ) );
-    }
-    return player_pos_cmp.getCenter();
-  }
-  return std::nullopt;
 }
 
 void UniversityApparatusSystem::set_render_offset( entt::entity apparatus_entt, const Cmp::University::ApparatusConfig &config, sf::Vector2f shake )

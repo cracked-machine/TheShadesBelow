@@ -2,12 +2,14 @@
 #define SRC_COMPONENTS_HAZARD_FUMECLOUD_HPP__
 
 #include <Components/Player/Mortality.hpp>
+#include <Systems/Stores/StoreKey.hpp>
 
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Time.hpp>
 #include <SFML/System/Vector2.hpp>
 
 #include <optional>
+#include <string>
 
 namespace Game::Cmp
 {
@@ -29,6 +31,10 @@ struct FumeCloud
     sf::Time interval{ sf::seconds( 1.f ) };
     //! @brief How the player dies if it kills them.
     Player::Mortality::State player_death{ Player::Mortality::State::SUFFOCATED };
+    //! @brief Death animation played where an NPC it kills stood, or std::nullopt for none.
+    std::optional<Sys::SpriteKey> npc_death_anim{ std::nullopt };
+    //! @brief audio.json sound played when it kills an NPC, or std::nullopt for none.
+    std::optional<std::string> npc_death_sfx{ std::nullopt };
   };
 
   //! @brief Where it was released, in world pixels.
