@@ -9,18 +9,19 @@
 #include <Components/Crypt/FloodMap.hpp>
 #include <Components/Crypt/Lever.hpp>
 #include <Components/Crypt/ObjectiveMultiBlock.hpp>
-#include <Components/Crypt/RottenWall.hpp>
-#include <Components/Crypt/Whirlpool.hpp>
 #include <Components/Crypt/PassageBlock.hpp>
 #include <Components/Crypt/RoomClosed.hpp>
 #include <Components/Crypt/RoomEnd.hpp>
 #include <Components/Crypt/RoomOpen.hpp>
 #include <Components/Crypt/RoomStart.hpp>
+#include <Components/Crypt/RottenWall.hpp>
+#include <Components/Crypt/Whirlpool.hpp>
 #include <Components/Direction.hpp>
 #include <Components/FootStepAlpha.hpp>
 #include <Components/FootStepTimer.hpp>
 #include <Components/Grave/CurseTablet.hpp>
 #include <Components/Grave/PlantMultiBlock.hpp>
+#include <Components/Grave/TripWire.hpp>
 #include <Components/Health.hpp>
 #include <Components/Inventory/DowsingTarget.hpp>
 #include <Components/Inventory/FlashUIExtraLife.hpp>
@@ -54,6 +55,9 @@
 #include <Components/Ruin/ObjectiveType.hpp>
 #include <Components/Stats/PlayerStats.hpp>
 #include <Components/UUID.hpp>
+#include <Components/University/CorridorBlock.hpp>
+#include <Components/University/Lever.hpp>
+#include <Components/University/LeverPath.hpp>
 #include <Components/WorldTile.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
@@ -68,7 +72,10 @@ namespace Game::Scene
 namespace
 {
 //! @brief Player components that are scene-local caches and must never be copied/transferred between scenes
-bool is_player_deny_listed( entt::id_type type_hash ) { return type_hash == entt::type_hash<Cmp::Player::ArrowCompass>::value(); }
+bool is_player_deny_listed( entt::id_type type_hash )
+{
+  return type_hash == entt::type_hash<Cmp::Player::ArrowCompass>::value();
+}
 } // namespace
 
 //! @brief Creates a deep copy of selected entities from a scene's ECS registry into a new standalone registry. The function supports different copy
@@ -143,10 +150,31 @@ RegistryTransfer::RegCopy RegistryTransfer::copy_reg( IScene &scene, Scene::RegC
       if ( source_registry.any_of<Cmp::Player::Character>( entity ) ) { continue; }
 
       // Skip transfer on deny list components
-      if ( source_registry.any_of<Cmp::Obstacle, Cmp::Armable, Cmp::WorldTile, Cmp::Npc::NoPathFinding, Cmp::FootStepTimer, Cmp::FootStepAlpha,
-                                  Cmp::Crypt::RoomOpen, Cmp::Crypt::RoomClosed, Cmp::Crypt::RoomStart, Cmp::Crypt::RoomEnd, Cmp::Crypt::PassageBlock,
-                                  Cmp::Crypt::Lever, Cmp::Crypt::ObjectiveMultiBlock, Cmp::Crypt::DarkTorch, Cmp::Crypt::FloodMap, Cmp::Crypt::RottenWall, Cmp::Crypt::Whirlpool, Cmp::Player::ArrowCompass, Cmp::PlantMultiBlock, Cmp::Health,
-                                  Cmp::Plant::Grass>( entity ) )
+      if ( source_registry.any_of<
+               Cmp::Obstacle,
+               Cmp::Armable,
+               Cmp::WorldTile,
+               Cmp::Npc::NoPathFinding,
+               Cmp::FootStepTimer,
+               Cmp::FootStepAlpha,
+               Cmp::Crypt::RoomOpen,
+               Cmp::Crypt::RoomClosed,
+               Cmp::Crypt::RoomStart,
+               Cmp::Crypt::RoomEnd,
+               Cmp::Crypt::PassageBlock,
+               Cmp::Crypt::Lever,
+               Cmp::Crypt::ObjectiveMultiBlock,
+               Cmp::Crypt::DarkTorch,
+               Cmp::Crypt::FloodMap,
+               Cmp::Crypt::RottenWall,
+               Cmp::Crypt::Whirlpool,
+               Cmp::Player::ArrowCompass,
+               Cmp::PlantMultiBlock,
+               Cmp::Health,
+               Cmp::Plant::Grass,
+               Cmp::University::CorridorBlock,
+               Cmp::University::LeverPath,
+               Cmp::Grave::TripWire>( entity ) )
       {
         skipped_cmp++;
         continue;

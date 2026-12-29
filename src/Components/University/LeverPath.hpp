@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
 namespace Game::Cmp::University
 {
@@ -34,6 +35,30 @@ struct LeverPath
     //! @brief Rooms with a chest.
     ADMIN
   };
+
+  //! @brief A group's name, for the log.
+  [[nodiscard]] static constexpr std::string_view group_name( Group group )
+  {
+    switch ( group )
+    {
+      case Group::PIPES:
+        return "pipes";
+      case Group::WIRES:
+        return "wires";
+      case Group::ADMIN:
+        return "admin";
+    }
+    return "unknown";
+  }
+
+  //! @brief Z-order step between the groups, so where lines of different groups cross one is drawn cleanly over the other.
+  static constexpr float kGroupZStep{ 0.01f };
+
+  //! @brief The z-order of a line of `group`: kZOrder, or kActiveZOrder once selected or open, offset per group.
+  [[nodiscard]] static constexpr float z_order( Group group, bool active )
+  {
+    return ( active ? kActiveZOrder : kZOrder ) + ( kGroupZStep * static_cast<float>( group ) );
+  }
 
   //! @brief What the player has done with the lever or chest this line leads to. A main path has the state of the
   //!        selected branch of its group.

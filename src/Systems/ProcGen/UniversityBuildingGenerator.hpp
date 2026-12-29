@@ -48,7 +48,8 @@ namespace Game::Sys::ProcGen
 //!             (Cmp::University::ElectricalLab, Cmp::University::MechanicalLab and Cmp::University::AdminOffice taking
 //!             turns, interior area within [Cmp::Persist::UniversityRoomMinArea, Cmp::Persist::UniversityRoomMaxArea]),
 //!             else a small Cmp::University::UtilityRoom up to Cmp::Persist::UniversityUtilityRoomMaxCount. A room is only
-//!             made where its walls touch a corridor or an earlier room, so every room can be reached. Once both counts are
+//!             made where its walls touch a corridor or an earlier room, so every room can be reached; a main room only
+//!             where a wall touches a corridor, so its lever or chest line can reach it. Once both counts are
 //!             reached, the space left over is walled in (FILL).
 //!          4. Doors. On every room side, the centre of the longest stretch of wall facing a corridor (else an earlier
 //!             room, else a later one) becomes a doorway with a door (Cmp::University::RoomDoor, see
@@ -66,8 +67,11 @@ namespace Game::Sys::ProcGen
 //!             apparatus) or "sprite.university.chest" (Cmp::University::Chest: admin offices), with a line from the
 //!             central door (Cmp::University::LeverPath, see UniversityLeverRouter): the wires group leads to the
 //!             electrical labs, the pipes group to the mechanical labs and the admin group to the admin offices. The
-//!             lines keep to the corridors, entering only the room they lead to. A lever is kept a free cell away from
-//!             its apparatus, and its line clear of it. An apparatus whose room gets no lever is removed again.
+//!             lines keep to the main corridors, entering only the room they lead to; a room without a door onto them is
+//!             reached through room links and utility rooms, never another main room. Lines of one group form a tree and never
+//!             cross; a line may cross another group's straight across. A lever is kept a free cell away from its
+//!             apparatus, and its line clear of it. An apparatus whose room gets no lever is removed again. The lines
+//!             placed per group are logged against Cmp::Persist::UniversityMainRoomMaxCount.
 //!          7. Desks. Blocking "sprite.university.furniture.desk" desks (Cmp::University::Desk) line the north, east and
 //!             west edges of the main rooms, Cmp::Persist::UniversityDeskChance percent of the free edge cells. Each has
 //!             "sprite.university.decoration.books" or "sprite.university.decoration.glassware" on it
@@ -272,11 +276,13 @@ private:
   std::size_t remove_unlevered_apparatus();
 
   //! @brief Per lever path group: one random cell per main room of that type that a lever or chest could go in, in random
-  //!        order. Each is reachable from the spawn area, not under a wall cap, and has only its own room's floor around
-  //!        it, so a blocked cell there never blocks a doorway or splits the room. In a room with an apparatus it is a
-  //!        free cell away from it (else just clear of it), and its spur doesn't cross it. Marks a spur to each in `floor`: from
-  //!        the room's door onto a corridor nearest it, straight in, then across. Drops those the lines can't reach from
-  //!        the central door over `floor`.
+  //!        order. Each is reachable from the spawn area and not under a wall cap. Best is a cell with only its own room's
+  //!        floor around it, so it never blocks a doorway or splits the room; else one against a wall, but not just inside
+  //!        a doorway. In a room with an apparatus it is a free cell away from it (else just clear of it), and its spur
+  //!        doesn't cross it. Marks a spur to each in `floor`: from the room's door onto the main corridors (those reached
+  //!        from the central door) nearest it, straight in, then across; for a room with no such door, the shortest way
+  //!        out to them through room links, doors and utility rooms, never another main room. Drops those the lines can't
+  //!        reach from the central door over `floor`.
   //! @param floor The router's floor: the corridors and the doors onto them.
   [[nodiscard]] UniversityLeverRouter::Candidates lever_candidates( std::vector<bool> &floor, const sf::IntRect &central_door );
 

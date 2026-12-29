@@ -7,7 +7,10 @@
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
+#include <deque>
 #include <vector>
 
 //! @brief Conversions between grid cells and world pixels (one cell is Constants::kGridSizePxF).
@@ -90,6 +93,56 @@ std::vector<sf::Vector2i> flood_fill( sf::Vector2i seed, sf::Vector2i size, std:
     }
   }
   return component;
+}
+
+//! @brief 4-connected breadth-first search from `start` to the nearest in-bounds cell `is_goal` accepts, stepping only
+//!        onto cells `accept` lets through (the goal cell included). Between equally short ways it keeps going straight.
+//! @param size Map size in grid cells.
+//! @return The path, `start` first and the goal last; empty if no goal can be reached.
+template <typename Accept, typename Goal>
+std::vector<sf::Vector2i> shortest_path( sf::Vector2i start, sf::Vector2i size, Accept accept, Goal is_goal )
+{
+  if ( not in_bounds( start, size ) ) return {};
+  auto index = [&]( sf::Vector2i cell ) { return cell_index( cell, size.x ); };
+  constexpr std::size_t kNone = static_cast<std::size_t>( -1 );
+  std::vector<std::size_t> parent( static_cast<std::size_t>( size.x ) * static_cast<std::size_t>( size.y ), kNone );
+  std::vector<sf::Vector2i> heading( parent.size() );
+  parent.at( index( start ) ) = index( start );
+  std::deque<sf::Vector2i> frontier{ start };
+  while ( not frontier.empty() )
+  {
+    const sf::Vector2i cell = frontier.front();
+    frontier.pop_front();
+    if ( is_goal( cell ) )
+    {
+      std::vector<sf::Vector2i> path{ cell };
+      for ( std::size_t idx = index( cell ); idx != index( start ); idx = parent.at( idx ) )
+      {
+        const std::size_t prev = parent.at( idx );
+        path.emplace_back( static_cast<int>( prev % static_cast<std::size_t>( size.x ) ), static_cast<int>( prev / static_cast<std::size_t>( size.x ) ) );
+      }
+      std::ranges::reverse( path );
+      return path;
+    }
+    // the way it came in first, so a tie keeps the path straight
+    std::array<sf::Vector2i, 4> steps{};
+    std::size_t count = 0;
+    const sf::Vector2i in = heading.at( index( cell ) );
+    if ( in != sf::Vector2i{} ) steps.at( count++ ) = in;
+    for ( const Utils::Cardinal dir : Utils::Cardinal() )
+    {
+      if ( dir.step() != in ) steps.at( count++ ) = dir.step();
+    }
+    for ( std::size_t i = 0; i < count; ++i )
+    {
+      const sf::Vector2i next = cell + steps.at( i );
+      if ( not in_bounds( next, size ) or parent.at( index( next ) ) != kNone or not accept( next ) ) continue;
+      parent.at( index( next ) ) = index( cell );
+      heading.at( index( next ) ) = steps.at( i );
+      frontier.push_back( next );
+    }
+  }
+  return {};
 }
 
 } // namespace Game::Utils::Grid

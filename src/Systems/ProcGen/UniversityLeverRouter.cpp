@@ -9,6 +9,7 @@
 #include <limits>
 #include <queue>
 #include <ranges>
+#include <string_view>
 #include <utility>
 
 namespace Game::Sys::ProcGen
@@ -41,6 +42,40 @@ std::vector<sf::Vector2f> UniversityLeverRouter::Line::points() const
   return result;
 }
 
+/* static */ std::string_view UniversityLeverRouter::describe( FailReason reason )
+{
+  switch ( reason )
+  {
+    case FailReason::NO_MAIN_PATH:
+      return "its group has no main path";
+    case FailReason::LINE_OVER_TARGET:
+      return "a line already runs over its cell";
+    case FailReason::NO_FREE_JOIN_LANE:
+      return "the only lanes of its group's tree in reach are kept free of branches (near the door or beside a junction)";
+    case FailReason::CROSSED_LANES:
+      return "the other groups' lanes in the way are already crossed by another branch";
+    case FailReason::ENDS_OR_JUNCTIONS:
+      return "other groups' lines are in the way at their ends or junctions";
+    case FailReason::CROSSED_ENDS_OR_JUNCTIONS:
+      return "other groups' lines are in the way at their ends, junctions and already crossed lanes";
+    case FailReason::ALONG_OTHER_LINES:
+      return "it would have to run along another group's line";
+    case FailReason::OWN_GROUP_IN_WAY:
+      return "its own group's lines cut it off";
+    case FailReason::BOTH_IN_WAY:
+      return "both its own and other groups' lines are in the way";
+    case FailReason::NO_JOINABLE_LANE:
+      return "no free lane of its group's tree can be reached over the floor";
+  }
+  return "unknown";
+}
+
+/* static */ UniversityLeverRouter::Axis UniversityLeverRouter::axis_through( sf::Vector2i before, sf::Vector2i lane, sf::Vector2i after )
+{
+  if ( lane - before != after - lane ) return Axis::CORNER;
+  return before.y == lane.y ? Axis::HORIZONTAL : Axis::VERTICAL;
+}
+
 UniversityLeverRouter::UniversityLeverRouter( Map map )
     : m_map( std::move( map ) )
 {
@@ -69,9 +104,21 @@ std::vector<UniversityLeverRouter::Group> UniversityLeverRouter::route( const Ca
     }
   }
 
+  m_failures.clear();
+  m_stats = Stats{};
   m_routes.clear();
   add_main_paths( candidates );
-  if ( m_routes.empty() ) return {};
+  if ( m_routes.empty() )
+  {
+    for ( std::size_t group = 0; group < candidates.size(); ++group )
+    {
+      for ( const sf::Vector2i cell : candidates.at( group ) )
+      {
+        m_failures.push_back( Failure{ .group = group, .target = cell, .reason = FailReason::NO_MAIN_PATH, } );
+      }
+    }
+    return {};
+  }
 
   // from here on the main paths stay where they are
   m_group.assign( m_used.size(), kNone );
@@ -97,7 +144,7 @@ std::vector<UniversityLeverRouter::Group> UniversityLeverRouter::route( const Ca
   for ( std::size_t index = 0; index < m_targets.size(); ++index )
   {
     if ( m_targets.at( index ).empty() ) continue;
-    Group group = split( m_targets.at( index ) );
+    Group group = split( m_targets.at( index ), static_cast<int>( index ) );
     group.index = index;
     groups.push_back( std::move( group ) );
   }
@@ -218,7 +265,14 @@ void UniversityLeverRouter::add_branches( const Candidates &candidates )
   std::array<std::deque<sf::Vector2i>, kMaxGroups> queues;
   for ( std::size_t group = 0; group < m_targets.size(); ++group )
   {
-    if ( m_targets.at( group ).empty() ) continue;
+    if ( m_targets.at( group ).empty() )
+    {
+      for ( const sf::Vector2i cell : candidates.at( group ) )
+      {
+        m_failures.push_back( Failure{ .group = group, .target = cell, .reason = FailReason::NO_MAIN_PATH, } );
+      }
+      continue;
+    }
     const sf::Vector2i centre = m_targets.at( group ).front();
     std::vector<sf::Vector2i> cells = candidates.at( group );
     std::ranges::stable_sort( cells, {}, [&]( sf::Vector2i cell ) { return distance( cell, centre ); } );
@@ -226,6 +280,7 @@ void UniversityLeverRouter::add_branches( const Candidates &candidates )
   }
 
   // the groups take turns, until none can reach another target
+  std::vector<std::pair<std::size_t, sf::Vector2i>> unreached;
   bool any_added = true;
   while ( any_added )
   {
@@ -238,10 +293,36 @@ void UniversityLeverRouter::add_branches( const Candidates &candidates )
       {
         const sf::Vector2i cell = queue.front();
         queue.pop_front();
-        added = not m_is_target.at( cell_index( cell ) ) and add_branch( cell, static_cast<int>( group ) );
+        if ( m_is_target.at( cell_index( cell ) ) ) continue;
+        added = add_branch( cell, static_cast<int>( group ), Relax{} );
+        if ( not added ) unreached.emplace_back( group, cell );
       }
       any_added = any_added or added;
     }
+  }
+
+  // last resort: those left, also crossing other groups' lines at their corners, until none more fit
+  const Relax corners{ .corners = true, };
+  bool rescued_any = true;
+  while ( rescued_any )
+  {
+    rescued_any = false;
+    for ( auto it = unreached.begin(); it != unreached.end(); )
+    {
+      const auto [group, cell] = *it;
+      if ( add_branch( cell, static_cast<int>( group ), corners ) )
+      {
+        ++m_stats.rescued.at( group );
+        it = unreached.erase( it );
+        rescued_any = true;
+      }
+      else { ++it; }
+    }
+  }
+  // the lines only get more in the way, so this is why the rest were never reached
+  for ( const auto &[group, cell] : unreached )
+  {
+    m_failures.push_back( Failure{ .group = group, .target = cell, .reason = why_unreachable( cell, static_cast<int>( group ) ), } );
   }
 }
 
@@ -413,9 +494,9 @@ void UniversityLeverRouter::straighten( Route &route )
   sync_links();
 }
 
-bool UniversityLeverRouter::add_branch( sf::Vector2i target, int group )
+std::vector<int> UniversityLeverRouter::find_branch( sf::Vector2i target, int group, const Relax &relax ) const
 {
-  // Dijkstra over (lane, heading) states, from the target's lanes to the nearest lane of the main path it may join
+  // Dijkstra over (lane, heading) states, from the target's lanes to the nearest lane of its group's tree it may join
   constexpr int kHeadings = static_cast<int>( kSteps.size() );
   std::vector<int> dist( m_used.size() * kSteps.size(), std::numeric_limits<int>::max() );
   std::vector<int> parent( dist.size(), kNone );
@@ -425,7 +506,7 @@ bool UniversityLeverRouter::add_branch( sf::Vector2i target, int group )
   {
     const int node = node_at( ( target * 2 ) + offset );
     // a line already runs under it
-    if ( m_used.at( static_cast<std::size_t>( node ) ) ) return false;
+    if ( m_used.at( static_cast<std::size_t>( node ) ) ) return {};
     for ( int heading = 0; heading < kHeadings; ++heading )
     {
       const int state = ( node * kHeadings ) + heading;
@@ -436,7 +517,17 @@ bool UniversityLeverRouter::add_branch( sf::Vector2i target, int group )
   auto can_join = [&]( int node )
   {
     const auto idx = static_cast<std::size_t>( node );
-    return m_joinable.at( idx ) and m_group.at( idx ) == group;
+    return m_used.at( idx ) and m_group.at( idx ) == group and ( m_joinable.at( idx ) or relax.join_any );
+  };
+  // another group's line, where it runs straight across the way the branch is heading (or turns, in the last-resort pass)
+  // and no other branch crosses it yet
+  auto can_cross = [&]( int node, int heading )
+  {
+    const auto idx = static_cast<std::size_t>( node );
+    if ( m_group.at( idx ) == group or ( m_crossed.at( idx ) and not relax.recross ) ) return false;
+    const Axis across = kSteps.at( static_cast<std::size_t>( heading ) ).x != 0 ? Axis::VERTICAL : Axis::HORIZONTAL;
+    const Axis axis = m_axis.at( idx );
+    return axis == across or ( relax.corners and axis == Axis::CORNER ) or ( relax.ends and axis == Axis::NONE );
   };
   auto is_beside_line = [&]( int node )
   {
@@ -456,19 +547,35 @@ bool UniversityLeverRouter::add_branch( sf::Vector2i target, int group )
     if ( cost > dist.at( static_cast<std::size_t>( state ) ) ) continue;
     const int node = state / kHeadings;
     const int heading = state % kHeadings;
-    if ( m_used.at( static_cast<std::size_t>( node ) ) )
+    const auto idx = static_cast<std::size_t>( node );
+    if ( can_join( node ) )
     {
       goal = state;
       break;
     }
+    // on another group's line: straight on across it, unless relaxed
+    const bool crossing = m_used.at( idx ) and m_group.at( idx ) != group and not relax.along;
     for ( int next_heading = 0; next_heading < kHeadings; ++next_heading )
     {
+      if ( crossing and next_heading != heading ) continue;
       const int next = neighbour( node, static_cast<std::size_t>( next_heading ) );
       if ( next == kNone or not is_open( next ) ) continue;
-      // the main path can be joined, but no line can be crossed
-      if ( m_used.at( static_cast<std::size_t>( next ) ) and not can_join( next ) ) continue;
+      // the group's own lines can be joined but not crossed; another group's can be crossed, straight across
+      bool crosses = false;
+      if ( const auto next_idx = static_cast<std::size_t>( next ); m_used.at( next_idx ) )
+      {
+        if ( m_group.at( next_idx ) == group )
+        {
+          if ( not can_join( next ) and not relax.own ) continue;
+        }
+        else if ( not relax.along )
+        {
+          if ( ( next_heading != heading and not relax.corners ) or not can_cross( next, next_heading ) ) continue;
+          crosses = true;
+        }
+      }
       const int next_cost = cost + 1 + ( next_heading == heading ? 0 : kTurnCost ) + ( is_hidden( next ) ? kHiddenCost : 0 ) +
-                            ( is_beside_line( next ) ? kBesideCost : 0 );
+                            ( is_beside_line( next ) ? kBesideCost : 0 ) + ( crosses ? kCrossCost : 0 );
       const auto next_state = ( next * kHeadings ) + next_heading;
       if ( next_cost >= dist.at( static_cast<std::size_t>( next_state ) ) ) continue;
       dist.at( static_cast<std::size_t>( next_state ) ) = next_cost;
@@ -476,28 +583,80 @@ bool UniversityLeverRouter::add_branch( sf::Vector2i target, int group )
       open.emplace( next_cost, next_state );
     }
   }
-  if ( goal == kNone ) return false;
+  if ( goal == kNone ) return {};
 
-  // the search ran from the target, so its parents lead there from the main path
-  int previous = goal / kHeadings;
-  // one branch per lane
-  m_joinable.at( static_cast<std::size_t>( previous ) ) = false;
+  // the search ran from the target, so its parents lead there from the group's tree
+  std::vector<int> chain{ goal / kHeadings };
   for ( int state = parent.at( static_cast<std::size_t>( goal ) ); state != kNone; state = parent.at( static_cast<std::size_t>( state ) ) )
   {
-    const int node = state / kHeadings;
+    chain.push_back( state / kHeadings );
+  }
+  return chain;
+}
+
+UniversityLeverRouter::FailReason UniversityLeverRouter::why_unreachable( sf::Vector2i target, int group ) const
+{
+  for ( const auto &offset : { sf::Vector2i{ 0, 0 }, sf::Vector2i{ 1, 0 }, sf::Vector2i{ 0, 1 }, sf::Vector2i{ 1, 1 } } )
+  {
+    if ( m_used.at( static_cast<std::size_t>( node_at( ( target * 2 ) + offset ) ) ) ) return FailReason::LINE_OVER_TARGET;
+  }
+  // from the last-resort pass's rules, leaving out one more at a time
+  auto reaches = [&]( const Relax &relax ) { return not find_branch( target, group, relax ).empty(); };
+  if ( reaches( Relax{ .corners = true, .join_any = true, } ) ) return FailReason::NO_FREE_JOIN_LANE;
+  if ( reaches( Relax{ .corners = true, .recross = true, } ) ) return FailReason::CROSSED_LANES;
+  if ( reaches( Relax{ .corners = true, .ends = true, } ) ) return FailReason::ENDS_OR_JUNCTIONS;
+  if ( reaches( Relax{ .corners = true, .recross = true, .ends = true, } ) ) return FailReason::CROSSED_ENDS_OR_JUNCTIONS;
+  if ( reaches( Relax{ .corners = true, .along = true, } ) ) return FailReason::ALONG_OTHER_LINES;
+  if ( reaches( Relax{ .corners = true, .own = true, } ) ) return FailReason::OWN_GROUP_IN_WAY;
+  if ( reaches( Relax{ .along = true, .join_any = true, .own = true, } ) ) return FailReason::BOTH_IN_WAY;
+  return FailReason::NO_JOINABLE_LANE;
+}
+
+bool UniversityLeverRouter::add_branch( sf::Vector2i target, int group, const Relax &relax )
+{
+  const std::vector<int> chain = find_branch( target, group, relax );
+  if ( chain.empty() ) return false;
+
+  // one branch per lane, and none can cross a junction
+  const auto join = static_cast<std::size_t>( chain.front() );
+  m_joinable.at( join ) = false;
+  m_axis.at( join ) = Axis::NONE;
+  for ( std::size_t i = 1; i < chain.size(); ++i )
+  {
+    const int node = chain.at( i );
     const auto idx = static_cast<std::size_t>( node );
+    const int previous = chain.at( i - 1 );
+    // another group's line: it keeps the lane, the branch only crosses it, and no branch of its own may leave there
+    if ( m_used.at( idx ) )
+    {
+      ++m_stats.crossings;
+      if ( m_axis.at( idx ) == Axis::CORNER ) ++m_stats.corner_crossings;
+      m_crossed.at( idx ) = true;
+      m_cross_prev.at( idx ) = previous;
+      m_joinable.at( idx ) = false;
+      continue;
+    }
     m_used.at( idx ) = true;
     m_prev.at( idx ) = previous;
     m_group.at( idx ) = group;
-    previous = node;
+    if ( i + 1 < chain.size() ) m_axis.at( idx ) = axis_through( lane_at( previous ), lane_at( node ), lane_at( chain.at( i + 1 ) ) );
+    // later branches may leave this one, but not right beside its own junction or in its target's cell
+    m_joinable.at( idx ) = i > 1 and cell_of( lane_at( node ) ) != target;
   }
   m_is_target.at( cell_index( target ) ) = true;
   m_targets.at( static_cast<std::size_t>( group ) ).push_back( target );
   return true;
 }
 
-UniversityLeverRouter::Group UniversityLeverRouter::split( const std::vector<sf::Vector2i> &targets ) const
+UniversityLeverRouter::Group UniversityLeverRouter::split( const std::vector<sf::Vector2i> &targets, int group_index ) const
 {
+  // towards the door along the group's own lines: where one crosses another group's line, the lane is that line's
+  auto prev_of = [&]( int node )
+  {
+    const auto idx = static_cast<std::size_t>( node );
+    return m_group.at( idx ) == group_index ? m_prev.at( idx ) : m_cross_prev.at( idx );
+  };
+
   // each line ends at the first lane it reaches in its target's cell, the only one of that cell in use
   std::vector<int> ends;
   for ( const auto &target : targets )
@@ -513,7 +672,7 @@ UniversityLeverRouter::Group UniversityLeverRouter::split( const std::vector<sf:
   std::vector<int> leads_to( m_used.size(), 0 );
   for ( const int end : ends )
   {
-    for ( int node = end; node != kNone; node = m_prev.at( static_cast<std::size_t>( node ) ) )
+    for ( int node = end; node != kNone; node = prev_of( node ) )
     {
       ++leads_to.at( static_cast<std::size_t>( node ) );
     }
@@ -525,7 +684,7 @@ UniversityLeverRouter::Group UniversityLeverRouter::split( const std::vector<sf:
   {
     Line branch;
     int node = ends.at( i );
-    for ( ; node != kNone; node = m_prev.at( static_cast<std::size_t>( node ) ) )
+    for ( ; node != kNone; node = prev_of( node ) )
     {
       branch.lanes.push_back( lane_at( node ) );
       // include the lane where it leaves the main path
@@ -533,7 +692,7 @@ UniversityLeverRouter::Group UniversityLeverRouter::split( const std::vector<sf:
     }
     // the rest of the way to the door, up to a piece already added
     Line shared;
-    for ( ; node != kNone; node = m_prev.at( static_cast<std::size_t>( node ) ) )
+    for ( ; node != kNone; node = prev_of( node ) )
     {
       shared.lanes.push_back( lane_at( node ) );
       if ( in_main_path.at( static_cast<std::size_t>( node ) ) ) break;
@@ -542,7 +701,7 @@ UniversityLeverRouter::Group UniversityLeverRouter::split( const std::vector<sf:
     std::ranges::reverse( branch.lanes );
     std::ranges::reverse( shared.lanes );
     if ( shared.lanes.size() > 1 ) group.main_path.push_back( std::move( shared ) );
-    group.branches.push_back( Branch{ .target = targets.at( i ), .line = std::move( branch ) } );
+    group.branches.push_back( Branch{ .target = targets.at( i ), .line = std::move( branch ), } );
   }
   return group;
 }
@@ -553,17 +712,25 @@ void UniversityLeverRouter::sync_links()
   m_next.assign( lane_count, kNone );
   m_prev.assign( lane_count, kNone );
   m_used.assign( lane_count, false );
+  m_axis.assign( lane_count, Axis::NONE );
+  m_crossed.assign( lane_count, false );
+  m_cross_prev.assign( lane_count, kNone );
   m_is_target.assign( m_map.floor.size(), false );
   for ( const auto &route : m_routes )
   {
     m_is_target.at( cell_index( route.target ) ) = true;
     int previous = kNone;
-    for ( const auto &lane : route.lanes )
+    for ( std::size_t i = 0; i < route.lanes.size(); ++i )
     {
+      const sf::Vector2i lane = route.lanes.at( i );
       const int node = node_at( lane );
       m_used.at( static_cast<std::size_t>( node ) ) = true;
       m_prev.at( static_cast<std::size_t>( node ) ) = previous;
       if ( previous != kNone ) m_next.at( static_cast<std::size_t>( previous ) ) = node;
+      if ( i > 0 and i + 1 < route.lanes.size() )
+      {
+        m_axis.at( static_cast<std::size_t>( node ) ) = axis_through( route.lanes.at( i - 1 ), lane, route.lanes.at( i + 1 ) );
+      }
       previous = node;
     }
   }

@@ -233,7 +233,7 @@ void UniversityLeverSystem::set_state( entt::entity path_entt, Cmp::University::
   auto &path_cmp = reg().get<Cmp::University::LeverPath>( path_entt );
   path_cmp.state = state;
   const bool active = state != Cmp::University::LeverPath::State::UNSELECTED;
-  reg().emplace_or_replace<Cmp::ZOrderValue>( path_entt, active ? Cmp::University::LeverPath::kActiveZOrder : Cmp::University::LeverPath::kZOrder );
+  reg().emplace_or_replace<Cmp::ZOrderValue>( path_entt, Cmp::University::LeverPath::z_order( path_cmp.group, active ) );
   path_cmp.dogleg.color = color_of( path_cmp );
   build_line( path_cmp.vertices, path_cmp.dogleg, kLineThickness );
 }

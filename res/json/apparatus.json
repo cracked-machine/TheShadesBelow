@@ -17,7 +17,7 @@
       "sfx": { "loop": "burning" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
       "effect": { "type": "lightning" },
-      "damage": { "player": 10, "npc": 50, "interval": 1.0, "player_death": "shocked" }
+      "damage": { "player": 10, "npc": 20, "interval": 1.0, "player_death": "shocked" }
     }
   },
   "apparatus.electrical2": {
@@ -38,7 +38,7 @@
       "sfx": { "loop": "burning" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
       "effect": { "type": "lightning" },
-      "damage": { "player": 10, "npc": 50, "interval": 1.0, "player_death": "shocked" }
+      "damage": { "player": 10, "npc": 20, "interval": 1.0, "player_death": "shocked" }
     }
   },
   "apparatus.mechanical1": {
@@ -59,7 +59,7 @@
       "sfx": { "loop": "crypt_room_shuffle" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
       "effect": { "type": "steam", "spread_interval": 0.25 },
-      "damage": { "player": 15, "npc": 50, "interval": 1.0, "player_death": "suffocated" }
+      "damage": { "player": 10, "npc": 20, "interval": 1.0, "player_death": "suffocated" }
     }
   },
   "apparatus.mechanical2": {
@@ -80,7 +80,7 @@
       "sfx": { "loop": "crypt_room_shuffle" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
       "effect": { "type": "steam", "spread_interval": 0.25 },
-      "damage": { "player": 15, "npc": 50, "interval": 1.0, "player_death": "suffocated" }
+      "damage": { "player": 10, "npc": 20, "interval": 1.0, "player_death": "suffocated" }
     }
   }
 }
