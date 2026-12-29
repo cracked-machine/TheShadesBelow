@@ -215,19 +215,18 @@ private:
   void render_sinkhole_corners( const Cmp::Hazard::SinkholeCorners &corners_cmp, const Cmp::Position &pos_cmp );
 
   //! @brief Draws the zigzag vertex sequence shared by lightning strikes and obstacle cracks: a thick
-  //! main line through the zero-index vertex of each row, with thinner lines to/from the other vertices.
-  //! @param curve The vertex sequence and lifetime state to draw
-  //! @param main_color Colour of the zero-index (main) line
-  //! @param aux_color Colour of the non-zero-index (branch) lines
-  //! @param main_thickness Thickness of the main line
-  //! @param aux_thickness Thickness of the branch lines
+  //! main line through the zero-index vertex of each row, with thinner lines to/from the other vertices, in the curve's own
+  //! colours and thicknesses.
+  //! @param curve The vertex sequence to draw
   void render_fractal_curve( const Cmp::FractalCurve &curve );
 
   //! @brief Draw a grave trip wire as a single pixel line (Cmp::Persist::GraveTripWireColour) between its two graves. Drawn from render_zorder_queue().
   //! @param wire
   void render_trip_wire( const Cmp::Grave::TripWire &wire );
 
-  //! @brief Used by GraveyardScene when player is struck by lightning
+  //! @brief Age and draw the first queued lightning strike (Cmp::LightningStrike), with its full-screen flash in the
+  //! strike's flash colour. One strike is drawn at a time, so a bolt's strikes and queued bolts play one after another.
+  //! @param dt Frame delta, advancing the strike's timer.
   void render_lightning_strike( sf::Time dt );
 
   //! @brief Renders the crack decal sequence on obstacles that have taken damage.

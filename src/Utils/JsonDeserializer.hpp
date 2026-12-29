@@ -74,13 +74,30 @@ public:
   static nlohmann::json get_array( const nlohmann::json &j, const std::string &field,
                                     std::source_location loc = std::source_location::current() );
 
-  //! @brief Get a required color field, given as a `#RRGGBB` or `#RRGGBBAA` (or without the leading `#`) hex string.
+  //! @brief Get a required color field, given as a `#AARRGGBB` or `#RRGGBB` (or without the leading `#`) hex string, as
+  //! Tiled writes them. Alpha is 0 when left out.
   //! @param j The JSON object to read from.
   //! @param field The field name.
   //! @param loc Caller location, used in error messages (defaults to the call site).
   //! @return sf::Color The parsed color.
   //! @throws std::runtime_error if the field is missing, not a string, or not a valid hex color.
   static sf::Color get_color( const nlohmann::json &j, const std::string &field, std::source_location loc = std::source_location::current() );
+
+  //! @brief Get a required colour field given as an `{ "r", "g", "b" }` object; alpha is 255.
+  //! @param j The JSON object to read from.
+  //! @param field The field name.
+  //! @param loc Caller location, used in error messages (defaults to the call site).
+  //! @return sf::Color The parsed colour.
+  //! @throws std::runtime_error if the field or a channel is missing, or a channel is not an integer in [0, 255].
+  static sf::Color get_rgb( const nlohmann::json &j, const std::string &field, std::source_location loc = std::source_location::current() );
+
+  //! @brief Get a required colour field given as an `{ "r", "g", "b", "a" }` object, all four channels required.
+  //! @param j The JSON object to read from.
+  //! @param field The field name.
+  //! @param loc Caller location, used in error messages (defaults to the call site).
+  //! @return sf::Color The parsed colour.
+  //! @throws std::runtime_error if the field or a channel is missing, or a channel is not an integer in [0, 255].
+  static sf::Color get_rgba( const nlohmann::json &j, const std::string &field, std::source_location loc = std::source_location::current() );
 
   //! @brief Build a rectangle from an object's "x", "y", "width" and "height" fields.
   //! @param object The JSON object holding "x", "y", "width" and "height" fields.
@@ -208,6 +225,15 @@ private:
   //! @param field The field name that must be present.
   //! @param loc Caller location, used in the error message.
   static void check_contains( const nlohmann::json &j, const std::string &field, const std::source_location &loc );
+
+  //! @brief Read one colour channel: an integer in [0, 255].
+  //! @param colour The colour object holding the channel.
+  //! @param channel "r", "g", "b" or "a".
+  //! @param field The colour's field name, for the error message.
+  //! @param loc Caller location, used in the error message.
+  //! @throws std::runtime_error if the channel is missing, not an integer, or outside [0, 255].
+  static std::uint8_t
+  get_channel( const nlohmann::json &colour, const std::string &channel, const std::string &field, const std::source_location &loc );
 };
 
 } // namespace Game::Utils

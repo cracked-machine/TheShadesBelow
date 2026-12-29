@@ -12,6 +12,7 @@
 #include <Components/Stats/SideEffects.hpp>
 #include <Components/WeaponDamage.hpp>
 #include <Factory/ToxicityFactory.hpp>
+#include <Systems/Stores/LightningColoursJson.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 #include <Utils/JsonDeserializer.hpp>
 
@@ -216,7 +217,14 @@ inline Cmp::SideEffects make_side_effects( const nlohmann::json &j )
     };
     if ( spawn_npc.contains( "if" ) ) { effects.spawn_npc->condition = make_spawn_npc_condition( spawn_npc.at( "if" ) ); }
   }
-  if ( fx.contains( "lightning" ) ) { effects.lightning = Cmp::LightningEffect{ .probability = get_probability( fx.at( "lightning" ) ) }; }
+  if ( fx.contains( "lightning" ) )
+  {
+    const auto &lightning = fx.at( "lightning" );
+    effects.lightning = Cmp::LightningEffect{
+        .probability = get_probability( lightning ),
+        .colours = make_lightning_colours( lightning ),
+    };
+  }
   if ( fx.contains( "embers" ) )
   {
     const auto &embers = fx.at( "embers" );

@@ -1,4 +1,5 @@
 #include <Systems/Stores/ApparatusStore.hpp>
+#include <Systems/Stores/LightningColoursJson.hpp>
 #include <Utils/JsonDeserializer.hpp>
 
 #include <nlohmann/json.hpp>
@@ -74,27 +75,6 @@ float make_number( const nlohmann::json &j, std::string_view where, const char *
   return value;
 }
 
-std::uint8_t make_channel( const nlohmann::json &j, const char *key )
-{
-  const int value = j.at( key ).get<int>();
-  if ( value < 0 or value > 255 ) throw std::runtime_error( std::format( "{} {} is outside [0, 255]", key, value ) );
-  return static_cast<std::uint8_t>( value );
-}
-
-//! @brief Read an { "r", "g", "b" } object. Throws on a missing key or a channel outside [0, 255].
-//! @param where The containing object's name, for the error message.
-sf::Color make_colour( const nlohmann::json &j, std::string_view where, const char *key )
-{
-  try
-  {
-    const auto &colour = j.at( key );
-    return { make_channel( colour, "r" ), make_channel( colour, "g" ), make_channel( colour, "b" ) };
-  } catch ( const std::exception &e )
-  {
-    throw std::runtime_error( std::format( "{} {}: {}", where, key, e.what() ) );
-  }
-}
-
 //! @brief Read a phase's "shake" object.
 //! @param where The phase's name, for the error message.
 Config::Shake make_shake( const nlohmann::json &j, std::string_view where )
@@ -112,7 +92,7 @@ Config::Tint make_tint( const nlohmann::json &j )
 {
   constexpr std::string_view kWhere = "warmup tint";
   return Config::Tint{
-      .colour = make_colour( j, kWhere, "colour" ),
+      .colour = Utils::JsonDeserializer::get_rgb( j, "colour" ),
       .strength = make_number( j, kWhere, "strength", kUnit ),
       .pulse_hz = make_number( j, kWhere, "pulse_hz", kPositive ),
       .trough = make_number( j, kWhere, "trough", kUnit ),
@@ -164,7 +144,11 @@ Config::Activation make_activation( const nlohmann::json &j )
 
   const auto &effect = j.at( "effect" );
   const auto type = effect.at( "type" ).get<std::string>();
-  if ( type == "lightning" ) { activation.effect = Config::Effect::LIGHTNING; }
+  if ( type == "lightning" )
+  {
+    activation.effect = Config::Effect::LIGHTNING;
+    activation.lightning_colours = Detail::make_lightning_colours( effect );
+  }
   else if ( type == "steam" )
   {
     activation.effect = Config::Effect::STEAM;

@@ -190,6 +190,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Utils/ImGuiTheme.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/Maths.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/Player.cpp
+    ${CMAKE_SOURCE_DIR}/src/Utils/Fractal.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/Grid.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/Npc.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/Collision.cpp

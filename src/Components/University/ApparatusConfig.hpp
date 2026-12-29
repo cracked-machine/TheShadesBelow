@@ -1,6 +1,7 @@
 #ifndef SRC_COMPONENTS_UNIVERSITY_APPARATUSCONFIG_HPP__
 #define SRC_COMPONENTS_UNIVERSITY_APPARATUSCONFIG_HPP__
 
+#include <Components/LightningColours.hpp>
 #include <Components/Player/Mortality.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 
@@ -91,6 +92,8 @@ struct ApparatusConfig
     Shake shake;
     //! @brief See Effect.
     Effect effect{ Effect::LIGHTNING };
+    //! @brief Effect::LIGHTNING only: how its bolts are coloured, from its effect's optional "colours".
+    Cmp::LightningColours lightning_colours{};
     //! @brief Effect::STEAM only: time between the steam's spreading steps. Each step every edge cell of the cloud spreads
     //!        to each free neighbour in the room with a 1 in 2 chance.
     sf::Time steam_spread_interval{ sf::seconds( 0.25f ) };

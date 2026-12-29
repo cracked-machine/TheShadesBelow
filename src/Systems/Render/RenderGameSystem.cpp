@@ -823,7 +823,7 @@ void RenderGameSystem::render_lightning_strike( sf::Time dt )
   {
     cmp.timer += dt;
     if ( cmp.sequence.size() < 2 ) return;
-    render_screen_flash( sf::Color( 255, 255, 255, 180 ) );
+    render_screen_flash( cmp.m_flash_color );
     render_fractal_curve( cmp );
     return; // multiple strikes are cued up per event so only render one per frame
   }

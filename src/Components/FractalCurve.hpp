@@ -1,6 +1,8 @@
 #ifndef SRC_COMPONENTS_FRACTALCURVE_HPP__
 #define SRC_COMPONENTS_FRACTALCURVE_HPP__
 
+#include <Components/LightningColours.hpp>
+
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/Vertex.hpp>
 #include <SFML/System/Time.hpp>
@@ -40,9 +42,6 @@ struct FractalCurve
 
   //! @brief Rows of vertices produced by successive subdivisions; each row is one generation of split points
   std::vector<std::vector<sf::Vertex>> sequence;
-
-  //! @brief Colour the curve is rendered with
-  sf::Color color;
 
   //! @brief Lifetime. Destruction logic should be managed externally.
   sf::Time duration{ sf::Time::Zero };
@@ -91,9 +90,13 @@ struct FractalCurve
     return result;
   }
 
+  //! @brief Colour of the main (zero-index) line.
   sf::Color m_main_strike_line_color = sf::Color( 0, 255, 255, 255 );
+  //! @brief Colour of the branch lines.
   sf::Color m_aux_strike_line_color = sf::Color( 255, 255, 255, 255 );
+  //! @brief Thickness of the main (zero-index) line, in screen pixels.
   float m_main_line_thickness = 10.f;
+  //! @brief Thickness of the branch lines, in screen pixels.
   float m_aux_line_thickness = 3.f;
 };
 
@@ -105,14 +108,17 @@ struct LightningStrike : public FractalCurve
   //! @param end World-space end point (typically the strike target).
   //! @param deviations Max perpendicular angle deviations applied when subdividing.
   //! @param duration Lifetime of the strike before it should be destroyed.
-  LightningStrike( sf::Vector2f start, sf::Vector2f end, AngleDeviations deviations, sf::Time duration )
-      : FractalCurve( start, end, deviations, duration )
+  //! @param colours Its line and screen flash colours.
+  LightningStrike( sf::Vector2f start, sf::Vector2f end, AngleDeviations deviations, sf::Time duration, const LightningColours &colours )
+      : FractalCurve( start, end, deviations, duration ),
+        m_flash_color( colours.flash )
   {
-    m_main_strike_line_color = sf::Color( 0, 255, 255, 255 );
-    m_aux_strike_line_color = sf::Color( 255, 255, 255, 255 );
-    m_main_line_thickness = 10.f;
-    m_aux_line_thickness = 3.f;
+    m_main_strike_line_color = colours.main;
+    m_aux_strike_line_color = colours.branch;
   }
+
+  //! @brief Colour of the full-screen flash drawn with it, see Sys::RenderGameSystem::render_lightning_strike().
+  sf::Color m_flash_color;
 };
 
 //! @brief Type of FractalCurve used for ObstacleCracks

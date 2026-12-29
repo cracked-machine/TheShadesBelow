@@ -1,6 +1,6 @@
 #include <Components/FractalCurve.hpp>
 #include <Factory/LightningFactory.hpp>
-#include <Systems/Threats/LightningSystem.hpp>
+#include <Utils/Fractal.hpp>
 
 #include <SFML/System/Time.hpp>
 #include <entt/entity/registry.hpp>
@@ -12,7 +12,7 @@
 namespace Game::Factory::Lightning
 {
 
-void create_strike( entt::registry &reg, sf::Vector2f origin, sf::Vector2f target, int strike_count )
+void create_strike( entt::registry &reg, sf::Vector2f origin, sf::Vector2f target, const Cmp::LightningColours &colours, int strike_count )
 {
   // 1 = 2 segments, 2 = 4 segments, 3 = 8 segments, 4 = 16 segments
   constexpr int kSegmentDivisions = 5;
@@ -21,10 +21,10 @@ void create_strike( entt::registry &reg, sf::Vector2f origin, sf::Vector2f targe
 
   for ( [[maybe_unused]] auto strike : std::views::iota( 0, strike_count ) )
   {
-    Cmp::LightningStrike ls_cmp( origin, target, kDeviations, kStrikeDuration );
+    Cmp::LightningStrike ls_cmp( origin, target, kDeviations, kStrikeDuration, colours );
     for ( [[maybe_unused]] auto division : std::views::iota( 0, kSegmentDivisions ) )
     {
-      Sys::LightningSystem::divide_lightning_segments( ls_cmp.sequence, ls_cmp.m_deviations, kMaxLinesPerStrike );
+      Utils::Fractal::subdivide( ls_cmp.sequence, ls_cmp.m_deviations, kMaxLinesPerStrike );
     }
     SPDLOG_DEBUG( "Lightning strike main segment count: {}", ls_cmp.sequence.size() - 1 );
 

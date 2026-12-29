@@ -161,8 +161,49 @@ sf::Color JsonDeserializer::get_color( const nlohmann::json &j, const std::strin
   const auto [ptr, ec] = std::from_chars( hex_string.data(), hex_string.data() + hex_string.size(), value, 16 );
   if ( ec != std::errc{} ) throw std::runtime_error( "Invalid hex color string: " + hex_string );
 
-  return { static_cast<uint8_t>( ( value >> 16 ) & 0xFF ), static_cast<uint8_t>( ( value >> 8 ) & 0xFF ),
-           static_cast<uint8_t>( ( value >> 0 ) & 0xFF ), static_cast<uint8_t>( ( value >> 24 ) & 0xFF ) };
+  return {
+      static_cast<uint8_t>( ( value >> 16 ) & 0xFF ),
+      static_cast<uint8_t>( ( value >> 8 ) & 0xFF ),
+      static_cast<uint8_t>( ( value >> 0 ) & 0xFF ),
+      static_cast<uint8_t>( ( value >> 24 ) & 0xFF )
+  };
+}
+
+sf::Color JsonDeserializer::get_rgb( const nlohmann::json &j, const std::string &field, std::source_location loc )
+{
+  check_contains( j, field, loc );
+  const auto &colour = j.at( field );
+  return {
+      get_channel( colour, "r", field, loc ),
+      get_channel( colour, "g", field, loc ),
+      get_channel( colour, "b", field, loc ),
+  };
+}
+
+sf::Color JsonDeserializer::get_rgba( const nlohmann::json &j, const std::string &field, std::source_location loc )
+{
+  check_contains( j, field, loc );
+  const auto &colour = j.at( field );
+  return {
+      get_channel( colour, "r", field, loc ),
+      get_channel( colour, "g", field, loc ),
+      get_channel( colour, "b", field, loc ),
+      get_channel( colour, "a", field, loc ),
+  };
+}
+
+std::uint8_t
+JsonDeserializer::get_channel( const nlohmann::json &colour, const std::string &channel, const std::string &field, const std::source_location &loc )
+{
+  if ( not colour.is_object() )
+    throw std::runtime_error( make_loc_string( loc ) + "JSON colour '" + field + "' is not an object, got: " + colour.type_name() );
+  check_contains( colour, channel, loc );
+  const auto &value = colour.at( channel );
+  if ( not value.is_number_integer() or value.get<int>() < 0 or value.get<int>() > 255 )
+    throw std::runtime_error(
+        make_loc_string( loc ) + "JSON colour '" + field + "' channel '" + channel + "' must be an integer in [0, 255], got: " + value.dump()
+    );
+  return static_cast<std::uint8_t>( value.get<int>() );
 }
 
 sf::FloatRect JsonDeserializer::get_float_rect( const nlohmann::json &object )

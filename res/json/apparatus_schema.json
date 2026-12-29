@@ -23,6 +23,28 @@
         "b": { "$ref": "#/definitions/channel" }
       }
     },
+    "rgba": {
+      "type": "object",
+      "required": ["r", "g", "b", "a"],
+      "additionalProperties": false,
+      "properties": {
+        "r": { "$ref": "#/definitions/channel" },
+        "g": { "$ref": "#/definitions/channel" },
+        "b": { "$ref": "#/definitions/channel" },
+        "a": { "$ref": "#/definitions/channel" }
+      }
+    },
+    "lightning_colours": {
+      "type": "object",
+      "description": "How the bolts are coloured. Left out: a cyan main line (0, 255, 255), white branches and a white flash at alpha 180",
+      "required": ["main", "branch", "flash"],
+      "additionalProperties": false,
+      "properties": {
+        "main": { "$ref": "#/definitions/colour", "description": "The thick main line" },
+        "branch": { "$ref": "#/definitions/colour", "description": "The thin branch lines" },
+        "flash": { "$ref": "#/definitions/rgba", "description": "The full-screen flash drawn with each strike" }
+      }
+    },
     "sfx": {
       "type": "object",
       "required": ["loop"],
@@ -111,7 +133,8 @@
                   "required": ["type"],
                   "additionalProperties": false,
                   "properties": {
-                    "type": { "const": "lightning" }
+                    "type": { "const": "lightning" },
+                    "colours": { "$ref": "#/definitions/lightning_colours" }
                   }
                 },
                 {

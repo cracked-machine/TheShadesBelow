@@ -255,7 +255,7 @@ void UniversityApparatusSystem::strike_room(
   const sf::Vector2f origin = reg().get<Cmp::Position>( apparatus_entt ).getCenter();
   for ( const sf::Vector2f target : struck | std::views::take( max_bolts ) )
   {
-    Factory::Lightning::create_strike( reg(), origin, target, kStrikesPerBolt );
+    Factory::Lightning::create_strike( reg(), origin, target, config.activation.lightning_colours, kStrikesPerBolt );
   }
   m_sound_bank.get_effect( "lightning_strike" ).play();
 }

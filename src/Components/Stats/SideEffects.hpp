@@ -4,6 +4,7 @@
 //! @file
 //! @brief The optional side effects of an action (see BaseAction::side_effects()).
 
+#include <Components/LightningColours.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 
 #include <entt/core/fwd.hpp>
@@ -107,6 +108,8 @@ struct LightningEffect
 {
   //! @brief How likely the effect is to fire each time the action is applied.
   Probability probability{};
+  //! @brief How the bolt is coloured: its "colours" object, else the defaults.
+  LightningColours colours{};
   //! @brief This effect's chance of firing at the given player luck.
   //! @param player_luck Player's luck stat, range [0, 100].
   //! @return Chance in [0, 1].

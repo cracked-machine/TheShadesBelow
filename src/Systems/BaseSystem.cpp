@@ -95,7 +95,13 @@ void BaseSystem::trigger_side_effects( const Cmp::BaseAction &action, const Cmp:
         Events::CreateNpcEvent( Sys::NpcKey( effects.spawn_npc->npc_type ), pos_cmp, effects.spawn_npc->max_instances, source_uuid, {}, placement ) );
   }
   // a null target lets LightningSystem pick a working lightning rod in view, otherwise the player
-  if ( effects.lightning and effects.lightning->roll( player_luck ) ) { get_systems_event_queue().trigger( Events::LightningEvent{} ); }
+  if ( effects.lightning and effects.lightning->roll( player_luck ) )
+  {
+    get_systems_event_queue().trigger( Events::LightningEvent{
+        .target_entt = entt::null,
+        .colours = effects.lightning->colours,
+    } );
+  }
   // embers are not fired here: PlantSystem::update_burning_plants() throws them while the plant burns
   // only npc repel is implemented so far; drinking again while repelled restarts the timer
   if ( effects.movement and effects.movement->roll( player_luck ) )

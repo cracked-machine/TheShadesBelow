@@ -480,6 +480,8 @@ void GraveyardScene::reinit_system_spatial_maps()
   m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().configure( {} );
   m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().configure( {} );
   m_sys.find<Sys::Store::Type::FumeSystem>().init( m_world_tile_sm );
+  // the registry is cleared on exit: drop whatever lightning state the last visit left
+  m_sys.find<Sys::Store::Type::LightningSystem>().reset();
 }
 
 entt::registry &GraveyardScene::registry()

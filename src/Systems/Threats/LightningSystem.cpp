@@ -1,5 +1,6 @@
 #include <Audio/SoundBank.hpp>
 #include <Components/AnimData.hpp>
+#include <Components/FractalCurve.hpp>
 #include <Components/Inventory/WearLevel.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/Particle/LightningRodParticleSprite.hpp>
@@ -8,6 +9,7 @@
 #include <Components/Player/TookDamage.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
+#include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/Stats/BaseAction.hpp>
 #include <Components/UUID.hpp>
 #include <Events/LightningEvent.hpp>
@@ -22,6 +24,7 @@
 #include <Utils/Maths.hpp>
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
+#include <Utils/Utils.hpp>
 
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/Vertex.hpp>
@@ -39,10 +42,26 @@ LightningSystem::LightningSystem( entt::registry &reg, sf::RenderWindow &window,
   std::ignore = get_systems_event_queue().sink<Events::LightningEvent>().connect<&Sys::LightningSystem::on_lightning_event>( this );
 }
 
+void LightningSystem::reset()
+{
+  m_trigger_lightning = false;
+  m_target_entt = entt::null;
+  m_player_smoke_uuid.reset();
+  m_breaking_rod_entt = entt::null;
+  m_rod_break_elapsed = sf::Time::Zero;
+}
+
 void LightningSystem::on_lightning_event( Events::LightningEvent ev )
 {
+  // only the graveyard updates this system: a strike queued anywhere else would wait and hit on the next visit there
+  if ( Utils::scene_setting<Cmp::SceneSettings::CurrentScene>( reg() ).id != Cmp::SceneSettings::SceneId::GRAVEYARD )
+  {
+    SPDLOG_WARN( "Lightning side effect ignored: lightning only strikes in the graveyard" );
+    return;
+  }
   m_trigger_lightning = true;
   m_target_entt = ev.target_entt == entt::null ? find_lightning_target() : ev.target_entt;
+  m_colours = ev.colours;
 }
 
 entt::entity LightningSystem::find_lightning_target()
@@ -167,64 +186,8 @@ void LightningSystem::create_lightning_strike( const Cmp::Position &target_pos )
 {
   // make sure the origin is within the game view (not world y=0!)
   const sf::Vector2f origin_pos( target_pos.getCenter().x, target_pos.y() - ( RenderSystem::get_world_view().getSize().y / 2 ) );
-  Factory::Lightning::create_strike( reg(), origin_pos, target_pos.getCenter() );
+  Factory::Lightning::create_strike( reg(), origin_pos, target_pos.getCenter(), m_colours );
   m_sound_bank.get_effect( "lightning_strike" ).play();
-}
-
-void LightningSystem::divide_lightning_segments( std::vector<std::vector<sf::Vertex>> &ls_seq, Cmp::LightningStrike::AngleDeviations deviations,
-                                                 int lines_per_strike )
-{
-
-  if ( ls_seq.size() < 2 )
-  {
-    SPDLOG_WARN( "Lightning component has empty sequence. Skipping segment division step." );
-    return;
-  }
-
-  std::vector<std::vector<sf::Vertex>> result;
-  result.reserve( ( ls_seq.size() * 2 ) - 1 );
-  auto inner_deviation_rng = Cmp::RandomFloat( 0, deviations.inner );
-  auto outer_deviation_rng = Cmp::RandomFloat( 0, deviations.outer );
-  auto row_size_rng = Cmp::RandomInt( 1, lines_per_strike );
-
-  auto perp_direction_rng = Cmp::RandomInt( 0, 1 );
-  int offset_pick = perp_direction_rng.gen();
-
-  for ( auto curr_row_iter = ls_seq.begin(); curr_row_iter < ls_seq.end(); curr_row_iter++ )
-  {
-    result.push_back( { *curr_row_iter } );
-    auto next_row_iter = std::next( curr_row_iter );
-    if ( next_row_iter == ls_seq.end() ) { break; }
-    if ( next_row_iter->empty() ) { break; }
-
-    std::vector<sf::Vertex> next_row;
-    for ( auto idx : std::views::iota( 0, 3 ) )
-    {
-      // insert new vertex between existing pair
-      // use curr_row[0] as the default point for all mid vertices
-      sf::Vector2f midpoint = ( curr_row_iter->at( 0 ).position + next_row_iter->at( 0 ).position ) / 2.f;
-
-      // add random perpendicular offset
-      sf::Vector2f direction = next_row_iter->at( 0 ).position - curr_row_iter->at( 0 ).position;
-      // use length threshold instead of exact zero comparison
-      if ( direction.length() < 0.01f ) { continue; }
-
-      sf::Vector2f offsetVector;
-      if ( offset_pick == 0 ) { offsetVector = { -direction.y, direction.x }; } // rotate 90 degrees
-      else { offsetVector = { direction.y, direction.x }; }                     // rotate -90 degrees
-      auto normalized = Utils::Maths::normalized( offsetVector );
-      if ( not normalized.has_value() ) { continue; } // normalise the offset to within +/-1
-
-      if ( idx == 0 ) { midpoint += normalized.value() * inner_deviation_rng.gen(); }
-      else { midpoint += normalized.value() * outer_deviation_rng.gen(); }
-
-      if ( idx == 0 ) { next_row.push_back( sf::Vertex( midpoint ) ); }
-      else { next_row.push_back( sf::Vertex( midpoint ) ); }
-    }
-    if ( not next_row.empty() ) { result.emplace_back( next_row ); } // only add if we produced vertices
-  }
-
-  ls_seq = std::move( result );
 }
 
 } // namespace Game::Sys

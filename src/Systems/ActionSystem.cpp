@@ -42,9 +42,9 @@
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Stores/StoreKey.hpp>
-#include <Systems/Threats/LightningSystem.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
+#include <Utils/Fractal.hpp>
 #include <Utils/Maths.hpp>
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
@@ -276,7 +276,7 @@ void ActionSystem::check_player_dig_obstacle_collision()
           Cmp::ObstacleCrack obstacle_crack_cmp( crack_start_pos, crack_end_pos, crack_angles, sf::Time::Zero );
           for ( auto _ : std::views::iota( 0, 3 ) )
           {
-            LightningSystem::divide_lightning_segments( obstacle_crack_cmp.sequence, obstacle_crack_cmp.m_deviations, 1 );
+            Utils::Fractal::subdivide( obstacle_crack_cmp.sequence, obstacle_crack_cmp.m_deviations, 1 );
           }
           auto entt_main = reg().create();
           reg().emplace_or_replace<Cmp::ObstacleCrack>( entt_main, obstacle_crack_cmp );

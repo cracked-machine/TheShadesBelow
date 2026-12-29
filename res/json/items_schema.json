@@ -171,6 +171,40 @@
   },
   "additionalProperties": false,
   "definitions": {
+    "colour": {
+      "type": "object",
+      "description": "An opaque colour, each channel 0-255",
+      "required": ["r", "g", "b"],
+      "additionalProperties": false,
+      "properties": {
+        "r": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "g": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "b": { "type": "integer", "minimum": 0, "maximum": 255 }
+      }
+    },
+    "rgba": {
+      "type": "object",
+      "description": "A colour with alpha, each channel 0-255",
+      "required": ["r", "g", "b", "a"],
+      "additionalProperties": false,
+      "properties": {
+        "r": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "g": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "b": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "a": { "type": "integer", "minimum": 0, "maximum": 255 }
+      }
+    },
+    "lightning_colours": {
+      "type": "object",
+      "description": "How the bolt is coloured. Left out: a cyan main line (0, 255, 255), white branches and a white flash at alpha 180",
+      "required": ["main", "branch", "flash"],
+      "additionalProperties": false,
+      "properties": {
+        "main": { "$ref": "#/definitions/colour", "description": "The thick main line" },
+        "branch": { "$ref": "#/definitions/colour", "description": "The thin branch lines" },
+        "flash": { "$ref": "#/definitions/rgba", "description": "The full-screen flash drawn with each strike" }
+      }
+    },
     "action_effect": {
       "type": "object",
       "required": ["health", "fear", "despair", "infamy", "toxidrome", "luck", "tick"],
@@ -280,7 +314,8 @@
               "required": ["probability"],
               "additionalProperties": false,
               "properties": {
-                "probability": { "$ref": "#/definitions/probability" }
+                "probability": { "$ref": "#/definitions/probability" },
+                "colours": { "$ref": "#/definitions/lightning_colours" }
               }
             },
             "embers": {

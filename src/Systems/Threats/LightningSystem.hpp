@@ -1,7 +1,7 @@
 #ifndef SRC_SYSTEMS_THREATS_LIGHTNINGSYSTEM_HPP__
 #define SRC_SYSTEMS_THREATS_LIGHTNINGSYSTEM_HPP__
 
-#include <Components/FractalCurve.hpp>
+#include <Components/LightningColours.hpp>
 #include <Components/UUID.hpp>
 #include <Events/LightningEvent.hpp>
 #include <Systems/BaseSystem.hpp>
@@ -13,15 +13,16 @@
 
 namespace Game::Cmp
 {
-class LightningStrike;
 class Position;
 } // namespace Game::Cmp
 
 namespace Game::Sys
 {
 
-//! @brief Drives lightning strike events: builds the zig-zagging fractal vertex sequence for a
-//! strike, ages and removes expired strikes, and notifies listeners via Events::LightningEvent.
+//! @brief Handles Events::LightningEvent (an action's "lightning" side effect): strikes a working lightning rod in view,
+//! else the player, with the event's colours (see Factory::Lightning::create_strike()), wears and breaks the rods, and
+//! removes expired strikes. Only updated in the graveyard: a strike triggered in any other scene is dropped with a
+//! warning, so it can't wait and strike on the next visit to the graveyard.
 class LightningSystem : public BaseSystem
 {
 public:
@@ -31,7 +32,12 @@ public:
   //! @param sound_bank
   LightningSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank );
 
-  //! @brief Sets `m_trigger_lightning` flag to true and stores the strike target.
+  //! @brief Forget any pending strike, rod breaking and smoke being followed: they belong to the previous visit's registry,
+  //! which the graveyard clears on exit. Call when the graveyard (re)initialises its systems.
+  void reset();
+
+  //! @brief Sets `m_trigger_lightning` flag to true and stores the strike target and colours. Outside the graveyard the
+  //! event is dropped with a warning, as this system only runs there.
   //! @param ev If `ev.target_entt` is entt::null, the target is picked by find_lightning_target().
   void on_lightning_event( Events::LightningEvent ev );
 
@@ -44,14 +50,6 @@ public:
   //! @return false
   bool lightning_strike_exists();
 
-  //! @brief Used to create the lightning strike "zig-zag" sections. Called N times by LightningSystem::create_lightning_strike().
-  //! @note It takes each existing segment and divides into two segments. The dividing vertex point is then offset at perpendicular distance
-  //! @param ls_seq
-  //! @param deviations
-  //! @param lines_per_strike
-  static void divide_lightning_segments( std::vector<std::vector<sf::Vertex>> &ls_seq, Cmp::LightningStrike::AngleDeviations deviations,
-                                         int lines_per_strike );
-
 private:
   //! @brief Pick the strike target: the first working lightning rod in view, otherwise the player.
   //! @return entt::entity The lightning rod world item or the player entity.
@@ -62,6 +60,9 @@ private:
 
   //! @brief The lightning target: the player or a lightning rod world item
   entt::entity m_target_entt{ entt::null };
+
+  //! @brief The colours of the pending strike, from its Events::LightningEvent.
+  Cmp::LightningColours m_colours;
 
   //! @brief UUID of the smoke particles from the last player strike, so they follow the player. Empty if the last strike hit a lightning rod.
   std::optional<Cmp::UUID> m_player_smoke_uuid;
@@ -83,7 +84,8 @@ private:
   //! @brief Damage the player and create the lightning strike and smoke at the player position
   void strike_player();
 
-  //! @brief Strike `target_pos` from the top of the view, with the thunder sfx. See Factory::Lightning::create_strike().
+  //! @brief Strike `target_pos` from the top of the view in m_colours, with the thunder sfx. See
+  //! Factory::Lightning::create_strike().
   //! @param target_pos
   void create_lightning_strike( const Cmp::Position &target_pos );
 };
