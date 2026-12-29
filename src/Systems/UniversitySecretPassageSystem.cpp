@@ -10,7 +10,7 @@
 #include <Components/University/SecretPassage.hpp>
 #include <Components/University/SecretPassageDoor.hpp>
 #include <Components/University/TntBarrel.hpp>
-#include <Events/AddInventoryEvent.hpp>
+#include <Events/CreateItemEvent.hpp>
 #include <Events/PlayerActionEvent.hpp>
 #include <Events/PlayerNoiseEvent.hpp>
 #include <Events/UpdateDmgEvent.hpp>
@@ -98,6 +98,9 @@ UniversitySecretPassageSystem::DoorEnd UniversitySecretPassageSystem::faced_door
   for ( auto [door_entt, door_cmp, door_pos_cmp] : reg().view<Cmp::University::SecretPassageDoor, Cmp::Position>().each() )
   {
     if ( not Utils::Player::is_player_facing( reg(), door_pos_cmp ) ) continue;
+    // an opened door stays tagged, see Cmp::University::SecretPassageDoor
+    const auto *passage_cmp = reg().try_get<Cmp::University::SecretPassage>( door_cmp.passage );
+    if ( not passage_cmp or passage_cmp->ends.at( door_cmp.end ).open ) continue;
     return DoorEnd{
         .passage = door_cmp.passage,
         .end = door_cmp.end,
@@ -144,10 +147,7 @@ void UniversitySecretPassageSystem::swing_shovel()
   if ( end_cmp.wear > 0.f )
   {
     m_sound_bank.get_effect( "pickaxe" + std::to_string( Cmp::RandomInt( 1, 6 ).gen() ) ).play();
-    if ( const auto *uuid_cmp = reg().try_get<Cmp::UUID>( faced.door ) )
-    {
-      Factory::Obstacle::add_dig_hit_effects( reg(), door_pos_cmp, *uuid_cmp );
-    }
+    if ( const auto *uuid_cmp = reg().try_get<Cmp::UUID>( faced.door ) ) { Factory::Obstacle::add_dig_hit_effects( reg(), door_pos_cmp, *uuid_cmp ); }
     return;
   }
 
@@ -216,10 +216,15 @@ void UniversitySecretPassageSystem::open_storage()
   }
   if ( storage == entt::null ) return;
 
-  // only given up into a free slot: with none, the player can come back for it
-  const auto slot = Utils::Player::get_first_empty_slot_idx( reg() );
-  if ( not slot ) return;
-  get_systems_event_queue().trigger( Events::AddInventoryEvent( item, slot ) );
+  // a reward for the player (see Sys::ItemSystem): it joins a stack of the same item, else takes an empty slot, else
+  // stays on the ground beside the opened storage. Only opened once the item exists: with no free cell to drop it on,
+  // the player can try again
+  bool dropped = false;
+  get_systems_event_queue().trigger( Events::CreateItemEvent( reg().get<Cmp::Position>( storage ), item, "drop_loot", 0.f,
+                                                              /*spawn_nearby=*/true, /*max_instances=*/1, storage,
+                                                              [&dropped]( entt::entity ) { dropped = true; }, /*sting=*/true,
+                                                              /*player_reward=*/true ) );
+  if ( not dropped ) return;
   m_sound_bank.get_effect( "crypt_chest_open" ).play();
   Factory::University::destroy_storage( reg(), storage, m_reserved_sm.lock(), m_npc_navmesh.lock(), m_watchman_navmesh.lock() );
   SPDLOG_INFO( "University storage opened: {}", item.str() );
@@ -231,7 +236,7 @@ void UniversitySecretPassageSystem::break_open( entt::entity passage, std::size_
   if ( not passage_cmp ) return;
   const sf::FloatRect door_px = Utils::Grid::cell_to_px( passage_cmp->ends.at( end ).cells );
   open_end( passage, end );
-  m_sound_bank.get_effect( "door_breaking" ).play();
+  m_sound_bank.get_effect( "pickaxe_final" ).play();
   get_systems_event_queue().trigger( Events::PlayerNoiseEvent{ .source = door_px.getCenter() } );
 }
 

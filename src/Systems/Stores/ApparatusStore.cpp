@@ -160,6 +160,15 @@ Config::Activation make_activation( const nlohmann::json &j )
   return activation;
 }
 
+//! @brief Read the "deactivation" object.
+Config::Deactivation make_deactivation( const nlohmann::json &j )
+{
+  return Config::Deactivation{
+      .duration = sf::seconds( make_number( j, "deactivation", "duration", kPositive ) ),
+      .sfx_end_pitch = make_number( j.at( "sfx" ), "deactivation sfx", "end_pitch", kPositive ),
+  };
+}
+
 //! @brief Read one apparatus.json entry. Throws on a missing key or a bad value.
 Config make_config( const nlohmann::json &j )
 {
@@ -170,6 +179,7 @@ Config make_config( const nlohmann::json &j )
   config.unlock_delay = sf::seconds( make_number( j, "apparatus", "unlock_delay", kNonNegative ) );
   config.warmup = make_warmup( j.at( "warmup" ) );
   config.activation = make_activation( j.at( "activation" ) );
+  config.deactivation = make_deactivation( j.at( "deactivation" ) );
   return config;
 }
 

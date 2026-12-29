@@ -159,11 +159,7 @@ entt::entity ItemSystem::create_world_item( Cmp::Position pos, const Sys::ItemKe
                                             bool sting )
 {
 
-  if ( item == "item.bomb" )
-  {
-    create_explosive( pos, item, zorder );
-    return entt::null;
-  }
+  if ( item == "item.bomb" ) return create_explosive( pos, item, zorder );
 
   const auto &world_item = Sys::ItemStore::instance().get( item );
 
@@ -217,7 +213,7 @@ void ItemSystem::swap_world_item( entt::entity entt, const Sys::ItemKey &item, c
   if ( not sfx.empty() ) { m_sound_bank.get_effect( sfx ).play(); }
 }
 
-void ItemSystem::create_explosive( Cmp::Position pos, const Sys::ItemKey &item, float zorder )
+entt::entity ItemSystem::create_explosive( Cmp::Position pos, const Sys::ItemKey &item, float zorder )
 {
   // Now create the entity with the valid target
   auto world_carry_item_entt = reg().create();
@@ -235,6 +231,7 @@ void ItemSystem::create_explosive( Cmp::Position pos, const Sys::ItemKey &item, 
   if ( auto item_sm = m_item_sm.lock() ) item_sm->insert( world_carry_item_entt, pos );
 
   SPDLOG_INFO( "Placed {} at {},{}", item, pos.position.x, pos.position.y );
+  return world_carry_item_entt;
 }
 
 } // namespace Game::Sys

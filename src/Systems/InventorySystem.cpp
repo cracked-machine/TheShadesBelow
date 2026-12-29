@@ -496,7 +496,8 @@ void InventorySystem::swap_inventory( bool whole_stack )
     if ( Utils::Player::is_player_near( reg(), chest_pos_cmp ) and not is_on_world_item() ) return;
   }
 
-  // likewise if player is facing a closed Cmp::University::SecretPassageDoor, which E bombs or unlocks
+  // likewise if player is facing a Cmp::University::SecretPassageDoor, which E bombs or unlocks, even once it is open: the
+  // press that unlocked it is still held, and would drop the rest of a key stack
   for ( auto [door_entt, door_cmp, door_pos_cmp] : reg().view<Cmp::University::SecretPassageDoor, Cmp::Position>().each() )
   {
     if ( Utils::Player::is_player_facing( reg(), door_pos_cmp ) ) return;

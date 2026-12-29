@@ -16,7 +16,7 @@ namespace Game::Cmp::University
 //! @details Pulling the room's lever (Cmp::University::Lever) starts the warmup: it shakes, plays its warmup sfx, and
 //!          its room pulses red (Sprites::ApparatusPulseShader). After the warmup duration it runs: it plays its
 //!          activation sfx and damages the player and NPCs in its room with lightning or steam vapour. After the
-//!          activation duration it goes idle again and its lever resets. Configured by
+//!          activation duration it stops, fading its activation sfx out, then goes idle again and its lever resets. Configured by
 //!          res/json/apparatus.json (Cmp::University::ApparatusConfig), placed by
 //!          Sys::ProcGen::UniversityBuildingGenerator (see Factory::University::create_apparatus()) and run by
 //!          Sys::UniversityApparatusSystem.
@@ -29,7 +29,10 @@ struct Apparatus
     //! @brief Its lever is pulled: shaking, its room tinted, until the warmup duration is up.
     WARMUP,
     //! @brief Running: lightning or steam vapour damaging its room until the activation duration is up.
-    ACTIVE
+    ACTIVE,
+    //! @brief Its run is over: no more damage, shake or overlay, while its activation sfx fades out and drops in pitch.
+    //!        Then IDLE.
+    DEACTIVATING
   };
 
   //! @brief Its res/json/apparatus.json key.

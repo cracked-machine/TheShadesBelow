@@ -268,7 +268,8 @@ void open_secret_end( entt::registry &reg, entt::entity passage, std::size_t end
       }
     }
     Obstacle::remove_obstacle( reg, door, Obstacle::DeleteExtras::Yes, grids.reserved_sm );
-    reg.remove<Cmp::University::SecretPassageDoor, Cmp::University::Wall, Cmp::SelectedPosition>( door );
+    // it stays a Cmp::University::SecretPassageDoor, see there
+    reg.remove<Cmp::University::Wall, Cmp::SelectedPosition>( door );
     add_to_navmesh( reg, door, grids.npc_navmesh );
     add_to_navmesh( reg, door, grids.watchman_navmesh );
   }

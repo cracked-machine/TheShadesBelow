@@ -2330,7 +2330,6 @@
         {
          "draworder":"topdown",
          "id":11,
-         "locked":true,
          "name":"developer",
          "objects":[
                 {
@@ -2670,6 +2669,19 @@
                  "width":0,
                  "x":832,
                  "y":832
+                }, 
+                {
+                 "height":0,
+                 "id":372,
+                 "name":"item.bomb",
+                 "opacity":1,
+                 "point":true,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":0,
+                 "x":864,
+                 "y":800
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -2742,7 +2754,7 @@
          "y":0
         }],
  "nextlayerid":16,
- "nextobjectid":372,
+ "nextobjectid":373,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.1",

@@ -5,6 +5,7 @@
 #include <Components/Health.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Particle/FurnitureExplosionParticleSprite.hpp>
+#include <Components/Persistent/EffectsVolume.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/Mortality.hpp>
 #include <Components/Position.hpp>
@@ -25,6 +26,8 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Shaders/FumeShader.hpp>
 #include <Sprites/SpriteSheet.hpp>
+#include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Stores/ApparatusStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/UniversityApparatusSystem.hpp>
@@ -39,7 +42,6 @@
 #include <algorithm>
 #include <ranges>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace Game::Sys
@@ -71,29 +73,65 @@ void UniversityApparatusSystem::init(
 void UniversityApparatusSystem::update( sf::Time dt )
 {
   using State = Cmp::University::Apparatus::State;
-  std::set<std::string> wanted;
+  SfxLoops requested_loops;
+  // each sfx is shared: it plays as the loudest apparatus requesting it wants, pitch included
+  const auto request = [&requested_loops]( const std::string &sfx, SfxLoop loop )
+  {
+    auto [it, inserted] = requested_loops.try_emplace( sfx, loop );
+    if ( not inserted and loop.gain > it->second.gain ) it->second = loop;
+  };
   for ( auto [apparatus_entt, apparatus_cmp] : reg().view<Cmp::University::Apparatus>().each() )
   {
     if ( apparatus_cmp.state == State::IDLE ) continue;
     const auto &config = Sys::ApparatusStore::instance().get( apparatus_cmp.type );
     apparatus_cmp.elapsed += dt;
-    if ( apparatus_cmp.state == State::WARMUP ) { update_warmup( apparatus_entt, apparatus_cmp, config ); }
-    else
+    switch ( apparatus_cmp.state )
     {
-      apparatus_cmp.since_damage += dt;
-      // lightning's damage is dealt by Sys::PlayerSystem / Sys::NpcSystem once these reach the damage interval
-      if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::LIGHTNING )
-      {
-        apparatus_cmp.player_tick += dt;
-        apparatus_cmp.npc_tick += dt;
-      }
-      update_active( apparatus_entt, apparatus_cmp, config );
+      case State::IDLE:
+        break;
+      case State::WARMUP:
+        update_warmup( apparatus_entt, apparatus_cmp, config );
+        break;
+      case State::ACTIVE:
+        apparatus_cmp.since_damage += dt;
+        // lightning's damage is dealt by Sys::PlayerSystem / Sys::NpcSystem once these reach the damage interval
+        if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::LIGHTNING )
+        {
+          apparatus_cmp.player_tick += dt;
+          apparatus_cmp.npc_tick += dt;
+        }
+        update_active( apparatus_entt, apparatus_cmp, config );
+        break;
+      case State::DEACTIVATING:
+        update_deactivating( apparatus_cmp, config );
+        break;
     }
 
-    if ( apparatus_cmp.state == State::WARMUP ) wanted.insert( config.warmup.sfx );
-    if ( apparatus_cmp.state == State::ACTIVE ) wanted.insert( config.activation.sfx );
+    switch ( apparatus_cmp.state )
+    {
+      case State::IDLE:
+        break;
+      case State::WARMUP:
+        request( config.warmup.sfx, SfxLoop{} );
+        break;
+      case State::ACTIVE:
+        request( config.activation.sfx, SfxLoop{} );
+        break;
+      case State::DEACTIVATING:
+      {
+        const float progress = std::clamp( apparatus_cmp.elapsed / config.deactivation.duration, 0.f, 1.f );
+        request(
+            config.activation.sfx,
+            SfxLoop{
+                .gain = 1.f - progress,
+                .pitch = 1.f + ( ( config.deactivation.sfx_end_pitch - 1.f ) * progress ),
+            }
+        );
+        break;
+      }
+    }
   }
-  play_sounds( wanted );
+  play_sounds( requested_loops );
   Factory::Lightning::destroy_expired_strikes( reg() );
   Factory::Particle::delete_expired_particle_sprites( reg(), std::string( Cmp::Particle::FurnitureExplosionParticleSprite::kUniversityDeskTag ) );
 }
@@ -133,6 +171,11 @@ void UniversityApparatusSystem::update_active(
     apparatus_cmp.since_damage -= config.activation.damage_interval;
     strike_room( apparatus_entt, apparatus_cmp, config );
   }
+}
+
+void UniversityApparatusSystem::update_deactivating( Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config )
+{
+  if ( apparatus_cmp.elapsed >= config.deactivation.duration ) rearm( apparatus_cmp );
 }
 
 void UniversityApparatusSystem::shake(
@@ -207,11 +250,18 @@ void UniversityApparatusSystem::deactivate(
     entt::entity apparatus_entt, Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config
 )
 {
-  apparatus_cmp.state = Cmp::University::Apparatus::State::IDLE;
+  apparatus_cmp.state = Cmp::University::Apparatus::State::DEACTIVATING;
   apparatus_cmp.elapsed = sf::Time::Zero;
   set_render_offset( apparatus_entt, config, {} );
   if ( reg().valid( apparatus_cmp.overlay ) ) reg().destroy( apparatus_cmp.overlay );
   apparatus_cmp.overlay = entt::null;
+  SPDLOG_INFO( "University {} deactivating", apparatus_cmp.type );
+}
+
+void UniversityApparatusSystem::rearm( Cmp::University::Apparatus &apparatus_cmp )
+{
+  apparatus_cmp.state = Cmp::University::Apparatus::State::IDLE;
+  apparatus_cmp.elapsed = sf::Time::Zero;
 
   // the lever springs back, ready to be pulled again
   if ( auto *lever_cmp = reg().try_get<Cmp::University::Lever>( apparatus_cmp.lever ) )
@@ -323,22 +373,25 @@ void UniversityApparatusSystem::set_render_offset( entt::entity apparatus_entt, 
   else { reg().emplace_or_replace<Cmp::AbsoluteRenderOffset>( apparatus_entt, offset ); }
 }
 
-void UniversityApparatusSystem::play_sounds( const std::set<std::string> &wanted )
+void UniversityApparatusSystem::play_sounds( const SfxLoops &requested_loops )
 {
-  for ( const auto &name : m_playing )
+  for ( const auto &name : m_playing | std::views::keys )
   {
-    if ( wanted.contains( name ) ) continue;
+    if ( requested_loops.contains( name ) ) continue;
     auto &effect = m_sound_bank.get_effect( name );
     effect.setLooping( false );
     effect.stop();
   }
-  for ( const auto &name : wanted )
+  const float effects_volume = Sys::PersistSystem::get<Cmp::Persist::EffectsVolume>( reg() ).get_value();
+  for ( const auto &[name, loop] : requested_loops )
   {
     auto &effect = m_sound_bank.get_effect( name );
     effect.setLooping( true );
+    effect.setVolume( effects_volume * loop.gain );
+    effect.setPitch( loop.pitch );
     if ( effect.getStatus() != sf::Sound::Status::Playing ) effect.play();
   }
-  m_playing = wanted;
+  m_playing = requested_loops;
 }
 
 } // namespace Game::Sys

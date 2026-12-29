@@ -5,7 +5,7 @@
     "unlock_delay": 5.0,
     "warmup": {
       "duration": 5.0,
-      "sfx": { "loop": "tick_hit" },
+      "sfx": { "loop": "apparatus_warmup" },
       "shake": { "start_px": 0.45, "end_px": 1.5 },
       "tint": {
         "colour": { "r": 200, "g": 20, "b": 20 }, 
@@ -15,7 +15,7 @@
     },
     "activation": {
       "duration": 10.0,
-      "sfx": { "loop": "burning" },
+      "sfx": { "loop": "apparatus_activated_electrical" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
       "effect": { "type": "lightning" },
       "damage": 
@@ -24,6 +24,10 @@
         "npc_death_anim": "sprite.death.anim.bloodsplat", 
         "npc_death_sfx": "player_blood_splat" 
       }
+    },
+    "deactivation": {
+      "duration": 3.0,
+      "sfx": { "end_pitch": 0.5 }
     }
   },
   "apparatus.electrical2": {
@@ -32,7 +36,7 @@
     "unlock_delay": 5.0,
     "warmup": {
       "duration": 5.0,
-      "sfx": { "loop": "tick_hit" },
+      "sfx": { "loop": "apparatus_warmup" },
       "shake": { "start_px": 0.45, "end_px": 1.5 },
       "tint": {
         "colour": { "r": 200, "g": 20, "b": 20 }, 
@@ -42,7 +46,7 @@
     },
     "activation": {
       "duration": 10.0,
-      "sfx": { "loop": "burning" },
+      "sfx": { "loop": "apparatus_activated_electrical" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
       "effect": { "type": "lightning" },
       "damage": 
@@ -51,6 +55,10 @@
         "npc_death_anim": "sprite.death.anim.bloodsplat", 
         "npc_death_sfx": "player_blood_splat" 
       }
+    },
+    "deactivation": {
+      "duration": 3.0,
+      "sfx": { "end_pitch": 0.5 }
     }
   },
   "apparatus.mechanical1": {
@@ -59,7 +67,7 @@
     "unlock_delay": 5.0,
     "warmup": {
       "duration": 5.0,
-      "sfx": { "loop": "tick_hit" },
+      "sfx": { "loop": "apparatus_warmup" },
       "shake": { "start_px": 0.45, "end_px": 1.5 },
       "tint": {
         "colour": { "r": 200, "g": 20, "b": 20 }, 
@@ -69,7 +77,7 @@
     },
     "activation": {
       "duration": 10.0,
-      "sfx": { "loop": "crypt_room_shuffle" },
+      "sfx": { "loop": "apparatus_activated_steam" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
       "effect": { "type": "steam", "spread_interval": 0.25 },
       "damage": 
@@ -78,6 +86,10 @@
         "npc_death_anim": "sprite.death.anim.bloodsplat", 
         "npc_death_sfx": "player_blood_splat"
       }
+    },
+    "deactivation": {
+      "duration": 3.0,
+      "sfx": { "end_pitch": 0.75 }
     }
   },
   "apparatus.mechanical2": {
@@ -86,7 +98,7 @@
     "unlock_delay": 5.0,
     "warmup": {
       "duration": 5.0,
-      "sfx": { "loop": "tick_hit" },
+      "sfx": { "loop": "apparatus_warmup" },
       "shake": { "start_px": 0.45, "end_px": 1.5 },
       "tint": {
         "colour": { "r": 200, "g": 20, "b": 20 }, 
@@ -96,7 +108,7 @@
     },
     "activation": {
       "duration": 10.0,
-      "sfx": { "loop": "crypt_room_shuffle" },
+      "sfx": { "loop": "apparatus_activated_steam" },
       "shake": { "start_px": 0.0, "end_px": 0.0 },
       "effect": { "type": "steam", "spread_interval": 0.25 },
       "damage": 
@@ -105,6 +117,10 @@
         "npc_death_anim": "sprite.death.anim.bloodsplat", 
         "npc_death_sfx": "player_blood_splat" 
       }
+    },
+    "deactivation": {
+      "duration": 3.0,
+      "sfx": { "end_pitch": 0.75 }
     }
   }
 }

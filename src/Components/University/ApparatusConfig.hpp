@@ -81,7 +81,7 @@ struct ApparatusConfig
     STEAM
   };
 
-  //! @brief From the end of the warmup until it goes idle and its lever resets.
+  //! @brief From the end of the warmup until it deactivates.
   struct Activation
   {
     //! @brief How long it lasts.
@@ -111,6 +111,16 @@ struct ApparatusConfig
     std::string npc_death_sfx{ "player_blood_splat" };
   };
 
+  //! @brief From the end of the activation until it goes idle and its lever resets: its activation sfx fades out,
+  //!        dropping in pitch.
+  struct Deactivation
+  {
+    //! @brief How long it lasts: the activation sfx fades from full volume to silent over it.
+    sf::Time duration{ sf::seconds( 3.f ) };
+    //! @brief The pitch the activation sfx drops to by its end, falling steadily from 1 (as recorded).
+    float sfx_end_pitch{ 0.5f };
+  };
+
   //! @brief See Room.
   Room room{ Room::ELECTRICAL };
   //! @brief The main, multi-cell, blocking sprite.
@@ -123,6 +133,8 @@ struct ApparatusConfig
   Warmup warmup;
   //! @brief See Activation.
   Activation activation;
+  //! @brief See Deactivation.
+  Deactivation deactivation;
 };
 
 } // namespace Game::Cmp::University

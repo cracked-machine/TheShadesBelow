@@ -75,7 +75,7 @@ public:
   //! @param sprite_idx Base frame within the item's sprite sheet, e.g. a random variant.
   //! @param zorder
   //! @param sting false: never add a Cmp::Inventory::StingDamage, e.g. the item was foraged with gloves.
-  //! @return entt::entity The new world item, or entt::null for explosives.
+  //! @return entt::entity The new world item, a bomb's included.
   entt::entity create_world_item( Cmp::Position pos, const Sys::ItemKey &item, const std::string &sfx, size_t sprite_idx = 0, float zorder = 0.f,
                                   bool sting = true );
 
@@ -90,7 +90,8 @@ public:
   //! @param pos
   //! @param item
   //! @param zorder
-  void create_explosive( Cmp::Position pos, const Sys::ItemKey &item, float zorder );
+  //! @return entt::entity The new bomb world item.
+  entt::entity create_explosive( Cmp::Position pos, const Sys::ItemKey &item, float zorder );
 
 private:
   //! @brief How many rings out from the source on_create_item_event() searches for a free cell.

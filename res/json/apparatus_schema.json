@@ -67,7 +67,7 @@
   "patternProperties": {
     "^apparatus\\..+$": {
       "type": "object",
-      "required": ["room", "sprite", "unlock_delay", "warmup", "activation"],
+      "required": ["room", "sprite", "unlock_delay", "warmup", "activation", "deactivation"],
       "additionalProperties": false,
       "properties": {
         "room": {
@@ -117,7 +117,7 @@
         },
         "activation": {
           "type": "object",
-          "description": "From the end of the warmup until it goes idle and its lever resets, ready to be pulled again",
+          "description": "From the end of the warmup until the deactivation",
           "required": ["duration", "sfx", "shake", "effect", "damage"],
           "additionalProperties": false,
           "properties": {
@@ -168,6 +168,23 @@
                   "description": "Sprite played where an NPC killed by a tick stood"
                 },
                 "npc_death_sfx": { "type": "string", "description": "audio.json sound played when a tick kills an NPC" }
+              }
+            }
+          }
+        },
+        "deactivation": {
+          "type": "object",
+          "description": "From the end of the activation until it goes idle and its lever resets, ready to be pulled again: no more damage, shake or overlay, while the activation sfx fades out, dropping in pitch",
+          "required": ["duration", "sfx"],
+          "additionalProperties": false,
+          "properties": {
+            "duration": { "type": "number", "exclusiveMinimum": 0, "description": "Seconds it lasts: the activation sfx fades from full volume to silent over it" },
+            "sfx": {
+              "type": "object",
+              "required": ["end_pitch"],
+              "additionalProperties": false,
+              "properties": {
+                "end_pitch": { "type": "number", "exclusiveMinimum": 0, "description": "The pitch the activation sfx drops to by the end, falling steadily from 1 (as recorded): below 1 is lower and slower" }
               }
             }
           }

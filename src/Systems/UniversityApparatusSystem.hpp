@@ -11,7 +11,7 @@
 #include <SFML/System/Vector2.hpp>
 #include <entt/entity/entity.hpp>
 
-#include <set>
+#include <map>
 #include <string>
 
 namespace Game::Cmp::University
@@ -37,8 +37,9 @@ namespace Game::Sys
 //!            spreads out from it through its room, and on through any open door, until it thins out after the run;
 //!            closed doors and walls hold it back. Sys::FumeSystem runs the cloud, and
 //!            Sys::PlayerSystem / Sys::NpcSystem damage those standing in it, with this apparatus's damage.
-//!          After the activation duration it is IDLE again and its lever resets, so it can be pulled again. Each sfx is
-//!          one shared sound, played while any apparatus needs it.
+//!          After the activation duration it is DEACTIVATING: the damage, shake and overlay end, and its activation sfx fades
+//!          out, winding down in pitch, through its "deactivation". Once faded it is IDLE again and its lever resets, so it can be pulled again.
+//!          Each sfx is one shared sound, played while any apparatus needs it, as the loudest of them wants.
 class UniversityApparatusSystem : public BaseSystem
 {
 public:
@@ -64,6 +65,9 @@ private:
   //!        duration is up.
   void update_active( entt::entity apparatus_entt, Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config );
 
+  //! @brief Rearm the apparatus once its deactivation duration is up and its activation sfx has faded out.
+  void update_deactivating( Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config );
+
   //! @brief Jitter the apparatus by a phase's shake.
   //! @param progress How far through the phase it is, in [0, 1].
   void shake(
@@ -74,8 +78,11 @@ private:
   //! @brief WARMUP -> ACTIVE: show the overlay, and strike the room (lightning) or release the steam.
   void activate( entt::entity apparatus_entt, Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config );
 
-  //! @brief ACTIVE -> IDLE: stop shaking, hide the overlay, and reset the lever.
+  //! @brief ACTIVE -> DEACTIVATING: stop shaking and hide the overlay, leaving its activation sfx to fade out.
   void deactivate( entt::entity apparatus_entt, Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config );
+
+  //! @brief DEACTIVATING -> IDLE: reset the lever, so it can be pulled again.
+  void rearm( Cmp::University::Apparatus &apparatus_cmp );
 
   //! @brief Release the apparatus's steam over it (Events::SpawnFumesEvent<Cmp::University::SteamVapourCell>): it fills
   //!        the room and spreads on through any open door (closed doors and walls stop it), for as long as its lifetime
@@ -96,15 +103,27 @@ private:
   //! @brief Set the apparatus's drawing offset: its sprite sheet's "render_offset" plus `shake`.
   void set_render_offset( entt::entity apparatus_entt, const Cmp::University::ApparatusConfig &config, sf::Vector2f shake );
 
-  //! @brief Loop the sfx in `wanted`, and stop those playing that no longer are.
-  void play_sounds( const std::set<std::string> &wanted );
+  //! @brief How a looping sfx is requested to play.
+  struct SfxLoop
+  {
+    //! @brief In [0, 1]: scales the effects volume it plays at.
+    float gain{ 1.f };
+    //! @brief Its playback pitch: 1 is as recorded.
+    float pitch{ 1.f };
+  };
+
+  //! @brief Each looping sfx requested, by name.
+  using SfxLoops = std::map<std::string, SfxLoop>;
+
+  //! @brief Loop the sfx in `requested_loops` at their gain and pitch, and stop those playing that no longer are.
+  void play_sounds( const SfxLoops &requested_loops );
 
   //! @brief Generic NPC navmesh, see init().
   PathFinding::SpatialHashGridWeakPtr m_npc_navmesh;
   //! @brief Scene structures, see init().
   PathFinding::SpatialHashGridWeakPtr m_reserved_sm;
   //! @brief The looping sfx being played, see play_sounds().
-  std::set<std::string> m_playing;
+  SfxLoops m_playing;
   //! @brief Shake direction per frame, in [-1, 1].
   Cmp::RandomFloat m_shake{ -1.f, 1.f };
 };
