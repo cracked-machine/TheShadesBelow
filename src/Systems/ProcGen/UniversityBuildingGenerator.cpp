@@ -1,3 +1,4 @@
+#include <Components/Obstacle.hpp>
 #include <Components/Persistent/UniversityCorridorExtraLinks.hpp>
 #include <Components/Persistent/UniversityCorridorHubClearance.hpp>
 #include <Components/Persistent/UniversityCorridorHubMaxCount.hpp>
@@ -11,9 +12,10 @@
 #include <Components/Persistent/UniversityUtilityRoomMaxCount.hpp>
 #include <Components/Player/NoPath.hpp>
 #include <Components/Position.hpp>
-#include <Components/Obstacle.hpp>
 #include <Components/Random.hpp>
 #include <Components/University/AdminOffice.hpp>
+#include <Components/University/Apparatus.hpp>
+#include <Components/University/ApparatusSegment.hpp>
 #include <Components/University/Chest.hpp>
 #include <Components/University/CorridorBlock.hpp>
 #include <Components/University/Desk.hpp>
@@ -39,6 +41,7 @@
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/ProcGen/UniversityBuildingGenerator.hpp>
 #include <Systems/ProcGen/UniversityLeverRouter.hpp>
+#include <Systems/Stores/ApparatusStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Cardinal.hpp>
 #include <Utils/Compass.hpp>
@@ -124,8 +127,11 @@ void UniversityBuildingGenerator::generate( const Scene::SceneData &scene_data, 
   build_wall_entities();
   verify_objective_reachable();
 
-  // 6. close off the authored rooms until the right lever is pulled
+  // 6. an apparatus in each lab, then close off the authored rooms until the right lever is pulled. A lab's lever is
+  //    placed around its apparatus, so the apparatus comes first and is taken out again if no lever fits
+  place_apparatus();
   place_levers_and_doors();
+  const std::size_t apparatus_count = remove_unlevered_apparatus();
 
   // 7. desks along the main rooms' walls, kept off the lever lines
   const std::size_t desk_count = place_desks();
@@ -137,7 +143,7 @@ void UniversityBuildingGenerator::generate( const Scene::SceneData &scene_data, 
   }
   SPDLOG_INFO(
       "Generated university building: {} corridor hubs, {} electrical labs, {} mechanical labs, {} admin offices, {} utility "
-      "rooms, {} corridor cells, {} room doors, {} room links, {} authored rooms, {} desks",
+      "rooms, {} corridor cells, {} room doors, {} room links, {} authored rooms, {} apparatus, {} desks",
       m_hubs.size(),
       type_counts.at( 0 ),
       type_counts.at( 1 ),
@@ -147,6 +153,7 @@ void UniversityBuildingGenerator::generate( const Scene::SceneData &scene_data, 
       door_count,
       link_count,
       reg().view<Cmp::University::ObjectiveRoom>().size(),
+      apparatus_count,
       desk_count
   );
 }
@@ -161,6 +168,7 @@ void UniversityBuildingGenerator::reset( sf::Vector2u map_grid_size )
   m_hubs.clear();
   m_main_rooms.clear();
   m_utility_rooms.clear();
+  m_apparatus.clear();
   m_room_count = 0;
 
   // the structures and doors of an earlier call, so the views below only see this call's
@@ -1196,21 +1204,75 @@ UniversityLeverRouter::Candidates UniversityBuildingGenerator::lever_candidates(
   std::array<std::vector<std::pair<sf::Vector2i, std::vector<sf::Vector2i>>>, UniversityLeverRouter::kMaxGroups> picks;
   for ( const auto &[interior, type] : m_main_rooms )
   {
+    const std::size_t room_id = m_room_ids.at( cell_index( interior.position ) );
     std::vector<sf::Vector2i> cells;
     for ( const sf::Vector2i cell : Utils::Grid::cells( interior ) )
     {
       if ( not reached.at( cell_index( cell ) ) ) continue;
       const bool clear = std::ranges::all_of( Utils::Compass::all(), [&]( Utils::Compass d ) { return interior.contains( cell + d.step() ); } );
-      // the reserved grid holds the wall caps by now
+      // the reserved grid holds the wall caps (and the apparatus) by now
       if ( clear and not is_area_blocked( sf::IntRect{ cell, { 1, 1 } } ) ) cells.push_back( cell );
     }
     // the room's doorways onto a corridor: its lines come in through one of them
-    const auto &room = reg().get<Cmp::University::Room>( m_room_entts.at( m_room_ids.at( cell_index( interior.position ) ) ) );
+    const auto &room = reg().get<Cmp::University::Room>( m_room_entts.at( room_id ) );
     std::vector<Cmp::University::StructureBase::Doorway> corridor_doors;
     for ( const auto &door : room.doorways )
     {
       if ( get_cell( door.cells.position + door.outward ) == CellKind::CORRIDOR ) corridor_doors.push_back( door );
     }
+
+    // the spur to a cell: in through the corridor door nearest it, straight on to its row or column, then across
+    auto spur_to = [&]( sf::Vector2i target )
+    {
+      const Cmp::University::StructureBase::Doorway door = *std::ranges::min_element(
+          corridor_doors,
+          {},
+          [&]( const Cmp::University::StructureBase::Doorway &d ) { return Utils::Maths::getManhattanDistance( d.cells.position, target ); }
+      );
+      std::vector<sf::Vector2i> spur{ door.cells.position };
+      sf::Vector2i cell = door.cells.position - door.outward;
+      spur.push_back( cell );
+      auto walk = [&]( int sf::Vector2i::*axis )
+      {
+        while ( cell.*axis != target.*axis )
+        {
+          cell.*axis += target.*axis > cell.*axis ? 1 : -1;
+          spur.push_back( cell );
+        }
+      };
+      if ( door.outward.x == 0 )
+      {
+        walk( &sf::Vector2i::y );
+        walk( &sf::Vector2i::x );
+      }
+      else
+      {
+        walk( &sf::Vector2i::x );
+        walk( &sf::Vector2i::y );
+      }
+      return spur;
+    };
+
+    // with an apparatus: a free cell away from it if possible, else next to it, and a spur that doesn't cross it
+    if ( const auto &apparatus = m_apparatus.at( room_id ); apparatus and not corridor_doors.empty() )
+    {
+      auto keep_clear_of = [&]( int gap )
+      {
+        const sf::IntRect near = Utils::Grid::expanded( apparatus->cells, gap );
+        std::vector<sf::Vector2i> kept;
+        for ( const sf::Vector2i cell : cells )
+        {
+          if ( near.contains( cell ) ) continue;
+          if ( std::ranges::any_of( spur_to( cell ), [&]( sf::Vector2i c ) { return apparatus->cells.contains( c ); } ) ) continue;
+          kept.push_back( cell );
+        }
+        return kept;
+      };
+      std::vector<sf::Vector2i> kept = keep_clear_of( 1 );
+      if ( kept.empty() ) kept = keep_clear_of( 0 );
+      cells = std::move( kept );
+    }
+
     if ( cells.empty() or corridor_doors.empty() )
     {
       SPDLOG_WARN(
@@ -1221,35 +1283,7 @@ UniversityLeverRouter::Candidates UniversityBuildingGenerator::lever_candidates(
       continue;
     }
     const sf::Vector2i target = cells.at( static_cast<std::size_t>( roll( 0, static_cast<int>( cells.size() ) - 1 ) ) );
-
-    // the spur: in through the corridor door nearest the target, straight on to the target's row or column, then across
-    const Cmp::University::StructureBase::Doorway door = *std::ranges::min_element(
-        corridor_doors,
-        {},
-        [&]( const Cmp::University::StructureBase::Doorway &d ) { return Utils::Maths::getManhattanDistance( d.cells.position, target ); }
-    );
-    std::vector<sf::Vector2i> spur{ door.cells.position };
-    sf::Vector2i cell = door.cells.position - door.outward;
-    spur.push_back( cell );
-    auto walk = [&]( int sf::Vector2i::*axis )
-    {
-      while ( cell.*axis != target.*axis )
-      {
-        cell.*axis += target.*axis > cell.*axis ? 1 : -1;
-        spur.push_back( cell );
-      }
-    };
-    if ( door.outward.x == 0 )
-    {
-      walk( &sf::Vector2i::y );
-      walk( &sf::Vector2i::x );
-    }
-    else
-    {
-      walk( &sf::Vector2i::x );
-      walk( &sf::Vector2i::y );
-    }
-    picks.at( static_cast<std::size_t>( type ) ).emplace_back( target, std::move( spur ) );
+    picks.at( static_cast<std::size_t>( type ) ).emplace_back( target, spur_to( target ) );
   }
   for ( const auto &group : picks )
   {
@@ -1283,6 +1317,78 @@ UniversityLeverRouter::Candidates UniversityBuildingGenerator::lever_candidates(
     std::ranges::shuffle( candidates.at( group ), m_rng );
   }
   return candidates;
+}
+
+std::size_t UniversityBuildingGenerator::place_apparatus()
+{
+  m_apparatus.assign( m_room_count, std::nullopt );
+  const auto &store = Sys::ApparatusStore::instance();
+  std::size_t placed = 0;
+  for ( const auto &[interior, type] : m_main_rooms )
+  {
+    using Room = Cmp::University::ApparatusConfig::Room;
+    std::optional<Room> room_type;
+    if ( type == Cmp::University::LeverPath::Group::WIRES ) room_type = Room::ELECTRICAL;
+    if ( type == Cmp::University::LeverPath::Group::PIPES ) room_type = Room::MECHANICAL;
+    if ( not room_type ) continue;
+
+    const std::size_t room_id = m_room_ids.at( cell_index( interior.position ) );
+    auto keys = store.get_for_room( *room_type );
+    std::ranges::shuffle( keys, m_rng );
+    for ( const auto &key : keys )
+    {
+      const sf::Vector2i footprint = Sys::SpriteStore::instance().get( store.get( key ).sprite ).get_grid_size();
+      // centred, with a free cell all round inside the room, so it never blocks a doorway or touches a wall
+      if ( interior.size.x < footprint.x + 2 or interior.size.y < footprint.y + 2 ) continue;
+      const sf::IntRect cells{ interior.position + ( ( interior.size - footprint ) / 2 ), footprint };
+      if ( is_area_blocked( cells ) or std::ranges::any_of( Utils::Grid::cells( cells ), [&]( sf::Vector2i c ) { return is_capped( c ); } ) )
+        continue;
+
+      // the multiblock is built over the world tiles at its cells
+      for ( const sf::Vector2i cell : Utils::Grid::cells( cells ) )
+      {
+        world_tile_at( cell );
+      }
+      const entt::entity apparatus_entt = Factory::University::create_apparatus(
+          reg(),
+          key,
+          cells.position,
+          m_room_entts.at( room_id ),
+          m_reserved_sm.lock(),
+          m_world_tile_sm.lock()
+      );
+      m_apparatus.at( room_id ) = PlacedApparatus{
+          .cells = cells,
+          .entity = apparatus_entt,
+      };
+      ++placed;
+      SPDLOG_INFO( "University {} at ({}, {})", key, cells.position.x, cells.position.y );
+      break;
+    }
+    if ( not m_apparatus.at( room_id ) )
+    {
+      SPDLOG_WARN( "No apparatus fits the university lab at ({}, {}): its lever only unlocks", interior.position.x, interior.position.y );
+    }
+  }
+  return placed;
+}
+
+std::size_t UniversityBuildingGenerator::remove_unlevered_apparatus()
+{
+  std::size_t kept = 0;
+  for ( auto &apparatus : m_apparatus )
+  {
+    if ( not apparatus ) continue;
+    if ( reg().get<Cmp::University::Apparatus>( apparatus->entity ).lever != entt::null )
+    {
+      ++kept;
+      continue;
+    }
+    SPDLOG_INFO( "University apparatus at ({}, {}) has no lever: removed", apparatus->cells.position.x, apparatus->cells.position.y );
+    Factory::University::destroy_apparatus( reg(), apparatus->entity, m_reserved_sm.lock() );
+    apparatus.reset();
+  }
+  return kept;
 }
 
 void UniversityBuildingGenerator::place_levers_and_doors()
@@ -1378,7 +1484,12 @@ void UniversityBuildingGenerator::place_levers_and_doors()
       else
       {
         target_entt = add_blocking_tile( branch.target, ss_lever, Cmp::University::Lever::kClosedSprite );
-        reg().emplace_or_replace<Cmp::University::Lever>( target_entt );
+        auto &lever_cmp = reg().emplace_or_replace<Cmp::University::Lever>( target_entt );
+        if ( const auto &apparatus = m_apparatus.at( m_room_ids.at( cell_index( branch.target ) ) ) )
+        {
+          lever_cmp.apparatus = apparatus->entity;
+          reg().get<Cmp::University::Apparatus>( apparatus->entity ).lever = target_entt;
+        }
       }
       add_path( kind, branch.line, target_entt );
       ++placed;
@@ -1461,7 +1572,10 @@ bool UniversityBuildingGenerator::is_obstructed( sf::Vector2i cell ) const
   const auto reserved_sm = m_reserved_sm.lock();
   if ( not reserved_sm ) return false;
   const Cmp::Position pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
-  return std::ranges::any_of( reserved_sm->at( pos ), [&]( entt::entity e ) { return reg().valid( e ) and reg().all_of<Cmp::Obstacle>( e ); } );
+  return std::ranges::any_of(
+      reserved_sm->at( pos ),
+      [&]( entt::entity e ) { return reg().valid( e ) and reg().any_of<Cmp::Obstacle, Cmp::University::ApparatusSegment>( e ); }
+  );
 }
 
 bool UniversityBuildingGenerator::has_desk( sf::Vector2i cell ) const

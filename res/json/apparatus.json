@@ -1,0 +1,86 @@
+{
+  "apparatus.electrical1": {
+    "room": "electrical",
+    "sprite": { "name": "sprite.university.apparatus.electrical1" },
+    "unlock_delay": 5.0,
+    "warmup": {
+      "duration": 5.0,
+      "sfx": { "loop": "tick_hit" },
+      "shake": { "start_px": 0.45, "end_px": 1.5 },
+      "tint": {
+        "colour": { "r": 200, "g": 20, "b": 20 }, "strength": 0.25, "pulse_hz": 0.6, "trough": 0.0,
+        "fade_rate": 4.0, "off_strength": 0.002, "edge_cells": 1.0, "add_weight": 0.5
+      }
+    },
+    "activation": {
+      "duration": 10.0,
+      "sfx": { "loop": "burning" },
+      "shake": { "start_px": 0.0, "end_px": 0.0 },
+      "effect": { "type": "lightning" },
+      "damage": { "player": 10, "npc": 50, "interval": 1.0, "player_death": "shocked" }
+    }
+  },
+  "apparatus.electrical2": {
+    "room": "electrical",
+    "sprite": { "name": "sprite.university.apparatus.electrical2" },
+    "unlock_delay": 5.0,
+    "warmup": {
+      "duration": 5.0,
+      "sfx": { "loop": "tick_hit" },
+      "shake": { "start_px": 0.45, "end_px": 1.5 },
+      "tint": {
+        "colour": { "r": 200, "g": 20, "b": 20 }, "strength": 0.25, "pulse_hz": 0.6, "trough": 0.0,
+        "fade_rate": 4.0, "off_strength": 0.002, "edge_cells": 1.0, "add_weight": 0.5
+      }
+    },
+    "activation": {
+      "duration": 10.0,
+      "sfx": { "loop": "burning" },
+      "shake": { "start_px": 0.0, "end_px": 0.0 },
+      "effect": { "type": "lightning" },
+      "damage": { "player": 10, "npc": 50, "interval": 1.0, "player_death": "shocked" }
+    }
+  },
+  "apparatus.mechanical1": {
+    "room": "mechanical",
+    "sprite": { "name": "sprite.university.apparatus.mechanical1" },
+    "unlock_delay": 5.0,
+    "warmup": {
+      "duration": 5.0,
+      "sfx": { "loop": "tick_hit" },
+      "shake": { "start_px": 0.45, "end_px": 1.5 },
+      "tint": {
+        "colour": { "r": 200, "g": 20, "b": 20 }, "strength": 0.25, "pulse_hz": 0.6, "trough": 0.0,
+        "fade_rate": 4.0, "off_strength": 0.002, "edge_cells": 1.0, "add_weight": 0.5
+      }
+    },
+    "activation": {
+      "duration": 10.0,
+      "sfx": { "loop": "crypt_room_shuffle" },
+      "shake": { "start_px": 0.0, "end_px": 0.0 },
+      "effect": { "type": "damp", "spread_interval": 0.25 },
+      "damage": { "player": 15, "npc": 50, "interval": 1.0, "player_death": "suffocated" }
+    }
+  },
+  "apparatus.mechanical2": {
+    "room": "mechanical",
+    "sprite": { "name": "sprite.university.apparatus.mechanical2" },
+    "unlock_delay": 5.0,
+    "warmup": {
+      "duration": 5.0,
+      "sfx": { "loop": "tick_hit" },
+      "shake": { "start_px": 0.45, "end_px": 1.5 },
+      "tint": {
+        "colour": { "r": 200, "g": 20, "b": 20 }, "strength": 0.25, "pulse_hz": 0.6, "trough": 0.0,
+        "fade_rate": 4.0, "off_strength": 0.002, "edge_cells": 1.0, "add_weight": 0.5
+      }
+    },
+    "activation": {
+      "duration": 10.0,
+      "sfx": { "loop": "crypt_room_shuffle" },
+      "shake": { "start_px": 0.0, "end_px": 0.0 },
+      "effect": { "type": "damp", "spread_interval": 0.25 },
+      "damage": { "player": 15, "npc": 50, "interval": 1.0, "player_death": "suffocated" }
+    }
+  }
+}

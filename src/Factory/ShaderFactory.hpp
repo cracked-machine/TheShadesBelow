@@ -61,6 +61,14 @@ void add_curse( Sys::ShaderSystem &shader_sys, sf::Vector2f map_size_pixel );
 //! @param display_res
 void add_circular_distortion( Sys::ShaderSystem &shader_sys, const Cmp::Persist::DisplayResolution &display_res );
 
+//! @brief Register the university apparatus pulse full-screen post-process shader, sized to the display resolution.
+//! Its z-order sits above add_night_static's, so the pulse shows through the darkness, and between
+//! add_circular_distortion's and add_dolly_zoom's. It follows the warming up or running apparatus nearest the player and
+//! is inactive while none is; see Sprites::ApparatusPulseShader::update.
+//! @param shader_sys
+//! @param display_res
+void add_apparatus_pulse( Sys::ShaderSystem &shader_sys, const Cmp::Persist::DisplayResolution &display_res );
+
 //! @brief Register the red vignette full-screen post-process shader, sized to the display resolution. Its z-order
 //! sits just above add_circular_distortion's, so RenderGameSystem chains it after the distortion pass.
 //! Its intensity is driven each frame by the player's hallucinogen toxicity stat; see

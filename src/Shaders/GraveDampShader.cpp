@@ -17,14 +17,6 @@
 namespace Game::Sprites
 {
 
-namespace
-{
-//! @brief How long a new cell takes to thicken to full density.
-constexpr sf::Time kFadeIn = sf::seconds( 0.5f );
-//! @brief How long before the end of its lifetime a cell starts to thin out.
-constexpr sf::Time kFadeOut = sf::seconds( 4.f );
-} // namespace
-
 void GraveDampShader::update( entt::registry &reg, sf::Time dt )
 {
   m_timer += dt;

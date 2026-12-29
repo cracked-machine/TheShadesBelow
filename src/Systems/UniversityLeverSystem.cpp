@@ -5,6 +5,7 @@
 #include <Components/Persistent/UniversityWirePathColour.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
+#include <Components/University/Apparatus.hpp>
 #include <Components/University/Chest.hpp>
 #include <Components/University/Lever.hpp>
 #include <Components/University/LeverPath.hpp>
@@ -18,6 +19,7 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
+#include <Systems/Stores/ApparatusStore.hpp>
 #include <Systems/UniversityLeverSystem.hpp>
 #include <Utils/Player.hpp>
 
@@ -91,26 +93,59 @@ void UniversityLeverSystem::select_path()
   set_route_state( unselected.at( pick ), Cmp::University::LeverPath::State::SELECTED );
 }
 
+void UniversityLeverSystem::update( sf::Time dt )
+{
+  for ( auto [path_entt, path_cmp] : reg().view<Cmp::University::LeverPath>().each() )
+  {
+    if ( not path_cmp.unlock_in ) continue;
+    *path_cmp.unlock_in -= dt;
+    if ( *path_cmp.unlock_in > sf::Time::Zero ) continue;
+    path_cmp.unlock_in.reset();
+    m_sound_bank.get_effect( "secret" ).play();
+    set_route_state( path_entt, Cmp::University::LeverPath::State::OPEN );
+    open_doors();
+  }
+}
+
 void UniversityLeverSystem::try_lever()
 {
-  const auto path_entt = selected_path_nearby();
-  if ( path_entt == entt::null ) return;
-  const auto lever_entt = reg().get<Cmp::University::LeverPath>( path_entt ).target;
-  auto *lever_cmp = reg().try_get<Cmp::University::Lever>( lever_entt );
-  if ( not lever_cmp ) return;
+  entt::entity lever_entt = entt::null;
+  for ( auto [candidate_entt, candidate_cmp, candidate_pos_cmp] : reg().view<Cmp::University::Lever, Cmp::Position>().each() )
+  {
+    // a pulled lever resets once its apparatus stops running
+    if ( candidate_cmp.enabled or not Utils::Player::is_player_near( reg(), candidate_pos_cmp ) ) continue;
+    lever_entt = candidate_entt;
+    break;
+  }
+  if ( lever_entt == entt::null ) return;
 
-  lever_cmp->enabled = true;
+  auto &lever_cmp = reg().get<Cmp::University::Lever>( lever_entt );
+  lever_cmp.enabled = true;
   // clang-format off
   reg().emplace_or_replace<Cmp::AnimData>( lever_entt, Cmp::AnimData::Config{
         .sprite_type = "sprite.university.lever",
         .frame_index_offset = Cmp::University::Lever::kOpenSprite,
-        .enabled = true
+        .enabled = true,
   });
   // clang-format on
   m_sound_bank.get_effect( "crypt_lever_open" ).play();
-  m_sound_bank.get_effect( "secret" ).play();
-  set_route_state( path_entt, Cmp::University::LeverPath::State::OPEN );
-  open_doors();
+
+  sf::Time unlock_delay = sf::Time::Zero;
+  if ( auto *apparatus_cmp = reg().try_get<Cmp::University::Apparatus>( lever_cmp.apparatus ) )
+  {
+    apparatus_cmp->state = Cmp::University::Apparatus::State::WARMUP;
+    apparatus_cmp->elapsed = sf::Time::Zero;
+    apparatus_cmp->since_damage = sf::Time::Zero;
+    unlock_delay = Sys::ApparatusStore::instance().get( apparatus_cmp->type ).unlock_delay;
+  }
+
+  // the selected lever also opens the doors, once the delay is up: its line stays red until then
+  for ( auto [path_entt, path_cmp] : reg().view<Cmp::University::LeverPath>().each() )
+  {
+    if ( path_cmp.target != lever_entt or path_cmp.state != Cmp::University::LeverPath::State::SELECTED or path_cmp.unlock_in ) continue;
+    path_cmp.unlock_in = unlock_delay;
+    SPDLOG_INFO( "University doors open in {}s", unlock_delay.asSeconds() );
+  }
 }
 
 void UniversityLeverSystem::try_chest()
@@ -139,7 +174,7 @@ entt::entity UniversityLeverSystem::selected_path_nearby()
 {
   for ( auto [path_entt, path_cmp] : reg().view<Cmp::University::LeverPath>().each() )
   {
-    // the other levers and chests do nothing. Once used the state is OPEN, so a held key doesn't use it again
+    // the other chests do nothing. Once used the state is OPEN, so a held key doesn't use it again
     if ( path_cmp.target == entt::null or path_cmp.state != Cmp::University::LeverPath::State::SELECTED ) continue;
     if ( Utils::Player::is_player_near( reg(), reg().get<Cmp::Position>( path_cmp.target ) ) ) return path_entt;
   }

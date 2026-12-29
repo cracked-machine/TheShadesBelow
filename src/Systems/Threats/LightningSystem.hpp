@@ -83,12 +83,9 @@ private:
   //! @brief Damage the player and create the lightning strike and smoke at the player position
   void strike_player();
 
-  //! @brief Create a lightning strike object
+  //! @brief Strike `target_pos` from the top of the view, with the thunder sfx. See Factory::Lightning::create_strike().
   //! @param target_pos
   void create_lightning_strike( const Cmp::Position &target_pos );
-
-  //! @brief If the Cmp::LightningStrike timer has expired then delete the entity
-  void delete_expired_lightning_strikes();
 };
 
 } // namespace Game::Sys

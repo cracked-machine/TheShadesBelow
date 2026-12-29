@@ -5,9 +5,11 @@
 
 #include <SFML/Graphics/PrimitiveType.hpp>
 #include <SFML/Graphics/VertexArray.hpp>
+#include <SFML/System/Time.hpp>
 #include <entt/entity/entity.hpp>
 
 #include <cstdint>
+#include <optional>
 
 namespace Game::Cmp::University
 {
@@ -38,7 +40,8 @@ struct LeverPath
   enum class State : std::uint8_t {
     //! @brief The lever or chest does nothing (yet).
     UNSELECTED,
-    //! @brief The player has tried the door, and this leads to the lever or chest that opens it.
+    //! @brief The player has tried the door, and this leads to the lever or chest that opens it. A pulled lever's
+    //!        line stays selected until its unlock delay is up (see unlock_in).
     SELECTED,
     //! @brief The lever has been pulled, or the chest has been opened.
     OPEN
@@ -50,6 +53,9 @@ struct LeverPath
   State state{ State::UNSELECTED };
   //! @brief The lever or chest at the end of a branch, or entt::null if this is part of a main path.
   entt::entity target{ entt::null };
+  //! @brief Time left until the doors open, once the selected lever at the end of this branch is pulled (its
+  //!        apparatus's unlock delay), else std::nullopt. Counted down by Sys::UniversityLeverSystem::update().
+  std::optional<sf::Time> unlock_in;
   //! @brief The walkable route, from the door's end: its ends and corners, in world pixels.
   Cmp::Player::Doglegs::Dogleg dogleg;
   //! @brief Triangle list of the line, in world pixels.

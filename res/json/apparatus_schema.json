@@ -1,0 +1,150 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "University apparatus objects",
+  "description": "The apparatus placed in the centre of each university electrical/mechanical lab. Pulling the room's lever starts its warmup, then its activation, which damages the player and NPCs in the room with lightning or grave damp. See Sys::UniversityApparatusSystem.",
+  "type": "object",
+  "definitions": {
+    "sprite_ref": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "description": "A spritesheets.json key" }
+      }
+    },
+    "channel": { "type": "integer", "minimum": 0, "maximum": 255 },
+    "colour": {
+      "type": "object",
+      "required": ["r", "g", "b"],
+      "additionalProperties": false,
+      "properties": {
+        "r": { "$ref": "#/definitions/channel" },
+        "g": { "$ref": "#/definitions/channel" },
+        "b": { "$ref": "#/definitions/channel" }
+      }
+    },
+    "sfx": {
+      "type": "object",
+      "required": ["loop"],
+      "additionalProperties": false,
+      "properties": {
+        "loop": { "type": "string", "description": "audio.json sound looped through the phase" }
+      }
+    },
+    "shake": {
+      "type": "object",
+      "description": "How far the sprite jitters from its place through the phase, in world pixels: from start_px at its start, growing steadily to end_px at its end. Both 0 is no shake",
+      "required": ["start_px", "end_px"],
+      "additionalProperties": false,
+      "properties": {
+        "start_px": { "type": "number", "minimum": 0, "description": "Shake distance at the start of the phase" },
+        "end_px": { "type": "number", "minimum": 0, "description": "Shake distance at the end of the phase" }
+      }
+    }
+  },
+  "patternProperties": {
+    "^apparatus\\..+$": {
+      "type": "object",
+      "required": ["room", "sprite", "unlock_delay", "warmup", "activation"],
+      "additionalProperties": false,
+      "properties": {
+        "room": {
+          "enum": ["electrical", "mechanical"],
+          "description": "The lab type it is placed in: electrical labs (wires lines) or mechanical labs (pipes lines)"
+        },
+        "sprite": {
+          "$ref": "#/definitions/sprite_ref",
+          "description": "The main (multi-cell, blocking) sprite, centred in the room"
+        },
+        "overlay": {
+          "type": "object",
+          "description": "Optional animated sprite drawn over the main sprite through the activation",
+          "required": ["sprite"],
+          "additionalProperties": false,
+          "properties": {
+            "sprite": { "$ref": "#/definitions/sprite_ref" }
+          }
+        },
+        "unlock_delay": { "type": "number", "minimum": 0, "description": "Seconds from the selected lever's pull until the objective doors open" },
+        "warmup": {
+          "type": "object",
+          "description": "From the lever pull until the activation",
+          "required": ["duration", "sfx", "shake", "tint"],
+          "additionalProperties": false,
+          "properties": {
+            "duration": { "type": "number", "exclusiveMinimum": 0, "description": "Seconds it lasts" },
+            "sfx": { "$ref": "#/definitions/sfx" },
+            "shake": { "$ref": "#/definitions/shake" },
+            "tint": {
+              "type": "object",
+              "description": "The room pulses in this colour on a sine wave, growing stronger through the warmup, then fades out once it runs (see Sprites::ApparatusPulseShader). Only the room of the warming up apparatus nearest the player is tinted. It is softened towards the walls and drawn behind the wall caps",
+              "required": ["colour", "strength", "pulse_hz", "trough", "fade_rate", "off_strength", "edge_cells", "add_weight"],
+              "additionalProperties": false,
+              "properties": {
+                "colour": { "$ref": "#/definitions/colour" },
+                "strength": { "type": "number", "minimum": 0, "maximum": 1, "description": "Strength at the peak of a pulse, reached by the end of the warmup (0 = none, 1 = solid colour)" },
+                "pulse_hz": { "type": "number", "exclusiveMinimum": 0, "description": "Pulses per second" },
+                "trough": { "type": "number", "minimum": 0, "maximum": 1, "description": "The share of the strength left at the bottom of each pulse: 0 fades out completely, 1 is a steady tint" },
+                "fade_rate": { "type": "number", "exclusiveMinimum": 0, "description": "How fast the strength eases in and out: the gap shrinks by a factor of e this many times per second (4 is about a second)" },
+                "off_strength": { "type": "number", "minimum": 0, "exclusiveMaximum": 1, "description": "Once fading out, the strength below which the tint stops (the pass is switched off)" },
+                "edge_cells": { "type": "number", "minimum": 0, "description": "How far in from the room's walls the tint fades in, in grid cells: 0 is a hard edge" },
+                "add_weight": { "type": "number", "minimum": 0, "description": "How much of the colour is added on top (brightening, so it shows in the dark) as well as mixed in" }
+              }
+            }
+          }
+        },
+        "activation": {
+          "type": "object",
+          "description": "From the end of the warmup until it goes idle and its lever resets, ready to be pulled again",
+          "required": ["duration", "sfx", "shake", "effect", "damage"],
+          "additionalProperties": false,
+          "properties": {
+            "duration": { "type": "number", "exclusiveMinimum": 0, "description": "Seconds it lasts" },
+            "sfx": { "$ref": "#/definitions/sfx" },
+            "shake": { "$ref": "#/definitions/shake" },
+            "effect": {
+              "description": "What it does to its room",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "description": "Every damage tick a lightning bolt arcs from it to the player and each NPC in the room, or to a random spot in the room if no one is there",
+                  "required": ["type"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": { "const": "lightning" }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "Grave damp spreads out from it until it fills the room (never leaving it), and thins out once the run ends. Every damage tick hurts the player and NPCs standing in it",
+                  "required": ["type", "spread_interval"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": { "const": "damp" },
+                    "spread_interval": { "type": "number", "exclusiveMinimum": 0, "description": "Seconds between spreading steps: each step every cell at the cloud's edge takes each free neighbour with a 1 in 2 chance" }
+                  }
+                }
+              ]
+            },
+            "damage": {
+              "type": "object",
+              "description": "Damage dealt to everyone the effect reaches: once at the start, then every interval",
+              "required": ["player", "npc", "interval", "player_death"],
+              "additionalProperties": false,
+              "properties": {
+                "player": { "type": "integer", "minimum": 0, "description": "Player health taken per tick" },
+                "npc": { "type": "integer", "minimum": 0, "description": "NPC health (out of 100) taken per tick" },
+                "interval": { "type": "number", "exclusiveMinimum": 0, "description": "Seconds between ticks" },
+                "player_death": {
+                  "enum": ["shocked", "squished", "ignited", "skewered", "suffocated"],
+                  "description": "How the player dies if a tick kills them"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

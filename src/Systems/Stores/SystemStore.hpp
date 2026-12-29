@@ -70,6 +70,8 @@ class ShopSystem;
 class TeleportSystem;
 class TooltipOverlaySystem;
 class DrKnoxSystem;
+class UniversityApparatusSystem;
+class ApparatusStore;
 class UniversityLeverSystem;
 class UniversityRoomDoorSystem;
 class VillageSignpostSystem;
@@ -195,6 +197,8 @@ public:
     WatchmanSystem,
     //! @brief Key for DrKnoxSystem.
     DrKnoxSystem,
+    //! @brief Key for UniversityApparatusSystem.
+    UniversityApparatusSystem,
     //! @brief Key for UniversityLeverSystem.
     UniversityLeverSystem,
     //! @brief Key for UniversityRoomDoorSystem.
@@ -266,6 +270,7 @@ private:
   std::unique_ptr<SpriteStore> m_sprite_store;
   std::unique_ptr<ItemStore> m_item_store;
   std::unique_ptr<NpcStore> m_npc_store;
+  std::unique_ptr<ApparatusStore> m_apparatus_store;
 
   //! @brief The SystemStore container keyed by Type enum
   std::map<Type, std::unique_ptr<BaseSystem>> m_sysmap;
@@ -341,6 +346,7 @@ template<> struct Store::SystemTraits<Store::Type::ShopSystem>               { u
 template<> struct Store::SystemTraits<Store::Type::SinkHoleHazardSystem>     { using type = SinkHoleHazardSystem; };
 template<> struct Store::SystemTraits<Store::Type::WatchmanSystem>           { using type = WatchmanSystem; };
 template<> struct Store::SystemTraits<Store::Type::DrKnoxSystem>             { using type = DrKnoxSystem; };
+template<> struct Store::SystemTraits<Store::Type::UniversityApparatusSystem> { using type = UniversityApparatusSystem; };
 template<> struct Store::SystemTraits<Store::Type::UniversityLeverSystem>    { using type = UniversityLeverSystem; };
 template<> struct Store::SystemTraits<Store::Type::UniversityRoomDoorSystem> { using type = UniversityRoomDoorSystem; };
 template<> struct Store::SystemTraits<Store::Type::VillageSignpostSystem>    { using type = VillageSignpostSystem; };

@@ -24,6 +24,9 @@ namespace Game::Utils::Grid
 //! @brief The grid cell containing a world pixel position.
 [[nodiscard]] sf::Vector2i px_to_cell( sf::Vector2f px );
 
+//! @brief The grid cells a world pixel rect overlaps. Cells it only touches at an edge are left out.
+[[nodiscard]] sf::IntRect px_to_cells( const sf::FloatRect &px );
+
 //! @brief World pixel centre of a grid cell.
 [[nodiscard]] sf::Vector2f cell_centre_px( sf::Vector2i cell );
 

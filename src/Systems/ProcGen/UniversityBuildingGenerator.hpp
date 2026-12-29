@@ -9,6 +9,7 @@
 
 #include <SFML/Graphics/Rect.hpp>
 #include <SFML/System/Vector2.hpp>
+#include <entt/entity/entity.hpp>
 
 #include <array>
 #include <cstddef>
@@ -57,13 +58,16 @@ namespace Game::Sys::ProcGen
 //!          5. Every wall cell becomes a blocking "sprite.university.building.wall.main" wall, with a
 //!             "sprite.university.building.wall.cap" in the cell above (same scheme as VillageBuildingGenerator). Walls
 //!             and caps are added to the scene's reserved grid.
-//!          6. Levers and doors. The ObjectiveRoom's doorways are closed with blocking "sprite.university.door" doors
-//!             (Cmp::University::ObjectiveDoor). Every main room gets a "sprite.university.lever"
-//!             (Cmp::University::Lever: electrical and mechanical labs) or "sprite.university.chest"
-//!             (Cmp::University::Chest: admin offices), with a line from the central door
-//!             (Cmp::University::LeverPath, see UniversityLeverRouter): the wires group leads to the electrical labs, the
-//!             pipes group to the mechanical labs and the admin group to the admin offices. The lines keep to the
-//!             corridors, entering only the room they lead to.
+//!          6. Apparatus, levers and doors. Every electrical and mechanical lab gets an apparatus
+//!             (Cmp::University::Apparatus, a random res/json/apparatus.json entry for its room type that fits) centred in
+//!             it, with a free cell all round. The ObjectiveRoom's doorways are closed with blocking
+//!             "sprite.university.door" doors (Cmp::University::ObjectiveDoor). Every main room gets a
+//!             "sprite.university.lever" (Cmp::University::Lever: electrical and mechanical labs, starting the room's
+//!             apparatus) or "sprite.university.chest" (Cmp::University::Chest: admin offices), with a line from the
+//!             central door (Cmp::University::LeverPath, see UniversityLeverRouter): the wires group leads to the
+//!             electrical labs, the pipes group to the mechanical labs and the admin group to the admin offices. The
+//!             lines keep to the corridors, entering only the room they lead to. A lever is kept a free cell away from
+//!             its apparatus, and its line clear of it. An apparatus whose room gets no lever is removed again.
 //!          7. Desks. Blocking "sprite.university.furniture.desk" desks (Cmp::University::Desk) line the north, east and
 //!             west edges of the main rooms, Cmp::Persist::UniversityDeskChance percent of the free edge cells. Each has
 //!             "sprite.university.decoration.books" or "sprite.university.decoration.glassware" on it
@@ -254,14 +258,23 @@ private:
   //! @brief Create the wall and cap entities of every building wall cell.
   void build_wall_entities();
 
+  //! @brief Put an apparatus in the centre of every electrical and mechanical lab, see the class details.
+  //! @return The number of apparatus.
+  std::size_t place_apparatus();
+
   //! @brief Close every authored room doorway, and put a lever or chest in every main room, each with a line to it from
   //!        the central door: the doorway nearest the spawn area. Leaves the doorways open if none fits, so the authored
   //!        rooms can always be entered.
   void place_levers_and_doors();
 
+  //! @brief Destroy every apparatus place_levers_and_doors() gave no lever, which could never be started.
+  //! @return The number of apparatus left.
+  std::size_t remove_unlevered_apparatus();
+
   //! @brief Per lever path group: one random cell per main room of that type that a lever or chest could go in, in random
   //!        order. Each is reachable from the spawn area, not under a wall cap, and has only its own room's floor around
-  //!        it, so a blocked cell there never blocks a doorway or splits the room. Marks a spur to each in `floor`: from
+  //!        it, so a blocked cell there never blocks a doorway or splits the room. In a room with an apparatus it is a
+  //!        free cell away from it (else just clear of it), and its spur doesn't cross it. Marks a spur to each in `floor`: from
   //!        the room's door onto a corridor nearest it, straight in, then across. Drops those the lines can't reach from
   //!        the central door over `floor`.
   //! @param floor The router's floor: the corridors and the doors onto them.
@@ -276,7 +289,7 @@ private:
   std::size_t place_desks();
 
   //! @brief Whether a cell holds something that can't be walked through: an obstacle in the reserved grid (a lever,
-  //!        chest or desk; not a wall cap).
+  //!        chest or desk; not a wall cap) or an apparatus.
   [[nodiscard]] bool is_obstructed( sf::Vector2i cell ) const;
 
   //! @brief Whether a cell holds a Cmp::University::Desk.
@@ -364,6 +377,16 @@ private:
   std::vector<bool> m_hidden_fill;
   //! @brief Per cell, row-major: the Room::id of the room whose interior holds it, else kNoRoom.
   std::vector<std::size_t> m_room_ids;
+  //! @brief An apparatus placed by place_apparatus().
+  struct PlacedApparatus
+  {
+    //! @brief The cells it covers.
+    sf::IntRect cells;
+    //! @brief Its root entity.
+    entt::entity entity{ entt::null };
+  };
+  //! @brief The apparatus placed in the current generate() call, by Room::id (std::nullopt for a room with none).
+  std::vector<std::optional<PlacedApparatus>> m_apparatus;
   //! @brief Per cell, row-major: room cells that lever lines run through (their spurs), which desks keep off.
   std::vector<bool> m_keep_clear;
   //! @brief The number of Cmp::University::Room entities made in the current generate() call: the next Room::id.

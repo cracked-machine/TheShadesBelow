@@ -1,5 +1,6 @@
 #include <Components/Persistent/DisplayResolution.hpp>
 #include <Factory/ShaderFactory.hpp>
+#include <Shaders/ApparatusPulseShader.hpp>
 #include <Shaders/CircularDistortionShader.hpp>
 #include <Shaders/CryptFloodShader.hpp>
 #include <Shaders/DarkModeShader.hpp>
@@ -94,6 +95,17 @@ void add_circular_distortion( Sys::ShaderSystem &shader_sys, const Cmp::Persist:
                                                                                          "res/shaders/CircularDistortion.frag", display_res );
   circular_distortion_shader->set_tag( "CircularDistortion" );
   shader_sys.add( std::move( circular_distortion_shader ), Cmp::ZOrderValue( 1000000.f ) );
+}
+
+void add_apparatus_pulse( Sys::ShaderSystem &shader_sys, const Cmp::Persist::DisplayResolution &display_res )
+{
+  auto apparatus_pulse_shader = std::make_unique<Sprites::ApparatusPulseShader>(
+      "res/shaders/Generic.vert",
+      "res/shaders/ApparatusPulse.frag",
+      display_res
+  );
+  apparatus_pulse_shader->set_tag( "ApparatusPulse" );
+  shader_sys.add( std::move( apparatus_pulse_shader ), Cmp::ZOrderValue( 1250000.f ) );
 }
 
 void add_red_vignette( Sys::ShaderSystem &shader_sys, const Cmp::Persist::DisplayResolution &display_res )

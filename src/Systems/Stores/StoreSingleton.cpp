@@ -1,6 +1,7 @@
 #include <Systems/Stores/StoreSingleton.hpp>
 
 #include <Components/Random.hpp>
+#include <Systems/Stores/ApparatusStore.hpp>
 #include <Systems/Stores/ItemStore.hpp>
 #include <Systems/Stores/NpcStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
@@ -149,5 +150,6 @@ void StoreSingleton<Derived, StoreValue>::rethrow_with_context( const std::strin
 template class StoreSingleton<SpriteStore, Sprites::SpriteSheet>;
 template class StoreSingleton<ItemStore, Cmp::WorldItem>;
 template class StoreSingleton<NpcStore, Cmp::Npc::NPC>;
+template class StoreSingleton<ApparatusStore, Cmp::University::ApparatusConfig>;
 
 } // namespace Game::Sys

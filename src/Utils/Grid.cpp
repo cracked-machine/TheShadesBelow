@@ -21,6 +21,17 @@ namespace Game::Utils::Grid
   return { static_cast<int>( std::floor( px.x / Constants::kGridSizePxF.x ) ), static_cast<int>( std::floor( px.y / Constants::kGridSizePxF.y ) ) };
 }
 
+[[nodiscard]] sf::IntRect px_to_cells( const sf::FloatRect &px )
+{
+  const sf::Vector2i first = px_to_cell( px.position );
+  const sf::Vector2f end_px = px.position + px.size;
+  const sf::Vector2i end{
+      static_cast<int>( std::ceil( end_px.x / Constants::kGridSizePxF.x ) ),
+      static_cast<int>( std::ceil( end_px.y / Constants::kGridSizePxF.y ) )
+  };
+  return { first, end - first };
+}
+
 [[nodiscard]] sf::Vector2f cell_centre_px( sf::Vector2i cell )
 {
   return cell_to_px( cell ) + Constants::kGridSizePxF * 0.5f;

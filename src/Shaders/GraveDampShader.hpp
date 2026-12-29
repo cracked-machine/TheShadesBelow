@@ -19,6 +19,11 @@ namespace Game::Sprites
 class GraveDampShader : public BaseShaderSprite
 {
 public:
+  //! @brief How long a new cell takes to thicken to full density.
+  static constexpr sf::Time kFadeIn = sf::seconds( 0.5f );
+  //! @brief How long before the end of its lifetime a cell starts to thin out.
+  static constexpr sf::Time kFadeOut = sf::seconds( 4.f );
+
   //! @brief Construct a new GraveDamp Shader object and immediately run setup().
   //! @param vert_shader_path Path to the vertex shader file.
   //! @param frag_shader_path Path to the fragment shader file.

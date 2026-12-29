@@ -14,6 +14,7 @@ namespace Game::Sys
 class SpriteStore;
 class ItemStore;
 class NpcStore;
+class ApparatusStore;
 
 //! @brief Strongly-typed string key identifying an entry in one particular data store.
 //! Keys for different stores are distinct types, so e.g. an item key cannot be passed where a
@@ -83,6 +84,8 @@ using SpriteKey = StoreKey<SpriteStore>;
 using ItemKey = StoreKey<ItemStore>;
 //! @brief Key into Sys::NpcStore, e.g. "npc.shadowhand"
 using NpcKey = StoreKey<NpcStore>;
+//! @brief Key into Sys::ApparatusStore, e.g. "apparatus.electrical1"
+using ApparatusKey = StoreKey<ApparatusStore>;
 
 //! @brief Lets fmt/spdlog format a StoreKey as its underlying string (found via ADL).
 template <typename Tag>

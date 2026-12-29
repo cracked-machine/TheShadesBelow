@@ -1,7 +1,14 @@
 #include <Components/AbsoluteAlpha.hpp>
 #include <Components/AbsoluteRenderOffset.hpp>
 #include <Components/AnimData.hpp>
+#include <Components/Hazard/GraveDampCell.hpp>
+#include <Components/Obstacle.hpp>
 #include <Components/Position.hpp>
+#include <Components/UUID.hpp>
+#include <Components/University/Apparatus.hpp>
+#include <Components/University/ApparatusDamp.hpp>
+#include <Components/University/ApparatusMultiBlock.hpp>
+#include <Components/University/ApparatusSegment.hpp>
 #include <Components/University/CorridorBlock.hpp>
 #include <Components/University/Desk.hpp>
 #include <Components/University/DeskDecoration.hpp>
@@ -9,11 +16,14 @@
 #include <Components/University/Room.hpp>
 #include <Components/University/RoomDoor.hpp>
 #include <Components/University/WearLevel.hpp>
+#include <Components/WorldTile.hpp>
 #include <Components/ZOrderValue.hpp>
+#include <Factory/MultiblockFactory.hpp>
 #include <Factory/ObstacleFactory.hpp>
 #include <Factory/UniversityFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Sprites/SpriteSheet.hpp>
+#include <Systems/Stores/ApparatusStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
@@ -135,6 +145,92 @@ entt::entity create_desk(
   return tile;
 }
 
+entt::entity create_apparatus(
+    entt::registry &reg, const Sys::ApparatusKey &type, sf::Vector2i cell, entt::entity room,
+    const PathFinding::SpatialHashGridSharedPtr &reserved_sm, const PathFinding::SpatialHashGridSharedPtr &world_tile_sm
+)
+{
+  const auto &config = Sys::ApparatusStore::instance().get( type );
+  const Sprites::SpriteSheet &ss = Sys::SpriteStore::instance().get( config.sprite );
+  const sf::Vector2f position = Utils::Grid::cell_to_px( cell );
+  // drawn by its bottom row, unless the sprite sheet says otherwise (0 = use the sprite sheet's)
+  const bool sheet_has_zorder = ss.zorder( 0, position.y ) != position.y;
+  const float zorder = sheet_has_zorder ? 0.f : position.y + ss.sprite_size().y - Constants::kGridSizePxF.y;
+  const auto [root_entt, segments] = Multiblock::add_multiblock_with_segments<
+      Cmp::University::ApparatusMultiBlock,
+      Cmp::University::ApparatusSegment>( reg, position, ss, 0, zorder, reserved_sm.get(), world_tile_sm.get() );
+  reg.emplace<Cmp::AbsoluteAlpha>( root_entt, 255 );
+  reg.emplace<Cmp::University::Apparatus>(
+      root_entt,
+      Cmp::University::Apparatus{
+          .type = type,
+          .room = room,
+      }
+  );
+  apply_render_offset( reg, root_entt, ss );
+  return root_entt;
+}
+
+entt::entity add_apparatus_damp( entt::registry &reg, entt::entity apparatus, sf::Vector2i cell, sf::Time lifetime )
+{
+  const Cmp::Position pos_cmp( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
+  // spreads no further than the room in any case; the origin only matters to Sys::GraveDampSystem
+  const sf::Vector2f origin = reg.valid( apparatus ) and reg.all_of<Cmp::Position>( apparatus ) ? reg.get<Cmp::Position>( apparatus ).getCenter()
+                                                                                                : pos_cmp.getCenter();
+  const auto damp_entt = reg.create();
+  reg.emplace<Cmp::Position>( damp_entt, pos_cmp );
+  reg.emplace<Cmp::GraveDampCell>( damp_entt, origin, lifetime );
+  reg.emplace<Cmp::University::ApparatusDamp>( damp_entt, apparatus );
+  return damp_entt;
+}
+
+void destroy_apparatus_damp( entt::registry &reg, entt::entity apparatus )
+{
+  std::vector<entt::entity> cells;
+  for ( auto [damp_entt, damp_cmp] : reg.view<Cmp::University::ApparatusDamp>().each() )
+  {
+    if ( damp_cmp.apparatus == apparatus ) cells.push_back( damp_entt );
+  }
+  reg.destroy( cells.begin(), cells.end() );
+}
+
+void destroy_apparatus( entt::registry &reg, entt::entity apparatus, const PathFinding::SpatialHashGridSharedPtr &reserved_sm )
+{
+  if ( not reg.valid( apparatus ) ) return;
+  destroy_apparatus_damp( reg, apparatus );
+  if ( const auto *apparatus_cmp = reg.try_get<Cmp::University::Apparatus>( apparatus ); apparatus_cmp and reg.valid( apparatus_cmp->overlay ) )
+  {
+    reg.destroy( apparatus_cmp->overlay );
+  }
+  if ( const auto *uuid_cmp = reg.try_get<Cmp::UUID>( apparatus ) )
+  {
+    // copied out first: destroying a segment changes the view being walked
+    std::vector<entt::entity> segments;
+    for ( auto [segment_entt, segment_cmp, segment_uuid_cmp] : reg.view<Cmp::University::ApparatusSegment, Cmp::UUID>().each() )
+    {
+      if ( segment_uuid_cmp == *uuid_cmp ) segments.push_back( segment_entt );
+    }
+    for ( const auto segment_entt : segments )
+    {
+      const Cmp::Position pos_cmp = reg.get<Cmp::Position>( segment_entt );
+      reg.destroy( segment_entt );
+      if ( not reserved_sm ) continue;
+      reserved_sm->remove( segment_entt, pos_cmp );
+      // the multiblock reserved the plain world tile under each segment too
+      std::vector<entt::entity> tiles;
+      for ( const auto entity : reserved_sm->at( pos_cmp ) )
+      {
+        if ( reg.valid( entity ) and reg.all_of<Cmp::WorldTile>( entity ) and not reg.all_of<Cmp::Obstacle>( entity ) ) tiles.push_back( entity );
+      }
+      for ( const auto tile : tiles )
+      {
+        reserved_sm->remove( tile, pos_cmp );
+      }
+    }
+  }
+  reg.destroy( apparatus );
+}
+
 void destroy_building( entt::registry &reg, const PathFinding::SpatialHashGridSharedPtr &reserved_sm )
 {
   // copied out first: destroying a door changes the view being walked
@@ -152,6 +248,12 @@ void destroy_building( entt::registry &reg, const PathFinding::SpatialHashGridSh
   reg.destroy( objective_view.begin(), objective_view.end() );
   const auto decoration_view = reg.view<Cmp::University::DeskDecoration>();
   reg.destroy( decoration_view.begin(), decoration_view.end() );
+  const auto apparatus_view = reg.view<Cmp::University::Apparatus>();
+  const std::vector<entt::entity> apparatus_list( apparatus_view.begin(), apparatus_view.end() );
+  for ( const auto apparatus : apparatus_list )
+  {
+    destroy_apparatus( reg, apparatus, reserved_sm );
+  }
 }
 
 } // namespace Game::Factory::University

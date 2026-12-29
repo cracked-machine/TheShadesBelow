@@ -13,6 +13,7 @@
 #include <Events/LightningEvent.hpp>
 #include <Events/PlayerMortalityEvent.hpp>
 #include <Events/SwapWorldItemEvent.hpp>
+#include <Factory/LightningFactory.hpp>
 #include <Factory/ParticleFactory.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/Render/RenderGameSystem.hpp>
@@ -111,7 +112,7 @@ void LightningSystem::update( sf::Time dt )
     if ( m_rod_break_elapsed >= kRodBreakDelay ) break_lightning_rod( m_breaking_rod_entt );
   }
 
-  delete_expired_lightning_strikes();
+  Factory::Lightning::destroy_expired_strikes( reg() );
   Factory::Particle::delete_expired_particle_sprites( reg(), "player.lightning.particle.smoke" );
   Factory::Particle::delete_expired_particle_sprites( reg(), std::string( Cmp::Particle::LightningRodParticleSprite::kTag ) );
 }
@@ -165,44 +166,9 @@ bool LightningSystem::lightning_strike_exists()
 void LightningSystem::create_lightning_strike( const Cmp::Position &target_pos )
 {
   // make sure the origin is within the game view (not world y=0!)
-  auto origin_pos = sf::Vector2f( target_pos.getCenter().x, target_pos.y() - ( RenderSystem::get_world_view().getSize().y / 2 ) );
-
-  auto lightning_strikes_count = 5;
-  auto lightning_segment_divisor = 5; // 1 = 2 segments, 2 = 4 segment, 3 = 8 segments, 4 = 16 segments
-  auto angle_deviations = Cmp::LightningStrike::AngleDeviations{ .inner = 8.f, .outer = 8.f };
-  auto strike_duration = sf::seconds( 0.1 );
-  auto max_lines_per_strike = 5;
-
-  for ( auto _ : std::views::iota( 0, lightning_strikes_count ) )
-  {
-    Cmp::LightningStrike ls_cmp_main( origin_pos, target_pos.getCenter(), angle_deviations, strike_duration );
-
-    for ( auto _ : std::views::iota( 0, lightning_segment_divisor ) )
-    {
-      divide_lightning_segments( ls_cmp_main.sequence, ls_cmp_main.m_deviations, max_lines_per_strike );
-    }
-    SPDLOG_INFO( "Lightning strike main segment count: {}", ls_cmp_main.sequence.size() - 1 );
-
-    auto entt_main = reg().create();
-    reg().emplace_or_replace<Cmp::LightningStrike>( entt_main, ls_cmp_main );
-    SPDLOG_INFO( "Created lightning strike {}", static_cast<uint32_t>( entt_main ) );
-  }
+  const sf::Vector2f origin_pos( target_pos.getCenter().x, target_pos.y() - ( RenderSystem::get_world_view().getSize().y / 2 ) );
+  Factory::Lightning::create_strike( reg(), origin_pos, target_pos.getCenter() );
   m_sound_bank.get_effect( "lightning_strike" ).play();
-}
-
-void LightningSystem::delete_expired_lightning_strikes()
-{
-  std::vector<entt::entity> kill_list;
-  for ( auto [entt, cmp] : reg().view<Cmp::LightningStrike>().each() )
-  {
-    if ( cmp.timer >= cmp.duration ) { kill_list.push_back( entt ); }
-  }
-
-  for ( auto &entt : kill_list )
-  {
-    reg().destroy( entt );
-    SPDLOG_INFO( "Destroyed lightning strike {}", static_cast<uint32_t>( entt ) );
-  }
 }
 
 void LightningSystem::divide_lightning_segments( std::vector<std::vector<sf::Vertex>> &ls_seq, Cmp::LightningStrike::AngleDeviations deviations,

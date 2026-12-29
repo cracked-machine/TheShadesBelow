@@ -33,6 +33,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Components/Crypt/RoomBase.cpp
     ${CMAKE_SOURCE_DIR}/src/Debug/AssertHandler.cpp
     ${CMAKE_SOURCE_DIR}/src/Shaders/BaseShaderSprite.cpp
+    ${CMAKE_SOURCE_DIR}/src/Shaders/ApparatusPulseShader.cpp
     ${CMAKE_SOURCE_DIR}/src/Shaders/TitleScreenShader.cpp
     ${CMAKE_SOURCE_DIR}/src/Shaders/DarkModeShader.cpp
     ${CMAKE_SOURCE_DIR}/src/Shaders/DrippingBloodShader.cpp
@@ -100,6 +101,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/WatchmanSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Threats/DrKnoxSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/UniversityLeverSystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/UniversityApparatusSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/UniversityRoomDoorSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageSignpostSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageHorseSystem.cpp
@@ -130,6 +132,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/FlyingSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Stores/ItemStore.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Stores/NpcStore.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/Stores/ApparatusStore.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Stores/SpriteStore.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Stores/StoreSingleton.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Stores/SystemStore.cpp
@@ -160,6 +163,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Factory/ObstacleFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/UniversityFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/BombFactory.cpp
+    ${CMAKE_SOURCE_DIR}/src/Factory/LightningFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/ItemFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/CryptFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/AltarFactory.cpp
@@ -177,6 +181,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Factory/MultiblockFactoryHorse.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/MultiblockFactoryLevelComplete.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/MultiblockFactoryVillage.cpp
+    ${CMAKE_SOURCE_DIR}/src/Factory/MultiblockFactoryUniversity.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/ShaderFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/ToxicityFactory.cpp
     ${CMAKE_SOURCE_DIR}/src/Factory/ParticleFactory.cpp

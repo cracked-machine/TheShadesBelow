@@ -1,4 +1,5 @@
 #include <Audio/SoundBank.hpp>
+#include <Components/Persistent/DisplayResolution.hpp>
 #include <Components/Player/FootstepType.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
@@ -32,6 +33,7 @@
 #include <Systems/ItemSystem.hpp>
 #include <Systems/ParticleSystem.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/PlayerSystem.hpp>
 #include <Systems/ProcGen/LevelGenerator.hpp>
 #include <Systems/ProcGen/UniversityBuildingGenerator.hpp>
@@ -44,6 +46,7 @@
 #include <Systems/Threats/DrKnoxSystem.hpp>
 #include <Systems/Threats/NpcSystem.hpp>
 #include <Systems/Threats/WatchmanSystem.hpp>
+#include <Systems/UniversityApparatusSystem.hpp>
 #include <Systems/UniversityLeverSystem.hpp>
 #include <Systems/UniversityRoomDoorSystem.hpp>
 #include <Utils/Constants.hpp>
@@ -95,9 +98,16 @@ void UniversityScene::on_init()
 
   m_sys.find<Sys::Store::Type::WatchmanSystem>().set_university_spawn_positions( *m_scene_data, *m_building_sm );
 
-  // darkness, torchlight and the Watchmen's searchlight cones
+  // the grave damp a running mechanical apparatus fills its room with (Sys::UniversityApparatusSystem), as the graveyard
   const auto [_, map_size_px] = m_scene_data->map_size();
+  Factory::Shader::add_grave_damp( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_px );
+  // darkness, torchlight and the Watchmen's searchlight cones
   Factory::Shader::add_night_static( m_sys.find<Sys::Store::Type::ShaderSystem>(), map_size_px );
+  // a warming up apparatus's room pulsing, over the darkness
+  Factory::Shader::add_apparatus_pulse(
+      m_sys.find<Sys::Store::Type::ShaderSystem>(),
+      Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg )
+  );
 
   // The visibility mask (Cmp::University::VisibilityMask) is disabled here: the rooms adjoin, so masking alone can't show
   // the parts of a room's walls hidden behind another room's. No mask entity is created, VisibilityMaskRenderSystem isn't
@@ -176,6 +186,7 @@ void UniversityScene::on_exit()
   m_sys.find<Sys::Store::Type::PauseOverlaySystem>().force_resume();
   SPDLOG_DEBUG( "Exiting {}", get_name() );
   m_sys.find<Sys::Store::Type::FootstepSystem>().stop_footsteps_sound();
+  m_sys.find<Sys::Store::Type::UniversityApparatusSystem>().stop_sounds();
   m_reg.clear();
 
   // Hide the sudden position update/camera pan behind a forced loading screen.
@@ -200,6 +211,9 @@ void UniversityScene::do_update( sf::Time dt )
     m_sys.find<Sys::Store::Type::InventorySystem>().update( dt );
 
     m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt );
+    // after everyone has moved: the apparatus damage whoever is in their rooms now
+    m_sys.find<Sys::Store::Type::UniversityLeverSystem>().update( dt );
+    m_sys.find<Sys::Store::Type::UniversityApparatusSystem>().update( dt );
     // walls and closed doors stop particles, e.g. the Watchmen's gunfire
     m_sys.find<Sys::Store::Type::ParticleSystem>().check_collsion( {} );
     m_sys.find<Sys::Store::Type::ParticleSystem>().update( dt );

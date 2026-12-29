@@ -120,6 +120,12 @@
         "**/audio.json"
       ],
       "url": "./res/json/audio_schema.json"
+    },
+    {
+      "fileMatch": [
+        "**/apparatus.json"
+      ],
+      "url": "./res/json/apparatus_schema.json"
     }
   ],
   "doxdocgen.c.triggerSequence": "//",

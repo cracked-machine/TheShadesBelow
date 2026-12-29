@@ -1,0 +1,55 @@
+#ifndef SRC_COMPONENTS_UNIVERSITY_APPARATUS_HPP__
+#define SRC_COMPONENTS_UNIVERSITY_APPARATUS_HPP__
+
+#include <Systems/Stores/StoreKey.hpp>
+
+#include <SFML/System/Time.hpp>
+#include <entt/entity/entity.hpp>
+
+#include <cstdint>
+
+namespace Game::Cmp::University
+{
+
+//! @brief An apparatus in the centre of an electrical or mechanical lab: the machine keeping the authored room's doors
+//!        locked, and a trap. On the Cmp::University::ApparatusMultiBlock root entity.
+//! @details Pulling the room's lever (Cmp::University::Lever) starts the warmup: it shakes, plays its warmup sfx, and
+//!          its room pulses red (Sprites::ApparatusPulseShader). After the warmup duration it runs: it plays its
+//!          activation sfx and damages the player and NPCs in its room with lightning or grave damp. After the
+//!          activation duration it goes idle again and its lever resets. Configured by
+//!          res/json/apparatus.json (Cmp::University::ApparatusConfig), placed by
+//!          Sys::ProcGen::UniversityBuildingGenerator (see Factory::University::create_apparatus()) and run by
+//!          Sys::UniversityApparatusSystem.
+struct Apparatus
+{
+  //! @brief What the apparatus is doing.
+  enum class State : std::uint8_t {
+    //! @brief Waiting for its lever.
+    IDLE,
+    //! @brief Its lever is pulled: shaking, its room tinted, until the warmup duration is up.
+    WARMUP,
+    //! @brief Running: lightning or grave damp damaging its room until the activation duration is up.
+    ACTIVE
+  };
+
+  //! @brief Its res/json/apparatus.json key.
+  Sys::ApparatusKey type;
+  //! @brief The Cmp::University::Room entity it stands in: everyone inside it is damaged while it runs.
+  entt::entity room{ entt::null };
+  //! @brief The Cmp::University::Lever entity that starts it, or entt::null if its room has none.
+  entt::entity lever{ entt::null };
+  //! @brief The overlay sprite entity while running, else entt::null.
+  entt::entity overlay{ entt::null };
+  //! @brief See State.
+  State state{ State::IDLE };
+  //! @brief Time spent in the current state.
+  sf::Time elapsed{ sf::Time::Zero };
+  //! @brief Time since the last damage tick, while running.
+  sf::Time since_damage{ sf::Time::Zero };
+  //! @brief Time since its grave damp last spread, while running (Cmp::University::ApparatusConfig::Effect::DAMP).
+  sf::Time since_spread{ sf::Time::Zero };
+};
+
+} // namespace Game::Cmp::University
+
+#endif // SRC_COMPONENTS_UNIVERSITY_APPARATUS_HPP__

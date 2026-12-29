@@ -1225,6 +1225,58 @@
         }
       }
     },
+    "sprite.university.apparatus.electrical1": {
+      "spritesheet": {
+        "displayname": "sprite.university.apparatus.electrical1",
+        "texture_path": "res/textures/university.png",
+        "sprite_indices": [92, 93, 102, 103, 112, 113],
+        "framerate": 0,
+        "indices_per_sequence": 6,
+        "grid_size": {
+          "x": 2,
+          "y": 3
+        }
+      }
+    },
+    "sprite.university.apparatus.electrical2": {
+      "spritesheet": {
+        "displayname": "sprite.university.apparatus.electrical2",
+        "texture_path": "res/textures/university.png",
+        "sprite_indices": [104, 105, 114, 115],
+        "framerate": 0,
+        "indices_per_sequence": 4,
+        "grid_size": {
+          "x": 2,
+          "y": 2 
+        }
+      }
+    },
+    "sprite.university.apparatus.mechanical1": {
+      "spritesheet": {
+        "displayname": "sprite.university.apparatus.mechanical1",
+        "texture_path": "res/textures/university.png",
+        "sprite_indices": [80, 81, 90, 91, 100, 101, 110, 111],
+        "framerate": 0,
+        "indices_per_sequence": 8,
+        "grid_size": {
+          "x": 2,
+          "y": 4
+        }
+      }
+    },
+    "sprite.university.apparatus.mechanical2": {
+      "spritesheet": {
+        "displayname": "sprite.university.apparatus.mechanical2",
+        "texture_path": "res/textures/university.png",
+        "sprite_indices": [84, 85, 86, 94, 95, 96],
+        "framerate": 0,
+        "indices_per_sequence": 6,
+        "grid_size": {
+          "x": 3,
+          "y": 2
+        }
+      }
+    },
     "sprite.graveyard.detonated": {
       "spritesheet": {
         "displayname": "sprite.graveyard.detonated",

@@ -75,6 +75,12 @@ class PropMultiBlock;
 class PropSegment;
 } // namespace Game::Cmp::Village
 
+namespace Game::Cmp::University
+{
+class ApparatusMultiBlock;
+class ApparatusSegment;
+} // namespace Game::Cmp::University
+
 namespace Game::Sprites
 {
 class SpriteSheet;

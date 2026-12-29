@@ -46,6 +46,7 @@
 #include <Systems/RuinSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/ShopSystem.hpp>
+#include <Systems/Stores/ApparatusStore.hpp>
 #include <Systems/Stores/ItemStore.hpp>
 #include <Systems/Stores/NpcStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
@@ -63,6 +64,7 @@
 #include <Systems/Threats/WhirlpoolSystem.hpp>
 #include <Systems/Threats/WispSystem.hpp>
 #include <Systems/Threats/WormholeSystem.hpp>
+#include <Systems/UniversityApparatusSystem.hpp>
 #include <Systems/UniversityLeverSystem.hpp>
 #include <Systems/UniversityRoomDoorSystem.hpp>
 #include <Systems/VillageHorseSystem.hpp>
@@ -72,11 +74,13 @@
 namespace Game::Sys
 {
 
-Store::Store( sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::dispatcher &nav_event_dispatcher,
-              entt::dispatcher &scenemanager_event_dispatcher )
+Store::Store(
+    sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::dispatcher &nav_event_dispatcher, entt::dispatcher &scenemanager_event_dispatcher
+)
     : m_sprite_store( std::make_unique<SpriteStore>() ),
       m_item_store( std::make_unique<ItemStore>() ),
-      m_npc_store( std::make_unique<NpcStore>() )
+      m_npc_store( std::make_unique<NpcStore>() ),
+      m_apparatus_store( std::make_unique<ApparatusStore>() )
 {
   // before ActionSystem: their Events::PlayerActionEvent handlers run in construction order, so a DIG tries plants
   // before obstacles and pots
@@ -136,6 +140,7 @@ Store::Store( sf::RenderWindow &window, Audio::SoundBank &sound_bank, entt::disp
   emplace<Type::TooltipOverlaySystem>( m_initial_reg, window, sound_bank );
   emplace<Type::WatchmanSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::DrKnoxSystem>( m_initial_reg, window, sound_bank, scenemanager_event_dispatcher );
+  emplace<Type::UniversityApparatusSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::UniversityLeverSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::UniversityRoomDoorSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::VillageSignpostSystem>( m_initial_reg, window, sound_bank );
