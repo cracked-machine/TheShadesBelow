@@ -217,7 +217,4 @@ void FumeSystem::rebuild_field_sm()
   }
 }
 
-template void FumeSystem::on_spawn_fumes<Cmp::GraveDampCell>( const Events::SpawnFumesEvent<Cmp::GraveDampCell> & );
-template void FumeSystem::on_spawn_fumes<Cmp::University::SteamVapourCell>( const Events::SpawnFumesEvent<Cmp::University::SteamVapourCell> & );
-
 } // namespace Game::Sys

@@ -8,6 +8,7 @@
 #include <Shaders/BaseShaderSprite.hpp>
 
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 // clang-format off
@@ -43,14 +44,17 @@ public:
   //! @param texture_size Size of the backing render texture, in pixels.
   //! @param palette Its colours.
   FumeShaderBase( std::filesystem::path vert_shader_path, std::filesystem::path frag_shader_path, sf::Vector2u texture_size, Palette palette )
-      : BaseShaderSprite( vert_shader_path, frag_shader_path, texture_size ),
+      : BaseShaderSprite( std::move( vert_shader_path ), std::move( frag_shader_path ), texture_size ),
         m_palette( palette )
   {
     setup();
   }
 
   //! @brief Clear the render texture; the frag shader supplies every colour itself.
-  void pre_setup_texture() override { m_render_texture.clear( sf::Color::Transparent ); }
+  void pre_setup_texture() override
+  {
+    m_render_texture.clear( sf::Color::Transparent );
+  }
 
   //! @brief No additional one-time shader configuration is required for this shader.
   void post_setup_shader() override {}

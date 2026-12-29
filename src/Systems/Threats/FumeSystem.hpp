@@ -12,8 +12,6 @@
 #include <entt/entity/fwd.hpp>
 
 // clang-format off
-namespace Game::Cmp { struct GraveDampCell; }
-namespace Game::Cmp::University { struct SteamVapourCell; }
 namespace Game::Events { template <typename FumeType> struct SpawnFumesEvent; }
 // clang-format on
 
@@ -51,7 +49,8 @@ public:
 private:
   //! @brief Handler for Events::SpawnFumesEvent: create the cloud, tagged FumeType, and seed one cell per grid cell of
   //! the event's area that holds no fumes yet.
-  //! @tparam FumeType Cmp::GraveDampCell or Cmp::University::SteamVapourCell: explicitly instantiated for both in the cpp.
+  //! @tparam FumeType Cmp::GraveDampCell or Cmp::University::SteamVapourCell. Defined in the cpp, where the constructor
+  //! connecting it for both is its only use.
   template <typename FumeType>
   void on_spawn_fumes( const Events::SpawnFumesEvent<FumeType> &event );
 
@@ -99,10 +98,6 @@ private:
   //! @brief Lifetime shaved off each newly spread cell, in seconds, so the cloud's edge thins out first.
   Cmp::RandomFloat m_lifetime_jitter{ 0.f, 1.5f };
 };
-
-extern template void FumeSystem::on_spawn_fumes<Cmp::GraveDampCell>( const Events::SpawnFumesEvent<Cmp::GraveDampCell> & );
-extern template void
-FumeSystem::on_spawn_fumes<Cmp::University::SteamVapourCell>( const Events::SpawnFumesEvent<Cmp::University::SteamVapourCell> & );
 
 } // namespace Game::Sys
 
