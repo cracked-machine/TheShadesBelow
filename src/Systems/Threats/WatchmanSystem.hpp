@@ -14,6 +14,7 @@
 
 // clang-format off
 namespace Game::Cmp { class Position; }
+namespace Game::Events { struct PlayerNoiseEvent; }
 // clang-format on
 
 namespace Game::Sys
@@ -68,6 +69,10 @@ private:
   //! @brief A Watchman not locked onto the player turns to face them once they come within this many grid cells
   //! (Chebyshev distance, so diagonals count).
   static constexpr int kFacePlayerRangeCells{ 2 };
+
+  //! @brief Every Watchman on screen that isn't locked onto the player turns its searchlight towards the noise, and keeps
+  //!        it there for Cmp::Persist::NpcWatchmanSpottedMemory, as if it had spotted the player there.
+  void on_player_noise_event( const Events::PlayerNoiseEvent &event );
 
   //! @brief Rate-limit the spawning of Watchman NPCs
   sf::Time m_watchman_spawn_timer;

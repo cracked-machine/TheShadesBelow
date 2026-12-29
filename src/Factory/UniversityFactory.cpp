@@ -2,7 +2,9 @@
 #include <Components/AbsoluteRenderOffset.hpp>
 #include <Components/AnimData.hpp>
 #include <Components/Obstacle.hpp>
+#include <Components/ObstacleCap.hpp>
 #include <Components/Position.hpp>
+#include <Components/SelectedPosition.hpp>
 #include <Components/UUID.hpp>
 #include <Components/University/Apparatus.hpp>
 #include <Components/University/ApparatusMultiBlock.hpp>
@@ -11,8 +13,13 @@
 #include <Components/University/Desk.hpp>
 #include <Components/University/DeskDecoration.hpp>
 #include <Components/University/ObjectiveRoom.hpp>
+#include <Components/University/PassageKeyChest.hpp>
 #include <Components/University/Room.hpp>
 #include <Components/University/RoomDoor.hpp>
+#include <Components/University/SecretPassage.hpp>
+#include <Components/University/SecretPassageDoor.hpp>
+#include <Components/University/TntBarrel.hpp>
+#include <Components/University/Wall.hpp>
 #include <Components/University/WearLevel.hpp>
 #include <Components/WorldTile.hpp>
 #include <Components/ZOrderValue.hpp>
@@ -28,6 +35,7 @@
 
 #include <entt/entity/registry.hpp>
 
+#include <string_view>
 #include <vector>
 
 namespace Game::Factory::University
@@ -40,6 +48,23 @@ namespace
 void apply_render_offset( entt::registry &reg, entt::entity entity, const Sprites::SpriteSheet &ss )
 {
   if ( ss.render_offset() != sf::Vector2f{} ) reg.emplace_or_replace<Cmp::AbsoluteRenderOffset>( entity, ss.render_offset() );
+}
+
+//! @brief Turn a world tile into a blocking storage tile drawn with the given sprite, and add it to the reserved grid.
+void make_storage_tile( entt::registry &reg, entt::entity tile, std::string_view sprite, const PathFinding::SpatialHashGridSharedPtr &reserved_sm )
+{
+  const Cmp::Position pos_cmp = reg.get<Cmp::Position>( tile );
+  const Sprites::SpriteSheet &ss = Sys::SpriteStore::instance().get( Sys::SpriteKey( sprite ) );
+  Obstacle::add_obstacle( reg, tile );
+  Obstacle::decorate_obstacle( reg, tile, pos_cmp, ss, 0, ss.zorder( 0, pos_cmp.y() ) );
+  apply_render_offset( reg, tile, ss );
+  if ( reserved_sm ) reserved_sm->insert( tile, pos_cmp );
+}
+
+//! @brief Add a tile to a navmesh, if there is one.
+void add_to_navmesh( entt::registry &reg, entt::entity tile, const PathFinding::SpatialHashGridSharedPtr &navmesh )
+{
+  if ( navmesh ) navmesh->insert( tile, reg.get<Cmp::Position>( tile ) );
 }
 
 } // namespace
@@ -160,6 +185,95 @@ void destroy_desk(
   if ( npc_navmesh ) npc_navmesh->insert( desk, reg.get<Cmp::Position>( desk ) );
 }
 
+entt::entity create_tnt_barrel( entt::registry &reg, entt::entity tile, const PathFinding::SpatialHashGridSharedPtr &reserved_sm )
+{
+  make_storage_tile( reg, tile, kTntBarrelSprite, reserved_sm );
+  reg.emplace_or_replace<Cmp::University::TntBarrel>( tile );
+  return tile;
+}
+
+entt::entity create_passage_key_chest( entt::registry &reg, entt::entity tile, const PathFinding::SpatialHashGridSharedPtr &reserved_sm )
+{
+  make_storage_tile( reg, tile, kPassageKeyChestSprite, reserved_sm );
+  reg.emplace_or_replace<Cmp::University::PassageKeyChest>( tile );
+  return tile;
+}
+
+void destroy_storage(
+    entt::registry &reg, entt::entity tile, const PathFinding::SpatialHashGridSharedPtr &reserved_sm,
+    const PathFinding::SpatialHashGridSharedPtr &npc_navmesh, const PathFinding::SpatialHashGridSharedPtr &watchman_navmesh
+)
+{
+  if ( not reg.valid( tile ) ) return;
+  auto *chest_cmp = reg.try_get<Cmp::University::PassageKeyChest>( tile );
+  auto *barrel_cmp = reg.try_get<Cmp::University::TntBarrel>( tile );
+  if ( not chest_cmp and not barrel_cmp ) return;
+  // it stays tagged, opened, see Cmp::University::PassageKeyChest::opened and Cmp::University::TntBarrel::opened
+  if ( chest_cmp ) chest_cmp->opened = true;
+  if ( barrel_cmp ) barrel_cmp->opened = true;
+
+  // back to a plain world tile: the floor mesh already draws the floor under it
+  Obstacle::remove_obstacle( reg, tile, Obstacle::DeleteExtras::No, reserved_sm );
+  reg.remove<Cmp::AbsoluteRenderOffset>( tile );
+  add_to_navmesh( reg, tile, npc_navmesh );
+  add_to_navmesh( reg, tile, watchman_navmesh );
+}
+
+entt::entity create_secret_passage( entt::registry &reg, const sf::IntRect &interior, const std::array<SecretPassageEnd, 2> &ends )
+{
+  const auto passage = reg.create();
+  auto &passage_cmp = reg.emplace<Cmp::University::SecretPassage>( passage );
+  passage_cmp.interior = interior;
+  for ( std::size_t i = 0; i < ends.size(); ++i )
+  {
+    auto &end_cmp = passage_cmp.ends.at( i );
+    end_cmp.cells = ends.at( i ).cells;
+    end_cmp.doors = ends.at( i ).doors;
+    for ( const auto door : end_cmp.doors )
+    {
+      reg.emplace_or_replace<Cmp::University::SecretPassageDoor>(
+          door,
+          Cmp::University::SecretPassageDoor{
+              .passage = passage,
+              .end = i,
+          }
+      );
+    }
+  }
+  return passage;
+}
+
+void open_secret_end( entt::registry &reg, entt::entity passage, std::size_t end, const SecretPassageGrids &grids )
+{
+  auto *passage_cmp = reg.try_get<Cmp::University::SecretPassage>( passage );
+  if ( not passage_cmp or end >= passage_cmp->ends.size() or passage_cmp->ends.at( end ).open ) return;
+  auto &end_cmp = passage_cmp->ends.at( end );
+  end_cmp.open = true;
+  end_cmp.fuse.reset();
+
+  for ( const auto door : end_cmp.doors )
+  {
+    if ( not reg.valid( door ) ) continue;
+    if ( const auto *uuid_cmp = reg.try_get<Cmp::UUID>( door ) )
+    {
+      // before remove_obstacle(), which destroys everything sharing the door's UUID
+      const Cmp::UUID uuid = *uuid_cmp;
+      Obstacle::remove_dig_cracks( reg, uuid );
+      if ( grids.building_sm )
+      {
+        for ( auto [cap_entt, cap_cmp, cap_uuid_cmp, cap_pos_cmp] : reg.view<Cmp::ObstacleCap, Cmp::UUID, Cmp::Position>().each() )
+        {
+          if ( cap_uuid_cmp == uuid ) grids.building_sm->remove( cap_entt, cap_pos_cmp );
+        }
+      }
+    }
+    Obstacle::remove_obstacle( reg, door, Obstacle::DeleteExtras::Yes, grids.reserved_sm );
+    reg.remove<Cmp::University::SecretPassageDoor, Cmp::University::Wall, Cmp::SelectedPosition>( door );
+    add_to_navmesh( reg, door, grids.npc_navmesh );
+    add_to_navmesh( reg, door, grids.watchman_navmesh );
+  }
+}
+
 entt::entity create_apparatus(
     entt::registry &reg, const Sys::ApparatusKey &type, sf::Vector2i cell, entt::entity room,
     const PathFinding::SpatialHashGridSharedPtr &reserved_sm, const PathFinding::SpatialHashGridSharedPtr &world_tile_sm
@@ -237,6 +351,10 @@ void destroy_building( entt::registry &reg, const PathFinding::SpatialHashGridSh
   reg.destroy( room_view.begin(), room_view.end() );
   const auto objective_view = reg.view<Cmp::University::ObjectiveRoom>();
   reg.destroy( objective_view.begin(), objective_view.end() );
+  const auto passage_view = reg.view<Cmp::University::SecretPassage>();
+  reg.destroy( passage_view.begin(), passage_view.end() );
+  // the doors themselves are walls on world tiles, left alone: only their tie to the passage goes
+  reg.clear<Cmp::University::SecretPassageDoor>();
   const auto decoration_view = reg.view<Cmp::University::DeskDecoration>();
   reg.destroy( decoration_view.begin(), decoration_view.end() );
   const auto apparatus_view = reg.view<Cmp::University::Apparatus>();

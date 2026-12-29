@@ -954,6 +954,38 @@
     "detail": "University: desks with books or glassware (%)",
     "format": "%d"
   },
+  "UniversitySecretPassageMaxCount": {
+    "type": "int",
+    "value": 20,
+    "min_value": 0,
+    "max_value": 100,
+    "detail": "University: max secret passage count",
+    "format": "%d"
+  },
+  "UniversitySecretPassageMaxLength": {
+    "type": "int",
+    "value": 12,
+    "min_value": 1,
+    "max_value": 40,
+    "detail": "University: max secret passage length (cells)",
+    "format": "%d"
+  },
+  "UniversityTntBarrelMaxCount": {
+    "type": "int",
+    "value": 2,
+    "min_value": 0,
+    "max_value": 10,
+    "detail": "University: max TNT barrels per lab",
+    "format": "%d"
+  },
+  "UniversityPassageKeyMaxCount": {
+    "type": "int",
+    "value": 1,
+    "min_value": 0,
+    "max_value": 10,
+    "detail": "University: max passage key chests per admin office",
+    "format": "%d"
+  },
   "UniversityPipePathColour": {
     "type": "sf::Color",
     "value" : {

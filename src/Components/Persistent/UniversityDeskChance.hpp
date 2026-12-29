@@ -6,7 +6,7 @@ namespace Game::Cmp::Persist
 {
 
 //! @brief Percentage of the university main rooms' north, east and west edge cells free for one that get a desk. See
-//! ProcGen::UniversityBuildingGenerator::place_desks().
+//! ProcGen::UniversityBuildingGenerator::place_room_decorations().
 class UniversityDeskChance : public BasePersistent<int>
 {
 public:

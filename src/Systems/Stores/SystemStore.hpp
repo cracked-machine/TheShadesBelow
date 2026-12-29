@@ -74,6 +74,7 @@ class UniversityApparatusSystem;
 class ApparatusStore;
 class UniversityLeverSystem;
 class UniversityRoomDoorSystem;
+class UniversitySecretPassageSystem;
 class VillageSignpostSystem;
 class VillageHorseSystem;
 class VillageStorageSystem;
@@ -203,6 +204,8 @@ public:
     UniversityLeverSystem,
     //! @brief Key for UniversityRoomDoorSystem.
     UniversityRoomDoorSystem,
+    //! @brief Key for UniversitySecretPassageSystem.
+    UniversitySecretPassageSystem,
     //! @brief Key for VillageSignpostSystem.
     VillageSignpostSystem,
     //! @brief Key for VillageHorseSystem.
@@ -349,6 +352,7 @@ template<> struct Store::SystemTraits<Store::Type::DrKnoxSystem>             { u
 template<> struct Store::SystemTraits<Store::Type::UniversityApparatusSystem> { using type = UniversityApparatusSystem; };
 template<> struct Store::SystemTraits<Store::Type::UniversityLeverSystem>    { using type = UniversityLeverSystem; };
 template<> struct Store::SystemTraits<Store::Type::UniversityRoomDoorSystem> { using type = UniversityRoomDoorSystem; };
+template<> struct Store::SystemTraits<Store::Type::UniversitySecretPassageSystem> { using type = UniversitySecretPassageSystem; };
 template<> struct Store::SystemTraits<Store::Type::VillageSignpostSystem>    { using type = VillageSignpostSystem; };
 template<> struct Store::SystemTraits<Store::Type::VillageHorseSystem>       { using type = VillageHorseSystem; };
 template<> struct Store::SystemTraits<Store::Type::VillageStorageSystem>     { using type = VillageStorageSystem; };

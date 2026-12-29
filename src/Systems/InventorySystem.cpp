@@ -41,6 +41,9 @@
 #include <Components/University/Chest.hpp>
 #include <Components/University/Lever.hpp>
 #include <Components/University/ObjectiveDoor.hpp>
+#include <Components/University/PassageKeyChest.hpp>
+#include <Components/University/SecretPassageDoor.hpp>
+#include <Components/University/TntBarrel.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <Events/AddInventoryEvent.hpp>
 #include <Events/ConsumeRefusedEvent.hpp>
@@ -149,7 +152,7 @@ void InventorySystem::update_item_activation()
   m_activation_armed = false;
 }
 
-void InventorySystem::on_add_inventory_event( const Events::AddInventoryEvent &ev ) { add_inventory_item( ev.m_item ); }
+void InventorySystem::on_add_inventory_event( const Events::AddInventoryEvent &ev ) { add_inventory_item( ev.m_item, ev.m_slot ); }
 
 void InventorySystem::on_drop_inventory_event( [[maybe_unused]] Events::DropInventoryEvent ev )
 {
@@ -480,6 +483,23 @@ void InventorySystem::swap_inventory( bool whole_stack )
   for ( auto [chest_entt, chest_cmp, chest_pos_cmp] : reg().view<Cmp::University::Chest, Cmp::Position>().each() )
   {
     if ( Utils::Player::is_player_near( reg(), chest_pos_cmp ) and not is_on_world_item() ) return;
+  }
+
+  // likewise near a Cmp::University::TntBarrel or Cmp::University::PassageKeyChest, even once it is gone (see
+  // UniversitySecretPassageSystem). Standing on an item still swaps
+  for ( auto [barrel_entt, barrel_cmp, barrel_pos_cmp] : reg().view<Cmp::University::TntBarrel, Cmp::Position>().each() )
+  {
+    if ( Utils::Player::is_player_near( reg(), barrel_pos_cmp ) and not is_on_world_item() ) return;
+  }
+  for ( auto [chest_entt, chest_cmp, chest_pos_cmp] : reg().view<Cmp::University::PassageKeyChest, Cmp::Position>().each() )
+  {
+    if ( Utils::Player::is_player_near( reg(), chest_pos_cmp ) and not is_on_world_item() ) return;
+  }
+
+  // likewise if player is facing a closed Cmp::University::SecretPassageDoor, which E bombs or unlocks
+  for ( auto [door_entt, door_cmp, door_pos_cmp] : reg().view<Cmp::University::SecretPassageDoor, Cmp::Position>().each() )
+  {
+    if ( Utils::Player::is_player_facing( reg(), door_pos_cmp ) ) return;
   }
 
   // likewise if player is facing the locked central Cmp::University::ObjectiveDoor

@@ -26,6 +26,7 @@
 #include <SceneControl/SceneData.hpp>
 #include <SceneControl/Scenes/UniversityScene.hpp>
 #include <Sprites/FloorMesh.hpp>
+#include <Systems/ActionSystem.hpp>
 #include <Systems/AnimSystem.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/FootstepSystem.hpp>
@@ -50,6 +51,7 @@
 #include <Systems/UniversityApparatusSystem.hpp>
 #include <Systems/UniversityLeverSystem.hpp>
 #include <Systems/UniversityRoomDoorSystem.hpp>
+#include <Systems/UniversitySecretPassageSystem.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
 #include <Utils/Player.hpp>
@@ -115,11 +117,12 @@ void UniversityScene::on_init()
   // the parts of a room's walls hidden behind another room's. No mask entity is created, VisibilityMaskRenderSystem isn't
   // updated, and the NightStatic shader isn't given the building grid, so none of it costs a frame.
 
-  // floor the main rooms, utility rooms and corridors, each from its own sheet
+  // floor the main rooms, utility rooms, corridors and secret passages, each from its own sheet
   const auto floors = std::to_array<std::pair<Sys::SpriteKey, Sprites::FloorType>>(
       { { "sprite.university.floor.room.main", Sprites::FloorType::UniversityMainRoom },
         { "sprite.university.floor.room.utility", Sprites::FloorType::UniversityUtilityRoom },
-        { "sprite.university.floor.corridor", Sprites::FloorType::UniversityCorridor } }
+        { "sprite.university.floor.corridor", Sprites::FloorType::UniversityCorridor },
+        { "sprite.university.floor.secretpassage", Sprites::FloorType::UniversitySecretPassage } }
   );
   for ( const auto &[sheet_key, type] : floors )
   {
@@ -211,11 +214,15 @@ void UniversityScene::do_update( sf::Time dt )
     m_sys.find<Sys::Store::Type::DrKnoxSystem>().check_confrontation();
     m_sys.find<Sys::Store::Type::FootstepSystem>().update( dt );
     m_sys.find<Sys::Store::Type::InventorySystem>().update( dt );
+    // the digging cooldown (the shovel on secret passage doors) and the dig particles' cleanup
+    m_sys.find<Sys::Store::Type::ActionSystem>().update( dt );
 
     m_sys.find<Sys::Store::Type::PlayerSystem>().update( dt );
     // after everyone has moved: the apparatus damage whoever is in their rooms now
     m_sys.find<Sys::Store::Type::UniversityLeverSystem>().update( dt );
     m_sys.find<Sys::Store::Type::UniversityApparatusSystem>().update( dt );
+    // the bomb fuses set against the secret passage doors
+    m_sys.find<Sys::Store::Type::UniversitySecretPassageSystem>().update( dt );
     // spread and age the apparatus's steam, and advance its damage ticks for the Player/Npc systems
     m_sys.find<Sys::Store::Type::FumeSystem>().update( dt );
     // walls and closed doors stop particles, e.g. the Watchmen's gunfire
@@ -251,8 +258,11 @@ void UniversityScene::reinit_navmesh()
   m_sys.find<Sys::Store::Type::InventorySystem>()
       .init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
+  // this scene's own grids for shovel melee, otherwise ActionSystem keeps reading the previous scene's
+  m_sys.find<Sys::Store::Type::ActionSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm );
   m_sys.find<Sys::Store::Type::UniversityLeverSystem>().init( m_generic_npc_navmesh, m_reserved_sm );
   m_sys.find<Sys::Store::Type::UniversityRoomDoorSystem>().init( m_generic_npc_navmesh, m_reserved_sm );
+  m_sys.find<Sys::Store::Type::UniversitySecretPassageSystem>().init( m_generic_npc_navmesh, m_watchman_navmesh, m_reserved_sm, m_building_sm );
   m_sys.find<Sys::Store::Type::UniversityApparatusSystem>().init( m_generic_npc_navmesh, m_reserved_sm );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, nullptr );
 }

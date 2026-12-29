@@ -91,6 +91,12 @@ extern template float getEuclideanDistance<float>( sf::Vector2<float>, sf::Vecto
 //! @return float normalised positive-only radians
 float normalizeAngle( float angle );
 
+//! @brief The smaller angle between two angles on the circle, e.g. 350 and 10 are 20 apart.
+//! @param a degrees, any range
+//! @param b degrees, any range
+//! @return float degrees in [0, 180]
+float circular_angle_diff_deg( float a, float b );
+
 //! @brief Replaces SFML Vector2::normalized.
 //! @param v
 //! @return std::optional<sf::Vector2f> Zero vector returns std::nullopt instead of using assert

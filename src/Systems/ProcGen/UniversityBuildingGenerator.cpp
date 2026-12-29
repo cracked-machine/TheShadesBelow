@@ -6,9 +6,13 @@
 #include <Components/Persistent/UniversityDeskChance.hpp>
 #include <Components/Persistent/UniversityDeskDecorationChance.hpp>
 #include <Components/Persistent/UniversityMainRoomMaxCount.hpp>
+#include <Components/Persistent/UniversityPassageKeyMaxCount.hpp>
 #include <Components/Persistent/UniversityRoomLinkMaxLength.hpp>
 #include <Components/Persistent/UniversityRoomMaxArea.hpp>
 #include <Components/Persistent/UniversityRoomMinArea.hpp>
+#include <Components/Persistent/UniversitySecretPassageMaxCount.hpp>
+#include <Components/Persistent/UniversitySecretPassageMaxLength.hpp>
+#include <Components/Persistent/UniversityTntBarrelMaxCount.hpp>
 #include <Components/Persistent/UniversityUtilityRoomMaxCount.hpp>
 #include <Components/Player/NoPath.hpp>
 #include <Components/Position.hpp>
@@ -57,6 +61,7 @@
 #include <cmath>
 #include <deque>
 #include <limits>
+#include <numeric>
 #include <optional>
 #include <queue>
 #include <random>
@@ -122,6 +127,9 @@ void UniversityBuildingGenerator::generate( const Scene::SceneData &scene_data, 
   // 4. doors where the rooms meet the corridors and each other, then corridors linking the sides left without one
   const std::size_t door_count = add_room_doors();
   const std::size_t link_count = link_rooms();
+
+  // 4b. secret passages through the walled-in space between corridors
+  const std::size_t passage_count = add_secret_passages();
   const std::size_t corridor_cells = add_corridor_blocks();
 
   // 5. wall and cap entities
@@ -134,8 +142,9 @@ void UniversityBuildingGenerator::generate( const Scene::SceneData &scene_data, 
   place_levers_and_doors();
   const std::size_t apparatus_count = remove_unlevered_apparatus();
 
-  // 7. desks along the main rooms' walls, kept off the lever lines
-  const std::size_t desk_count = place_desks();
+  // 7. storage, then desks, along the main rooms' walls, kept off the lever lines
+  const auto [barrel_count, key_chest_count] = place_room_storage();
+  const std::size_t desk_count = place_room_decorations();
 
   std::array<int, kMainRoomTypes.size()> type_counts{};
   for ( const auto &[interior, type] : m_main_rooms )
@@ -144,7 +153,8 @@ void UniversityBuildingGenerator::generate( const Scene::SceneData &scene_data, 
   }
   SPDLOG_INFO(
       "Generated university building: {} corridor hubs, {} electrical labs, {} mechanical labs, {} admin offices, {} utility "
-      "rooms, {} corridor cells, {} room doors, {} room links, {} authored rooms, {} apparatus, {} desks",
+      "rooms, {} corridor cells, {} room doors, {} room links, {} secret passages, {} authored rooms, {} apparatus, {} TNT "
+      "barrels, {} passage key chests, {} desks",
       m_hubs.size(),
       type_counts.at( 0 ),
       type_counts.at( 1 ),
@@ -153,8 +163,11 @@ void UniversityBuildingGenerator::generate( const Scene::SceneData &scene_data, 
       corridor_cells,
       door_count,
       link_count,
+      passage_count,
       reg().view<Cmp::University::ObjectiveRoom>().size(),
       apparatus_count,
+      barrel_count,
+      key_chest_count,
       desk_count
   );
 }
@@ -170,6 +183,7 @@ void UniversityBuildingGenerator::reset( sf::Vector2u map_grid_size )
   m_main_rooms.clear();
   m_utility_rooms.clear();
   m_apparatus.clear();
+  m_secret_passages.clear();
   m_room_count = 0;
 
   // the structures and doors of an earlier call, so the views below only see this call's
@@ -1142,11 +1156,182 @@ std::size_t UniversityBuildingGenerator::link_rooms()
   return link_count;
 }
 
+std::size_t UniversityBuildingGenerator::add_secret_passages()
+{
+  const int max_count = std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversitySecretPassageMaxCount>( reg() ).get_value() );
+  const int max_length = std::max( 1, Sys::PersistSystem::get<Cmp::Persist::UniversitySecretPassageMaxLength>( reg() ).get_value() );
+  if ( max_count == 0 ) return 0;
+  const int w = m_corridor_width;
+
+  // a cell the passage floor may take: fill with no floor around it, so the passage keeps a wall on every side
+  auto linkable = [&]( sf::Vector2i cell )
+  {
+    if ( not in_bounds( cell ) or not is_carvable( cell ) or get_cell( cell ) != CellKind::FILL ) return false;
+    return std::ranges::none_of(
+        Utils::Compass::all(),
+        [&]( Utils::Compass d ) { return in_bounds( cell + d.step() ) and is_floor( get_cell( cell + d.step() ) ); }
+    );
+  };
+  // a door stretch: corridor wall, with the corridor just past it (`out`, away from the passage), and wall either side
+  // of it along the corridor, so the door stands within the wall rather than at a corner or beside a room doorway
+  auto door_ok = [&]( const sf::IntRect &strip, sf::Vector2i out, sf::Vector2i across )
+  {
+    for ( const sf::Vector2i cell : Utils::Grid::cells( strip ) )
+    {
+      if ( not in_bounds( cell ) or not in_bounds( cell + out ) ) return false;
+      if ( get_cell( cell ) != CellKind::WALL or get_cell( cell + out ) != CellKind::CORRIDOR ) return false;
+    }
+    for ( const sf::Vector2i side : { strip.position - across, strip.position + ( across * w ) } )
+    {
+      if ( not in_bounds( side ) or not is_wall( get_cell( side ) ) ) return false;
+    }
+    return true;
+  };
+
+  // every passage that fits, from its north or west door
+  std::vector<PlannedPassage> candidates;
+  for ( const bool vertical : { true, false } )
+  {
+    const sf::Vector2i along = vertical ? sf::Vector2i{ 0, 1 } : sf::Vector2i{ 1, 0 };
+    const sf::Vector2i across = vertical ? sf::Vector2i{ 1, 0 } : sf::Vector2i{ 0, 1 };
+    // a corridor-wide row of cells across the passage
+    auto strip_at = [&]( sf::Vector2i origin ) { return sf::IntRect{ origin, vertical ? sf::Vector2i{ w, 1 } : sf::Vector2i{ 1, w } }; };
+    for ( const sf::Vector2i origin : Utils::Grid::cells( m_map_size ) )
+    {
+      const sf::IntRect start = strip_at( origin );
+      if ( not door_ok( start, -along, across ) ) continue;
+      int length = 0;
+      while ( length < max_length and std::ranges::all_of( Utils::Grid::cells( strip_at( origin + ( along * ( length + 1 ) ) ) ), linkable ) )
+      {
+        ++length;
+      }
+      if ( length == 0 ) continue;
+      const sf::IntRect finish = strip_at( origin + ( along * ( length + 1 ) ) );
+      if ( not door_ok( finish, along, across ) ) continue;
+      candidates.push_back( PlannedPassage{
+          .interior = sf::IntRect{ origin + along, vertical ? sf::Vector2i{ w, length } : sf::Vector2i{ length, w } },
+          .ends = { start, finish },
+      } );
+    }
+  }
+
+  // from the north or west door to the far side of the other
+  auto bounds_of = [&]( const PlannedPassage &passage )
+  {
+    const sf::IntRect &first = passage.ends.front();
+    const sf::IntRect &last = passage.ends.back();
+    return sf::IntRect{ first.position, last.position + last.size - first.position };
+  };
+
+  // one passage per region at most: the map is split into max_count regions of about the same size and shape, in rows of
+  // as near square regions as fit, and each candidate belongs to the region holding its centre
+  const int region_rows = std::clamp(
+      static_cast<int>( std::lround( std::sqrt( static_cast<double>( max_count ) * m_map_size.y / std::max( 1, m_map_size.x ) ) ) ),
+      1,
+      max_count
+  );
+  // the first region of each row, and the count in it: the rows share the regions out as evenly as they can
+  std::vector<int> row_first( static_cast<std::size_t>( region_rows ) + 1, 0 );
+  for ( int r = 0; r < region_rows; ++r )
+  {
+    const int in_row = ( max_count / region_rows ) + ( r < max_count % region_rows ? 1 : 0 );
+    row_first.at( static_cast<std::size_t>( r ) + 1 ) = row_first.at( static_cast<std::size_t>( r ) ) + in_row;
+  }
+  auto region_of = [&]( const PlannedPassage &passage )
+  {
+    const sf::IntRect bounds = bounds_of( passage );
+    const sf::Vector2i centre = bounds.position + ( bounds.size / 2 );
+    const int row = std::clamp( centre.y * region_rows / m_map_size.y, 0, region_rows - 1 );
+    const int first = row_first.at( static_cast<std::size_t>( row ) );
+    const int in_row = row_first.at( static_cast<std::size_t>( row ) + 1 ) - first;
+    return static_cast<std::size_t>( first + std::clamp( centre.x * in_row / m_map_size.x, 0, in_row - 1 ) );
+  };
+  std::vector<std::vector<std::size_t>> by_region( static_cast<std::size_t>( max_count ) );
+  for ( std::size_t i = 0; i < candidates.size(); ++i )
+  {
+    by_region.at( region_of( candidates.at( i ) ) ).push_back( i );
+  }
+
+  // the regions in random order, each taking a random candidate of its own that keeps kSecretPassageGap cells of wall from
+  // the passages already placed, across a region border too
+  std::vector<std::size_t> regions( by_region.size() );
+  std::iota( regions.begin(), regions.end(), std::size_t{ 0 } );
+  std::ranges::shuffle( regions, m_rng );
+  std::vector<bool> taken( m_mask.size(), false );
+  std::size_t regions_with_candidates = 0;
+  for ( const std::size_t region : regions )
+  {
+    auto &members = by_region.at( region );
+    if ( members.empty() ) continue;
+    ++regions_with_candidates;
+    std::ranges::shuffle( members, m_rng );
+    const auto fits = [&]( std::size_t i )
+    {
+      return std::ranges::none_of(
+          Utils::Grid::cells( Utils::Grid::expanded( bounds_of( candidates.at( i ) ), kSecretPassageGap ) ),
+          [&]( sf::Vector2i c ) { return in_bounds( c ) and taken.at( cell_index( c ) ); }
+      );
+    };
+    const auto it = std::ranges::find_if( members, fits );
+    if ( it == members.end() ) continue;
+    const PlannedPassage &candidate = candidates.at( *it );
+
+    for ( const sf::Vector2i cell : Utils::Grid::cells( bounds_of( candidate ) ) )
+    {
+      taken.at( cell_index( cell ) ) = true;
+    }
+    for ( const sf::Vector2i cell : Utils::Grid::cells( candidate.interior ) )
+    {
+      set_cell( cell, CellKind::PASSAGE );
+    }
+    for ( const auto &end : candidate.ends )
+    {
+      for ( const sf::Vector2i cell : Utils::Grid::cells( end ) )
+      {
+        set_cell( cell, CellKind::SECRET );
+      }
+    }
+    m_secret_passages.push_back( candidate );
+    SPDLOG_DEBUG(
+        "University secret passage at ({}, {}) interior {}x{}",
+        candidate.interior.position.x,
+        candidate.interior.position.y,
+        candidate.interior.size.x,
+        candidate.interior.size.y
+    );
+  }
+  SPDLOG_INFO(
+      "University secret passages: {} of {} regions got one ({} had a candidate, {} candidates in all)",
+      m_secret_passages.size(),
+      max_count,
+      regions_with_candidates,
+      candidates.size()
+  );
+  return m_secret_passages.size();
+}
+
 void UniversityBuildingGenerator::build_wall_entities()
 {
   const Sprites::SpriteSheet &ss_main = Sys::SpriteStore::instance().get( "sprite.university.building.wall.main" );
   const Sprites::SpriteSheet &ss_cap = Sys::SpriteStore::instance().get( "sprite.university.building.wall.cap" );
+  const Sprites::SpriteSheet &ss_secret_main = Sys::SpriteStore::instance().get( "sprite.university.building.secret.main" );
+  const Sprites::SpriteSheet &ss_secret_cap = Sys::SpriteStore::instance().get( "sprite.university.building.secret.cap" );
   const auto reserved_sm = m_reserved_sm.lock();
+
+  // per secret passage door cell: its passage and end. The passages' walls are gathered as they are built
+  std::unordered_map<std::size_t, std::pair<std::size_t, std::size_t>> door_of;
+  std::vector<std::array<Factory::University::SecretPassageEnd, 2>> passage_ends( m_secret_passages.size() );
+  for ( std::size_t p = 0; p < m_secret_passages.size(); ++p )
+  {
+    for ( std::size_t e = 0; e < m_secret_passages.at( p ).ends.size(); ++e )
+    {
+      passage_ends.at( p ).at( e ).cells = m_secret_passages.at( p ).ends.at( e );
+      for ( const sf::Vector2i cell : Utils::Grid::cells( m_secret_passages.at( p ).ends.at( e ) ) )
+      {
+        door_of.emplace( cell_index( cell ), std::pair{ p, e } );
+      }
+    }
+  }
 
   // fill with walls all round never borders the floor: it is left blank (see is_hidden_fill()), rather than drawn as a
   // wall and a cap sprite per cell
@@ -1180,14 +1365,41 @@ void UniversityBuildingGenerator::build_wall_entities()
       continue;
     }
 
-    const auto [wall_entt, cap_entt] = Factory::Obstacle::add_building_wall( reg(), reserved_sm.get(), world_tile_at( cell ), ss_main, ss_cap );
+    // a secret passage door is built as a wall with its own sprites. Like any wall, the one below it draws its cap over it
+    const bool secret = get_cell( cell ) == CellKind::SECRET;
+    const auto [wall_entt, cap_entt] = Factory::Obstacle::add_building_wall(
+        reg(),
+        reserved_sm.get(),
+        world_tile_at( cell ),
+        secret ? ss_secret_main : ss_main,
+        secret ? ss_secret_cap : ss_cap
+    );
     // so Watchman searchlights can't see through them, see Utils::Sight
     reg().emplace_or_replace<Cmp::University::Wall>( wall_entt );
     reg().emplace_or_replace<Cmp::University::WallCap>( cap_entt );
     add_to_building_grid( wall_entt, cell );
 
     if ( in_bounds( above ) ) { add_to_building_grid( cap_entt, above ); }
+    if ( secret )
+    {
+      const auto [passage, end] = door_of.at( cell_index( cell ) );
+      passage_ends.at( passage ).at( end ).doors.push_back( wall_entt );
+    }
     ++wall_count;
+  }
+
+  // the passage is the structure at its floor and door cells, so its floor is laid under the doors too
+  for ( std::size_t p = 0; p < m_secret_passages.size(); ++p )
+  {
+    const auto &planned = m_secret_passages.at( p );
+    const auto passage_entt = Factory::University::create_secret_passage( reg(), planned.interior, passage_ends.at( p ) );
+    for ( const sf::IntRect &cells : { planned.interior, planned.ends.front(), planned.ends.back() } )
+    {
+      for ( const sf::Vector2i cell : Utils::Grid::cells( cells ) )
+      {
+        add_to_building_grid( passage_entt, cell );
+      }
+    }
   }
   SPDLOG_DEBUG( "University building: {} wall cells, {} hidden fill cells", wall_count, hidden_count );
 }
@@ -1615,7 +1827,85 @@ void UniversityBuildingGenerator::place_levers_and_doors()
   if ( placed < wanted ) { SPDLOG_WARN( "Only {} of {} university main rooms got a lever or chest line that fits", placed, wanted ); }
 }
 
-std::size_t UniversityBuildingGenerator::place_desks()
+std::vector<sf::Vector2i> UniversityBuildingGenerator::edge_cells( const sf::IntRect &interior )
+{
+  // the north row, and the west and east columns below it; the south row sits under the wall caps
+  const int left = interior.position.x;
+  const int right = interior.position.x + interior.size.x - 1;
+  const int top = interior.position.y;
+  const int bottom = interior.position.y + interior.size.y - 1;
+  std::vector<sf::Vector2i> edge;
+  for ( int x = left; x <= right; ++x )
+  {
+    edge.emplace_back( x, top );
+  }
+  for ( int y = top + 1; y < bottom; ++y )
+  {
+    edge.emplace_back( left, y );
+    if ( right != left ) edge.emplace_back( right, y );
+  }
+  return edge;
+}
+
+bool UniversityBuildingGenerator::can_place_storage( sf::Vector2i cell, const sf::IntRect &interior, sf::Vector2i seed ) const
+{
+  if ( m_keep_clear.at( cell_index( cell ) ) or is_capped( cell ) or is_area_blocked( sf::IntRect{ cell, { 1, 1 } } ) ) return false;
+  for ( const Utils::Cardinal dir : Utils::Cardinal() )
+  {
+    const sf::Vector2i next = cell + dir.step();
+    if ( in_bounds( next ) and get_cell( next ) == CellKind::DOOR ) return false;
+  }
+  return is_interior_connected( interior, seed, cell );
+}
+
+std::pair<std::size_t, std::size_t> UniversityBuildingGenerator::place_room_storage()
+{
+  const int barrel_max = std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversityTntBarrelMaxCount>( reg() ).get_value() );
+  const int key_chest_max = std::max( 0, Sys::PersistSystem::get<Cmp::Persist::UniversityPassageKeyMaxCount>( reg() ).get_value() );
+
+  std::size_t barrels = 0;
+  std::size_t key_chests = 0;
+  for ( const auto &[interior, type] : m_main_rooms )
+  {
+    // the admin offices hold the passage keys, the labs the TNT barrels
+    const bool admin = type == Cmp::University::LeverPath::Group::ADMIN;
+    const int wanted = admin ? key_chest_max : barrel_max;
+    if ( wanted == 0 ) continue;
+    const auto &room = reg().get<Cmp::University::Room>( m_room_entts.at( m_room_ids.at( cell_index( interior.position ) ) ) );
+    if ( room.doorways.empty() ) continue;
+    // the connectivity check floods from just inside a doorway, which storage never takes
+    const sf::Vector2i seed = room.doorways.front().cells.position - room.doorways.front().outward;
+
+    std::vector<sf::Vector2i> edge = edge_cells( interior );
+    std::ranges::shuffle( edge, m_rng );
+    int placed = 0;
+    for ( const sf::Vector2i cell : edge )
+    {
+      if ( placed >= wanted ) break;
+      if ( not can_place_storage( cell, interior, seed ) ) continue;
+      const entt::entity tile = world_tile_at( cell );
+      if ( admin ) { Factory::University::create_passage_key_chest( reg(), tile, m_reserved_sm.lock() ); }
+      else { Factory::University::create_tnt_barrel( reg(), tile, m_reserved_sm.lock() ); }
+      add_to_building_grid( tile, cell );
+      ++placed;
+    }
+    ( admin ? key_chests : barrels ) += static_cast<std::size_t>( placed );
+    if ( placed < wanted )
+    {
+      SPDLOG_DEBUG(
+          "University main room at ({}, {}) has room for {} of {} {}",
+          interior.position.x,
+          interior.position.y,
+          placed,
+          wanted,
+          admin ? "passage key chests" : "TNT barrels"
+      );
+    }
+  }
+  return { barrels, key_chests };
+}
+
+std::size_t UniversityBuildingGenerator::place_room_decorations()
 {
   const int desk_chance = Sys::PersistSystem::get<Cmp::Persist::UniversityDeskChance>( reg() ).get_value();
   const int decoration_chance = Sys::PersistSystem::get<Cmp::Persist::UniversityDeskDecorationChance>( reg() ).get_value();
@@ -1633,22 +1923,7 @@ std::size_t UniversityBuildingGenerator::place_desks()
     // the connectivity check floods from just inside a doorway, which a desk never takes
     const sf::Vector2i seed = room.doorways.front().cells.position - room.doorways.front().outward;
 
-    // the north row, and the west and east columns below it; the south row sits under the wall caps
-    const int left = interior.position.x;
-    const int right = interior.position.x + interior.size.x - 1;
-    const int top = interior.position.y;
-    const int bottom = interior.position.y + interior.size.y - 1;
-    std::vector<sf::Vector2i> edge;
-    for ( int x = left; x <= right; ++x )
-    {
-      edge.emplace_back( x, top );
-    }
-    for ( int y = top + 1; y < bottom; ++y )
-    {
-      edge.emplace_back( left, y );
-      if ( right != left ) edge.emplace_back( right, y );
-    }
-
+    std::vector<sf::Vector2i> edge = edge_cells( interior );
     std::ranges::shuffle( edge, m_rng );
     for ( const sf::Vector2i cell : edge )
     {
@@ -1795,12 +2070,12 @@ bool UniversityBuildingGenerator::is_protected( CellKind kind )
 
 bool UniversityBuildingGenerator::is_wall( CellKind kind )
 {
-  return kind == CellKind::WALL or kind == CellKind::FILL;
+  return kind == CellKind::WALL or kind == CellKind::FILL or kind == CellKind::SECRET;
 }
 
 bool UniversityBuildingGenerator::is_floor( CellKind kind )
 {
-  return kind == CellKind::ROOM or kind == CellKind::CORRIDOR or kind == CellKind::DOOR;
+  return kind == CellKind::ROOM or kind == CellKind::CORRIDOR or kind == CellKind::DOOR or kind == CellKind::PASSAGE;
 }
 
 bool UniversityBuildingGenerator::is_carvable( sf::Vector2i cell ) const

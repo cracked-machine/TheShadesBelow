@@ -83,6 +83,12 @@ float normalizeAngle( float angle )
   return angle < 0 ? angle + ( 2.0f * std::numbers::pi ) : angle;
 }
 
+float circular_angle_diff_deg( float a, float b )
+{
+  const float diff = std::fmod( std::abs( a - b ), 360.f );
+  return diff > 180.f ? 360.f - diff : diff;
+}
+
 std::optional<sf::Vector2f> normalized( sf::Vector2f v )
 {
   float len = v.length();

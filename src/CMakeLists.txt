@@ -104,6 +104,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/UniversityLeverSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/UniversityApparatusSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/UniversityRoomDoorSystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/UniversitySecretPassageSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageSignpostSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageHorseSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/VillageStorageSystem.cpp

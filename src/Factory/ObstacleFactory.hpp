@@ -99,6 +99,21 @@ using UUIDEntityMap = std::unordered_map<Cmp::UUID, entt::entity>;
 void remove_obstacle( entt::registry &reg, entt::entity search_entt, DeleteExtras delete_extras, const UUIDEntityMap &uuid_map,
                       const PathFinding::SpatialHashGridSharedPtr &reserved_sm = nullptr );
 
+//! @brief The effects of a dig hit that doesn't break an obstacle: a few fractal cracks (Cmp::ObstacleCrack, tied to the
+//!        obstacle by its UUID) spread around it, each with a small burst of dig particles. Each new crack keeps away
+//!        from the obstacle's earlier ones.
+//! @param obstacle_pos The obstacle's position.
+//! @param uuid The obstacle's UUID, which its cracks take.
+void add_dig_hit_effects( entt::registry &reg, const Cmp::Position &obstacle_pos, const Cmp::UUID &uuid );
+
+//! @brief The effects of the dig hit that breaks an obstacle: a large burst of dig particles.
+//! @param obstacle_pos The obstacle's position.
+void add_dig_break_effects( entt::registry &reg, const Cmp::Position &obstacle_pos );
+
+//! @brief Destroy the cracks add_dig_hit_effects() left on an obstacle.
+//! @param uuid The obstacle's UUID.
+void remove_dig_cracks( entt::registry &reg, const Cmp::UUID &uuid );
+
 } // namespace Game::Factory::Obstacle
 
 #endif // SRC_FACTORY_OBSTACLEFACTORY_HPP__

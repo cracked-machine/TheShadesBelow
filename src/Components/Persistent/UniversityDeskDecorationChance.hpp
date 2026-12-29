@@ -6,7 +6,7 @@ namespace Game::Cmp::Persist
 {
 
 //! @brief Percentage of the university desks that get books or glassware on them (either, never both). See
-//! ProcGen::UniversityBuildingGenerator::place_desks().
+//! ProcGen::UniversityBuildingGenerator::place_room_decorations().
 class UniversityDeskDecorationChance : public BasePersistent<int>
 {
 public:

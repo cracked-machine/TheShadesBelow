@@ -12,14 +12,15 @@ namespace Game::Cmp::University { struct Apparatus; }
 
 //! @brief Queries of the university building, through the scene's building grid: a Sys::ProcGen::UniversityBuildingGenerator
 //!        grid holding every structure (Cmp::University::CorridorBlock, Cmp::University::Room,
-//!        Cmp::University::ObjectiveRoom) and wall (Cmp::University::Wall, Cmp::University::WallCap, Cmp::Wall) entity at its
+//!        Cmp::University::ObjectiveRoom, Cmp::University::SecretPassage) and wall (Cmp::University::Wall, Cmp::University::WallCap, Cmp::Wall) entity at its
 //!        cells.
 namespace Game::Utils::University
 {
 
-//! @brief The structure at a cell: its Cmp::University::CorridorBlock, Cmp::University::Room or
-//!        Cmp::University::ObjectiveRoom entity.
-//! @return The entity, or entt::null for a wall, a doorway between generated rooms, or empty space.
+//! @brief The structure at a cell: its Cmp::University::CorridorBlock, Cmp::University::Room,
+//!        Cmp::University::ObjectiveRoom or Cmp::University::SecretPassage entity. A secret passage's door cells belong to
+//!        the passage, open or closed.
+//! @return The entity, or entt::null for any other wall, a doorway between generated rooms, or empty space.
 [[nodiscard]] entt::entity structure_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
 
 //! @brief The structure whose floor a cell is: structure_at(), but a doorway's cells belong to its room. A doorway
@@ -58,6 +59,10 @@ namespace Game::Utils::University
 //!        (Cmp::University::Room, Cmp::University::ObjectiveRoom) that opens onto a corridor. A doorway between two
 //!        rooms is floored as room.
 [[nodiscard]] bool is_corridor_floor( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
+
+//! @brief Whether a cell is floored as a secret passage (Cmp::University::SecretPassage): its interior, and its door
+//!        cells, so the floor shows once a door is opened.
+[[nodiscard]] bool is_secret_passage_floor( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
 
 //! @brief Whether `rect` overlaps the room (Cmp::University::Room) an apparatus stands in: everyone there is struck by
 //!        its lightning.

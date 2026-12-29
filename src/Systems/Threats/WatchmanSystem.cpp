@@ -31,11 +31,15 @@
 #include <Components/University/Chest.hpp>
 #include <Components/University/Desk.hpp>
 #include <Components/University/Lever.hpp>
+#include <Components/University/PassageKeyChest.hpp>
 #include <Components/University/RoomDoor.hpp>
+#include <Components/University/SecretPassage.hpp>
+#include <Components/University/TntBarrel.hpp>
 #include <Components/University/UtilityRoom.hpp>
 #include <Components/Village/Path.hpp>
 #include <Components/WeaponDamage.hpp>
 #include <Events/CreateNpcEvent.hpp>
+#include <Events/PlayerNoiseEvent.hpp>
 #include <Events/WeaponHitEvent.hpp>
 #include <Factory/ParticleFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
@@ -60,6 +64,7 @@
 #include <limits>
 #include <optional>
 #include <ranges>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -76,6 +81,26 @@ WatchmanSystem::WatchmanSystem( entt::registry &reg, sf::RenderWindow &window, A
 {
   SPDLOG_DEBUG( "WatchmanSystem initialized" );
   m_watchman_spawn_timer = sf::Time::Zero;
+  std::ignore = get_systems_event_queue().sink<Events::PlayerNoiseEvent>().connect<&WatchmanSystem::on_player_noise_event>( this );
+}
+
+void WatchmanSystem::on_player_noise_event( const Events::PlayerNoiseEvent &event )
+{
+  const sf::Time spotted_memory = sf::seconds( Sys::PersistSystem::get<Cmp::Persist::NpcWatchmanSpottedMemory>( reg() ).get_value() );
+  const sf::View &world_view = RenderSystem::get_world_view();
+  for ( auto [npc_entt, npc_cmp, npc_pos_cmp, searchlight_cmp] :
+        reg().view<Cmp::Npc::Watchman, Cmp::Position, Cmp::Npc::WatchmanSearchlight>().each() )
+  {
+    // one already on the player has better things to look at
+    if ( searchlight_cmp.locked_on_player or not Utils::is_visible_in_view( world_view, npc_pos_cmp ) ) continue;
+    const auto noise_angle = Utils::Maths::angle( event.source - npc_pos_cmp.getCenter() );
+    if ( not noise_angle ) continue;
+    // remembered as where the player was last spotted, so update_searchlights() keeps the beam that way for a while
+    searchlight_cmp.cancel_idle_walk();
+    searchlight_cmp.last_spotted_angle = noise_angle->asRadians();
+    searchlight_cmp.last_facing_angle = searchlight_cmp.last_spotted_angle;
+    searchlight_cmp.spotted_memory_timer = spotted_memory;
+  }
 }
 
 void WatchmanSystem::update( sf::Time dt )
@@ -460,8 +485,8 @@ void WatchmanSystem::set_university_spawn_positions( const Scene::SceneData &sce
   const sf::FloatRect spawn_px = scene_data.get_spawn_area_bounds();
   const sf::IntRect spawn_cells{ Utils::Grid::px_to_cell( spawn_px.position ), Utils::Grid::px_to_cell( spawn_px.size ) };
 
-  // Watchmen spawn in the corridors and main rooms (not the utility rooms), but not in or right around the spawn area, so none
-  // appears on top of the arriving player, nor in the authored rooms, which they never enter. One shut in a room knocks
+  // Watchmen spawn in the corridors and main rooms (not the utility rooms or secret passages), but not in or right around the
+  // spawn area, so none appears on top of the arriving player, nor in the authored rooms, which they never enter. One shut in a room knocks
   // its door down when it picks up the player's trail (see UniversityRoomDoorSystem)
   const sf::IntRect spawn_clear{ spawn_cells.position - sf::Vector2i{ 1, 1 }, spawn_cells.size + sf::Vector2i{ 2, 2 } };
 
@@ -469,14 +494,14 @@ void WatchmanSystem::set_university_spawn_positions( const Scene::SceneData &sce
   {
     const entt::entity structure = Utils::University::structure_at( reg(), spatial_map, cell );
     if ( structure == entt::null or spawn_clear.contains( cell ) or Utils::University::is_objective_at( reg(), spatial_map, cell ) or
-         reg().all_of<Cmp::University::UtilityRoom>( structure ) )
+         reg().any_of<Cmp::University::UtilityRoom, Cmp::University::SecretPassage>( structure ) )
     {
       continue;
     }
     m_path_positions.push_back( Utils::Grid::cell_to_px( cell ) );
   }
 
-  // nor on top of a lever, chest, desk or room door
+  // nor on top of a lever, chest, desk, storage or room door
   for ( auto [lever_entt, lever_cmp, lever_pos_cmp] : reg().view<Cmp::University::Lever, Cmp::Position>().each() )
   {
     std::erase( m_path_positions, lever_pos_cmp.position );
@@ -488,6 +513,14 @@ void WatchmanSystem::set_university_spawn_positions( const Scene::SceneData &sce
   for ( auto [desk_entt, desk_cmp, desk_pos_cmp] : reg().view<Cmp::University::Desk, Cmp::Position>().each() )
   {
     std::erase( m_path_positions, desk_pos_cmp.position );
+  }
+  for ( auto [barrel_entt, barrel_cmp, barrel_pos_cmp] : reg().view<Cmp::University::TntBarrel, Cmp::Position>().each() )
+  {
+    std::erase( m_path_positions, barrel_pos_cmp.position );
+  }
+  for ( auto [chest_entt, chest_cmp, chest_pos_cmp] : reg().view<Cmp::University::PassageKeyChest, Cmp::Position>().each() )
+  {
+    std::erase( m_path_positions, chest_pos_cmp.position );
   }
   for ( auto [door_entt, door_cmp, door_pos_cmp] : reg().view<Cmp::University::RoomDoor, Cmp::Position>().each() )
   {

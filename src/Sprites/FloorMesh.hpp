@@ -31,6 +31,9 @@ enum class FloorType {
   UniversityUtilityRoom,
   //! @brief The corridors and the doorways onto them (see Utils::University::is_corridor_floor()): a random tile per cell.
   UniversityCorridor,
+  //! @brief The secret passages (Cmp::University::SecretPassage), under their doors too (see
+  //!        Utils::University::is_secret_passage_floor()): a random tile per cell.
+  UniversitySecretPassage,
 };
 
 //! @brief The whole floor of a scene as one static mesh, drawn in a single call.

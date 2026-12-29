@@ -56,9 +56,14 @@ namespace Game::Sys::ProcGen
 //!             Factory::University::create_door()), randomly open or closed. A wall shared by two rooms gets one door at most.
 //!             Then the sides still without a door are linked to nearby rooms' sides by corridors through the
 //!             walled-in space, up to Cmp::Persist::UniversityRoomLinkMaxLength cells long (see link_rooms()).
+//!          4b. Secret passages. Up to Cmp::Persist::UniversitySecretPassageMaxCount straight runs of walled-in space
+//!             between two corridors, as wide as a corridor and up to Cmp::Persist::UniversitySecretPassageMaxLength cells
+//!             long, one per region of the map at most, become secret passages (Cmp::University::SecretPassage, see add_secret_passages()). The corridor
+//!             walls at each end are their doors.
 //!          5. Every wall cell becomes a blocking "sprite.university.building.wall.main" wall, with a
 //!             "sprite.university.building.wall.cap" in the cell above (same scheme as VillageBuildingGenerator). Walls
-//!             and caps are added to the scene's reserved grid.
+//!             and caps are added to the scene's reserved grid. A secret passage's doors are built the same way with the
+//!             "sprite.university.building.secret.main" and ".cap" sprites, and tagged Cmp::University::SecretPassageDoor.
 //!          6. Apparatus, levers and doors. Every electrical and mechanical lab gets an apparatus
 //!             (Cmp::University::Apparatus, a random res/json/apparatus.json entry for its room type that fits) centred in
 //!             it, with a free cell all round. The ObjectiveRoom's doorways are closed with blocking
@@ -72,11 +77,15 @@ namespace Game::Sys::ProcGen
 //!             cross; a line may cross another group's straight across. A lever is kept a free cell away from its
 //!             apparatus, and its line clear of it. An apparatus whose room gets no lever is removed again. The lines
 //!             placed per group are logged against Cmp::Persist::UniversityMainRoomMaxCount.
-//!          7. Desks. Blocking "sprite.university.furniture.desk" desks (Cmp::University::Desk) line the north, east and
-//!             west edges of the main rooms, Cmp::Persist::UniversityDeskChance percent of the free edge cells. Each has
-//!             "sprite.university.decoration.books" or "sprite.university.decoration.glassware" on it
-//!             (Cmp::Persist::UniversityDeskDecorationChance percent), or nothing. A desk never stands beside a doorway,
-//!             on a lever line, directly above or below another desk, or where it would cut part of its room off.
+//!          7. Storage, then decorations, along the north, east and west edges of the main rooms. Storage first: up to
+//!             Cmp::Persist::UniversityTntBarrelMaxCount blocking "sprite.university.tntbarrel" barrels
+//!             (Cmp::University::TntBarrel) in each electrical and mechanical lab, and up to
+//!             Cmp::Persist::UniversityPassageKeyMaxCount blocking "sprite.university.chest" passage key chests
+//!             (Cmp::University::PassageKeyChest) in each admin office. Then blocking "sprite.university.furniture.desk"
+//!             desks (Cmp::University::Desk), Cmp::Persist::UniversityDeskChance percent of the free edge cells. Each desk
+//!             has "sprite.university.decoration.books" or "sprite.university.decoration.glassware" on it
+//!             (Cmp::Persist::UniversityDeskDecorationChance percent), or nothing. Neither stands beside a doorway, on a
+//!             lever line, or where it would cut part of its room off; a desk never directly above or below another.
 //!          Each structure entity and each wall, cap and scene wall entity is added to the building grid at its cells, for
 //!          Utils::University's lookups. A second generate() call replaces the structures and doors of the first.
 class UniversityBuildingGenerator : public BaseSystem
@@ -110,9 +119,10 @@ public:
 
 private:
   //! @brief What a mask cell holds. WALL is created dynamically as an entity, FILL is leftover space walled in (built as a
-  //!        WALL, but room links may be carved through it), BOUNDARY uses the scene data, OBJECTIVE is the final objective
-  //!        room.
-  enum class CellKind : std::uint8_t { EMPTY, ROOM, CORRIDOR, DOOR, WALL, FILL, BOUNDARY, OBJECTIVE };
+  //!        WALL, but room links and secret passages may be carved through it), BOUNDARY uses the scene data, OBJECTIVE is
+  //!        the final objective room. SECRET is a secret passage door (built as a WALL with the secret sprites), PASSAGE
+  //!        the floor between its doors.
+  enum class CellKind : std::uint8_t { EMPTY, ROOM, CORRIDOR, DOOR, WALL, FILL, BOUNDARY, OBJECTIVE, SECRET, PASSAGE };
 
   //! @brief Placement attempts before giving up on reaching the hub count.
   static constexpr int kMaxAttempts{ 3000 };
@@ -124,6 +134,8 @@ private:
   static constexpr int kUtilityMinSide{ 3 };
   //! @brief Largest interior width/height in grid cells of a utility room.
   static constexpr int kUtilityMaxSide{ 5 };
+  //! @brief Cells of wall kept between any two secret passages, so none run side by side or touch.
+  static constexpr int kSecretPassageGap{ 3 };
   //! @brief Extra cost of a turn in route_corridor(), so routed corridors run straight where they can.
   static constexpr int kTurnCost{ 8 };
   //! @brief m_room_ids value of a cell outside every room.
@@ -248,7 +260,17 @@ private:
   //! @return The number of links.
   std::size_t link_rooms();
 
-  //! @brief Whether a cell kind is built as a wall: WALL or FILL.
+  //! @brief Turn up to Cmp::Persist::UniversitySecretPassageMaxCount straight runs of FILL into secret passages: each
+  //!        joins two corridors, as wide as a corridor, through at most Cmp::Persist::UniversitySecretPassageMaxLength
+  //!        cells of FILL with no floor around them, between a stretch of each corridor's wall. The FILL becomes PASSAGE
+  //!        and the two wall stretches SECRET, its doors. The map is split into Cmp::Persist::UniversitySecretPassageMaxCount
+  //!        regions of about the same size, each getting at most one passage (the region holding its centre), and
+  //!        passages are kept kSecretPassageGap cells apart; none stands beside a room doorway. Logs how many regions got
+  //!        one.
+  //! @return The number of passages.
+  std::size_t add_secret_passages();
+
+  //! @brief Whether a cell kind is built as a wall: WALL, FILL or SECRET.
   static bool is_wall( CellKind kind );
 
   //! @brief Every component of type T, in the order they were created (entt views iterate newest first). The pointers
@@ -290,9 +312,22 @@ private:
   //!        doorways whether their doors are open or not, without passing through an authored room.
   [[nodiscard]] std::vector<bool> reachable_from_spawn() const;
 
+  //! @brief A main room's cells along its north edge, and its west and east edges below that, which storage and
+  //!        decorations stand along. The south edge sits under the wall caps.
+  [[nodiscard]] static std::vector<sf::Vector2i> edge_cells( const sf::IntRect &interior );
+
+  //! @brief Put TNT barrels in the labs and passage key chests in the admin offices, along their edges, see the class
+  //!        details.
+  //! @return The number of barrels and of chests.
+  std::pair<std::size_t, std::size_t> place_room_storage();
+
+  //! @brief Whether a storage tile (a TNT barrel or passage key chest) can stand on an edge cell of a room: off the lever
+  //!        lines, not under a wall cap, not taken, not beside a doorway, and not cutting part of the room off from `seed`.
+  [[nodiscard]] bool can_place_storage( sf::Vector2i cell, const sf::IntRect &interior, sf::Vector2i seed ) const;
+
   //! @brief Line the main rooms' north, east and west edges with desks, see the class details.
   //! @return The number of desks.
-  std::size_t place_desks();
+  std::size_t place_room_decorations();
 
   //! @brief Whether a cell holds something that can't be walked through: an obstacle in the reserved grid (a lever,
   //!        chest or desk; not a wall cap) or an apparatus.
@@ -334,7 +369,7 @@ private:
   //! @brief Whether a cell kind is the scene's own (authored room or scene wall), which nothing is carved over.
   static bool is_protected( CellKind kind );
 
-  //! @brief Whether a cell kind can be walked on: room, corridor or doorway.
+  //! @brief Whether a cell kind can be walked on: room, corridor, doorway or secret passage.
   static bool is_floor( CellKind kind );
 
   //! @brief Whether new floor may go on a cell: two cells off the left/right/bottom map edge and three off the top, room
@@ -393,8 +428,18 @@ private:
   };
   //! @brief The apparatus placed in the current generate() call, by Room::id (std::nullopt for a room with none).
   std::vector<std::optional<PlacedApparatus>> m_apparatus;
-  //! @brief Per cell, row-major: room cells that lever lines run through (their spurs), which desks keep off.
+  //! @brief Per cell, row-major: room cells that lever lines run through (their spurs), which desks and storage keep off.
   std::vector<bool> m_keep_clear;
+  //! @brief A secret passage made by add_secret_passages().
+  struct PlannedPassage
+  {
+    //! @brief The PASSAGE cells between the doors.
+    sf::IntRect interior;
+    //! @brief The SECRET door cells at each end: the north or west one first.
+    std::array<sf::IntRect, 2> ends;
+  };
+  //! @brief The secret passages made in the current generate() call.
+  std::vector<PlannedPassage> m_secret_passages;
   //! @brief The number of Cmp::University::Room entities made in the current generate() call: the next Room::id.
   std::size_t m_room_count{ 0 };
   //! @brief Cmp::Persist::UniversityCorridorHubClearance for the current generate() call.

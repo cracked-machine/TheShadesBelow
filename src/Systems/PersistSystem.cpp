@@ -184,6 +184,10 @@
 #include <Components/Persistent/UniversityCorridorHubClearance.hpp>
 #include <Components/Persistent/UniversityDeskChance.hpp>
 #include <Components/Persistent/UniversityDeskDecorationChance.hpp>
+#include <Components/Persistent/UniversitySecretPassageMaxCount.hpp>
+#include <Components/Persistent/UniversitySecretPassageMaxLength.hpp>
+#include <Components/Persistent/UniversityTntBarrelMaxCount.hpp>
+#include <Components/Persistent/UniversityPassageKeyMaxCount.hpp>
 #include <Components/Persistent/UniversityCorridorHubMaxCount.hpp>
 #include <Components/Persistent/UniversityCorridorWidth.hpp>
 #include <Components/Persistent/UniversityDoorKnockWear.hpp>
@@ -340,6 +344,10 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::UniversityRoomLinkMaxLength>();
   add_component<Cmp::Persist::UniversityDeskChance>();
   add_component<Cmp::Persist::UniversityDeskDecorationChance>();
+  add_component<Cmp::Persist::UniversitySecretPassageMaxCount>();
+  add_component<Cmp::Persist::UniversitySecretPassageMaxLength>();
+  add_component<Cmp::Persist::UniversityTntBarrelMaxCount>();
+  add_component<Cmp::Persist::UniversityPassageKeyMaxCount>();
   add_component<Cmp::Persist::UniversityDoorKnockWear>();
   add_component<Cmp::Persist::UniversityCorridorWidth>();
   add_component<Cmp::Persist::UniversityRoomMinArea>();

@@ -67,6 +67,7 @@
 #include <Systems/UniversityApparatusSystem.hpp>
 #include <Systems/UniversityLeverSystem.hpp>
 #include <Systems/UniversityRoomDoorSystem.hpp>
+#include <Systems/UniversitySecretPassageSystem.hpp>
 #include <Systems/VillageHorseSystem.hpp>
 #include <Systems/VillageSignpostSystem.hpp>
 #include <Systems/VillageStorageSystem.hpp>
@@ -143,6 +144,7 @@ Store::Store(
   emplace<Type::UniversityApparatusSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::UniversityLeverSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::UniversityRoomDoorSystem>( m_initial_reg, window, sound_bank );
+  emplace<Type::UniversitySecretPassageSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::VillageSignpostSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::VillageHorseSystem>( m_initial_reg, window, sound_bank, scenemanager_event_dispatcher );
   emplace<Type::VillageStorageSystem>( m_initial_reg, window, sound_bank );

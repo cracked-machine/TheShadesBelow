@@ -45,6 +45,11 @@ FloorMesh::FloorMesh(
     build( void_sm, scene_data, [&]( sf::Vector2i cell ) { return Utils::University::is_corridor_floor( reg, building_sm, cell ); }, {} );
     return;
   }
+  if ( type == FloorType::UniversitySecretPassage )
+  {
+    build( void_sm, scene_data, [&]( sf::Vector2i cell ) { return Utils::University::is_secret_passage_floor( reg, building_sm, cell ); }, {} );
+    return;
+  }
 
   const bool utility = type == FloorType::UniversityUtilityRoom;
   auto gets_tile = [&]( sf::Vector2i cell ) -> bool

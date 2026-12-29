@@ -6,6 +6,7 @@
 #include <Components/University/ObjectiveRoom.hpp>
 #include <Components/University/Room.hpp>
 #include <Components/University/RoomDoor.hpp>
+#include <Components/University/SecretPassage.hpp>
 #include <Components/University/Wall.hpp>
 #include <Components/Wall.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
@@ -37,7 +38,7 @@ entt::entity structure_at( const entt::registry &reg, const PathFinding::Spatial
   const Cmp::Position pos( Grid::cell_to_px( cell ), Constants::kGridSizePxF );
   for ( const entt::entity e : building_sm.bucket_at( pos ) )
   {
-    if ( reg.valid( e ) and reg.any_of<Cmp::University::CorridorBlock, Cmp::University::Room, Cmp::University::ObjectiveRoom>( e ) ) { return e; }
+    if ( reg.valid( e ) and reg.any_of<Cmp::University::CorridorBlock, Cmp::University::Room, Cmp::University::ObjectiveRoom, Cmp::University::SecretPassage>( e ) ) { return e; }
   }
   return entt::null;
 }
@@ -125,6 +126,11 @@ bool is_corridor_floor( const entt::registry &reg, const PathFinding::SpatialHas
     if ( std::ranges::any_of( room.doorways, onto_corridor ) ) return true;
   }
   return false;
+}
+
+bool is_secret_passage_floor( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
+{
+  return any_at( building_sm, cell, [&]( entt::entity e ) { return reg.valid( e ) and reg.all_of<Cmp::University::SecretPassage>( e ); } );
 }
 
 bool in_apparatus_room( const entt::registry &reg, const Cmp::University::Apparatus &apparatus, const sf::FloatRect &rect )
