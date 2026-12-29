@@ -77,6 +77,16 @@ entt::entity create_desk(
     const PathFinding::SpatialHashGridSharedPtr &reserved_sm
 );
 
+//! @brief Destroy a desk made by create_desk(): destroy its decoration, if any, and turn its tile back into plain floor.
+//!        The tile leaves the reserved grid and joins the generic NPC navmesh. Does nothing if `desk` is not a desk.
+//! @param desk The desk (tile) entity.
+//! @param reserved_sm The scene's reserved grid: the desk is taken off it.
+//! @param npc_navmesh The generic NPC navmesh, may be null: the desk's cell is added to it.
+void destroy_desk(
+    entt::registry &reg, entt::entity desk, const PathFinding::SpatialHashGridSharedPtr &reserved_sm,
+    const PathFinding::SpatialHashGridSharedPtr &npc_navmesh
+);
+
 //! @brief Create an apparatus (Cmp::University::Apparatus, see res/json/apparatus.json): a blocking multiblock
 //!        (Cmp::University::ApparatusMultiBlock with a Cmp::University::ApparatusSegment per cell) drawn with its
 //!        sprite, idle and with no lever yet. Unless its sprite sheet sets a z-order, it is drawn by its bottom row, so

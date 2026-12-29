@@ -45,11 +45,14 @@ Cmp::Npc::Facing::Towards make_towards( const std::string &value )
 
 Cmp::Npc::HazardDamage make_hazard_damage( const nlohmann::json &j )
 {
-  return Cmp::Npc::HazardDamage{ .plant_embers = j.at( "plant_embers" ).get<int>(),
-                                 .lava_particle = j.at( "lava_particle" ).get<int>(),
-                                 .sinkhole = j.at( "sinkhole" ).get<int>(),
-                                 .corruption = j.at( "corruption" ).get<int>(),
-                                 .grave_damp = j.at( "grave_damp" ).get<int>() };
+  return Cmp::Npc::HazardDamage{
+      .plant_embers = j.at( "plant_embers" ).get<int>(),
+      .lava_particle = j.at( "lava_particle" ).get<int>(),
+      .sinkhole = j.at( "sinkhole" ).get<int>(),
+      .corruption = j.at( "corruption" ).get<int>(),
+      .grave_damp = j.at( "grave_damp" ).get<int>(),
+      .furniture_shards = j.at( "furniture_shards" ).get<int>(),
+  };
 }
 
 //! @brief Read the trait settings of one npc.json entry into `npc`. Throws on a missing key or a bad value.

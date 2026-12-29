@@ -3,6 +3,7 @@
 
 #include <Components/Random.hpp>
 #include <Components/University/ApparatusConfig.hpp>
+#include <PathFinding/SmartPointers.hpp>
 #include <Systems/BaseSystem.hpp>
 
 #include <SFML/Graphics/Rect.hpp>
@@ -30,7 +31,9 @@ namespace Game::Sys
 //!          "activation" "shake" says, shows its overlay sprite if it has one, loops its activation sfx, and every
 //!          damage interval (the first at once) damages the player and NPCs. Its "effect" decides how:
 //!          - "lightning": everyone in its room is struck by a bolt from it (Factory::Lightning::create_strike()), an
-//!            NPC taken to zero health dying via Events::DestroyNpcEvent.
+//!            NPC taken to zero health dying via Events::DestroyNpcEvent. With no one there, the bolt hits a random
+//!            cell of the room, and a desk on that cell is destroyed, bursting into shards
+//!            (Cmp::Particle::FurnitureExplosionParticleSprite) that hurt the player and NPCs.
 //!          - "steam": it releases steam vapour (Events::SpawnFumesEvent<Cmp::University::SteamVapourCell>) that
 //!            spreads out from it through its room, and on through any open door, until it thins out after the run;
 //!            closed doors and walls hold it back. Sys::FumeSystem runs the cloud, and
@@ -42,6 +45,11 @@ class UniversityApparatusSystem : public BaseSystem
 public:
   //! @brief Construct a new UniversityApparatusSystem object
   UniversityApparatusSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank );
+
+  //! @brief Set the scene-owned grids that desks destroyed by lightning are synced to.
+  //! @param npc_navmesh Generic NPC navmesh: a destroyed desk's cell is added to it.
+  //! @param reserved_sm Scene structures: desks are found in it, and destroyed ones removed from it.
+  void init( const PathFinding::SpatialHashGridSharedPtr &npc_navmesh, const PathFinding::SpatialHashGridSharedPtr &reserved_sm );
 
   //! @brief Advance every apparatus, see the class details.
   void update( sf::Time dt );
@@ -77,8 +85,13 @@ private:
   void release_steam( entt::entity apparatus_entt, const Cmp::University::ApparatusConfig &config );
 
   //! @brief Lightning damage tick: damage the player and the NPCs in the apparatus's room, with a bolt arcing from the
-  //!        apparatus to each of them, or to a random spot in the room if no one is there.
+  //!        apparatus to each of them, or to a random spot in the room if no one is there (see strike_furniture()).
   void strike_room( entt::entity apparatus_entt, const Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config );
+
+  //! @brief A bolt hit `cell` directly: if a desk stands there, it bursts into shards and is destroyed
+  //!        (Factory::University::destroy_desk()).
+  //! @param cell The struck cell, in grid cells.
+  void strike_furniture( sf::Vector2i cell );
 
   //! @brief Damage the player, if `is_hit` says their position is hit, with the damage sfx.
   //! @return The player's centre if they were hit.
@@ -91,6 +104,10 @@ private:
   //! @brief Loop the sfx in `wanted`, and stop those playing that no longer are.
   void play_sounds( const std::set<std::string> &wanted );
 
+  //! @brief Generic NPC navmesh, see init().
+  PathFinding::SpatialHashGridWeakPtr m_npc_navmesh;
+  //! @brief Scene structures, see init().
+  PathFinding::SpatialHashGridWeakPtr m_reserved_sm;
   //! @brief The looping sfx being played, see play_sounds().
   std::set<std::string> m_playing;
   //! @brief Shake direction per frame, in [-1, 1].

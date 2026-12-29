@@ -50,15 +50,16 @@
         },
         "damage_from_hazard": {
           "type": "object",
-          "description": "Health points (out of 100) the NPC loses to each environmental hazard. 0 means the hazard ignores the NPC. Particles hurt once per hit; sinkhole, corruption and GraveDamp cells once per cell entered.",
-          "required": ["plant_embers", "lava_particle", "sinkhole", "corruption", "grave_damp"],
+          "description": "Health points (out of 100) the NPC loses to each environmental hazard. 0 means the hazard ignores the NPC. Particles (embers, lava, furniture shards) hurt once per hit; sinkhole, corruption and GraveDamp cells once per cell entered.",
+          "required": ["plant_embers", "lava_particle", "sinkhole", "corruption", "grave_damp", "furniture_shards"],
           "additionalProperties": false,
           "properties": {
             "plant_embers":  { "type": "integer", "minimum": 0, "description": "Embers from burning plants." },
             "lava_particle": { "type": "integer", "minimum": 0, "description": "Lava fireballs." },
             "sinkhole":      { "type": "integer", "minimum": 0, "description": "Sinkhole cells." },
             "corruption":    { "type": "integer", "minimum": 0, "description": "Corruption cells." },
-            "grave_damp":    { "type": "integer", "minimum": 0, "description": "GraveDamp cells released by opened graves." }
+            "grave_damp":    { "type": "integer", "minimum": 0, "description": "GraveDamp cells released by opened graves." },
+            "furniture_shards": { "type": "integer", "minimum": 0, "description": "Shards from furniture destroyed by lightning." }
           }
         },
         "damage_from_plants": {

@@ -4,6 +4,7 @@
 #include <Components/AnimData.hpp>
 #include <Components/Health.hpp>
 #include <Components/Npc/Npc.hpp>
+#include <Components/Particle/FurnitureExplosionParticleSprite.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/Mortality.hpp>
 #include <Components/Player/TookDamage.hpp>
@@ -11,9 +12,11 @@
 #include <Components/SceneSettings/CollisionDetection.hpp>
 #include <Components/Stats/BaseAction.hpp>
 #include <Components/Stats/PlayerStats.hpp>
+#include <Components/UUID.hpp>
 #include <Components/University/Apparatus.hpp>
 #include <Components/University/ApparatusConfig.hpp>
 #include <Components/University/ApparatusMultiBlock.hpp>
+#include <Components/University/Desk.hpp>
 #include <Components/University/Lever.hpp>
 #include <Components/University/Room.hpp>
 #include <Components/University/SteamVapourCell.hpp>
@@ -22,11 +25,15 @@
 #include <Events/PlayerMortalityEvent.hpp>
 #include <Events/SpawnFumesEvent.hpp>
 #include <Factory/LightningFactory.hpp>
+#include <Factory/ParticleFactory.hpp>
+#include <Factory/UniversityFactory.hpp>
+#include <PathFinding/SpatialHashGrid.hpp>
 #include <Shaders/FumeShader.hpp>
 #include <Sprites/SpriteSheet.hpp>
 #include <Systems/Stores/ApparatusStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/UniversityApparatusSystem.hpp>
+#include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
@@ -48,11 +55,22 @@ namespace
 //! @brief Strikes per lightning bolt (see Factory::Lightning::create_strike()): a quick flicker, as bolts may jump to
 //!        several people each damage tick.
 constexpr int kStrikesPerBolt = 2;
+
+//! @brief Base colour of a lightning struck desk's shards: its wood.
+constexpr sf::Color kDeskShardColour{ 150, 100, 60 };
 } // namespace
 
 UniversityApparatusSystem::UniversityApparatusSystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
     : BaseSystem( reg, window, sound_bank )
 {
+}
+
+void UniversityApparatusSystem::init(
+    const PathFinding::SpatialHashGridSharedPtr &npc_navmesh, const PathFinding::SpatialHashGridSharedPtr &reserved_sm
+)
+{
+  m_npc_navmesh = npc_navmesh;
+  m_reserved_sm = reserved_sm;
 }
 
 void UniversityApparatusSystem::update( sf::Time dt )
@@ -76,6 +94,7 @@ void UniversityApparatusSystem::update( sf::Time dt )
   }
   play_sounds( wanted );
   Factory::Lightning::destroy_expired_strikes( reg() );
+  Factory::Particle::delete_expired_particle_sprites( reg(), std::string( Cmp::Particle::FurnitureExplosionParticleSprite::kUniversityDeskTag ) );
 }
 
 void UniversityApparatusSystem::stop_sounds()
@@ -244,6 +263,7 @@ void UniversityApparatusSystem::strike_room(
     const sf::Vector2i spot = room_cells.position +
                               sf::Vector2i{ Cmp::RandomInt( 0, room_cells.size.x - 1 ).gen(), Cmp::RandomInt( 0, room_cells.size.y - 1 ).gen() };
     struck.push_back( Utils::Grid::cell_centre_px( spot ) );
+    strike_furniture( spot );
   }
   // bolts are drawn one after another: only as many as fit in a damage interval, or they would pile up. Everyone is
   // still damaged
@@ -255,6 +275,42 @@ void UniversityApparatusSystem::strike_room(
     Factory::Lightning::create_strike( reg(), origin, target, config.activation.lightning_colours, kStrikesPerBolt );
   }
   m_sound_bank.get_effect( "lightning_strike" ).play();
+}
+
+void UniversityApparatusSystem::strike_furniture( sf::Vector2i cell )
+{
+  const auto reserved_sm = m_reserved_sm.lock();
+  if ( not reserved_sm ) return;
+  const Cmp::Position cell_pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
+  const auto desks = reserved_sm->at( cell_pos );
+  const auto desk_it = std::ranges::find_if(
+      desks,
+      [&]( entt::entity e ) { return reg().valid( e ) and reg().all_of<Cmp::University::Desk, Cmp::Position>( e ); }
+  );
+  if ( desk_it == desks.end() ) return;
+  const entt::entity desk_entt = *desk_it;
+
+  // copy the position: destroying the desk strips the tile's components
+  const Cmp::Position desk_pos = reg().get<Cmp::Position>( desk_entt );
+
+  // as a worn out lightning rod's debris (Sys::LightningSystem::break_lightning_rod()): ~4 grid blocks at most
+  auto shards_uuid = Cmp::UUID::generate();
+  Factory::Particle::add_furniture_explosion_ps(
+      reg(),
+      std::string( Cmp::Particle::FurnitureExplosionParticleSprite::kUniversityDeskTag ),
+      20,
+      2.f,
+      160.f,
+      20.f,
+      kDeskShardColour,
+      shards_uuid,
+      desk_pos.position,
+      desk_pos.position.y
+  );
+  m_sound_bank.get_effect( "bomb_detonate" ).play();
+
+  Factory::University::destroy_desk( reg(), desk_entt, reserved_sm, m_npc_navmesh.lock() );
+  SPDLOG_INFO( "University desk {} destroyed by lightning", static_cast<int>( desk_entt ) );
 }
 
 std::optional<sf::Vector2f>

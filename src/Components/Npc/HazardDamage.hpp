@@ -16,6 +16,8 @@ enum class HazardKind {
   CORRUPTION,
   //! @brief GraveDamp cells, Cmp::FumeCell marked Cmp::GraveDampCell. Applied once per cell entered.
   GRAVE_DAMP,
+  //! @brief Shards of furniture destroyed by lightning, Cmp::Particle::FurnitureExplosionParticleSprite.
+  FURNITURE_SHARDS,
 };
 
 //! @brief Health an NPC loses to each hazard, see "damage_from_hazard" in npc.json. Zero means the hazard ignores it.
@@ -26,6 +28,7 @@ struct HazardDamage
   int sinkhole{ 0 };
   int corruption{ 0 };
   int grave_damp{ 0 };
+  int furniture_shards{ 0 };
 
   [[nodiscard]] int get( HazardKind kind ) const
   {
@@ -41,6 +44,8 @@ struct HazardDamage
         return corruption;
       case HazardKind::GRAVE_DAMP:
         return grave_damp;
+      case HazardKind::FURNITURE_SHARDS:
+        return furniture_shards;
     }
     return 0;
   }

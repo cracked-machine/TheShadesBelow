@@ -19,6 +19,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Components/Particle/ObstacleDigParticleSprite.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Particle/PotParticleSprite.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Particle/LightningRodParticleSprite.cpp
+    ${CMAKE_SOURCE_DIR}/src/Components/Particle/FurnitureExplosionParticleSprite.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Particle/EatingCrumbsParticleSprite.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Particle/PlantLeavesParticleSprite.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Particle/PlantTwigsParticleSprite.cpp

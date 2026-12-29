@@ -218,9 +218,11 @@ private:
   //! @note Player cooldown and knockback are DISABLED.
   void check_timed_collision( sf::Time dt );
 
-  //! @brief Kill any NPC (except ghosts) hit by a burning particle: any sprite whose tag contains
-  //! Cmp::Particle::LavaFireballParticleSprite::kTagSuffix or Cmp::Particle::EmberParticleSprite::kTagSuffix.
-  //! The particle is destroyed by the hit. Runs whether or not collision detection is on: that only spares the player.
+  //! @brief Damage any NPC hit by a burning particle or a furniture shard: any sprite whose tag contains
+  //! Cmp::Particle::LavaFireballParticleSprite::kTagSuffix, Cmp::Particle::EmberParticleSprite::kTagSuffix or
+  //! Cmp::Particle::FurnitureExplosionParticleSprite::kTagSuffix, by the NPC's "damage_from_hazard" (npc.json) for it.
+  //! An NPC killed by fire dies in flames, one killed by shards in a bloodsplat. The particle is destroyed by the hit. Runs whether or not collision
+  //! detection is on: that only spares the player.
   void check_burning_particle_collision();
 
   //! @brief Kill NPCs that come within range of a plant whose proximity_action has a kill_npc side effect. Each NPC in

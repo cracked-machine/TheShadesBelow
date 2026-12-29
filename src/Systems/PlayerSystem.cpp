@@ -20,6 +20,7 @@
 #include <Components/ObstacleCap.hpp>
 #include <Components/Particle/BlockParticle.hpp>
 #include <Components/Particle/EmberParticleSprite.hpp>
+#include <Components/Particle/FurnitureExplosionParticleSprite.hpp>
 #include <Components/Particle/LavaFireballParticleSprite.hpp>
 #include <Components/Particle/LightningRodParticleSprite.hpp>
 #include <Components/Particle/NoteParticleSprite.hpp>
@@ -289,6 +290,12 @@ void PlayerSystem::update( sf::Time dt )
     ) );
     PROFILED( check_burning_particle_collision(
         Cmp::Particle::LightningRodParticleSprite::kTagSuffix,
+        Sys::PersistSystem::get<Cmp::Persist::LightningRodDebrisDamage>( reg() ).get_value(),
+        Cmp::Player::Mortality::State::SHOCKED
+    ) );
+    // furniture shattered by lightning hurts as much as a lightning rod's debris
+    PROFILED( check_burning_particle_collision(
+        Cmp::Particle::FurnitureExplosionParticleSprite::kTagSuffix,
         Sys::PersistSystem::get<Cmp::Persist::LightningRodDebrisDamage>( reg() ).get_value(),
         Cmp::Player::Mortality::State::SHOCKED
     ) );

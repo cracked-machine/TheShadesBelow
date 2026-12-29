@@ -143,6 +143,23 @@ entt::entity create_desk(
   return tile;
 }
 
+void destroy_desk(
+    entt::registry &reg, entt::entity desk, const PathFinding::SpatialHashGridSharedPtr &reserved_sm,
+    const PathFinding::SpatialHashGridSharedPtr &npc_navmesh
+)
+{
+  if ( not reg.valid( desk ) ) return;
+  const auto *desk_cmp = reg.try_get<Cmp::University::Desk>( desk );
+  if ( not desk_cmp ) return;
+  if ( reg.valid( desk_cmp->decoration ) ) reg.destroy( desk_cmp->decoration );
+
+  // back to a plain world tile: the floor mesh already draws the floor under it
+  Obstacle::remove_obstacle( reg, desk, Obstacle::DeleteExtras::No, reserved_sm );
+  reg.remove<Cmp::AbsoluteRenderOffset>( desk );
+  reg.remove<Cmp::University::Desk>( desk );
+  if ( npc_navmesh ) npc_navmesh->insert( desk, reg.get<Cmp::Position>( desk ) );
+}
+
 entt::entity create_apparatus(
     entt::registry &reg, const Sys::ApparatusKey &type, sf::Vector2i cell, entt::entity room,
     const PathFinding::SpatialHashGridSharedPtr &reserved_sm, const PathFinding::SpatialHashGridSharedPtr &world_tile_sm

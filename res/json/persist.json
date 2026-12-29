@@ -940,7 +940,7 @@
   },
   "UniversityDeskChance": {
     "type": "int",
-    "value": 35,
+    "value": 60,
     "min_value": 0,
     "max_value": 100,
     "detail": "University: desks along main room edges (% of free edge cells)",

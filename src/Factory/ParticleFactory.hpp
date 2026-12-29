@@ -1,6 +1,7 @@
 #ifndef SRC_FACTORY_PARTICLEFACTORY_HPP__
 #define SRC_FACTORY_PARTICLEFACTORY_HPP__
 
+#include <SFML/Graphics/Color.hpp>
 #include <SFML/System/Vector2.hpp>
 #include <entt/entity/fwd.hpp>
 #include <string>
@@ -131,6 +132,22 @@ void add_cursetablet_ps( entt::registry &reg, const std::string &tag, int partic
 //! @param zorder Draw order relative to other entities.
 void add_lightningrod_ps( entt::registry &reg, const std::string &tag, int particle_count, float lifetime_seconds, float speed, float size,
                           Cmp::UUID &uuid_cmp, sf::Vector2f pos, float zorder );
+
+//! @brief Spawn the shards of a piece of furniture destroyed by lightning. The shards damage the player and NPCs on contact.
+//! @param reg
+//! @param tag <location>.<item>.particle.<sprite>, must end with Cmp::Particle::FurnitureExplosionParticleSprite::kTagSuffix
+//! @param particle_count Number of particles in the sprite.
+//! @param lifetime_seconds Maximum particle lifetime, in seconds.
+//! @param speed Particle speed (fixed, not randomised).
+//! @param size Per-particle dot size.
+//! @param colour Base shard colour, e.g. the furniture's wood.
+//! @param uuid_cmp UUID assigned to the created entity, so it can be tracked/updated later (e.g. via update_position()).
+//! @param pos World position of the emitter (jittered slightly per call).
+//! @param zorder Draw order relative to other entities.
+void add_furniture_explosion_ps(
+    entt::registry &reg, const std::string &tag, int particle_count, float lifetime_seconds, float speed, float size, sf::Color colour,
+    Cmp::UUID &uuid_cmp, sf::Vector2f pos, float zorder
+);
 
 //! @brief Spawn the debris particle effect for an player eating.
 //! @param reg

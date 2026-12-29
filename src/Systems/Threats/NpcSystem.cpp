@@ -54,6 +54,7 @@
 #include <Components/Npc/Wisp.hpp>
 #include <Components/Obstacle.hpp>
 #include <Components/Particle/EmberParticleSprite.hpp>
+#include <Components/Particle/FurnitureExplosionParticleSprite.hpp>
 #include <Components/Particle/LavaFireballParticleSprite.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
 #include <Components/PendingTeleport.hpp>
@@ -147,6 +148,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <spdlog/spdlog.h>
 #include <utility>
 #include <vector>
@@ -2041,14 +2043,18 @@ void NpcSystem::check_burning_particle_collision()
     {
       burning_sprites.push_back( { ps_owner.sprite.get(), Cmp::Npc::HazardKind::PLANT_EMBERS } );
     }
+    else if ( tag.contains( Cmp::Particle::FurnitureExplosionParticleSprite::kTagSuffix ) )
+    {
+      burning_sprites.push_back( { ps_owner.sprite.get(), Cmp::Npc::HazardKind::FURNITURE_SHARDS } );
+    }
   }
   if ( burning_sprites.empty() ) return;
 
   // destroying an NPC modifies the registry, so take a snapshot of the killed NPCs rather than destroying them mid-iteration
-  std::vector<entt::entity> burnt_npcs;
+  std::vector<std::pair<entt::entity, Cmp::Npc::HazardKind>> killed_npcs;
   for ( auto [npc_entt, npc_cmp, npc_pos_cmp, npc_health_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Position, Cmp::Health>().each() )
   {
-    bool killed = false;
+    std::optional<Cmp::Npc::HazardKind> killed_by;
     for ( const auto &[burning_sprite, kind] : burning_sprites )
     {
       // an NPC the hazard can't hurt lets its particles pass straight through
@@ -2056,15 +2062,18 @@ void NpcSystem::check_burning_particle_collision()
       if ( damage <= 0 ) continue;
       // the collision check also kills the particle that hit the NPC
       if ( not burning_sprite->check_particle_collision( npc_pos_cmp ) ) continue;
-      if ( Utils::Player::apply_damage( reg(), npc_entt, static_cast<float>( damage ) ) ) killed = true;
+      if ( Utils::Player::apply_damage( reg(), npc_entt, static_cast<float>( damage ) ) and not killed_by ) killed_by = kind;
     }
-    if ( killed ) burnt_npcs.push_back( npc_entt );
+    if ( killed_by ) killed_npcs.emplace_back( npc_entt, *killed_by );
   }
 
-  for ( entt::entity npc_entt : burnt_npcs )
+  for ( const auto &[npc_entt, kind] : killed_npcs )
   {
-    SPDLOG_INFO( "NPC entity {} killed by burning particle", static_cast<int>( npc_entt ) );
-    get_systems_event_queue().trigger( Events::DestroyNpcEvent( npc_entt, Sys::SpriteKey( "sprite.death.anim.flames" ) ) );
+    // shards cut, fire burns
+    const bool shards = kind == Cmp::Npc::HazardKind::FURNITURE_SHARDS;
+    SPDLOG_INFO( "NPC entity {} killed by {}", static_cast<int>( npc_entt ), shards ? "furniture shards" : "burning particle" );
+    const Sys::SpriteKey death_anim( shards ? "sprite.death.anim.bloodsplat" : "sprite.death.anim.flames" );
+    get_systems_event_queue().trigger( Events::DestroyNpcEvent( npc_entt, death_anim ) );
   }
 }
 
