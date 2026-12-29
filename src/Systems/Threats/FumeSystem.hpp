@@ -20,9 +20,12 @@ namespace Game::Sys
 
 //! @brief Manages fume clouds (Cmp::FumeCloud): GraveDamp released by opened graves (Cmp::GraveDampCell) and steam
 //! released by the university's mechanical apparatus (Cmp::University::SteamVapourCell), each started by an
-//! Events::SpawnFumesEvent. A cloud starts over the event's area and spreads out around walls (but over obstacles, items
-//! and other hazards), within its radius or bounds, on its own spread period. Its cells (Cmp::FumeCell) despawn at the
-//! end of their lifetime, and the cloud with its last one.
+//! Events::SpawnFumesEvent. A cloud starts over the event's area and spreads out around walls (Cmp::Wall,
+//! Cmp::University::Wall) and closed room doors (Cmp::University::RoomDoor), but over obstacles, items and other hazards,
+//! within its radius or bounds if set, on its own spread period. Its spread is also limited by time: each new cell lives
+//! a little less than the one it spread from, and one with too little life left spreads no further. Its cells
+//! (Cmp::FumeCell) despawn at the end of their lifetime, or when a door is closed over them, and the cloud with its last
+//! one.
 //! Damage is not dealt here: this system only advances each cloud's player/npc/plant ticks, and Sys::PlayerSystem,
 //! Sys::NpcSystem and Sys::PlantSystem damage those standing in the cloud once their tick reaches the cloud's damage
 //! interval.
@@ -62,12 +65,13 @@ private:
 
   //! @brief Every cloud's spread period, let each of its active cells spread into its free cardinal neighbours within
   //! the cloud's radius and bounds, each with a 1-in-2 chance so the cloud's edge billows unevenly. A cell with no free
-  //! neighbour left stops spreading (FieldCell::active = false).
+  //! neighbour left, or with too little lifetime left to pass on, stops spreading (FieldCell::active = false); one held
+  //! back only by a closed room door stays active, to flow through once it is opened.
   //! @param dt Frame delta, accumulated into each cloud's since_spread.
   void spread( sf::Time dt );
 
-  //! @brief Age every cell and destroy those that have reached their lifetime, then destroy every cloud left without a
-  //! cell.
+  //! @brief Age every cell and destroy those that have reached their lifetime or sit under a closed room door, then
+  //! destroy every cloud left without a cell.
   //! @param dt Frame delta.
   void age_and_despawn( sf::Time dt );
 
@@ -79,7 +83,7 @@ private:
   //! @param pos A grid-aligned cell.
   bool has_fume_at( const Cmp::Position &pos ) const;
 
-  //! @brief Whether the fumes may enter `pos`: it holds a world tile and no wall.
+  //! @brief Whether the fumes may enter `pos`: it holds a world tile and no wall (Cmp::Wall, Cmp::University::Wall).
   //! @param pos A grid-aligned cell.
   bool is_open( const Cmp::Position &pos );
 

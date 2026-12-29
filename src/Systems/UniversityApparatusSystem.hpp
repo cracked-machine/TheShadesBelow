@@ -32,7 +32,8 @@ namespace Game::Sys
 //!          - "lightning": everyone in its room is struck by a bolt from it (Factory::Lightning::create_strike()), an
 //!            NPC taken to zero health dying via Events::DestroyNpcEvent.
 //!          - "steam": it releases steam vapour (Events::SpawnFumesEvent<Cmp::University::SteamVapourCell>) that
-//!            spreads out from it to fill the room and thins out after the run. Sys::FumeSystem runs the cloud, and
+//!            spreads out from it through its room, and on through any open door, until it thins out after the run;
+//!            closed doors and walls hold it back. Sys::FumeSystem runs the cloud, and
 //!            Sys::PlayerSystem / Sys::NpcSystem damage those standing in it, with this apparatus's damage.
 //!          After the activation duration it is IDLE again and its lever resets, so it can be pulled again. Each sfx is
 //!          one shared sound, played while any apparatus needs it.
@@ -70,9 +71,10 @@ private:
   void deactivate( entt::entity apparatus_entt, Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config );
 
   //! @brief Release the apparatus's steam over it (Events::SpawnFumesEvent<Cmp::University::SteamVapourCell>): it fills
-  //!        the room, never leaving it, is thick until the run ends, then thins out over Sprites::FumeShaderBase::kFadeOut.
+  //!        the room and spreads on through any open door (closed doors and walls stop it), for as long as its lifetime
+  //!        lets it: thick until the run ends, then thinning out over Sprites::FumeShaderBase::kFadeOut, edge first.
   //!        It damages as the apparatus's "damage" says, see Sys::FumeSystem.
-  void release_steam( entt::entity apparatus_entt, const Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config );
+  void release_steam( entt::entity apparatus_entt, const Cmp::University::ApparatusConfig &config );
 
   //! @brief Lightning damage tick: damage the player and the NPCs in the apparatus's room, with a bolt arcing from the
   //!        apparatus to each of them, or to a random spot in the room if no one is there.

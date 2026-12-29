@@ -132,7 +132,7 @@ void UniversityApparatusSystem::activate(
   apparatus_cmp.since_damage = sf::Time::Zero;
   set_render_offset( apparatus_entt, config, {} );
 
-  if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::STEAM ) release_steam( apparatus_entt, apparatus_cmp, config );
+  if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::STEAM ) release_steam( apparatus_entt, config );
 
   if ( config.overlay and not reg().valid( apparatus_cmp.overlay ) )
   {
@@ -157,17 +157,14 @@ void UniversityApparatusSystem::activate(
   if ( config.activation.effect == Cmp::University::ApparatusConfig::Effect::LIGHTNING ) strike_room( apparatus_entt, apparatus_cmp, config );
 }
 
-void UniversityApparatusSystem::release_steam(
-    entt::entity apparatus_entt, const Cmp::University::Apparatus &apparatus_cmp, const Cmp::University::ApparatusConfig &config
-)
+void UniversityApparatusSystem::release_steam( entt::entity apparatus_entt, const Cmp::University::ApparatusConfig &config )
 {
-  const auto *room_cmp = reg().try_get<Cmp::University::Room>( apparatus_cmp.room );
-  if ( not room_cmp ) return;
-  // starts over the apparatus itself and fills the room, thick until the run ends then thinning out
+  // starts over the apparatus itself and fills the room, flowing out through open doors, thick until the run ends then
+  // thinning out: its lifetime, not a radius or the room, limits how far it gets
   get_systems_event_queue().trigger( Events::SpawnFumesEvent<Cmp::University::SteamVapourCell>{
       .area = reg().get<Cmp::University::ApparatusMultiBlock>( apparatus_entt ),
       .radius_px = std::nullopt,
-      .bounds = static_cast<const sf::IntRect &>( *room_cmp ),
+      .bounds = std::nullopt,
       .spread_period = config.activation.steam_spread_interval,
       .lifetime = config.activation.duration + Sprites::FumeShaderBase::kFadeOut,
       .damage =

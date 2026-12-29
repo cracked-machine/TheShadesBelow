@@ -76,8 +76,8 @@ struct ApparatusConfig
   enum class Effect : std::uint8_t {
     //! @brief Every damage tick a lightning bolt arcs from it to the player and each NPC in the room, damaging them.
     LIGHTNING,
-    //! @brief Steam vapour (Cmp::University::SteamVapourCell, see Sys::FumeSystem) spreads out from it to fill the room;
-    //!        every damage tick damages the player and NPCs standing in it.
+    //! @brief Steam vapour (Cmp::University::SteamVapourCell, see Sys::FumeSystem) spreads out from it through
+    //!        its room and on through open doors (closed doors and walls stop it) while it runs; every damage tick damages the player and NPCs standing in it.
     STEAM
   };
 
@@ -95,7 +95,7 @@ struct ApparatusConfig
     //! @brief Effect::LIGHTNING only: how its bolts are coloured, from its effect's optional "colours".
     Cmp::LightningColours lightning_colours{};
     //! @brief Effect::STEAM only: time between the steam's spreading steps. Each step every edge cell of the cloud spreads
-    //!        to each free neighbour in the room with a 1 in 2 chance.
+    //!        to each free neighbour with a 1 in 2 chance.
     sf::Time steam_spread_interval{ sf::seconds( 0.25f ) };
     //! @brief Player health taken per damage tick.
     int player_damage{ 0 };

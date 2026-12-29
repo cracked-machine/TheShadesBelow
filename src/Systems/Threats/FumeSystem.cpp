@@ -3,13 +3,16 @@
 #include <Components/Hazard/FumeCell.hpp>
 #include <Components/Hazard/FumeCloud.hpp>
 #include <Components/Hazard/GraveDampCell.hpp>
+#include <Components/University/RoomDoor.hpp>
 #include <Components/University/SteamVapourCell.hpp>
+#include <Components/University/Wall.hpp>
 #include <Components/Wall.hpp>
 #include <Components/WorldTile.hpp>
 #include <Events/SpawnFumesEvent.hpp>
 #include <Utils/Cardinal.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
+#include <Utils/University.hpp>
 
 #include <entt/entity/registry.hpp>
 #include <spdlog/spdlog.h>
@@ -23,7 +26,8 @@ namespace Game::Sys
 
 namespace
 {
-//! @brief Shortest lifetime a newly spread cell is given, so the jitter never leaves a cell that blinks out at once.
+//! @brief Shortest lifetime a newly spread cell may have: a cell with less life than this left to pass on spreads no
+//!        further, so the cloud stops growing as its lifetime runs down (and never seeds cells that blink out at once).
 constexpr sf::Time kMinSpreadLifetime = sf::seconds( 1.f );
 
 //! @brief The grid cell `cell` as a Cmp::Position.
@@ -124,6 +128,13 @@ void FumeSystem::spread( sf::Time dt )
   for ( auto [fume_entt, fume_cmp, pos_cmp] : reg().view<Cmp::FumeCell, Cmp::Position>().each() )
   {
     if ( not fume_cmp.active or not due.contains( fume_cmp.field ) ) continue;
+    // too little life left to pass on: the cloud stops growing here, the source outliving its edge
+    const sf::Time remaining = fume_cmp.lifetime - fume_cmp.age;
+    if ( remaining < kMinSpreadLifetime )
+    {
+      fume_cmp.active = false;
+      continue;
+    }
     const auto &cloud_cmp = reg().get<Cmp::FumeCloud>( fume_cmp.field );
     const sf::Vector2i cell = Utils::Grid::px_to_cell( pos_cmp.getCenter() );
 
@@ -133,6 +144,12 @@ void FumeSystem::spread( sf::Time dt )
       const sf::Vector2i next = cell + dir.step();
       if ( cloud_cmp.bounds and not cloud_cmp.bounds->contains( next ) ) continue;
       if ( cloud_cmp.radius_px and ( Utils::Grid::cell_centre_px( next ) - cloud_cmp.origin ).length() > *cloud_cmp.radius_px ) continue;
+      // blocked for now, but stays active so it flows through once the door is opened
+      if ( Utils::University::closed_room_door_at( reg(), Utils::Grid::cell_centre_px( next ) ) != entt::null )
+      {
+        can_still_spread = true;
+        continue;
+      }
       const Cmp::Position candidate = cell_position( next );
       if ( has_fume_at( candidate ) or not is_open( candidate ) ) continue;
       if ( std::ranges::any_of( new_cells, [&]( const NewCell &queued ) { return queued.cell == next; } ) ) continue;
@@ -140,8 +157,9 @@ void FumeSystem::spread( sf::Time dt )
       can_still_spread = true;
       if ( m_spread_picker.gen() != 0 ) continue;
       // the cloud never outlives the parent: the edge thins out first
-      const sf::Time remaining = fume_cmp.lifetime - fume_cmp.age - sf::seconds( m_lifetime_jitter.gen() );
-      new_cells.push_back( { next, fume_cmp.field, std::max( remaining, kMinSpreadLifetime ) } );
+      const sf::Time lifetime = remaining - sf::seconds( m_lifetime_jitter.gen() );
+      if ( lifetime < kMinSpreadLifetime ) continue;
+      new_cells.push_back( { next, fume_cmp.field, lifetime } );
     }
     if ( not can_still_spread ) fume_cmp.active = false;
   }
@@ -154,12 +172,23 @@ void FumeSystem::spread( sf::Time dt )
 
 void FumeSystem::age_and_despawn( sf::Time dt )
 {
+  // a door closed over the fumes shuts them out of its doorway
+  std::unordered_set<entt::entity> shut_out;
+  for ( auto [door_entt, door_cmp, door_pos_cmp] : reg().view<Cmp::University::RoomDoor, Cmp::Position>().each() )
+  {
+    if ( door_cmp.open ) continue;
+    for ( const auto entity : m_field_sm.at( door_pos_cmp ) )
+    {
+      if ( reg().valid( entity ) and reg().all_of<Cmp::FumeCell>( entity ) ) shut_out.insert( entity );
+    }
+  }
+
   std::vector<entt::entity> expired;
   std::unordered_set<entt::entity> live_clouds;
   for ( auto [fume_entt, fume_cmp] : reg().view<Cmp::FumeCell>().each() )
   {
     fume_cmp.age += dt;
-    if ( fume_cmp.age >= fume_cmp.lifetime ) { expired.push_back( fume_entt ); }
+    if ( fume_cmp.age >= fume_cmp.lifetime or shut_out.contains( fume_entt ) ) { expired.push_back( fume_entt ); }
     else { live_clouds.insert( fume_cmp.field ); }
   }
   for ( auto fume_entt : expired )
@@ -202,7 +231,7 @@ bool FumeSystem::is_open( const Cmp::Position &pos )
   for ( auto entity : world_tile_sm->at( pos ) )
   {
     if ( not reg().valid( entity ) ) continue;
-    if ( reg().all_of<Cmp::Wall>( entity ) ) return false;
+    if ( reg().any_of<Cmp::Wall, Cmp::University::Wall>( entity ) ) return false;
     if ( reg().all_of<Cmp::WorldTile>( entity ) ) has_tile = true;
   }
   return has_tile;
