@@ -1,4 +1,3 @@
-#include <Components/Altar/Activated.hpp>
 #include <Components/Altar/MultiBlock.hpp>
 #include <Components/Altar/Offering.hpp>
 #include <Components/AnimData.hpp>
@@ -47,7 +46,6 @@ void deactivate_altars( entt::registry &reg )
 
   for ( auto [altar_mb_entt, altar_mb_cmp, altar_anim_cmp] : reg.view<Cmp::Altar::MultiBlock, Cmp::AnimData>().each() )
   {
-    if ( reg.all_of<Cmp::Altar::Activated>( altar_mb_entt ) ) continue;
     altar_anim_cmp.m_sprite_type = get_altar_sprite( altar_anim_cmp.m_sprite_type, false );
   }
 }

@@ -37,8 +37,6 @@ struct ActionReward
   enum class AltarEffect {
     //! @brief No altar effect.
     NONE,
-    //! @brief Banish all ghosts (witches jar).
-    BANISH,
     //! @brief Gain an extra life, respawning the player when they die (witches jar at the crypt altar).
     EXTRA_LIFE,
     //! @brief Temporary immunity to toxidrome increases (St John's Wort).

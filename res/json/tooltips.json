@@ -37,22 +37,6 @@
       "scenes": ["graveyard"]
     },
     {
-      "id": "altar_approach",
-      "trigger": "AltarApproachedEvent",
-      "text": "Offer me blood.\nHold a blood vial and press <E> to pour it.",
-      "position": "above_source",
-      "frequency": "always",
-      "duration_s": 5.0
-    },
-    {
-      "id": "first_blood_offering",
-      "trigger": "AltarBloodOfferedEvent",
-      "text": "The altar drank the vial's blood.\nFill it to summon the crow.",
-      "position": "above_player",
-      "frequency": "once",
-      "pause": true
-    },
-    {
       "id": "first_blood_vial",
       "trigger": "ItemPickedUpEvent",
       "condition": { "item": "item.grave.blood*" },
@@ -69,14 +53,6 @@
       "position": { "x": 0.5, "y": 0.85 },
       "frequency": "always",
       "duration_s": 3.0
-    },
-    {
-      "id": "blood_trail_in_progress",
-      "trigger": "BloodRefusedEvent",
-      "text": "An altar has already been activated.\nFollow the crow to the key grave before activating another altar.",
-      "position": "above_source",
-      "frequency": "always",
-      "duration_s": 4.0
     },
     {
       "id": "leave_empty_cart",

@@ -1,4 +1,3 @@
-#include <Components/Altar/BloodCount.hpp>
 #include <Components/Altar/MultiBlock.hpp>
 #include <Components/Altar/Segment.hpp>
 #include <Components/Cart/MultiBlock.hpp>
@@ -281,16 +280,11 @@ void LevelGenerator::build_scene_from_data( const Scene::SceneData &scene_data )
   // clang-format off
   // Multiblock layer - only builds sprites from the tiled layer if they are explicitly included below
   using MultiblockFactoryFn = std::function<entt::entity( entt::registry &, sf::Vector2f, const Sprites::SpriteSheet & )>;
-  // an altar's kind is the scene it is built in, which decides the offering rewards it grants (see "location" in items.json)
+  // the crypt altar is the only altar; its kind decides the offering rewards it grants (see "location" in items.json)
   const auto add_altar = [this]( entt::registry &r, sf::Vector2f p, const Sprites::SpriteSheet &ss )
   {
     const auto altar_entt = Factory::Multiblock::add_multiblock_with_segments<Cmp::Altar::MultiBlock, Cmp::Altar::Segment>( r, p, ss, 0, 0, m_reserved_sm.get() ).first;
-    auto kind = Cmp::Altar::Kind::GRAVEYARD;
-    if ( Utils::is_current_scene( r, Cmp::SceneSettings::SceneId::CRYPT ) ) { kind = Cmp::Altar::Kind::CRYPT; }
-    else if ( Utils::is_current_scene( r, Cmp::SceneSettings::SceneId::SHOP ) ) { kind = Cmp::Altar::Kind::SHOP; }
-    r.patch<Cmp::Altar::MultiBlock>( altar_entt, [kind]( Cmp::Altar::MultiBlock &cmp ) { cmp.set_kind( kind ); } );
-    // the graveyard altar fills its blood quota before it activates
-    if ( kind == Cmp::Altar::Kind::GRAVEYARD ) { r.emplace_or_replace<Cmp::Altar::BloodCount>( altar_entt ); }
+    r.patch<Cmp::Altar::MultiBlock>( altar_entt, []( Cmp::Altar::MultiBlock &cmp ) { cmp.set_kind( Cmp::Altar::Kind::CRYPT ); } );
     return altar_entt;
   };
   const std::unordered_map<std::string, MultiblockFactoryFn> kMultiblockFactories{

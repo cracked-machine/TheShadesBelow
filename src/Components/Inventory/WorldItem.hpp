@@ -157,12 +157,11 @@ public:
   //! @return The reward, or std::nullopt if the item can't be offered at that kind of altar.
   std::optional<ActionReward> get_offering_reward( Altar::Kind location ) const;
 
-  //! @brief Whether this item is a grave blood vial (an item key starting kBloodItemPrefix), poured into a graveyard altar
-  //! as its blood, or drunk to restore health. See Sys::AltarSystem.
+  //! @brief Whether this item is a grave blood vial (an item key starting kBloodItemPrefix), drunk to restore health.
+  //! Blood vials can't be offered at an altar, see Sys::AltarSystem.
   bool is_blood() const;
 
-  //! @brief The health a blood vial restores when drunk, and the blood it gives a graveyard altar when poured
-  //! ("consume_action.health" in items.json).
+  //! @brief The health a blood vial restores when drunk ("consume_action.health" in items.json).
   //! @return The health, or 0 if the item is not a blood vial.
   int get_blood_heal() const;
 

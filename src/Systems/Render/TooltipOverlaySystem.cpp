@@ -7,9 +7,6 @@
 #include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/SceneSettings/Paused.hpp>
 #include <Events/AddInventoryEvent.hpp>
-#include <Events/AltarApproachedEvent.hpp>
-#include <Events/AltarBloodOfferedEvent.hpp>
-#include <Events/BloodRefusedEvent.hpp>
 #include <Events/ConsumeRefusedEvent.hpp>
 #include <Events/DismissTooltipEvent.hpp>
 #include <Events/GrimoireDiscoveryEvent.hpp>
@@ -93,14 +90,11 @@ TooltipOverlaySystem::TooltipOverlaySystem( entt::registry &reg, sf::RenderWindo
   std::ignore = get_systems_event_queue().sink<Events::AddInventoryEvent>().connect<&TooltipOverlaySystem::on_add_inventory_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::ItemPickedUpEvent>().connect<&TooltipOverlaySystem::on_item_picked_up_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::GrimoireDiscoveryEvent>().connect<&TooltipOverlaySystem::on_grimoire_discovery_event>( this );
-  std::ignore = get_systems_event_queue().sink<Events::BloodRefusedEvent>().connect<&TooltipOverlaySystem::on_blood_refused_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::LeaveRefusedEvent>().connect<&TooltipOverlaySystem::on_leave_refused_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::DrKnoxFleeEvent>().connect<&TooltipOverlaySystem::on_drknox_flee_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::DrKnoxConfrontedEvent>().connect<&TooltipOverlaySystem::on_drknox_confronted_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::HorseFoundEvent>().connect<&TooltipOverlaySystem::on_horse_found_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::UniversityDoorLockedEvent>().connect<&TooltipOverlaySystem::on_university_door_locked_event>( this );
-  std::ignore = get_systems_event_queue().sink<Events::AltarApproachedEvent>().connect<&TooltipOverlaySystem::on_altar_approached_event>( this );
-  std::ignore = get_systems_event_queue().sink<Events::AltarBloodOfferedEvent>().connect<&TooltipOverlaySystem::on_altar_blood_offered_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::ConsumeRefusedEvent>().connect<&TooltipOverlaySystem::on_consume_refused_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::DismissTooltipEvent>().connect<&TooltipOverlaySystem::on_dismiss_tooltip_event>( this );
   SPDLOG_DEBUG( "TooltipOverlaySystem initialized with {} tooltips", m_definitions.size() );
@@ -259,24 +253,6 @@ void TooltipOverlaySystem::on_university_door_locked_event( const Events::Univer
 {
   if ( not m_enabled ) { return; }
   m_candidates.push_back( { "UniversityDoorLockedEvent", "", event.door_bounds } );
-}
-
-void TooltipOverlaySystem::on_blood_refused_event( const Events::BloodRefusedEvent &event )
-{
-  if ( not m_enabled ) { return; }
-  m_candidates.push_back( { "BloodRefusedEvent", "", event.altar_bounds } );
-}
-
-void TooltipOverlaySystem::on_altar_approached_event( const Events::AltarApproachedEvent &event )
-{
-  if ( not m_enabled ) { return; }
-  m_candidates.push_back( { "AltarApproachedEvent", "", event.altar_bounds } );
-}
-
-void TooltipOverlaySystem::on_altar_blood_offered_event( const Events::AltarBloodOfferedEvent &event )
-{
-  if ( not m_enabled ) { return; }
-  m_candidates.push_back( { "AltarBloodOfferedEvent", "", event.altar_bounds } );
 }
 
 void TooltipOverlaySystem::on_consume_refused_event( const Events::ConsumeRefusedEvent &event )

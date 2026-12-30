@@ -132,11 +132,6 @@ private:
   //! @param dt
   void render_ui_labels( sf::Time dt );
 
-  //! @brief Render a red vertical meter over the centre of each on-screen graveyard altar still filling its blood quota
-  //! (Cmp::Altar::BloodCount of Cmp::Persist::AltarBloodQuota). Hidden while the altar is activated. Must be called
-  //! inside an overlay window.
-  void render_altar_blood_meters();
-
   //! @brief Render a red ImGui::ProgressBar along the top of each on-screen plant and NPC whose Cmp::Health is below 100,
   //! and of each dropped world item whose Cmp::Inventory::WearLevel is decaying (items.json spawn_action.wear).
   //! Hidden when Cmp::Persist::ShowHealthBar is off, and for items with "show_damage_bar": false in items.json (e.g.

@@ -1,8 +1,6 @@
 #ifndef SRC_COMPONENTS_PLAYER_ARROWCOMPASS_HPP__
 #define SRC_COMPONENTS_PLAYER_ARROWCOMPASS_HPP__
 
-#include <Components/Altar/Activated.hpp>
-#include <Components/Altar/BloodCount.hpp>
 #include <Components/Altar/MultiBlock.hpp>
 #include <Components/Position.hpp>
 #include <Components/RectBounds.hpp>
@@ -34,14 +32,13 @@ namespace Game::Cmp::Player
 {
 
 //! @brief Caches the player's compass arrow state. The compass has several needles, each pointing at its own target:
-//!        - a "held" needle, driven by the item in the player's inventory slot (altar / blood targets)
+//!        - a "held" needle, driven by the item in the player's inventory slot (altar target)
 //!        Target resolution is throttled via `m_retarget_timer`, which PlayerSystem advances each frame.
 //!        Not transferred between scenes (see RegistryTransfer) so a stale target never carries over.
 struct ArrowCompass
 {
   //! @brief What a needle is pointing at.
-  //!        BLOOD points only at a graveyard altar still taking blood (fullest first, then nearest).
-  enum class Mode { NONE, ALTAR, BLOOD };
+  enum class Mode { NONE, ALTAR };
 
   //! @brief One compass arrow: its target type, label, colour and resolved target.
   struct Needle
@@ -89,12 +86,11 @@ struct ArrowCompass
     m_cached_item_type = item_type;
     m_cached_is_offerable = is_offerable;
 
-    m_cached_is_blood = not item_type.empty() and Sys::ItemStore::instance().get( item_type ).is_blood();
+    // blood vials are drunk, never offered
+    const bool is_blood = not item_type.empty() and Sys::ItemStore::instance().get( item_type ).is_blood();
 
-    if ( item_type == kCryptKey )
+    if ( item_type == kCryptKey or is_blood )
       m_held.mode = Mode::NONE;
-    else if ( m_cached_is_blood )
-      m_held.mode = Mode::BLOOD;
     else if ( is_offerable or item_type.contains( "relic" ) )
       m_held.mode = Mode::ALTAR;
     else
@@ -229,27 +225,6 @@ private:
         { return Cmp::Position( altar_cmp.position, altar_cmp.size ); } );
         break;
       }
-      case Mode::BLOOD: {
-        // mirrors AltarSystem::offering_blood_vial(): once any altar is activated, no altar accepts blood. An altar activates
-        // the moment its quota fills, so every other graveyard altar is still taking blood.
-        needle.target.reset();
-        if ( not reg.view<Cmp::Altar::Activated>().empty() ) break;
-
-        int best_count = 0;
-        float best_distance = std::numeric_limits<float>::max();
-        for ( auto [altar_entt, altar_cmp, blood_cmp] : reg.view<Cmp::Altar::MultiBlock, Cmp::Altar::BloodCount>().each() )
-        {
-          if ( altar_cmp.get_kind() != Cmp::Altar::Kind::GRAVEYARD ) continue;
-          // prefer the altar closest to completion, then the nearest
-          const int count = blood_cmp.value();
-          const float distance = Utils::Maths::getEuclideanDistance( altar_cmp.position, player_center );
-          if ( needle.target and ( count < best_count or ( count == best_count and distance >= best_distance ) ) ) continue;
-          best_count = count;
-          best_distance = distance;
-          needle.target = Cmp::Position( altar_cmp.position, altar_cmp.size );
-        }
-        break;
-      }
       case Mode::NONE:
         needle.target.reset();
         break;
@@ -285,8 +260,6 @@ private:
 
   Sys::ItemKey m_cached_item_type;
   bool m_cached_is_offerable{ false };
-  //! @brief Whether the cached inventory item is a blood vial, which guides the player back to an altar needing blood
-  bool m_cached_is_blood{ false };
   bool m_retarget_pending{ true };
 
   //! @brief Frequency of the sine wave for the arrow's pulsing scale

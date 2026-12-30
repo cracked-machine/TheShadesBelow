@@ -18,7 +18,7 @@ public:
     NPC_TRAP = 1,
     //! @brief Spawns a bomb trap from the grave.
     BOMB_TRAP,
-    //! @brief Drops altar blood (see Cmp::Altar::BloodCount). Its band is the guaranteed floor, see
+    //! @brief Drops a blood vial (see Sys::GraveSystem). Its band is the guaranteed floor, see
     //! Cmp::Persist::BloodMinChance.
     BLOOD,
     //! @brief Drops a curse tablet

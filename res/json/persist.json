@@ -49,14 +49,6 @@
     "detail": "Seconds between shovel melee hits on the same NPC",
     "format": "%.2f"
   },
-  "AltarBloodQuota": {
-    "type": "int",
-    "value": 100,
-    "min_value": 1,
-    "max_value": 500,
-    "detail": "Altar Blood Quota",
-    "format": "%d"
-  },
   "AltarOfferingCooldown": {
     "type": "float",
     "value": 0.5,

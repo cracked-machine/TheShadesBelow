@@ -1,23 +1,15 @@
 #include <Audio/SoundBank.hpp>
-#include <Components/Altar/Activated.hpp>
 #include <Components/Altar/AltarActivationTimer.hpp>
-#include <Components/Altar/BloodCount.hpp>
 #include <Components/Altar/MultiBlock.hpp>
 #include <Components/Altar/Offering.hpp>
 #include <Components/Altar/Segment.hpp>
 #include <Components/AnimData.hpp>
 #include <Components/Inventory/FlashUIExtraLife.hpp>
-#include <Components/Inventory/FlashUIInventory.hpp>
 #include <Components/Inventory/FlashUIWealth.hpp>
-#include <Components/Inventory/PlayerInventorySlot.hpp>
-#include <Components/Npc/Npc.hpp>
 #include <Components/Npc/SummonOffering.hpp>
-#include <Components/Particle/SpriteOwner.hpp>
-#include <Components/Persistent/AltarBloodQuota.hpp>
 #include <Components/Persistent/AltarOfferingCooldown.hpp>
 #include <Components/Persistent/AltarSummonOfferingCooldown.hpp>
 #include <Components/Player/ExtraLife.hpp>
-#include <Components/Player/Mortality.hpp>
 #include <Components/Player/ToxicImmunity.hpp>
 #include <Components/Player/Wealth.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
@@ -27,13 +19,7 @@
 #include <Components/Stats/PlayerStats.hpp>
 #include <Components/Stats/SideEffects.hpp>
 #include <Components/UUID.hpp>
-#include <Events/AltarActivatedEvent.hpp>
-#include <Events/AltarApproachedEvent.hpp>
-#include <Events/AltarBloodOfferedEvent.hpp>
-#include <Events/BloodRefusedEvent.hpp>
 #include <Events/CreateItemEvent.hpp>
-#include <Events/DestroyNpcEvent.hpp>
-#include <Events/KeyGraveExhumedEvent.hpp>
 #include <Events/PlayerActionEvent.hpp>
 #include <Factory/AltarFactory.hpp>
 #include <Factory/ParticleFactory.hpp>
@@ -49,7 +35,6 @@
 #include <Utils/Utils.hpp>
 
 #include <stdexcept>
-#include <vector>
 
 namespace Game::Sys
 {
@@ -58,32 +43,6 @@ AltarSystem::AltarSystem( entt::registry &reg, sf::RenderWindow &window, Audio::
     : BaseSystem( reg, window, sound_bank )
 {
   std::ignore = get_systems_event_queue().sink<Events::PlayerActionEvent>().connect<&AltarSystem::on_player_action>( this );
-  std::ignore = get_systems_event_queue().sink<Events::KeyGraveExhumedEvent>().connect<&AltarSystem::on_key_grave_exhumed>( this );
-}
-
-void AltarSystem::on_key_grave_exhumed( [[maybe_unused]] const Events::KeyGraveExhumedEvent &event )
-{
-  // reset the activated altar to unlit, so it takes its blood quota again for another key grave
-  for ( auto [altar_entt, blood_cmp, altar_uuid] : reg().view<Cmp::Altar::Activated, Cmp::Altar::BloodCount, Cmp::UUID>().each() )
-  {
-    blood_cmp.reset();
-    // put out its centre column; an extra life's particles on the same altar are left alone.
-    // Collected first, so the particle view is not modified while it is iterated
-    std::vector<entt::entity> particle_entts;
-    for ( auto [particle_entt, particle_cmp, particle_uuid] : reg().view<Cmp::Particle::SpriteOwner, Cmp::UUID>().each() )
-    {
-      if ( particle_uuid != altar_uuid ) continue;
-      if ( particle_cmp.sprite->get_tag() != Factory::Altar::kActivatedParticleTag ) continue;
-      particle_entts.push_back( particle_entt );
-    }
-    reg().destroy( particle_entts.begin(), particle_entts.end() );
-    if ( auto *anim_cmp = reg().try_get<Cmp::AnimData>( altar_entt ) )
-    {
-      anim_cmp->m_sprite_type = Factory::Altar::get_altar_sprite( anim_cmp->m_sprite_type, false );
-    }
-    SPDLOG_INFO( "Key grave exhumed, altar {} reset", static_cast<uint32_t>( altar_entt ) );
-  }
-  reg().clear<Cmp::Altar::Activated>();
 }
 
 void AltarSystem::on_player_action( Events::PlayerActionEvent ev )
@@ -105,7 +64,6 @@ void AltarSystem::update( sf::Time dt )
   {
     update_mb_zorder<Cmp::Altar::MultiBlock, Cmp::Altar::Segment>();
     if ( auto *altar_timer = reg().try_get<Cmp::Altar::ActivationTimer>( Utils::Player::get_entity( reg() ) ) ) *altar_timer += dt;
-    check_player_approached_altar();
     // tidy up any dead altar offering animations
     auto altar_offering_view = reg().view<Cmp::Altar::Offering, Cmp::AnimData>();
     for ( auto [altar_offering_entt, altar_offering_cmp, altar_offering_anim_cmp] : altar_offering_view.each() )
@@ -116,26 +74,6 @@ void AltarSystem::update( sf::Time dt )
       }
     }
   }
-}
-
-void AltarSystem::check_player_approached_altar()
-{
-  // only a graveyard altar still waiting for blood asks for it
-  std::optional<sf::FloatRect> near_altar;
-  const int quota = Sys::PersistSystem::get<Cmp::Persist::AltarBloodQuota>( reg() ).get_value();
-  for ( auto [altar_entt, altar_cmp, blood_cmp] : reg().view<Cmp::Altar::MultiBlock, Cmp::Altar::BloodCount>().each() )
-  {
-    if ( altar_cmp.get_kind() != Cmp::Altar::Kind::GRAVEYARD or reg().all_of<Cmp::Altar::Activated>( altar_entt ) or blood_cmp.is_full( quota ) )
-      continue;
-    if ( Utils::Player::is_player_near( reg(), altar_cmp ) )
-    {
-      near_altar = sf::FloatRect( altar_cmp.position, altar_cmp.size );
-      break;
-    }
-  }
-  // once per approach, not every frame the player stays near
-  if ( near_altar and not m_player_near_altar ) get_systems_event_queue().trigger( Events::AltarApproachedEvent{ *near_altar } );
-  m_player_near_altar = near_altar.has_value();
 }
 
 bool AltarSystem::check_player_altar_offering( entt::entity altar_entity, Cmp::Altar::MultiBlock &altar_cmp )
@@ -155,8 +93,7 @@ bool AltarSystem::check_player_altar_offering( entt::entity altar_entity, Cmp::A
   auto *altar_uuid_cmp = reg().try_get<Cmp::UUID>( altar_entity );
   if ( not altar_uuid_cmp ) throw std::runtime_error( "Altar does not have UUID" );
 
-  // an item the altar accepts is offered, otherwise a held blood vial is poured into a graveyard altar
-  return try_offer_held_item( altar_entity, altar_cmp, *altar_uuid_cmp ) or offering_blood_vial( altar_entity, altar_cmp, *altar_uuid_cmp );
+  return try_offer_held_item( altar_entity, altar_cmp, *altar_uuid_cmp );
 }
 
 bool AltarSystem::try_offer_held_item( entt::entity altar_entity, Cmp::Altar::MultiBlock &altar_cmp, Cmp::UUID &altar_uuid )
@@ -164,7 +101,7 @@ bool AltarSystem::try_offer_held_item( entt::entity altar_entity, Cmp::Altar::Mu
   auto [_, inventory_type, _] = Utils::Player::get_inventory( reg() );
   if ( inventory_type == "" ) return false;
   const auto &item = Sys::ItemStore::instance().get( inventory_type );
-  // blood vials are only ever poured into a graveyard altar's blood meter, see offering_blood_vial()
+  // blood vials are drunk, never offered
   if ( item.is_blood() or not item.is_offerable() ) return false;
 
   auto is_carrying_tool = [&]() { return item.item_type.contains( "item.shovel" ) or item.item_type.contains( "item.dowsingrod" ); };
@@ -227,9 +164,6 @@ bool AltarSystem::grant_offering_reward( entt::entity altar_entity, Cmp::Altar::
 
   switch ( reward->altar )
   {
-    case AltarEffect::BANISH:
-      offering_for_banish();
-      return true;
     case AltarEffect::TOXIC_IMMUNITY:
       offering_for_toxic_immunity( reward->tick );
       return true;
@@ -269,24 +203,11 @@ void AltarSystem::offering_for_toxic_immunity( int tick )
   Utils::Player::get_stats( reg() ).set_toxic_immune( true );
 }
 
-void AltarSystem::offering_for_banish()
-{
-  // player kills all spawned ghosts in the game
-  for ( auto [npc_entt, npc_cmp, npc_pos_cmp, npc_anim_cmp] : reg().view<Cmp::Npc::NPC, Cmp::Position, Cmp::AnimData>().each() )
-  {
-    if ( not npc_anim_cmp.m_sprite_type.contains( "ghost" ) ) continue;
-    get_systems_event_queue().trigger( Events::DestroyNpcEvent( npc_entt, Sys::SpriteKey( "sprite.death.anim.banish" ) ) );
-  }
-  m_sound_bank.get_effect( "witches_jar_offering" ).play();
-}
-
 bool AltarSystem::offering_for_extra_life( entt::entity altar_entity, const Cmp::Altar::MultiBlock &altar_cmp, Cmp::UUID &altar_uuid )
 {
   // refuse the offering while an extra life is already active, so it isn't wasted
   if ( Utils::Player::player_has_extra_life( reg() ) ) return false;
 
-  // only the crypt altar grants an extra life; a graveyard altar's active sprite shows its key grave hunt instead
-  if ( altar_cmp.get_kind() != Cmp::Altar::Kind::CRYPT ) return false;
   if ( not Utils::Player::get_projected_position( reg() ).findIntersection( altar_cmp ) ) return false;
 
   // the player respawns at the crypt start position
@@ -302,63 +223,6 @@ bool AltarSystem::offering_for_extra_life( entt::entity altar_entity, const Cmp:
   return true;
 }
 
-bool AltarSystem::offering_blood_vial( entt::entity altar_entity, Cmp::Altar::MultiBlock &altar_cmp, Cmp::UUID &altar_uuid )
-{
-  if ( altar_cmp.get_kind() != Cmp::Altar::Kind::GRAVEYARD ) return false;
-  auto *blood_cmp = reg().try_get<Cmp::Altar::BloodCount>( altar_entity );
-  if ( not blood_cmp ) return false;
-  // the player must face the altar, not just stand near it
-  if ( not Utils::Player::get_projected_position( reg() ).findIntersection( altar_cmp ) ) return false;
-  if ( Utils::Player::get_mortality( reg() ).state != Cmp::Player::Mortality::State::ALIVE ) return false;
-
-  // the altar only takes blood poured from a vial held in the selected slot
-  const auto slot_entt = Utils::Player::get_inventory_entt( reg() );
-  if ( slot_entt == entt::null ) return false;
-  const auto &vial = *reg().get<Cmp::PlayerInventorySlot>( slot_entt ).m_item;
-  if ( not vial.is_blood() ) return false;
-  const int blood = vial.get_blood_heal();
-  if ( blood <= 0 ) return false;
-
-  const int quota = Sys::PersistSystem::get<Cmp::Persist::AltarBloodQuota>( reg() ).get_value();
-  if ( blood_cmp->is_full( quota ) ) return false;
-
-  const sf::FloatRect altar_bounds( altar_cmp.position, altar_cmp.size );
-  // once an altar is activated its key grave must be exhumed first, so no altar takes blood until then
-  if ( not reg().view<Cmp::Altar::Activated>().empty() )
-  {
-    SPDLOG_INFO( "An altar is already activated, refusing blood until its key grave is exhumed" );
-    get_systems_event_queue().trigger( Events::BloodRefusedEvent{ altar_bounds } );
-    return false;
-  }
-
-  // pour one vial of the held stack into the altar
-  const Sys::ItemKey vial_type = vial.item_type;
-  Factory::Player::take_one_from_slot( reg(), slot_entt );
-  // signal UI to flash
-  reg().emplace_or_replace<Cmp::FlashUIInventory>( reg().create() );
-
-  blood_cmp->add( blood, quota );
-  SPDLOG_INFO( "Player poured {} ({} blood) into altar (blood {} of {})", vial_type.str(), blood, blood_cmp->value(), quota );
-  // pouring the vial applies its offering_action to the player, e.g. its despair, and plays its sfx (see items.json)
-  const auto offering_action = Utils::Player::apply_action_from_item_store<Cmp::OfferingAction>( reg(), vial_type );
-  play_action_sfx( offering_action );
-  play_offering_anim( altar_cmp, offering_action.anim() );
-  get_systems_event_queue().trigger( Events::AltarBloodOfferedEvent{ altar_bounds } );
-
-  if ( blood_cmp->is_full( quota ) ) activate_graveyard_altar( altar_entity, altar_cmp, altar_uuid );
-  return true;
-}
-
-void AltarSystem::activate_graveyard_altar( entt::entity altar_entity, const Cmp::Altar::MultiBlock &altar_cmp, Cmp::UUID &altar_uuid )
-{
-  // light the centre column
-  activate_altar( altar_entity, altar_cmp, altar_uuid, Factory::Altar::kActivatedParticleTag );
-  reg().emplace_or_replace<Cmp::Altar::Activated>( altar_entity );
-  SPDLOG_INFO( "Altar {} activated", static_cast<uint32_t>( altar_entity ) );
-  // GraveSystem picks the key grave and sends a crow to guide the player to it
-  get_systems_event_queue().trigger( Events::AltarActivatedEvent{ Cmp::Position( altar_cmp.position, altar_cmp.size ) } );
-}
-
 void AltarSystem::activate_altar( entt::entity altar_entity, const Cmp::Altar::MultiBlock &altar_cmp, Cmp::UUID &altar_uuid,
                                   const char *particle_tag )
 {
@@ -368,7 +232,7 @@ void AltarSystem::activate_altar( entt::entity altar_entity, const Cmp::Altar::M
   if ( anim_cmp->m_sprite_type == active_sprite_type ) return;
 
   anim_cmp->m_sprite_type = active_sprite_type;
-  const sf::Vector2f particle_offset = ( altar_cmp.get_kind() == Cmp::Altar::Kind::CRYPT ) ? sf::Vector2f{ 8.f, 24.f } : sf::Vector2f{ 40.f, 21.f };
+  const sf::Vector2f particle_offset{ 8.f, 24.f };
   Factory::Particle::add_crypt_altar_ps( m_reg, particle_tag, 0.5, 25.f, altar_uuid, altar_cmp.position + particle_offset, 5000 );
   m_sound_bank.get_effect( "crypt_altar_activate" ).play();
 }

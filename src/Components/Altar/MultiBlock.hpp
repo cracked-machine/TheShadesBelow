@@ -21,7 +21,7 @@ public:
   {
   }
 
-  //! @brief Set which kind of altar this is. Defaults to Kind::GRAVEYARD.
+  //! @brief Set which kind of altar this is. Defaults to Kind::CRYPT.
   //! @param kind The altar kind.
   void set_kind( Kind kind ) { m_kind = kind; }
   //! @brief Get which kind of altar this is, used to pick the item's offering reward for this altar.
@@ -30,7 +30,7 @@ public:
 
 private:
   //! @brief Which kind of altar this is.
-  Kind m_kind{ Kind::GRAVEYARD };
+  Kind m_kind{ Kind::CRYPT };
 };
 
 } // namespace Game::Cmp::Altar

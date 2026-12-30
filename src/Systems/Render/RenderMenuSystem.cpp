@@ -1,6 +1,5 @@
 
 
-#include <Components/Persistent/AltarBloodQuota.hpp>
 #include <Components/Persistent/AltarOfferingCooldown.hpp>
 #include <Components/Persistent/AltarSummonOfferingCooldown.hpp>
 #include <Components/Persistent/ArmedBlinkFreq.hpp>
@@ -521,7 +520,6 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::AzazelFireballSpeed>();
     render_setting<Cmp::Persist::AzazelFireballArc>();
     render_setting<Cmp::Persist::AzazelFireballColour>();
-    render_setting<Cmp::Persist::AltarBloodQuota>();
     render_setting<Cmp::Persist::AltarOfferingCooldown>();
     render_setting<Cmp::Persist::AltarSummonOfferingCooldown>();
     render_setting<Cmp::Persist::EmberDamage>();

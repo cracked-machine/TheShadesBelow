@@ -1,6 +1,5 @@
 
 
-#include <Components/Persistent/AltarBloodQuota.hpp>
 #include <Components/Persistent/AltarOfferingCooldown.hpp>
 #include <Components/Persistent/AltarSummonOfferingCooldown.hpp>
 #include <Components/Persistent/ArmedBlinkFreq.hpp>
@@ -367,7 +366,6 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::AzazelFireballSpeed>();
   add_component<Cmp::Persist::AzazelFireballArc>();
   add_component<Cmp::Persist::AzazelFireballColour>();
-  add_component<Cmp::Persist::AltarBloodQuota>();
   add_component<Cmp::Persist::AltarOfferingCooldown>();
   add_component<Cmp::Persist::AltarSummonOfferingCooldown>();
   add_component<Cmp::Persist::LightningDamage>();

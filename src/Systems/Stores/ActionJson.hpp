@@ -30,7 +30,6 @@ inline Cmp::ActionReward::AltarEffect make_reward_altar( const std::string &alta
 {
   using AltarEffect = Cmp::ActionReward::AltarEffect;
   if ( altar == "None" ) return AltarEffect::NONE;
-  if ( altar == "Banish" ) return AltarEffect::BANISH;
   if ( altar == "ExtraLife" ) return AltarEffect::EXTRA_LIFE;
   if ( altar == "ToxicImmunity" ) return AltarEffect::TOXIC_IMMUNITY;
   throw std::runtime_error( "Unknown reward altar: '" + altar + "'" );
@@ -51,9 +50,7 @@ inline Cmp::ActionReward::Target make_reward_target( const std::string &target )
 inline Cmp::Altar::Kind make_reward_location( const std::string &location )
 {
   using Kind = Cmp::Altar::Kind;
-  if ( location == "Graveyard" ) return Kind::GRAVEYARD;
   if ( location == "Crypt" ) return Kind::CRYPT;
-  if ( location == "Shop" ) return Kind::SHOP;
   throw std::runtime_error( "Unknown reward location: '" + location + "'" );
 }
 

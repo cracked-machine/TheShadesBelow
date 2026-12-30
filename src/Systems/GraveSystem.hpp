@@ -86,7 +86,7 @@ private:
   //! @param by what opened the grave
   void spawn_grave_loot( const std::vector<Sys::ItemKey> &loot_pool, entt::entity grave_entity, ExhumedBy exhumedby );
 
-  //! @brief Drop a blood vial, drunk to restore the health the player bleeds into graveyard altars. See
+  //! @brief Drop a blood vial, drunk to restore the player's health. See
   //! spawn_grave_loot(). Any blood item that heals (Cmp::WorldItem::get_blood_heal()) can drop.
   //! @param grave_entity the grave the loot came from
   //! @param by what opened the grave

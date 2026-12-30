@@ -17,7 +17,7 @@
 #include <vector>
 
 // clang-format off
-namespace Game::Events { struct AddInventoryEvent; struct AltarApproachedEvent; struct AltarBloodOfferedEvent; struct BloodRefusedEvent; struct ConsumeRefusedEvent; struct DismissTooltipEvent; struct DrKnoxConfrontedEvent; struct DrKnoxFleeEvent; struct HorseFoundEvent; struct GrimoireDiscoveryEvent; struct ItemPickedUpEvent; struct LeaveRefusedEvent; struct UniversityDoorLockedEvent; }
+namespace Game::Events { struct AddInventoryEvent; struct ConsumeRefusedEvent; struct DismissTooltipEvent; struct DrKnoxConfrontedEvent; struct DrKnoxFleeEvent; struct HorseFoundEvent; struct GrimoireDiscoveryEvent; struct ItemPickedUpEvent; struct LeaveRefusedEvent; struct UniversityDoorLockedEvent; }
 // clang-format on
 
 namespace Game::Sys
@@ -73,10 +73,6 @@ public:
   //! @param event
   void on_grimoire_discovery_event( const Events::GrimoireDiscoveryEvent &event );
 
-  //! @brief Record a candidate for tooltips triggered by "BloodRefusedEvent".
-  //! @param event
-  void on_blood_refused_event( const Events::BloodRefusedEvent &event );
-
   //! @brief Record a candidate for tooltips triggered by "LeaveRefusedEvent".
   //! @param event
   void on_leave_refused_event( const Events::LeaveRefusedEvent &event );
@@ -96,14 +92,6 @@ public:
   //! @brief Record a candidate for tooltips triggered by "UniversityDoorLockedEvent".
   //! @param event
   void on_university_door_locked_event( const Events::UniversityDoorLockedEvent &event );
-
-  //! @brief Record a candidate for tooltips triggered by "AltarApproachedEvent".
-  //! @param event
-  void on_altar_approached_event( [[maybe_unused]] const Events::AltarApproachedEvent &event );
-
-  //! @brief Record a candidate for tooltips triggered by "AltarBloodOfferedEvent".
-  //! @param event
-  void on_altar_blood_offered_event( const Events::AltarBloodOfferedEvent &event );
 
   //! @brief Record a candidate for tooltips triggered by "ConsumeRefusedEvent".
   //! @param event
@@ -153,8 +141,7 @@ private:
     //! @brief unique id, stored in Cmp::Persist::TooltipsSeen
     std::string id;
     //! @brief name of the event that triggers this tooltip, e.g. "AddInventoryEvent", "ItemPickedUpEvent",
-    //! "GrimoireDiscoveryEvent", "BloodRefusedEvent", "AltarApproachedEvent", "AltarBloodOfferedEvent",
-    //! "ConsumeRefusedEvent" or "LeaveRefusedEvent"
+    //! "GrimoireDiscoveryEvent", "ConsumeRefusedEvent" or "LeaveRefusedEvent"
     std::string trigger;
     //! @brief optional item key condition, empty matches any item. A trailing '*' matches any item key with that
     //! prefix, e.g. "item.grave.blood*"

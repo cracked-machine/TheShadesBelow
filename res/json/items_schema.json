@@ -424,13 +424,13 @@
         },
         "altar": {
           "type": "string",
-          "enum": ["None", "Banish", "ExtraLife", "ToxicImmunity"],
-          "description": "The altar effect (offering_action only). Banish: banish all ghosts. ExtraLife: respawn at the crypt start when the player dies (crypt altar only). ToxicImmunity: toxidromes can't increase for reward.tick seconds (St John's Wort)."
+          "enum": ["None", "ExtraLife", "ToxicImmunity"],
+          "description": "The altar effect (offering_action only). ExtraLife: respawn at the crypt start when the player dies (crypt altar only). ToxicImmunity: toxidromes can't increase for reward.tick seconds (St John's Wort)."
         },
         "location": {
           "type": "string",
-          "enum": ["Graveyard", "Crypt", "Shop"],
-          "description": "The kind of altar this reward is granted at (offering_action only): the graveyard relic altars, the crypt altar or the shop altar. Omit for any altar."
+          "enum": ["Crypt"],
+          "description": "The kind of altar this reward is granted at (offering_action only): the crypt altar. Omit for any altar."
         },
         "loot": {
           "type": "string",

@@ -7,12 +7,8 @@ namespace Game::Cmp::Altar
 //! @brief Which kind of altar an offering is made at. An offering reward can be restricted to one kind via its
 //! "location" in items.json (see Cmp::ActionReward::location).
 enum class Kind {
-  //! @brief The relic altars in the graveyard.
-  GRAVEYARD,
   //! @brief The altar inside the crypt.
-  CRYPT,
-  //! @brief The altar inside the shop.
-  SHOP
+  CRYPT
 };
 
 } // namespace Game::Cmp::Altar

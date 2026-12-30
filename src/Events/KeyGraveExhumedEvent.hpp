@@ -5,8 +5,7 @@ namespace Game::Events
 {
 
 //! @brief Notification that the key grave (Cmp::Grave::KeyGrave) has been exhumed.
-//! @note Sent by Sys::GraveSystem. Sys::AltarSystem responds by resetting the activated altar (lights out, blood
-//! emptied, Cmp::Altar::Activated removed), so any altar, including that one, takes blood again.
+//! @note Sent by Sys::GraveSystem.
 struct KeyGraveExhumedEvent
 {
 };

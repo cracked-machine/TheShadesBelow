@@ -1,7 +1,4 @@
 #include <Components/AbsoluteRenderOffset.hpp>
-#include <Components/Altar/Activated.hpp>
-#include <Components/Altar/BloodCount.hpp>
-#include <Components/Altar/MultiBlock.hpp>
 #include <Components/AnimData.hpp>
 #include <Components/Crypt/ShuffleTimer.hpp>
 #include <Components/DamagePopup.hpp>
@@ -18,7 +15,6 @@
 #include <Components/NoRender.hpp>
 #include <Components/Particle/SpriteBase.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
-#include <Components/Persistent/AltarBloodQuota.hpp>
 #include <Components/Persistent/CryptShuffleTimeout.hpp>
 #include <Components/Persistent/MaxLevelDepth.hpp>
 #include <Components/Persistent/ShowDamageText.hpp>
@@ -100,8 +96,6 @@ void HudOverlaySystem::update( sf::Time dt )
   // the HUD is the base ImGui layer: every other overlay's ImGui window (grimoire, tooltips, pause menu) draws over it,
   // whatever order the windows were created in
   ImGui::BringWindowToDisplayBack( ImGui::GetCurrentWindow() );
-  // first, so the HUD draws over the altar meters
-  PROFILED( render_altar_blood_meters() );
   PROFILED( render_world_health_bars() );
   PROFILED( render_damage_popups( dt ) );
   PROFILED( render_ui_meters( dt ) );
@@ -742,41 +736,6 @@ void HudOverlaySystem::render_level_depth()
   draw_text( banner, static_cast<float>( scaled_char_size( 100, m_main_ui_layout.get() ) ),
              { display_res.x / 2.f, 100.f * hud_scale() }, sf::Color::White, TextAlign::CENTER );
   end_overlay_window();
-}
-
-void HudOverlaySystem::render_altar_blood_meters()
-{
-  // the meter's size in world pixels, centred on the altar
-  constexpr sf::Vector2f kMeterWorldSize{ 6.f, 28.f };
-  constexpr float kMeterWorldOutline = 1.f;
-  const sf::Color kMeterFill( 200, 16, 16, 255 );
-  const sf::Color kMeterBackground( 0, 0, 0, 160 );
-  const sf::Color kMeterOutline( 64, 64, 64, 255 );
-
-  const int quota = Sys::PersistSystem::get<Cmp::Persist::AltarBloodQuota>( reg() ).get_value();
-  const sf::View &world_view = Sys::RenderSystem::get_world_view();
-  // ImGui draws in window pixels
-  const float px_per_world_unit = static_cast<float>( m_window.getSize().y ) / world_view.getSize().y;
-  ImDrawList *draw_list = ImGui::GetWindowDrawList();
-  for ( auto [altar_entt, altar_cmp, blood_cmp] : reg().view<Cmp::Altar::MultiBlock, Cmp::Altar::BloodCount>().each() )
-  {
-    if ( altar_cmp.get_kind() != Cmp::Altar::Kind::GRAVEYARD ) continue;
-    if ( reg().all_of<Cmp::Altar::Activated>( altar_entt ) ) continue;
-    if ( not Utils::is_visible_in_view( world_view, altar_cmp ) ) continue;
-
-    const sf::Vector2f world_top_left = altar_cmp.getCenter() - ( kMeterWorldSize / 2.f );
-    const sf::Vector2f top_left( m_window.mapCoordsToPixel( world_top_left, world_view ) );
-    const sf::Vector2f bottom_right( m_window.mapCoordsToPixel( world_top_left + kMeterWorldSize, world_view ) );
-    const float fill_top = bottom_right.y - ( ( bottom_right.y - top_left.y ) * blood_cmp.fraction( quota ) );
-
-    draw_list->AddRectFilled( top_left, bottom_right, ImGui::GetColorU32( kMeterBackground ) );
-    if ( fill_top < bottom_right.y )
-    {
-      draw_list->AddRectFilled( ImVec2( top_left.x, fill_top ), bottom_right, ImGui::GetColorU32( kMeterFill ) );
-    }
-    draw_list->AddRect( top_left, bottom_right, ImGui::GetColorU32( kMeterOutline ),
-                        0.f, 0, kMeterWorldOutline * px_per_world_unit );
-  }
 }
 
 void HudOverlaySystem::render_world_health_bars()
