@@ -578,7 +578,7 @@ void PlantSystem::update_burning_plants( sf::Time dt )
         constexpr auto ash_scale = 1.f;
         constexpr auto ash_particle_size = 1.f;
         constexpr auto ash_particle_speed = 20.f;
-        constexpr auto ash_particle_count = 1000;
+        constexpr auto ash_buildup_seconds = 4.f;
 
         // Tag with plant_uuid, same as the flame, so both are found via the loops below. Unlike the
         // flame, the ash pile is meant to outlive the plant (it's a permanent mark on the ground), so
@@ -588,7 +588,7 @@ void PlantSystem::update_burning_plants( sf::Time dt )
         if ( not reg().all_of<Cmp::Ruin::Cobweb>( plant_entt ) )
         {
           Factory::Particle::add_ashpile( reg(), std::string( kAshPileTag ), plant_uuid, ash_emitter_pos, plant_cmp.position.y + 1, ash_scale, ash_particle_size,
-                                          ash_particle_speed, ash_particle_count );
+                                          ash_particle_speed, ash_buildup_seconds );
         }
       }
 
