@@ -58,6 +58,8 @@
 #include <Components/University/CorridorBlock.hpp>
 #include <Components/University/Lever.hpp>
 #include <Components/University/LeverPath.hpp>
+#include <Components/University/LeverPathOutline.hpp>
+#include <Components/University/LeverPathSparks.hpp>
 #include <Components/WorldTile.hpp>
 #include <Components/ZOrderValue.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
@@ -174,6 +176,8 @@ RegistryTransfer::RegCopy RegistryTransfer::copy_reg( IScene &scene, Scene::RegC
                Cmp::Plant::Grass,
                Cmp::University::CorridorBlock,
                Cmp::University::LeverPath,
+               Cmp::University::LeverPathOutline,
+               Cmp::University::LeverPathSparks,
                Cmp::Grave::TripWire>( entity ) )
       {
         skipped_cmp++;

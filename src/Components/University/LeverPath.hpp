@@ -52,6 +52,9 @@ struct LeverPath
     return "unknown";
   }
 
+  //! @brief How far the glow around an open line reaches from it, in px. See glow_vertices.
+  static constexpr float kGlowRadius{ 8.f };
+
   //! @brief Z-order step between the groups, so where lines of different groups cross one is drawn cleanly over the other.
   static constexpr float kGroupZStep{ 0.01f };
 
@@ -66,10 +69,11 @@ struct LeverPath
   enum class State : std::uint8_t {
     //! @brief The lever or chest does nothing (yet).
     UNSELECTED,
-    //! @brief The player has tried the door, and this leads to the lever or chest that opens it. A pulled lever's
-    //!        line stays selected until its unlock delay is up (see unlock_in).
+    //! @brief The player has tried the door, and this leads to the lever or chest that opens it. Every line off its
+    //!        route is hidden.
     SELECTED,
-    //! @brief The lever has been pulled, or the chest has been opened.
+    //! @brief The lever has been pulled, or the chest has been opened: sparks rise off the route (see Cmp::University::LeverPathSparks). A pulled lever's
+    //!        doors only open once its unlock delay is up (see unlock_in).
     OPEN
   };
 
@@ -89,6 +93,13 @@ struct LeverPath
   Cmp::Player::Doglegs::Dogleg dogleg;
   //! @brief Triangle list of the line, in world pixels.
   sf::VertexArray vertices{ sf::PrimitiveType::Triangles };
+  //! @brief On an open branch: triangle list of the strip around its whole route (see main_path), in world pixels, else
+  //!        empty. Drawn after the line through res/shaders/LeverGlow.frag, which fades it out over kGlowRadius.
+  sf::VertexArray glow_vertices{ sf::PrimitiveType::Triangles };
+
+  //! @brief The share of a spark due on this line but not yet spawned, carried to the next frame. See
+  //!        Cmp::University::LeverPathSparks.
+  float spark_spawn_debt{ 0.f };
 };
 
 } // namespace Game::Cmp::University

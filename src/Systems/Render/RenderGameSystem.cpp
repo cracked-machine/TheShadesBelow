@@ -45,6 +45,8 @@
 #include <Components/SceneSettings/Shaders.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
 #include <Components/University/LeverPath.hpp>
+#include <Components/University/LeverPathOutline.hpp>
+#include <Components/University/LeverPathSparks.hpp>
 #include <Components/University/VisibilityMask.hpp>
 #include <Components/Village/VisibilityMask.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
@@ -108,6 +110,7 @@ void RenderGameSystem::update_compass_left_inset()
 void RenderGameSystem::render_game( sf::Time dt, const PathFinding::SpatialHashGridSharedPtr &render_position_grid )
 {
   m_flood_time += dt;
+  m_lever_glow_time += dt;
 
   // re-populate the z-order queue with the latest entity/component data
   PROFILED( s_zorder_queue.refresh( reg(), Utils::calculate_view_bounds( s_world_view ), render_position_grid ) );
@@ -180,6 +183,15 @@ void RenderGameSystem::render_zorder_queue()
     else if ( const auto *lever_path_cmp = reg().try_get<Cmp::University::LeverPath>( entity ) )
     {
       PROFILED( draw_world( lever_path_cmp->vertices ) );
+      if ( shaders_enabled and lever_path_cmp->glow_vertices.getVertexCount() > 0 ) { PROFILED( draw_lever_glow( lever_path_cmp->glow_vertices ) ); }
+    }
+    else if ( const auto *outline_cmp = reg().try_get<Cmp::University::LeverPathOutline>( entity ) )
+    {
+      PROFILED( draw_world( outline_cmp->vertices ) );
+    }
+    else if ( const auto *sparks_cmp = reg().try_get<Cmp::University::LeverPathSparks>( entity ) )
+    {
+      if ( sparks_cmp->vertices.getVertexCount() > 0 ) { PROFILED( draw_world( sparks_cmp->vertices ) ); }
     }
     // the inventory slot holding the dowsing rod: draws the chevrons above the floor and below sprites, only while it is in hand
     else if ( reg().all_of<Cmp::Inventory::DowsingTarget>( entity ) )
@@ -262,6 +274,39 @@ void RenderGameSystem::update_camera( sf::Time dt, sf::Vector2f map_size_px, Cam
   // (otherwise this makes views, shaders, etc look off-center)
   sf::Vector2f view_center = m_camera_position + ( target_pos.size / 2.f );
   set_clamped_center( view_center );
+}
+
+bool RenderGameSystem::load_lever_glow_shader()
+{
+  if ( m_lever_glow_shader_ok ) return *m_lever_glow_shader_ok;
+
+  constexpr const char *kVertPath = "res/shaders/LeverGlow.vert";
+  constexpr const char *kFragPath = "res/shaders/LeverGlow.frag";
+  m_lever_glow_shader_ok = false;
+  if ( not sf::Shader::isAvailable() ) { SPDLOG_WARN( "Shaders unavailable, the open university lever route has no glow" ); }
+  else if ( not std::filesystem::exists( kVertPath ) or not std::filesystem::exists( kFragPath ) )
+  {
+    SPDLOG_WARN( "Missing {} or {}, the open university lever route has no glow", kVertPath, kFragPath );
+  }
+  else if ( not m_lever_glow_shader.loadFromFile( kVertPath, kFragPath ) )
+  {
+    SPDLOG_WARN( "Failed to load {}, the open university lever route has no glow", kFragPath );
+  }
+  else
+  {
+    m_lever_glow_shader.setUniform( "radius", Cmp::University::LeverPath::kGlowRadius );
+    m_lever_glow_shader_ok = true;
+  }
+  return *m_lever_glow_shader_ok;
+}
+
+void RenderGameSystem::draw_lever_glow( const sf::VertexArray &glow_vertices )
+{
+  if ( not load_lever_glow_shader() ) return;
+  m_lever_glow_shader.setUniform( "time", m_lever_glow_time.asSeconds() );
+  sf::RenderStates states( &m_lever_glow_shader );
+  states.blendMode = sf::BlendAdd;
+  draw_world( glow_vertices, states );
 }
 
 bool RenderGameSystem::load_greyscale_shader()

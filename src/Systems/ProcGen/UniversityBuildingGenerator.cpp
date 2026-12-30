@@ -26,6 +26,8 @@
 #include <Components/University/ElectricalLab.hpp>
 #include <Components/University/Lever.hpp>
 #include <Components/University/LeverPath.hpp>
+#include <Components/University/LeverPathOutline.hpp>
+#include <Components/University/LeverPathSparks.hpp>
 #include <Components/University/MechanicalLab.hpp>
 #include <Components/University/ObjectiveDoor.hpp>
 #include <Components/University/ObjectiveRoom.hpp>
@@ -1793,11 +1795,17 @@ void UniversityBuildingGenerator::place_levers_and_doors()
 
   const Sprites::SpriteSheet &ss_lever = Sys::SpriteStore::instance().get( "sprite.university.lever" );
   const Sprites::SpriteSheet &ss_chest = Sys::SpriteStore::instance().get( "sprite.university.chest" );
+  const auto sparks_entt = reg().create();
+  reg().emplace<Cmp::University::LeverPathSparks>( sparks_entt );
+  reg().emplace<Cmp::ZOrderValue>( sparks_entt, Cmp::University::LeverPathSparks::kZOrder );
   std::size_t placed = 0;
   for ( const auto &group : groups )
   {
     // the group is the main room type its lines lead to
     const auto kind = static_cast<Path::Group>( group.index );
+    const auto outline_entt = reg().create();
+    reg().emplace<Cmp::University::LeverPathOutline>( outline_entt, Cmp::University::LeverPathOutline{ .group = kind } );
+    reg().emplace<Cmp::ZOrderValue>( outline_entt, Cmp::University::LeverPathOutline::z_order( kind, false ) );
     std::vector<entt::entity> main_path_entts;
     for ( const auto &line : group.main_path )
     {

@@ -140,6 +140,14 @@ private:
   //! @return The shader to draw it with, or nullptr if it is not in water (or the shader is unavailable)
   const sf::Shader *submerged_shader_for( entt::entity entity, const sf::FloatRect &body_rect );
 
+  //! @brief Lazily load m_lever_glow_shader on first use
+  //! @return true if the shader is loaded and usable
+  bool load_lever_glow_shader();
+
+  //! @brief Draw the glow around an open university lever route (Cmp::University::LeverPath::glow_vertices), if
+  //!        shaders are on. Additive blending, so it brightens the floor under it.
+  void draw_lever_glow( const sf::VertexArray &glow_vertices );
+
   //! @brief Draws a shader sprite. Post-process shaders composite everything drawn before them in the queue;
   //! sprite-layer shaders composite a layer of just the player, NPC and world item sprites.
   void draw_shader_sprite( Cmp::Shader::SpriteOwner &shader_owner );
@@ -275,6 +283,13 @@ private:
   std::optional<bool> m_submerged_shader_ok;
   //! @brief Elapsed time driving the submerged shader's ripple, advanced in render_game()
   sf::Time m_flood_time{ sf::Time::Zero };
+
+  //! @brief Glows around the open university lever route, see draw_lever_glow()
+  sf::Shader m_lever_glow_shader;
+  //! @brief Result of the lazy lever glow shader load; unset until first use
+  std::optional<bool> m_lever_glow_shader_ok;
+  //! @brief Elapsed time driving the lever glow's shimmer, advanced in render_game()
+  sf::Time m_lever_glow_time{ sf::Time::Zero };
 
   //! @brief The system store, to look up VisibilityMaskRenderSystem.
   Store &m_sys;

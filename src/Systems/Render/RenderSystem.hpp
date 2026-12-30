@@ -92,6 +92,11 @@ protected:
   //! @param drawable
   void draw_world( const sf::Drawable &drawable );
 
+  //! @brief Draw in world view coordinates with the given render states (e.g. a shader). This restores the view afterwards.
+  //! @param drawable
+  //! @param states
+  void draw_world( const sf::Drawable &drawable, const sf::RenderStates &states );
+
   //! @brief getter for `m_current_target`
   //! @return sf::RenderTarget&
   sf::RenderTarget &active_render_target() { return m_current_target; }

@@ -6,6 +6,7 @@
 
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/Rect.hpp>
+#include <SFML/Graphics/VertexArray.hpp>
 #include <SFML/System/Time.hpp>
 #include <SFML/System/Vector2.hpp>
 
@@ -53,6 +54,27 @@ protected:
   //! @param dogleg The path to follow
   //! @param thickness Line thickness in px
   static void build_line( sf::VertexArray &vertices, const Cmp::Player::Doglegs::Dogleg &dogleg, float thickness );
+
+  //! @brief As build_line(), but adds to `vertices` rather than replacing them, in `color` rather than the path's
+  //! @param vertices Triangle list the line is appended to, in world coordinates
+  //! @param dogleg The path to follow
+  //! @param thickness Line thickness in px
+  //! @param color Line color. Keep it opaque: the legs overlap at the corners
+  static void append_line( sf::VertexArray &vertices, const Cmp::Player::Doglegs::Dogleg &dogleg, float thickness, sf::Color color );
+
+  //! @brief Append a strip reaching `radius` px from a path, for a shader to draw a glow in. Its texture coordinates
+  //! are each point's offset from the path, in px: a fragment's distance from the path is their length. Rounded at both
+  //! ends, with no part covering another, so it can be drawn with additive blending. Expects the legs to be
+  //! horizontal or vertical.
+  //! @param vertices Triangle list the strip is appended to, in world coordinates
+  //! @param dogleg The path to follow
+  //! @param radius How far the strip reaches from the path, in px
+  //! @param color Vertex color
+  static void append_halo( sf::VertexArray &vertices, const Cmp::Player::Doglegs::Dogleg &dogleg, float radius, sf::Color color );
+
+  //! @brief The point `dist` px along a path from its start
+  //! @return std::nullopt if `dist` is past the end of the path
+  static std::optional<sf::Vector2f> point_along( const Cmp::Player::Doglegs::Dogleg &dogleg, float dist );
 };
 
 } // namespace Game::Sys::ProcGen

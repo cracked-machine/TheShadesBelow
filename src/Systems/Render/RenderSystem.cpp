@@ -41,12 +41,14 @@ void RenderSystem::draw_screen( const sf::Drawable &drawable, const sf::RenderSt
   target.setView( previous_view );
 }
 
-void RenderSystem::draw_world( const sf::Drawable &drawable )
+void RenderSystem::draw_world( const sf::Drawable &drawable ) { draw_world( drawable, sf::RenderStates::Default ); }
+
+void RenderSystem::draw_world( const sf::Drawable &drawable, const sf::RenderStates &states )
 {
   auto &target = active_render_target();
   const sf::View previous_view = target.getView();
   target.setView( s_world_view );
-  target.draw( drawable );
+  target.draw( drawable, states );
   target.setView( previous_view );
 }
 

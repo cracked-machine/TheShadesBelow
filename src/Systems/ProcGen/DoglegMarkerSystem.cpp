@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace Game::Sys::ProcGen
@@ -54,7 +55,7 @@ struct MarkerPlacement
   sf::Vector2f direction;
 };
 
-//! @brief Find the point `dist` px along a path
+//! @brief Find the point `dist` px along a path, and the direction of the leg it is on
 //! @return std::nullopt if `dist` is past the end of the path
 std::optional<MarkerPlacement> place_marker( const Cmp::Player::Doglegs::Dogleg &dogleg, float dist )
 {
@@ -155,6 +156,11 @@ void DoglegMarkerSystem::update_markers( Cmp::Player::Doglegs &doglegs, sf::Time
 void DoglegMarkerSystem::build_line( sf::VertexArray &vertices, const Cmp::Player::Doglegs::Dogleg &dogleg, float thickness )
 {
   vertices.clear();
+  append_line( vertices, dogleg, thickness, dogleg.color );
+}
+
+void DoglegMarkerSystem::append_line( sf::VertexArray &vertices, const Cmp::Player::Doglegs::Dogleg &dogleg, float thickness, sf::Color color )
+{
   const sf::Vector2f half{ thickness * 0.5f, thickness * 0.5f };
   for ( std::size_t i = 0; i + 1 < dogleg.points.size(); ++i )
   {
@@ -166,8 +172,86 @@ void DoglegMarkerSystem::build_line( sf::VertexArray &vertices, const Cmp::Playe
     const sf::Vector2f tr{ br.x, tl.y };
     const sf::Vector2f bl{ tl.x, br.y };
     for ( const auto &corner : std::array{ tl, tr, bl, bl, tr, br } )
-      vertices.append( sf::Vertex{ .position = corner, .color = dogleg.color } );
+      vertices.append( sf::Vertex{ .position = corner, .color = color } );
   }
+}
+
+void DoglegMarkerSystem::append_halo( sf::VertexArray &vertices, const Cmp::Player::Doglegs::Dogleg &dogleg, float radius, sf::Color color )
+{
+  // the path's legs, without the empty ones
+  std::vector<std::pair<sf::Vector2f, sf::Vector2f>> legs;
+  for ( std::size_t i = 0; i + 1 < dogleg.points.size(); ++i )
+  {
+    if ( ( dogleg.points[i + 1] - dogleg.points[i] ).length() > 0.f ) legs.emplace_back( dogleg.points[i], dogleg.points[i + 1] );
+  }
+
+  // a triangle in a frame at `origin` with axes `x_axis` and `y_axis`, scaled by radius: {local corner, offset} pairs
+  using Corner = std::pair<sf::Vector2f, sf::Vector2f>;
+  const auto append_triangle = [&]( sf::Vector2f origin, sf::Vector2f x_axis, sf::Vector2f y_axis, const std::array<Corner, 3> &corners )
+  {
+    for ( const auto &[local, offset] : corners )
+    {
+      const sf::Vector2f position = origin + ( x_axis * ( local.x * radius ) ) + ( y_axis * ( local.y * radius ) );
+      vertices.append( sf::Vertex{ .position = position, .color = color, .texCoords = offset * radius } );
+    }
+  };
+  const auto append_quad = [&]( sf::Vector2f origin, sf::Vector2f x_axis, sf::Vector2f y_axis, const std::array<Corner, 4> &corners )
+  {
+    append_triangle( origin, x_axis, y_axis, { corners[0], corners[1], corners[2] } );
+    append_triangle( origin, x_axis, y_axis, { corners[0], corners[2], corners[3] } );
+  };
+
+  // whether the path turns a corner at the end of leg i: the next leg doesn't carry straight on
+  const auto turns_after = [&]( std::size_t i )
+  {
+    if ( i + 1 >= legs.size() ) return false;
+    const sf::Vector2f in = ( legs[i].second - legs[i].first ).normalized();
+    const sf::Vector2f out = ( legs[i + 1].second - legs[i + 1].first ).normalized();
+    return std::abs( in.dot( out ) ) < 0.5f;
+  };
+
+  for ( std::size_t i = 0; i < legs.size(); ++i )
+  {
+    const auto [a, b] = legs[i];
+    const sf::Vector2f dir = ( b - a ).normalized();
+    const sf::Vector2f side = dir.perpendicular();
+    const bool first = i == 0;
+    const bool last = i + 1 == legs.size();
+    const bool corner_before = not first and turns_after( i - 1 );
+    const bool corner_after = turns_after( i );
+
+    // the leg's strip stops `radius` short of a corner, where the corner's patch takes over. In the leg's frame: x
+    // along it from a, y across it; the offset is the distance from the line across it
+    const float length = ( b - a ).length() / radius;
+    const float from = corner_before ? 1.f : 0.f;
+    const float to = std::max( from, length - ( corner_after ? 1.f : 0.f ) );
+    append_quad( a, dir, side, { { { { from, -1.f }, { 0.f, -1.f } }, { { to, -1.f }, { 0.f, -1.f } }, { { to, 1.f }, { 0.f, 1.f } }, { { from, 1.f }, { 0.f, 1.f } } } } );
+
+    // round ends: the offset from the end point itself
+    if ( first ) append_quad( a, dir, side, { { { { -1.f, -1.f }, { -1.f, -1.f } }, { { 0.f, -1.f }, { 0.f, -1.f } }, { { 0.f, 1.f }, { 0.f, 1.f } }, { { -1.f, 1.f }, { -1.f, 1.f } } } } );
+    if ( last ) append_quad( b, dir, side, { { { { 0.f, -1.f }, { 0.f, -1.f } }, { { 1.f, -1.f }, { 1.f, -1.f } }, { { 1.f, 1.f }, { 1.f, 1.f } }, { { 0.f, 1.f }, { 0.f, 1.f } } } } );
+
+    if ( not corner_after ) continue;
+    // the corner's patch, a square around the corner point. In its frame: x along the leg coming in, y along the leg
+    // going out. Each part's offset is from whichever leg is nearest, so the glow carries on unbroken
+    const sf::Vector2f out_dir = ( legs[i + 1].second - legs[i + 1].first ).normalized();
+    // behind the corner, outside the turn: only the incoming leg is near
+    append_quad( b, dir, out_dir, { { { { -1.f, -1.f }, { 0.f, -1.f } }, { { 0.f, -1.f }, { 0.f, -1.f } }, { { 0.f, 0.f }, { 0.f, 0.f } }, { { -1.f, 0.f }, { 0.f, 0.f } } } } );
+    // past the corner, inside the turn: only the outgoing leg is near
+    append_quad( b, dir, out_dir, { { { { 0.f, 0.f }, { 0.f, 0.f } }, { { 1.f, 0.f }, { 1.f, 0.f } }, { { 1.f, 1.f }, { 1.f, 0.f } }, { { 0.f, 1.f }, { 0.f, 0.f } } } } );
+    // the outside of the turn: the corner point itself is nearest
+    append_quad( b, dir, out_dir, { { { { 0.f, -1.f }, { 0.f, -1.f } }, { { 1.f, -1.f }, { 1.f, -1.f } }, { { 1.f, 0.f }, { 1.f, 0.f } }, { { 0.f, 0.f }, { 0.f, 0.f } } } } );
+    // the inside of the turn, split on the diagonal between the two legs
+    append_triangle( b, dir, out_dir, { { { { 0.f, 0.f }, { 0.f, 0.f } }, { { -1.f, 0.f }, { 0.f, 0.f } }, { { -1.f, 1.f }, { 0.f, 1.f } } } } );
+    append_triangle( b, dir, out_dir, { { { { 0.f, 0.f }, { 0.f, 0.f } }, { { -1.f, 1.f }, { -1.f, 0.f } }, { { 0.f, 1.f }, { 0.f, 0.f } } } } );
+  }
+}
+
+std::optional<sf::Vector2f> DoglegMarkerSystem::point_along( const Cmp::Player::Doglegs::Dogleg &dogleg, float dist )
+{
+  const auto placement = place_marker( dogleg, dist );
+  if ( not placement ) return std::nullopt;
+  return placement->position;
 }
 
 float DoglegMarkerSystem::visible_length( const Cmp::Player::Doglegs::Dogleg &dogleg, const sf::FloatRect &view_bounds )
