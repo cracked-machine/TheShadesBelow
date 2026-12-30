@@ -1788,6 +1788,7 @@ void UniversityBuildingGenerator::place_levers_and_doors()
     path_cmp.target = target;
     path_cmp.dogleg.points = line.points();
     reg().emplace<Cmp::ZOrderValue>( path_entt, Path::z_order( group, false ) );
+    return path_entt;
   };
 
   const Sprites::SpriteSheet &ss_lever = Sys::SpriteStore::instance().get( "sprite.university.lever" );
@@ -1797,9 +1798,10 @@ void UniversityBuildingGenerator::place_levers_and_doors()
   {
     // the group is the main room type its lines lead to
     const auto kind = static_cast<Path::Group>( group.index );
+    std::vector<entt::entity> main_path_entts;
     for ( const auto &line : group.main_path )
     {
-      add_path( kind, line, entt::null );
+      main_path_entts.push_back( add_path( kind, line, entt::null ) );
     }
     for ( const auto &branch : group.branches )
     {
@@ -1819,7 +1821,11 @@ void UniversityBuildingGenerator::place_levers_and_doors()
           reg().get<Cmp::University::Apparatus>( apparatus->entity ).lever = target_entt;
         }
       }
-      add_path( kind, branch.line, target_entt );
+      auto &branch_cmp = reg().get<Path>( add_path( kind, branch.line, target_entt ) );
+      for ( const std::size_t piece : branch.main_path )
+      {
+        branch_cmp.main_path.push_back( main_path_entts.at( piece ) );
+      }
       ++placed;
       SPDLOG_INFO( "University {} at ({}, {})", kind == Path::Group::ADMIN ? "chest" : "lever", branch.target.x, branch.target.y );
     }

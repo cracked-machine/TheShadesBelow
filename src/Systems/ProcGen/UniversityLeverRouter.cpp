@@ -679,7 +679,10 @@ UniversityLeverRouter::Group UniversityLeverRouter::split( const std::vector<sf:
   }
 
   Group group;
-  std::vector<bool> in_main_path( m_used.size(), false );
+  // per lane: the index of the main path piece it was added to, or kNone
+  std::vector<int> piece_of( m_used.size(), kNone );
+  // per branch: the lane where it leaves the main path, or kNone
+  std::vector<int> junctions;
   for ( std::size_t i = 0; i < ends.size(); ++i )
   {
     Line branch;
@@ -690,18 +693,37 @@ UniversityLeverRouter::Group UniversityLeverRouter::split( const std::vector<sf:
       // include the lane where it leaves the main path
       if ( leads_to.at( static_cast<std::size_t>( node ) ) > 1 ) break;
     }
+    junctions.push_back( node );
     // the rest of the way to the door, up to a piece already added
     Line shared;
+    const auto piece = static_cast<int>( group.main_path.size() );
     for ( ; node != kNone; node = prev_of( node ) )
     {
       shared.lanes.push_back( lane_at( node ) );
-      if ( in_main_path.at( static_cast<std::size_t>( node ) ) ) break;
-      in_main_path.at( static_cast<std::size_t>( node ) ) = true;
+      if ( piece_of.at( static_cast<std::size_t>( node ) ) != kNone ) break;
+      piece_of.at( static_cast<std::size_t>( node ) ) = piece;
     }
     std::ranges::reverse( branch.lanes );
     std::ranges::reverse( shared.lanes );
     if ( shared.lanes.size() > 1 ) group.main_path.push_back( std::move( shared ) );
-    group.branches.push_back( Branch{ .target = targets.at( i ), .line = std::move( branch ), } );
+    group.branches.push_back( Branch{
+        .target = targets.at( i ),
+        .line = std::move( branch ),
+        .main_path = {},
+    } );
+  }
+
+  // the pieces each branch's way to the door runs along. A one lane piece is never added, so its index is skipped
+  for ( std::size_t i = 0; i < group.branches.size(); ++i )
+  {
+    auto &route = group.branches.at( i ).main_path;
+    for ( int node = junctions.at( i ); node != kNone; node = prev_of( node ) )
+    {
+      const int piece = piece_of.at( static_cast<std::size_t>( node ) );
+      if ( piece == kNone or static_cast<std::size_t>( piece ) >= group.main_path.size() ) continue;
+      if ( route.empty() or route.back() != static_cast<std::size_t>( piece ) ) route.push_back( static_cast<std::size_t>( piece ) );
+    }
+    std::ranges::reverse( route );
   }
   return group;
 }

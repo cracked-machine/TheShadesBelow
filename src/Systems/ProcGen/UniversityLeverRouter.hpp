@@ -72,6 +72,9 @@ public:
     sf::Vector2i target;
     //! @brief From the main path to the target. From the door if the group has no main path.
     Line line;
+    //! @brief Indices into Group::main_path of the pieces from the door to where `line` leaves the main path, from the
+    //!        door's end. The main path may fork, so not every piece leads here. Empty if the group has no main path.
+    std::vector<std::size_t> main_path;
   };
 
   //! @brief Targets that share a main path.
@@ -80,7 +83,8 @@ public:
     //! @brief The group's index in the Candidates given to route().
     std::size_t index{ 0 };
     //! @brief The line that leads to more than one of the group's targets, starting at the door. Every branch starts on
-    //!        it, each at a different lane. Empty if the group has one target.
+    //!        it, each at a different lane. In pieces, as it may fork: each starts at the door or on an earlier piece,
+    //!        see Branch::main_path. Empty if the group has one target.
     std::vector<Line> main_path;
     //! @brief One per target.
     std::vector<Branch> branches;

@@ -11,13 +11,14 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
+#include <vector>
 
 namespace Game::Cmp::University
 {
 
 //! @brief A stretch of line on the floor between the authored room's central door and the levers (Cmp::University::Lever)
 //!        and chests (Cmp::University::Chest).
-//! @details Each group of rooms has a main path from the door and a branch off it per room. Routed by
+//! @details Each group of rooms has a main path from the door, in pieces as it may fork, and a branch off it per room. Routed by
 //!          Sys::ProcGen::UniversityLeverRouter, built by Sys::UniversityLeverSystem and drawn by Sys::RenderGameSystem.
 struct LeverPath
 {
@@ -60,8 +61,8 @@ struct LeverPath
     return ( active ? kActiveZOrder : kZOrder ) + ( kGroupZStep * static_cast<float>( group ) );
   }
 
-  //! @brief What the player has done with the lever or chest this line leads to. A main path has the state of the
-  //!        selected branch of its group.
+  //! @brief What the player has done with the lever or chest this line leads to. A main path piece has the state of
+  //!        the selected branch it leads to (see main_path), else UNSELECTED.
   enum class State : std::uint8_t {
     //! @brief The lever or chest does nothing (yet).
     UNSELECTED,
@@ -78,6 +79,9 @@ struct LeverPath
   State state{ State::UNSELECTED };
   //! @brief The lever or chest at the end of a branch, or entt::null if this is part of a main path.
   entt::entity target{ entt::null };
+  //! @brief On a branch: the main path pieces from the door to where it leaves the main path, from the door's end. They
+  //!        take its state when it is selected or opened. Empty on a main path piece, or if the group has no main path.
+  std::vector<entt::entity> main_path;
   //! @brief Time left until the doors open, once the selected lever at the end of this branch is pulled (its
   //!        apparatus's unlock delay), else std::nullopt. Counted down by Sys::UniversityLeverSystem::update().
   std::optional<sf::Time> unlock_in;

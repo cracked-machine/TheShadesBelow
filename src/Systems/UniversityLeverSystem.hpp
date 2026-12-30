@@ -68,7 +68,7 @@ private:
   //! @brief Turn an obstacle (a door or chest) back into the plain, walkable world tile it was.
   void clear_tile( entt::entity tile_entt );
 
-  //! @brief Set the state of a branch and of its group's whole main path.
+  //! @brief Set the state of a branch and of the main path pieces on its way to the door (Cmp::University::LeverPath::main_path).
   void set_route_state( entt::entity branch_entt, Cmp::University::LeverPath::State state );
 
   //! @brief The line's color: red if selected, green if open, else its group's Cmp::Persist color.

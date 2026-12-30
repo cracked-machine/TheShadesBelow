@@ -202,11 +202,11 @@ void UniversityLeverSystem::clear_tile( entt::entity tile_entt )
 
 void UniversityLeverSystem::set_route_state( entt::entity branch_entt, Cmp::University::LeverPath::State state )
 {
-  const auto group = reg().get<Cmp::University::LeverPath>( branch_entt ).group;
-  for ( auto [path_entt, path_cmp] : reg().view<Cmp::University::LeverPath>().each() )
+  set_state( branch_entt, state );
+  // only the main path pieces on its way to the door: the main path may fork towards other branches
+  for ( const entt::entity piece_entt : reg().get<Cmp::University::LeverPath>( branch_entt ).main_path )
   {
-    const bool is_main_path = path_cmp.target == entt::null and path_cmp.group == group;
-    if ( path_entt == branch_entt or is_main_path ) set_state( path_entt, state );
+    if ( reg().all_of<Cmp::University::LeverPath>( piece_entt ) ) set_state( piece_entt, state );
   }
 }
 
