@@ -54,7 +54,7 @@ public:
     Sys::SpriteKey type;
     //! @brief Sprite index within the sprite sheet.
     int index;
-    //! @brief Scale factor applied to the icon sprite. Authored as an integer in Tiled, then multiplied by the UI scale.
+    //! @brief Scale factor applied to the icon sprite. Authored as a number (int or float) in Tiled, then multiplied by the UI scale.
     float scale;
     //! @brief Name of the Tiled layer this element was authored on, e.g. "stats".
     std::string layer;

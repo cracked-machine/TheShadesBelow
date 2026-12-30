@@ -42,7 +42,181 @@
          "id":2,
          "locked":true,
          "name":"cadaver",
-         "objects":[],
+         "objects":[
+                {
+                 "height":0,
+                 "id":126,
+                 "name":"sprite.grave.cadaver.skull",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"sprite_index",
+                         "type":"int",
+                         "value":0
+                        }, 
+                        {
+                         "name":"sprite_scale",
+                         "type":"float",
+                         "value":4
+                        }, 
+                        {
+                         "name":"sprite_type",
+                         "type":"string",
+                         "value":"sprite.grave.cadaver.skull"
+                        }],
+                 "rotation":0,
+                 "type":"ui_icon",
+                 "visible":true,
+                 "width":0,
+                 "x":116,
+                 "y":380
+                }, 
+                {
+                 "height":0,
+                 "id":127,
+                 "name":"sprite.grave.cadaver.torso",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"sprite_index",
+                         "type":"int",
+                         "value":0
+                        }, 
+                        {
+                         "name":"sprite_scale",
+                         "type":"float",
+                         "value":4
+                        }, 
+                        {
+                         "name":"sprite_type",
+                         "type":"string",
+                         "value":"sprite.grave.cadaver.torso"
+                        }],
+                 "rotation":0,
+                 "type":"ui_icon",
+                 "visible":true,
+                 "width":0,
+                 "x":117,
+                 "y":445
+                }, 
+                {
+                 "height":0,
+                 "id":128,
+                 "name":"sprite.grave.cadaver.leftarm",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"sprite_index",
+                         "type":"int",
+                         "value":0
+                        }, 
+                        {
+                         "name":"sprite_scale",
+                         "type":"float",
+                         "value":4
+                        }, 
+                        {
+                         "name":"sprite_type",
+                         "type":"string",
+                         "value":"sprite.grave.cadaver.leftarm"
+                        }],
+                 "rotation":0,
+                 "type":"ui_icon",
+                 "visible":true,
+                 "width":0,
+                 "x":60,
+                 "y":447
+                }, 
+                {
+                 "height":0,
+                 "id":129,
+                 "name":"sprite.grave.cadaver.rightarm",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"sprite_index",
+                         "type":"int",
+                         "value":0
+                        }, 
+                        {
+                         "name":"sprite_scale",
+                         "type":"float",
+                         "value":4
+                        }, 
+                        {
+                         "name":"sprite_type",
+                         "type":"string",
+                         "value":"sprite.grave.cadaver.rightarm"
+                        }],
+                 "rotation":0,
+                 "type":"ui_icon",
+                 "visible":true,
+                 "width":0,
+                 "x":175,
+                 "y":447
+                }, 
+                {
+                 "height":0,
+                 "id":130,
+                 "name":"sprite.grave.cadaver.leftleg",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"sprite_index",
+                         "type":"int",
+                         "value":0
+                        }, 
+                        {
+                         "name":"sprite_scale",
+                         "type":"float",
+                         "value":4
+                        }, 
+                        {
+                         "name":"sprite_type",
+                         "type":"string",
+                         "value":"sprite.grave.cadaver.leftleg"
+                        }],
+                 "rotation":0,
+                 "type":"ui_icon",
+                 "visible":true,
+                 "width":0,
+                 "x":79,
+                 "y":517
+                }, 
+                {
+                 "height":0,
+                 "id":131,
+                 "name":"sprite.grave.cadaver.rightleg",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"sprite_index",
+                         "type":"int",
+                         "value":0
+                        }, 
+                        {
+                         "name":"sprite_scale",
+                         "type":"float",
+                         "value":4
+                        }, 
+                        {
+                         "name":"sprite_type",
+                         "type":"string",
+                         "value":"sprite.grave.cadaver.rightleg"
+                        }],
+                 "rotation":0,
+                 "type":"ui_icon",
+                 "visible":true,
+                 "width":0,
+                 "x":156,
+                 "y":517
+                }],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
@@ -81,7 +255,7 @@
                  "visible":true,
                  "width":0,
                  "x":100,
-                 "y":545
+                 "y":675
                 }, 
                 {
                  "height":0,
@@ -105,7 +279,7 @@
                  "visible":true,
                  "width":0,
                  "x":140,
-                 "y":540
+                 "y":670
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -1008,7 +1182,7 @@
                  "y":750
                 }, 
                 {
-                 "height":210,
+                 "height":90,
                  "id":111,
                  "name":"status_outline",
                  "opacity":1,
@@ -1031,9 +1205,37 @@
                  "rotation":0,
                  "type":"ui_outline",
                  "visible":true,
-                 "width":170,
-                 "x":70,
-                 "y":520
+                 "width":230,
+                 "x":40,
+                 "y":640
+                }, 
+                {
+                 "height":210,
+                 "id":132,
+                 "name":"cadaver_outline",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"fill_color",
+                         "type":"color",
+                         "value":"#40404040"
+                        }, 
+                        {
+                         "name":"line_color",
+                         "type":"color",
+                         "value":"#ff000000"
+                        }, 
+                        {
+                         "name":"line_thickness",
+                         "type":"int",
+                         "value":5
+                        }],
+                 "rotation":0,
+                 "type":"ui_outline",
+                 "visible":true,
+                 "width":230,
+                 "x":40,
+                 "y":380
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -1042,7 +1244,7 @@
          "y":0
         }],
  "nextlayerid":8,
- "nextobjectid":126,
+ "nextobjectid":133,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.1",

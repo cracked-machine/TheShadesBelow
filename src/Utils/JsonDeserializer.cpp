@@ -229,6 +229,15 @@ int JsonDeserializer::get_int_property( const nlohmann::json &j, const std::stri
   throw std::runtime_error( make_loc_string( loc ) + "Missing JSON property '" + field + "' in " + describe_object( j ) );
 }
 
+float JsonDeserializer::get_float_property( const nlohmann::json &j, const std::string &field, std::source_location loc )
+{
+  if ( not j.contains( "properties" ) )
+    throw std::runtime_error( make_loc_string( loc ) + "Missing JSON 'properties' array in " + describe_object( j ) );
+  for ( const auto &prop : j.at( "properties" ) )
+    if ( get_string( prop, "name" ) == field ) return get_float( prop, "value" );
+  throw std::runtime_error( make_loc_string( loc ) + "Missing JSON property '" + field + "' in " + describe_object( j ) );
+}
+
 std::vector<int> JsonDeserializer::get_int_list_property( const nlohmann::json &j, const std::string &field, std::source_location loc )
 {
   if ( not j.contains( "properties" ) )

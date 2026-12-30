@@ -71,7 +71,7 @@ void UiLayout::deserialize( const std::filesystem::path &scene_tiledata_path )
       if ( get_string( object, "type" ) == "ui_icon" )
       {
         m_icons.emplace_back( get_float_rect( object ), get_string( object, "name" ), Sys::SpriteKey( get_string_property( object, "sprite_type" ) ),
-                              get_int_property( object, "sprite_index" ), static_cast<float>( get_int_property( object, "sprite_scale" ) ), layer_name );
+                              get_int_property( object, "sprite_index" ), get_float_property( object, "sprite_scale" ), layer_name );
       }
       if ( get_string( object, "type" ) == "ui_table" )
       {

@@ -1,5 +1,6 @@
 #include <Components/AbsoluteRenderOffset.hpp>
 #include <Components/AnimData.hpp>
+#include <Components/Cart/Barrel.hpp>
 #include <Components/Crypt/ShuffleTimer.hpp>
 #include <Components/DamagePopup.hpp>
 #include <Components/Grave/PlantMultiBlock.hpp>
@@ -77,6 +78,27 @@
 namespace Game::Sys
 {
 
+namespace
+{
+//! @brief The res/ui/ui.json layer of the cadaver part icons, each named by its part's sprite.
+constexpr std::string_view kCadaverLayer = "cadaver";
+//! @brief Alpha of a cadaver part icon once no barrel still needs that part.
+constexpr std::uint8_t kPartDoneAlpha = 70;
+
+//! @brief The Cmp::Cart::Barrel slot of a cadaver part sprite.
+//! @param sprite The part's sprite, e.g. "sprite.grave.cadaver.skull".
+//! @return The slot index, or std::nullopt if `sprite` is not a cadaver part.
+std::optional<std::size_t> part_index( std::string_view sprite )
+{
+  const Cmp::Cart::Barrel empty_barrel;
+  for ( std::size_t idx = 0; idx < Cmp::Cart::Barrel::size(); ++idx )
+  {
+    if ( empty_barrel.name( idx ) == sprite ) { return idx; }
+  }
+  return std::nullopt;
+}
+} // namespace
+
 void HudOverlaySystem::update( sf::Time dt )
 {
   // the layout is authored at its Tiled map size; rescale it if the window resolution has changed (no-op otherwise)
@@ -87,6 +109,7 @@ void HudOverlaySystem::update( sf::Time dt )
   PROFILED( fit_inventory_outline() );
   PROFILED( render_ui_outlines() );
   PROFILED( render_ui_icons() );
+  PROFILED( render_parts_still_needed_icons() );
   PROFILED( render_ui_inventory_table( dt ) );
   // after the inventory table, so the torch flames flicker over their slot icons
   PROFILED( render_ui_particles() );
@@ -100,6 +123,7 @@ void HudOverlaySystem::update( sf::Time dt )
   PROFILED( render_damage_popups( dt ) );
   PROFILED( render_ui_meters( dt ) );
   PROFILED( render_ui_labels( dt ) );
+  PROFILED( render_parts_still_needed_counts() );
   PROFILED( render_ui_texts() );
   const auto display_size = sf::Vector2f( m_window.getSize() );
   render_crypt_maze_timer( { display_size.x / 2.f, 0.f }, scaled_char_size( 100, m_main_ui_layout.get() ) );
@@ -162,7 +186,69 @@ void HudOverlaySystem::render_ui_icons()
   for ( const auto &icon : m_main_ui_layout->m_icons )
   {
     if ( m_layer_toggles.get_hidden( icon.layer ) ) continue;
+    // drawn by render_parts_still_needed_icons()
+    if ( icon.layer == kCadaverLayer ) continue;
     RenderSystem::safe_render_sprite_screen( icon.type, icon.rect, icon.index, { icon.scale, icon.scale } );
+  }
+}
+
+std::optional<std::array<int, Cmp::Cart::Barrel::size()>> HudOverlaySystem::parts_still_needed()
+{
+  if ( not Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ) ) { return std::nullopt; }
+
+  std::array<int, Cmp::Cart::Barrel::size()> needed{};
+  for ( auto [barrel_entt, barrel_cmp] : reg().view<const Cmp::Cart::Barrel>().each() )
+  {
+    for ( std::size_t idx = 0; idx < Cmp::Cart::Barrel::size(); ++idx )
+    {
+      if ( not barrel_cmp.has( idx ) ) { ++needed.at( idx ); }
+    }
+  }
+  return needed;
+}
+
+void HudOverlaySystem::render_parts_still_needed_icons()
+{
+  if ( not m_main_ui_layout or m_layer_toggles.get_hidden( kCadaverLayer ) ) return;
+  const auto needed = parts_still_needed();
+  if ( not needed ) return;
+
+  for ( const auto &icon : m_main_ui_layout->m_icons )
+  {
+    if ( icon.layer != kCadaverLayer ) continue;
+    const auto idx = part_index( icon.name );
+    if ( not idx )
+    {
+      // once, not every frame
+      static bool warned = false;
+      if ( std::exchange( warned, true ) ) continue;
+      SPDLOG_WARN( "'{}' ui_icon on the '{}' layer is not a cadaver part", icon.name, kCadaverLayer );
+      continue;
+    }
+    const std::uint8_t alpha = needed->at( *idx ) > 0 ? 255 : kPartDoneAlpha;
+    RenderSystem::safe_render_sprite_screen( icon.type, icon.rect, icon.index, { icon.scale, icon.scale }, alpha );
+  }
+}
+
+void HudOverlaySystem::render_parts_still_needed_counts()
+{
+  if ( not m_main_ui_layout or m_layer_toggles.get_hidden( kCadaverLayer ) ) return;
+  const auto needed = parts_still_needed();
+  if ( not needed ) return;
+
+  for ( const auto &icon : m_main_ui_layout->m_icons )
+  {
+    if ( icon.layer != kCadaverLayer ) continue;
+    const auto idx = part_index( icon.name );
+    if ( not idx or needed->at( *idx ) <= 0 ) continue;
+
+    const std::string text = std::format( "x{}", needed->at( *idx ) );
+    const sf::Vector2f icon_size = Sys::SpriteStore::instance().get( icon.type ).sprite_size() * icon.scale;
+    // the count scales with its icon (sprite_scale): half the icon's drawn height
+    const float font_size = icon_size.y / 2.f;
+    const sf::Vector2f bottom_right = icon.rect.position + icon_size;
+    const sf::Vector2f pos( bottom_right.x, bottom_right.y - measure_text( text, font_size ).y );
+    draw_text( text, font_size, pos, sf::Color::White, TextAlign::RIGHT, sf::Color::Black, 2.f * hud_scale() );
   }
 }
 

@@ -161,6 +161,15 @@ public:
   //! @throws std::runtime_error if "properties" or the named property is missing.
   static int get_int_property( const nlohmann::json &j, const std::string &field, std::source_location loc = std::source_location::current() );
 
+  //! @brief Get a required numeric value from a Tiled-style "properties" array, by property name, as a float. Accepts
+  //! Tiled int and float properties.
+  //! @param j The JSON object holding a "properties" array.
+  //! @param field The property's "name" to look up.
+  //! @param loc Caller location, used in error messages (defaults to the call site).
+  //! @return float The matching property's "value".
+  //! @throws std::runtime_error if "properties" or the named property is missing, or it is not a number.
+  static float get_float_property( const nlohmann::json &j, const std::string &field, std::source_location loc = std::source_location::current() );
+
   //! @brief Get a required color value from a Tiled-style "properties" array, by property name.
   //! @param j The JSON object holding a "properties" array.
   //! @param field The property's "name" to look up.

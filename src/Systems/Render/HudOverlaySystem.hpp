@@ -11,6 +11,7 @@
 #include <SFML/System/Vector2.hpp>
 #include <entt/entity/entity.hpp>
 
+#include <Components/Cart/Barrel.hpp>
 #include <Components/Inventory/PlayerInventorySlot.hpp>
 
 #include <array>
@@ -29,7 +30,8 @@ namespace Game::Sys
 
 //! @brief Draws the HUD layered on top of the game world: meters (ImGui::ProgressBar), labels, icons and texts from res/ui/ui.json, the
 //! inventory slot table (an ImGui table at the "inventory_items" ui_table), the screen-space torch particles over their
-//! inventory slot icons, the crypt maze shuffle countdown and the level depth banner.
+//! inventory slot icons, the cadaver parts the cart's barrels still need (graveyard only), the crypt maze shuffle
+//! countdown and the level depth banner.
 class HudOverlaySystem : public BaseOverlaySystem
 {
 public:
@@ -64,8 +66,21 @@ private:
   //! @brief Render the HUD's outline rectangles (e.g. panel borders).
   void render_ui_outlines();
 
-  //! @brief Render the HUD's icons.
+  //! @brief Render the HUD's icons, except the cadaver part icons (see render_parts_still_needed_icons()).
   void render_ui_icons();
+
+  //! @brief How many cart barrels still need each cadaver part, in Cmp::Cart::Barrel slot order.
+  //! @return The counts, or std::nullopt outside the graveyard, where the cart's barrels are filled.
+  [[nodiscard]] std::optional<std::array<int, Cmp::Cart::Barrel::size()>> parts_still_needed();
+
+  //! @brief In the graveyard, draw the "cadaver" layer's part icons (each named by its part's sprite) as a miniature
+  //! body; a part no barrel still needs is dimmed. Its counts are drawn by render_parts_still_needed_counts().
+  void render_parts_still_needed_icons();
+
+  //! @brief In the graveyard, draw "xN" at the bottom-right of each "cadaver" layer part icon, N being the number of
+  //! barrels still needing that part; nothing once none do. The font size is half the icon's drawn height, so
+  //! the icon's sprite_scale sizes its count too. Must be called inside the "##hud_meters" window.
+  void render_parts_still_needed_counts();
 
   //! @brief Find the "inventory_items" ui_table in the HUD layout.
   //! @return The table, or nullptr if the layout has none.
