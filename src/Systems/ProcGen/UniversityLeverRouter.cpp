@@ -679,9 +679,7 @@ UniversityLeverRouter::Group UniversityLeverRouter::split( const std::vector<sf:
   }
 
   Group group;
-  // per lane: the index of the main path piece it was added to, or kNone
-  std::vector<int> piece_of( m_used.size(), kNone );
-  // per branch: the lane where it leaves the main path, or kNone
+  // per branch: the lane where it leaves the main path, or kNone if it runs all the way to the door
   std::vector<int> junctions;
   for ( std::size_t i = 0; i < ends.size(); ++i )
   {
@@ -694,18 +692,7 @@ UniversityLeverRouter::Group UniversityLeverRouter::split( const std::vector<sf:
       if ( leads_to.at( static_cast<std::size_t>( node ) ) > 1 ) break;
     }
     junctions.push_back( node );
-    // the rest of the way to the door, up to a piece already added
-    Line shared;
-    const auto piece = static_cast<int>( group.main_path.size() );
-    for ( ; node != kNone; node = prev_of( node ) )
-    {
-      shared.lanes.push_back( lane_at( node ) );
-      if ( piece_of.at( static_cast<std::size_t>( node ) ) != kNone ) break;
-      piece_of.at( static_cast<std::size_t>( node ) ) = piece;
-    }
     std::ranges::reverse( branch.lanes );
-    std::ranges::reverse( shared.lanes );
-    if ( shared.lanes.size() > 1 ) group.main_path.push_back( std::move( shared ) );
     group.branches.push_back( Branch{
         .target = targets.at( i ),
         .line = std::move( branch ),
@@ -713,15 +700,57 @@ UniversityLeverRouter::Group UniversityLeverRouter::split( const std::vector<sf:
     } );
   }
 
-  // the pieces each branch's way to the door runs along. A one lane piece is never added, so its index is skipped
+  // the main path: every lane from a junction to the door. Per lane, how many main path lanes lead on from it
+  std::vector<bool> on_main_path( m_used.size(), false );
+  std::vector<int> leads_on( m_used.size(), 0 );
+  for ( const int junction : junctions )
+  {
+    for ( int node = junction; node != kNone; node = prev_of( node ) )
+    {
+      const auto idx = static_cast<std::size_t>( node );
+      if ( on_main_path.at( idx ) ) break;
+      on_main_path.at( idx ) = true;
+      if ( const int prev = prev_of( node ); prev != kNone ) ++leads_on.at( static_cast<std::size_t>( prev ) );
+    }
+  }
+
+  // it is cut into pieces at every junction and fork, so a branch's way to the door takes in only the pieces on it
+  std::vector<bool> is_cut( m_used.size(), false );
+  for ( const int junction : junctions )
+  {
+    if ( junction != kNone ) is_cut.at( static_cast<std::size_t>( junction ) ) = true;
+  }
+  for ( std::size_t idx = 0; idx < leads_on.size(); ++idx )
+  {
+    if ( leads_on.at( idx ) > 1 ) is_cut.at( idx ) = true;
+  }
+
+  // per cut: the index of the piece from the cut before it (or the door) to it, or kNone if that is a single lane
+  std::vector<int> piece_ending_at( m_used.size(), kNone );
+  for ( std::size_t idx = 0; idx < is_cut.size(); ++idx )
+  {
+    if ( not is_cut.at( idx ) ) continue;
+    Line piece;
+    for ( int node = static_cast<int>( idx ); node != kNone; node = prev_of( node ) )
+    {
+      piece.lanes.push_back( lane_at( node ) );
+      // include the cut it starts at, so the pieces join up
+      if ( node != static_cast<int>( idx ) and is_cut.at( static_cast<std::size_t>( node ) ) ) break;
+    }
+    if ( piece.lanes.size() < 2 ) continue;
+    std::ranges::reverse( piece.lanes );
+    piece_ending_at.at( idx ) = static_cast<int>( group.main_path.size() );
+    group.main_path.push_back( std::move( piece ) );
+  }
+
+  // the pieces each branch's way to the door runs along
   for ( std::size_t i = 0; i < group.branches.size(); ++i )
   {
     auto &route = group.branches.at( i ).main_path;
     for ( int node = junctions.at( i ); node != kNone; node = prev_of( node ) )
     {
-      const int piece = piece_of.at( static_cast<std::size_t>( node ) );
-      if ( piece == kNone or static_cast<std::size_t>( piece ) >= group.main_path.size() ) continue;
-      if ( route.empty() or route.back() != static_cast<std::size_t>( piece ) ) route.push_back( static_cast<std::size_t>( piece ) );
+      const int piece = piece_ending_at.at( static_cast<std::size_t>( node ) );
+      if ( piece != kNone ) route.push_back( static_cast<std::size_t>( piece ) );
     }
     std::ranges::reverse( route );
   }

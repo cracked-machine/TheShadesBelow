@@ -83,8 +83,8 @@ public:
     //! @brief The group's index in the Candidates given to route().
     std::size_t index{ 0 };
     //! @brief The line that leads to more than one of the group's targets, starting at the door. Every branch starts on
-    //!        it, each at a different lane. In pieces, as it may fork: each starts at the door or on an earlier piece,
-    //!        see Branch::main_path. Empty if the group has one target.
+    //!        it, each at a different lane. In pieces, cut at every junction and fork: each starts at the door or
+    //!        where an earlier piece ends, see Branch::main_path. Empty if the group has one target.
     std::vector<Line> main_path;
     //! @brief One per target.
     std::vector<Branch> branches;
