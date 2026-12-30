@@ -42,6 +42,7 @@
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Threats/WormholeSystem.hpp>
+#include <Utils/Obstacle.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Npc.hpp>
@@ -339,7 +340,8 @@ float FlyingSystem::elevated_zorder( entt::registry &reg )
   for ( auto [entity, anim_cmp, pos_cmp, zorder_cmp] :
         reg.view<Cmp::AnimData, Cmp::Position, Cmp::ZOrderValue>( entt::exclude<Cmp::Player::Character> ).each() )
   {
-    if ( not drawn_bounds.findIntersection( pos_cmp ) ) continue;
+    // where the sprite is drawn, e.g. a cap a cell above its Position
+    if ( not drawn_bounds.findIntersection( Utils::get_drawn_bounds( reg, entity, pos_cmp ) ) ) continue;
     if ( not Sys::SpriteStore::instance().get( anim_cmp.m_sprite_type ).has_zorder() and not reg.all_of<Cmp::Wall>( entity ) ) continue;
     // honour the explicit zorder or wall: where the player's ground ordering puts them behind it, the flight boost doesn't
     // lift them in front of it
@@ -365,13 +367,13 @@ float FlyingSystem::shadow_zorder( entt::registry &reg )
   // just before the player, so it is drawn in front of the same obstacles the player is
   float zorder = Utils::Player::get_zorder( reg ).get() - 0.01f;
 
-  // the cap occupies the cell above its obstacle main. It only hides the shadow on open ground: where another
-  // obstacle main shares the cap's cell (e.g. stacked walls) the shadow is cast on top of that obstacle.
-  auto obstacle_main_under = [&reg]( const Cmp::Position &cap_pos )
+  // a cap is drawn over the cell above its obstacle main. It only hides the shadow on open ground: where another
+  // obstacle main is in that cell (e.g. stacked walls) the shadow is cast on top of that obstacle.
+  auto obstacle_main_under = [&reg]( const sf::FloatRect &cap_rect )
   {
     for ( auto [obstacle_entt, obstacle_cmp, obstacle_pos_cmp] : reg.view<Cmp::Obstacle, Cmp::Position>().each() )
     {
-      if ( obstacle_cmp.m_enabled and cap_pos.findIntersection( obstacle_pos_cmp ) ) return true;
+      if ( obstacle_cmp.m_enabled and cap_rect.findIntersection( obstacle_pos_cmp ) ) return true;
     }
     return false;
   };
@@ -380,8 +382,9 @@ float FlyingSystem::shadow_zorder( entt::registry &reg )
   for ( auto [entity, cap_cmp, pos_cmp, zorder_cmp] : reg.view<Cmp::ObstacleCap, Cmp::Position, Cmp::ZOrderValue>().each() )
   {
     if ( not cap_cmp.m_enabled ) continue;
-    if ( not bounds.findIntersection( pos_cmp ) ) continue;
-    if ( obstacle_main_under( pos_cmp ) ) continue;
+    const sf::FloatRect cap_rect = Utils::Obstacle::cap_drawn_rect( pos_cmp );
+    if ( not bounds.findIntersection( cap_rect ) ) continue;
+    if ( obstacle_main_under( cap_rect ) ) continue;
     zorder = std::min( zorder, zorder_cmp.get() - 0.01f );
   }
   return zorder;

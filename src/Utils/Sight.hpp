@@ -21,7 +21,8 @@ namespace Game::Utils::Sight
 //! (Cmp::University::WallCap). Caps don't block the
 //! beam, but it must not be drawn over them.
 //! @param reg The entt registry
-//! @return One rect per cap, each exactly one grid cell. Caps of destroyed walls are left out.
+//! @return One rect per cap, where it is drawn (the cell above its wall), each exactly one grid cell. Caps of destroyed
+//!         walls are left out.
 [[nodiscard]] std::vector<sf::FloatRect> collect_caps( entt::registry &reg );
 
 } // namespace Game::Utils::Sight

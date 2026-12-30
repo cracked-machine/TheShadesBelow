@@ -4,6 +4,7 @@
 #include <Components/University/Wall.hpp>
 #include <Components/Village/Building.hpp>
 #include <Components/Wall.hpp>
+#include <Utils/Obstacle.hpp>
 #include <Utils/Sight.hpp>
 
 #include <entt/entity/registry.hpp>
@@ -50,13 +51,13 @@ std::vector<sf::FloatRect> collect_caps( entt::registry &reg )
     {
       // as VisibilityMaskRenderSystem::set_cap_gaps(): only caps that are still drawn
       if ( not reg.valid( cap_entt ) or not reg.all_of<Cmp::Position, Cmp::AnimData>( cap_entt ) ) continue;
-      caps.push_back( reg.get<Cmp::Position>( cap_entt ) );
+      caps.push_back( Utils::Obstacle::cap_drawn_rect( reg.get<Cmp::Position>( cap_entt ) ) );
     }
   }
   // university wall caps, likewise only those still drawn
   for ( auto [cap_entt, cap_pos_cmp] : reg.view<Cmp::University::WallCap, Cmp::Position>().each() )
   {
-    if ( reg.all_of<Cmp::AnimData>( cap_entt ) ) caps.push_back( cap_pos_cmp );
+    if ( reg.all_of<Cmp::AnimData>( cap_entt ) ) caps.push_back( Utils::Obstacle::cap_drawn_rect( cap_pos_cmp ) );
   }
   return caps;
 }

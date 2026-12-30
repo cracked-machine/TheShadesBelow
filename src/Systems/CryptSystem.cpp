@@ -458,16 +458,11 @@ void CryptSystem::gen_crypt_initial_interior()
 {
   SPDLOG_DEBUG( "Generating crypt interior obstacles." );
 
-  // Snapshot the pre-existing reservations (walls/spawn/exit/markers from build_scene_from_data)
-  // rather than checking the live grid: decorate_interior_wall() below reserves a *different*
-  // position for each wall's cap sprite (one tile above the wall), and checking the live grid
-  // here would let one wall's cap phantom-reserve an unrelated, still-undecided tile - including
-  // genuinely open room floor - leaving it permanently marked reserved despite never being walled.
+  // The live grid only gains each new wall (and its cap) at the cell being decided, so it still shows just the
+  // pre-existing reservations (walls/spawn/exit/markers from build_scene_from_data) for every cell yet to come.
   // Wall sprites (Cmp::Wall) are deliberately ignored: they may be placed cosmetically over open levelgen cells,
   // so only the levelgen layer decides the exterior wall area (levelgen wall cells have no world position entity).
   auto reserved_sm = m_reserved_sm.lock();
-  PathFinding::SpatialHashGrid pre_existing_reserved;
-  if ( reserved_sm ) pre_existing_reserved = *reserved_sm;
   // world items (e.g. the crypt key) aren't structures, but must never be walled in
   auto item_sm = m_item_sm.lock();
 
@@ -476,7 +471,7 @@ void CryptSystem::gen_crypt_initial_interior()
   {
     // cosmetic wall sprites never become obstacles
     if ( reg().all_of<Cmp::Wall>( pos_entt ) ) continue;
-    const auto reserved = pre_existing_reserved.at( pos_cmp );
+    const auto reserved = reserved_sm ? reserved_sm->at( pos_cmp ) : std::vector<entt::entity>{};
     const bool reserved_by_non_wall = std::ranges::any_of( reserved, [&]( entt::entity e )
     { return not reg().valid( e ) or not reg().all_of<Cmp::Wall>( e ); } );
     if ( reserved_by_non_wall ) continue;
@@ -710,26 +705,18 @@ void CryptSystem::decorate_interior_wall( entt::entity main_entt, const Cmp::Pos
 {
   const Sprites::SpriteSheet &ss_main = Sys::SpriteStore::instance().get( "sprite.crypt.wall.int.main" );
   const Sprites::SpriteSheet &ss_cap = Sys::SpriteStore::instance().get( "sprite.crypt.wall.int.cap" );
-  auto uuid = Cmp::UUID::generate();
   auto reserved_sm = m_reserved_sm.lock();
 
   int tile_idx = static_cast<int>( room_wall_type );
   Factory::Obstacle::add_obstacle( reg(), main_entt );
   Factory::Obstacle::decorate_obstacle( reg(), main_entt, main_pos_cmp, ss_main, tile_idx, ss_main.zorder( tile_idx, main_pos_cmp.y() ) );
-  reg().emplace_or_replace<Cmp::UUID>( main_entt, uuid );
+  reg().emplace_or_replace<Cmp::UUID>( main_entt, Cmp::UUID::generate() );
 
   // We place the room borders on top of the regular interior wall block so to prevent z-fighting,
-  // we add the json zorder to the y-axis position as the total zorder
-  auto cap_entt = reg().create();
-  Cmp::Position cap_position( { main_pos_cmp.x(), main_pos_cmp.y() - main_pos_cmp.size.y }, main_pos_cmp.size );
-  reg().emplace_or_replace<Cmp::Position>( cap_entt, cap_position );
-  // keep the cap visible over an exterior wall sprite in the row above
-  const float cap_zorder = Factory::Obstacle::cap_zorder_over_walls( reg(), reserved_sm.get(), main_pos_cmp, cap_position,
-                                                                     ss_cap.zorder( tile_idx, main_pos_cmp.y() ) );
-  Factory::Obstacle::decorate_obstacle( reg(), cap_entt, cap_position, ss_cap, tile_idx, cap_zorder, false );
-  if ( reserved_sm ) reserved_sm->insert( cap_entt, cap_position );
-  reg().emplace_or_replace<Cmp::UUID>( cap_entt, uuid );
-  Factory::Obstacle::add_obstacle_cap( reg(), cap_entt );
+  // we add the json zorder to the y-axis position as the total zorder.
+  // Keep the cap visible over an exterior wall sprite in the row above.
+  const float cap_zorder = Factory::Obstacle::cap_zorder_over_walls( reg(), reserved_sm.get(), main_pos_cmp, ss_cap.zorder( tile_idx, main_pos_cmp.y() ) );
+  Factory::Obstacle::add_cap( reg(), main_entt, ss_cap, tile_idx, cap_zorder, reserved_sm.get() );
 }
 
 void CryptSystem::close_open_rooms( const Cmp::Position &player_pos_cmp )

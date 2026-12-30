@@ -476,12 +476,12 @@ void PlayerSystem::move_obstacle( const sf::FloatRect &target_position )
       }
       reg().remove<Cmp::SelectedPosition>( selected_entt );
 
-      // find the matching cap to this obstacle and move it too
+      // its cap shares its Position, so keep them together
       for ( auto [cap_search_entt, cap_search_cap_cmp, cap_search_uuid_cmp, cap_search_pos_cmp] :
             reg().view<Cmp::ObstacleCap, Cmp::UUID, Cmp::Position>().each() )
       {
         if ( cap_search_uuid_cmp != selected_uuid_cmp ) continue;
-        cap_search_pos_cmp.position += player_velocity.position();
+        cap_search_pos_cmp.position = selected_pos_cmp.position;
         if ( auto *zorder_cmp = reg().try_get<Cmp::ZOrderValue>( cap_search_entt ) )
         {
           zorder_cmp->set( zorder_cmp->get() + player_velocity.position().y );

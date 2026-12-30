@@ -11,6 +11,7 @@
 #include <Components/Hazard/CorruptionCell.hpp>
 #include <Components/Hazard/SinkholeCell.hpp>
 #include <Components/Obstacle.hpp>
+#include <Components/ObstacleCap.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
@@ -650,32 +651,22 @@ void PassageSystem::fill_all_passages()
   {
     if ( reg().any_of<Cmp::FootStepTimer, Cmp::FootStepAlpha, Cmp::Direction>( pos_entt ) ) continue;
     if ( reg().all_of<Cmp::Obstacle>( pos_entt ) ) continue;
-    if ( reg().all_of<Cmp::UUID>( pos_entt ) ) continue; // skip cap entities (no Obstacle but already decorated)
+    if ( reg().all_of<Cmp::ObstacleCap>( pos_entt ) ) continue; // a cap shares its wall's cell, but isn't the wall
     // spawn tiles are authored wider than Cmp::Crypt::RoomStart's bounds - never wall over them
     if ( reg().any_of<Cmp::SpawnArea>( pos_entt ) ) continue;
 
-    // m_passage_block_grid is the authoritative "this position must become a wall now" signal -
-    // don't also gate on the reserved-positions grid here: an unrelated wall's cap sprite (one
-    // tile above that wall) can land on this exact position and phantom-reserve it, and since
-    // this pass is the only place that ever fills a tracked passage position back in, skipping it
-    // would leave a walkable gap here permanently once m_passage_block_grid is cleared afterward.
+    // m_passage_block_grid is the authoritative "this position must become a wall now" signal: this pass is the only
+    // place that ever fills a tracked passage position back in, so a skipped one would stay a walkable gap for good.
     if ( m_passage_block_grid.at( pos_cmp ).empty() ) continue;
 
     Factory::Obstacle::add_obstacle( reg(), pos_entt );
     Factory::Obstacle::decorate_obstacle( reg(), pos_entt, pos_cmp, ss_main, 0, ss_main.zorder( 0, pos_cmp.y() ) );
 
-    auto uuid = Cmp::UUID::generate();
-    reg().emplace_or_replace<Cmp::UUID>( pos_entt, uuid );
+    reg().emplace_or_replace<Cmp::UUID>( pos_entt, Cmp::UUID::generate() );
 
-    auto cap_entt = reg().create();
-    Cmp::Position cap_position( { pos_cmp.x(), pos_cmp.y() - pos_cmp.size.y }, pos_cmp.size );
-    reg().emplace_or_replace<Cmp::Position>( cap_entt, cap_position );
     // keep the cap visible over an exterior wall sprite in the row above
-    const float cap_zorder = Factory::Obstacle::cap_zorder_over_walls( reg(), reserved_sm.get(), pos_cmp, cap_position, ss_cap.zorder( 0, pos_cmp.y() ) );
-    Factory::Obstacle::decorate_obstacle( reg(), cap_entt, cap_position, ss_cap, 0, cap_zorder, false );
-    if ( reserved_sm ) reserved_sm->insert( cap_entt, cap_position );
-    reg().emplace_or_replace<Cmp::UUID>( cap_entt, uuid );
-    Factory::Obstacle::add_obstacle_cap( reg(), cap_entt );
+    const float cap_zorder = Factory::Obstacle::cap_zorder_over_walls( reg(), reserved_sm.get(), pos_cmp, ss_cap.zorder( 0, pos_cmp.y() ) );
+    Factory::Obstacle::add_cap( reg(), pos_entt, ss_cap, 0, cap_zorder, reserved_sm.get() );
 
     if ( pathfinding_navmesh ) pathfinding_navmesh->remove( pos_entt, pos_cmp );
   }

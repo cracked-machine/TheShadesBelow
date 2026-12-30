@@ -101,8 +101,8 @@ std::vector<sf::Vector2f> HazardFieldSystem<HazardType>::update( sf::Time dt )
 template <ValidHazard HazardType>
 auto HazardFieldSystem<HazardType>::candidate_view()
 {
-  // every world tile (Cmp::WorldTile) is a candidate. Obstacle caps sit over a neighbouring world position and are
-  // removed implicitly along with their obstacle by Factory::Obstacle::remove_obstacle(); loot/NPC containers and walls
+  // every world tile (Cmp::WorldTile) is a candidate. Obstacle caps share their obstacle's position and are
+  // removed implicitly along with it by Factory::Obstacle::remove_obstacle(); loot/NPC containers and walls
   // are never swallowed. Multiblocks, the exit, the spawn area and world items are excluded via reserved_sm by the callers,
   // and crypt chests via holds_chest().
   return reg().template view<Cmp::WorldTile, Cmp::Position>( Detail::CandidateExclude<HazardType, typename Traits::ExcludeHazard>{} );

@@ -358,7 +358,7 @@ void BombSystem::place_concentric_bomb_pattern( const entt::entity &epicenter_en
   // Obstacle caps are excluded too: a cap is only ever removed with its obstacle main (see
   // Factory::Obstacle::remove_obstacle()), so an obstacle is hit only when its main's cell is in the blast. Arming a cap
   // on its own would strip its sprite and leave the main standing, with the scorched cap still selecting it for digging.
-  // The cap's cell is still armed and scorched through its own floor entity.
+  // The cell the cap is drawn over is still armed and scorched through its own floor entity.
   auto all_obstacle_view = reg().view<Cmp::Armable, Cmp::Position>( exclude<Cmp::Npc::NPC, Cmp::ObstacleCap> );
   auto reserved_sm = m_reserved_sm.lock();
   auto hazard_sm = m_hazard_sm.lock();
@@ -506,7 +506,7 @@ void BombSystem::arm_player_bomb()
   auto [_, inventory_type, _] = Utils::Player::get_inventory( reg() );
   if ( inventory_type != "item.bomb" ) return;
 
-  // caps share a cell with the floor entity beneath them, so skip them or one bomb would plant two epicentres
+  // caps share a cell with their obstacle main, so skip them or one bomb would plant two epicentres
   auto destructable_view = reg().view<Cmp::Armable, Cmp::Position>( exclude<Cmp::ObstacleCap> );
   // with the world-tile grid, only the cells around the player; otherwise every Armable entity
   std::vector<entt::entity> nearby_entts;

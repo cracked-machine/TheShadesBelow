@@ -84,6 +84,7 @@
 #include <Systems/Stores/ItemStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Stores/StoreKey.hpp>
+#include <Utils/Obstacle.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
@@ -138,6 +139,8 @@ PathFinding::SpatialHashGrid &LevelGenerator::get_claims_sm() { return m_claims_
 bool LevelGenerator::is_cell_taken( const Cmp::Position &pos ) const
 {
   if ( not m_reserved_sm->at( pos ).empty() or not m_claims_sm.at( pos ).empty() ) return true;
+  // an obstacle's cap is drawn over this cell, so anything placed here would be hidden behind it
+  if ( Utils::Obstacle::is_under_cap( reg(), *m_reserved_sm, pos ) or Utils::Obstacle::is_under_cap( reg(), m_claims_sm, pos ) ) return true;
   const auto item_sm = m_item_sm.lock();
   return item_sm and not item_sm->at( pos ).empty();
 }
@@ -145,6 +148,7 @@ bool LevelGenerator::is_cell_taken( const Cmp::Position &pos ) const
 bool LevelGenerator::is_area_taken( const sf::FloatRect &bounds ) const
 {
   if ( not m_reserved_sm->query_rect( bounds ).empty() or not m_claims_sm.query_rect( bounds ).empty() ) return true;
+  if ( Utils::Obstacle::is_under_cap( reg(), *m_reserved_sm, bounds ) or Utils::Obstacle::is_under_cap( reg(), m_claims_sm, bounds ) ) return true;
   const auto item_sm = m_item_sm.lock();
   return item_sm and not item_sm->query_rect( bounds ).empty();
 }
@@ -444,20 +448,14 @@ void LevelGenerator::decorate_obstacles( const Sprites::SpriteSheet &ss_main, co
   auto obstacle_view = reg().view<Cmp::Obstacle, Cmp::Position>( entt::exclude<Cmp::Player::Character> );
   for ( auto [obstacle_entt, obstacle_cmp, obstacle_pos_cmp] : obstacle_view.each() )
   {
-    auto uuid = Cmp::UUID::generate();
     auto idx = pick_index();
 
     Factory::Obstacle::decorate_obstacle( reg(), obstacle_entt, obstacle_pos_cmp, ss_main, idx );
-    reg().emplace_or_replace<Cmp::UUID>( obstacle_entt, uuid );
+    reg().emplace_or_replace<Cmp::UUID>( obstacle_entt, Cmp::UUID::generate() );
     if ( moveable ) reg().emplace_or_replace<Cmp::Moveable>( obstacle_entt );
 
-    auto cap_entt = reg().create();
-    Cmp::Position cap_position( { obstacle_pos_cmp.x(), obstacle_pos_cmp.y() - obstacle_pos_cmp.size.y }, obstacle_pos_cmp.size );
-    reg().emplace_or_replace<Cmp::Position>( cap_entt, cap_position );
-    Factory::Obstacle::decorate_obstacle( reg(), cap_entt, cap_position, ss_cap, idx, obstacle_pos_cmp.y() + cap_y_offset, false );
-    m_claims_sm.insert( cap_entt, cap_position );
-    reg().emplace_or_replace<Cmp::UUID>( cap_entt, uuid );
-    Factory::Obstacle::add_obstacle_cap( reg(), cap_entt );
+    // claimed alongside the obstacle, so is_cell_taken() can keep later placements out from behind it
+    Factory::Obstacle::add_cap( reg(), obstacle_entt, ss_cap, idx, obstacle_pos_cmp.y() + cap_y_offset, &m_claims_sm );
   }
 }
 

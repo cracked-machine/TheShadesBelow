@@ -197,6 +197,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Utils/Npc.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/Collision.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/Sight.cpp
+    ${CMAKE_SOURCE_DIR}/src/Utils/Obstacle.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/Crypt.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/University.cpp
     ${CMAKE_SOURCE_DIR}/src/Utils/JsonDeserializer.cpp

@@ -1,3 +1,4 @@
+#include <Components/AbsoluteRenderOffset.hpp>
 #include <Components/BurrCount.hpp>
 #include <Components/Crypt/FloodMap.hpp>
 #include <Components/Health.hpp>
@@ -159,6 +160,13 @@ std::optional<sf::Vector2f> get_pixel_position( entt::registry &registry, entt::
   auto *pos = registry.try_get<Cmp::Position>( entity );
   if ( pos ) { return ( *pos ).position; }
   return std::nullopt;
+}
+
+sf::FloatRect get_drawn_bounds( const entt::registry &registry, entt::entity entity, const sf::FloatRect &pos )
+{
+  sf::FloatRect bounds = pos;
+  if ( const auto *render_offset_cmp = registry.try_get<Cmp::AbsoluteRenderOffset>( entity ) ) bounds.position += render_offset_cmp->getOffset();
+  return bounds;
 }
 
 sf::FloatRect get_mouse_bounds_in_gameview( const sf::RenderWindow &window, const sf::View &gameview )

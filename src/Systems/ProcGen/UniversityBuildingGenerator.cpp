@@ -49,6 +49,7 @@
 #include <Systems/ProcGen/UniversityLeverRouter.hpp>
 #include <Systems/Stores/ApparatusStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
+#include <Utils/Obstacle.hpp>
 #include <Utils/Cardinal.hpp>
 #include <Utils/Compass.hpp>
 #include <Utils/Constants.hpp>
@@ -1351,7 +1352,6 @@ void UniversityBuildingGenerator::build_wall_entities()
   for ( const sf::Vector2i cell : Utils::Grid::cells( m_map_size ) )
   {
     if ( not is_wall( get_cell( cell ) ) ) continue;
-    const sf::Vector2i above = cell + sf::Vector2i{ 0, -1 };
     if ( is_hidden_fill( cell ) )
     {
       // still blocking, but with no sprite of its own
@@ -1380,8 +1380,8 @@ void UniversityBuildingGenerator::build_wall_entities()
     reg().emplace_or_replace<Cmp::University::Wall>( wall_entt );
     reg().emplace_or_replace<Cmp::University::WallCap>( cap_entt );
     add_to_building_grid( wall_entt, cell );
-
-    if ( in_bounds( above ) ) { add_to_building_grid( cap_entt, above ); }
+    // at its Position, its wall's cell: Utils::University::has_cap_at() looks for it a cell below where it is drawn
+    add_to_building_grid( cap_entt, cell );
     if ( secret )
     {
       const auto [passage, end] = door_of.at( cell_index( cell ) );
@@ -1471,7 +1471,7 @@ UniversityLeverRouter::Candidates UniversityBuildingGenerator::lever_candidates(
     std::vector<sf::Vector2i> edge_cells;
     for ( const sf::Vector2i cell : Utils::Grid::cells( interior ) )
     {
-      // the reserved grid holds the wall caps (and the apparatus) by now
+      // the wall caps (and the apparatus) are placed by now
       if ( not reached.at( cell_index( cell ) ) or is_area_blocked( sf::IntRect{ cell, { 1, 1 } } ) ) continue;
       const bool clear = std::ranges::all_of( Utils::Compass::all(), [&]( Utils::Compass d ) { return interior.contains( cell + d.step() ); } );
       if ( clear ) { clear_cells.push_back( cell ); }
@@ -2080,7 +2080,9 @@ bool UniversityBuildingGenerator::is_area_blocked( const sf::IntRect &cells ) co
       [&]( sf::Vector2i cell )
   {
     const Cmp::Position pos( Utils::Grid::cell_to_px( cell ), Constants::kGridSizePxF );
-    return ( reserved_sm and not reserved_sm->at( pos ).empty() ) or ( item_sm and not item_sm->at( pos ).empty() );
+    // a wall cap drawn over the cell counts too: it would hide anything placed there
+    return ( reserved_sm and ( not reserved_sm->at( pos ).empty() or Utils::Obstacle::is_under_cap( reg(), *reserved_sm, pos ) ) ) or
+           ( item_sm and not item_sm->at( pos ).empty() );
   }
   );
 }

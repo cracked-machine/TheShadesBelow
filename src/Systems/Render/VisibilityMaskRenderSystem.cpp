@@ -16,6 +16,7 @@
 #include <Systems/Render/VisibilityMaskRenderSystem.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Stores/SystemStore.hpp>
+#include <Utils/Obstacle.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
 #include <Utils/Optimizations.hpp>
@@ -289,7 +290,8 @@ void VisibilityMaskRenderSystem::set_cap_gaps(
   for ( auto cap_entt : building_cmp.m_cap_entities )
   {
     if ( not reg().valid( cap_entt ) or not reg().all_of<Cmp::Position, Cmp::AnimData>( cap_entt ) ) continue;
-    const sf::Vector2i cap_cell = Utils::Grid::px_to_cell( reg().get<Cmp::Position>( cap_entt ).position );
+    // the cell the cap is drawn in, above its wall
+    const sf::Vector2i cap_cell = Utils::Grid::px_to_cell( Utils::Obstacle::cap_drawn_rect( reg().get<Cmp::Position>( cap_entt ) ).position );
     if ( cells.contains( cap_cell ) and m_view_cells.contains( cap_cell ) ) spans[cell_index( cap_cell )] = span;
   }
 }

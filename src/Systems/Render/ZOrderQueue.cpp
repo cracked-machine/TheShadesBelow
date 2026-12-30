@@ -18,6 +18,7 @@
 #include <Systems/Render/ZOrderQueue.hpp>
 #include <Utils/Optimizations.hpp>
 #include <Utils/Profiling.hpp>
+#include <Utils/Utils.hpp>
 
 #include <algorithm>
 #include <entt/entity/registry.hpp>
@@ -113,7 +114,7 @@ void ZOrderQueue::queue_positioned( entt::registry &reg, sf::FloatRect view_boun
     auto *z_order_cmp = reg.try_get<Cmp::ZOrderValue>( entity );
     // e.g. an obstacle removed since the last rebuild; an armed one is queued by queue_unsprited_armed() instead
     if ( not pos_cmp or not z_order_cmp or not reg.all_of<Cmp::AnimData>( entity ) ) continue;
-    if ( Utils::is_visible_in_view( view_bounds, *pos_cmp ) ) push( entity, *z_order_cmp );
+    if ( Utils::is_visible_in_view( view_bounds, Utils::get_drawn_bounds( reg, entity, *pos_cmp ) ) ) push( entity, *z_order_cmp );
   }
 
   [&]<typename... Mover>( entt::type_list<Mover...> ) { ( queue_positioned_view<Mover>( reg, view_bounds ), ... ); }( RenderPass::Movers{} );
@@ -126,7 +127,7 @@ void ZOrderQueue::queue_positioned_view( entt::registry &reg, sf::FloatRect view
   for ( auto entity : view )
   {
     auto [pos_cmp, z_order_cmp] = view.template get<Cmp::Position, Cmp::ZOrderValue>( entity );
-    if ( Utils::is_visible_in_view( view_bounds, pos_cmp ) ) push( entity, z_order_cmp );
+    if ( Utils::is_visible_in_view( view_bounds, Utils::get_drawn_bounds( reg, entity, pos_cmp ) ) ) push( entity, z_order_cmp );
   }
 }
 

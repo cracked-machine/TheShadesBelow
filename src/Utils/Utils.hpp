@@ -170,6 +170,14 @@ std::string wrap_text_to_width( const std::string &text, std::size_t max_chars_p
 //! @return std::optional<sf::Vector2f> The entity's position, or std::nullopt if it has no Cmp::Position.
 std::optional<sf::Vector2f> get_pixel_position( entt::registry &registry, entt::entity entity );
 
+//! @brief Where an entity's sprite is drawn: `pos` moved by the entity's Cmp::AbsoluteRenderOffset, if it has one (e.g.
+//!        an obstacle cap, drawn a cell above its Position, or the flying player).
+//! @param registry reference to the entt registry
+//! @param entity The entity.
+//! @param pos The entity's Cmp::Position.
+//! @return sf::FloatRect The drawn bounds.
+[[nodiscard]] sf::FloatRect get_drawn_bounds( const entt::registry &registry, entt::entity entity, const sf::FloatRect &pos );
+
 //! @brief Get the scene setting cmp object
 //! @tparam SCENESETTING The scene setting component type to retrieve.
 //! @param reg reference to the entt registry

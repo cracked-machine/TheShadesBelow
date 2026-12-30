@@ -70,7 +70,9 @@ bool fades_together( const entt::registry &reg, entt::entity structure )
 
 bool has_cap_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )
 {
-  return any_at( building_sm, cell, [&]( entt::entity e ) { return reg.valid( e ) and reg.all_of<Cmp::University::WallCap>( e ); } );
+  // a cap shares its wall's Position and is drawn one cell higher, so a cap drawn over `cell` is held at the cell below
+  const sf::Vector2i cap_cell = cell + sf::Vector2i{ 0, 1 };
+  return any_at( building_sm, cap_cell, [&]( entt::entity e ) { return reg.valid( e ) and reg.all_of<Cmp::University::WallCap>( e ); } );
 }
 
 bool is_scene_wall_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell )

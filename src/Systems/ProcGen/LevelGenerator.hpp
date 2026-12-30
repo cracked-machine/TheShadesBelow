@@ -150,8 +150,8 @@ public:
   //! @return PathFinding::SpatialHashGrid&
   PathFinding::SpatialHashGrid &get_claims_sm();
 
-  //! @brief Whether a generation pass must skip this cell: a structure (reserved), a world item, or a placement claimed
-  //!        earlier in this pass.
+  //! @brief Whether a generation pass must skip this cell: a structure (reserved), a world item, a placement claimed
+  //!        earlier in this pass, or a cell an obstacle's cap is drawn over.
   //! @param pos The cell to test.
   //! @return bool true if the cell is taken.
   bool is_cell_taken( const Cmp::Position &pos ) const;

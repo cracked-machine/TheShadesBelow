@@ -262,7 +262,8 @@ void GraveyardScene::on_init()
   level_gen.decorate_graveyard_exterior_obstacles();
   // grass fills whatever ground is still free, so it goes last - before the claims protecting containers and obstacles are dropped
   level_gen.gen_grass( *m_scene_data );
-  // obstacles, caps, loot containers and NPC spawn cells only needed protecting while the level was generated
+  // obstacles (and the cells their caps are drawn over), loot containers and NPC spawn cells only needed protecting while
+  // the level was generated
   level_gen.discard_claims();
 
   // create navmeshes for pathfinding

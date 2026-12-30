@@ -13,7 +13,7 @@ namespace Game::Cmp::University { struct Apparatus; }
 //! @brief Queries of the university building, through the scene's building grid: a Sys::ProcGen::UniversityBuildingGenerator
 //!        grid holding every structure (Cmp::University::CorridorBlock, Cmp::University::Room,
 //!        Cmp::University::ObjectiveRoom, Cmp::University::SecretPassage) and wall (Cmp::University::Wall, Cmp::University::WallCap, Cmp::Wall) entity at its
-//!        cells.
+//!        cells. A cap is held at its Position, its wall's cell, not the cell it is drawn over.
 namespace Game::Utils::University
 {
 
@@ -34,7 +34,8 @@ namespace Game::Utils::University
 //! @param structure A structure entity, see structure_at().
 [[nodiscard]] bool fades_together( const entt::registry &reg, entt::entity structure );
 
-//! @brief Whether a wall cap (Cmp::University::WallCap) is drawn over a cell.
+//! @brief Whether a wall cap (Cmp::University::WallCap) is drawn over a cell: one held in the building grid at the cell
+//!        below, its wall's cell.
 [[nodiscard]] bool has_cap_at( const entt::registry &reg, const PathFinding::SpatialHashGrid &building_sm, sf::Vector2i cell );
 
 //! @brief Whether a cell holds a wall from the scene data (Cmp::Wall), e.g. the map boundary.

@@ -356,7 +356,7 @@ private:
   //! @brief Whether an interior size keeps the minimum side, the minimum area and the aspect ratio limit.
   static bool is_allowed_interior( sf::Vector2i interior, int min_area );
 
-  //! @brief Whether any cell of `cells` (grid space) is taken by a structure or a world item.
+  //! @brief Whether any cell of `cells` (grid space) is taken by a structure or a world item, or has a wall cap drawn over it.
   [[nodiscard]] bool is_area_blocked( const sf::IntRect &cells ) const;
 
   //! @brief Whether any cell of `cells` (grid space) holds a scene wall (Cmp::Wall), e.g. the boundary wall.

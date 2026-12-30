@@ -14,7 +14,6 @@
 #include <Components/Npc/Skeleton.hpp>
 #include <Components/Npc/SpawnMeleeGrace.hpp>
 #include <Components/Obstacle.hpp>
-#include <Components/ObstacleCap.hpp>
 #include <Components/Persistent/DiggingDamagePerHit.hpp>
 #include <Components/Persistent/MeleeHitCooldown.hpp>
 #include <Components/Persistent/ShovelObstacleDigWear.hpp>
@@ -42,6 +41,7 @@
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Stores/StoreKey.hpp>
+#include <Utils/Obstacle.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Fractal.hpp>
@@ -58,7 +58,6 @@
 #include <entt/entity/fwd.hpp>
 #include <numbers>
 #include <spdlog/spdlog.h>
-#include <unordered_map>
 
 namespace Game::Sys
 {
@@ -127,14 +126,6 @@ void ActionSystem::check_player_dig_obstacle_collision()
   // Cooldown has expired: Remove any existing SelectedPosition components from the registry
   Utils::reset_all_selected_positions( reg() );
 
-  // Cap position lookup by UUID, built once so each obstacle below can find its paired cap in O(1)
-  // rather than rescanning every cap entity in the level.
-  std::unordered_map<Cmp::UUID, Cmp::Position> cap_position_by_uuid;
-  for ( auto [cap_entt, cap_cmp, cap_pos_cmp, cap_uuid_cmp] : reg().view<Cmp::ObstacleCap, Cmp::Position, Cmp::UUID>().each() )
-  {
-    cap_position_by_uuid.emplace( cap_uuid_cmp, cap_pos_cmp );
-  }
-
   auto mouse_position_bounds = Utils::get_mouse_bounds_in_gameview( m_window, RenderSystem::get_world_view() );
 
   // Iterate through all entities with Position and Obstacle components
@@ -143,20 +134,11 @@ void ActionSystem::check_player_dig_obstacle_collision()
   {
     if ( not obstacle_anim_cmp.m_sprite_type.contains( ".main" ) ) continue;
 
-    // The obstacle's cap is rendered as a separate entity directly above it, and from the
-    // front-facing view the player sees obstacle and cap as one continuous shape - so a click on
-    // either must select the same obstacle. The cap is matched strictly by its paired UUID (never
-    // by position), so a different obstacle stacked above - whose own cap may visually overlap this
-    // one - can never be picked up here.
-    bool mouse_over_obstacle_or_cap = static_cast<bool>( mouse_position_bounds.findIntersection( obstacle_pos_cmp ) );
-    if ( not mouse_over_obstacle_or_cap )
-    {
-      auto cap_it = cap_position_by_uuid.find( obstacle_uuid_cmp );
-      if ( cap_it != cap_position_by_uuid.end() )
-      {
-        mouse_over_obstacle_or_cap = static_cast<bool>( mouse_position_bounds.findIntersection( cap_it->second ) );
-      }
-    }
+    // Every ".main" obstacle has a cap, drawn in the cell above it, and from the front-facing view the player sees
+    // obstacle and cap as one continuous shape - so a click on either must select this obstacle. The cap's drawn rect
+    // comes from this obstacle's own Position, so the cap of a different obstacle stacked above can never pick it.
+    const bool mouse_over_obstacle_or_cap = mouse_position_bounds.findIntersection( obstacle_pos_cmp ) or
+                                            mouse_position_bounds.findIntersection( Utils::Obstacle::cap_drawn_rect( obstacle_pos_cmp ) );
 
     if ( mouse_over_obstacle_or_cap )
     {

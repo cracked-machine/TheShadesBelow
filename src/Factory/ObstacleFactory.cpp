@@ -1,4 +1,5 @@
 #include <Components/AbsoluteAlpha.hpp>
+#include <Components/AbsoluteRenderOffset.hpp>
 #include <Components/AnimData.hpp>
 #include <Components/Armable.hpp>
 #include <Components/WorldTile.hpp>
@@ -61,10 +62,22 @@ bool add_obstacle( entt::registry &reg, entt::entity entity, const PathFinding::
   return true;
 }
 
-void add_obstacle_cap( entt::registry &reg, entt::entity entity ) { reg.emplace_or_replace<Cmp::ObstacleCap>( entity ); }
+entt::entity add_cap( entt::registry &reg, entt::entity main_entt, const Sprites::SpriteSheet &ss_cap, std::size_t sprite_tile_idx, float zorder,
+                      PathFinding::SpatialHashGrid *grid )
+{
+  const Cmp::Position main_pos_cmp = reg.get<Cmp::Position>( main_entt );
+  const auto cap_entt = reg.create();
+  reg.emplace_or_replace<Cmp::Position>( cap_entt, main_pos_cmp );
+  decorate_obstacle( reg, cap_entt, main_pos_cmp, ss_cap, sprite_tile_idx, zorder, false );
+  reg.emplace_or_replace<Cmp::AbsoluteRenderOffset>( cap_entt, Cmp::ObstacleCap::kRenderOffset );
+  reg.emplace_or_replace<Cmp::UUID>( cap_entt, reg.get<Cmp::UUID>( main_entt ) );
+  reg.emplace_or_replace<Cmp::ObstacleCap>( cap_entt );
+  if ( grid ) grid->insert( cap_entt, main_pos_cmp );
+  return cap_entt;
+}
 
 float cap_zorder_over_walls( const entt::registry &reg, const PathFinding::SpatialHashGrid *reserved_sm, const Cmp::Position &main_pos,
-                             const Cmp::Position &cap_pos, float default_zorder )
+                             float default_zorder )
 {
   // Wall sprites sort from just above their bottom edge (main_pos.y - 0.01 here), so stay below anything sorting at main_pos.y
   constexpr float kCapOverWallEpsilon = 0.005f;
@@ -76,7 +89,8 @@ float cap_zorder_over_walls( const entt::registry &reg, const PathFinding::Spati
   if ( std::ranges::any_of( reserved_sm->at( main_pos ), is_wall ) ) return default_zorder;
 
   float zorder = default_zorder;
-  for ( auto e : reserved_sm->at( cap_pos ) )
+  const Cmp::Position drawn_pos( main_pos.position + Cmp::ObstacleCap::kRenderOffset, main_pos.size );
+  for ( auto e : reserved_sm->at( drawn_pos ) )
   {
     if ( not is_wall( e ) ) continue;
     zorder = std::max( zorder, reg.get<Cmp::ZOrderValue>( e ).get() + kCapOverWallEpsilon );
@@ -89,21 +103,14 @@ std::pair<entt::entity, entt::entity> add_building_wall( entt::registry &reg, Pa
 {
   // blocking wall, same scheme as CryptSystem::decorate_interior_wall()
   const Cmp::Position main_pos_cmp = reg.get<Cmp::Position>( main_entt );
-  const auto uuid = Cmp::UUID::generate();
   add_obstacle( reg, main_entt );
   decorate_obstacle( reg, main_entt, main_pos_cmp, ss_main, 0, ss_main.zorder( 0, main_pos_cmp.y() ) );
-  reg.emplace_or_replace<Cmp::UUID>( main_entt, uuid );
+  reg.emplace_or_replace<Cmp::UUID>( main_entt, Cmp::UUID::generate() );
   if ( reserved_sm ) reserved_sm->insert( main_entt, main_pos_cmp );
 
-  // every wall cell gets a cap in the cell above, drawn over any wall there
-  const auto cap_entt = reg.create();
-  const Cmp::Position cap_pos_cmp( { main_pos_cmp.x(), main_pos_cmp.y() - main_pos_cmp.size.y }, main_pos_cmp.size );
-  reg.emplace_or_replace<Cmp::Position>( cap_entt, cap_pos_cmp );
-  const float cap_zorder = cap_zorder_over_walls( reg, reserved_sm, main_pos_cmp, cap_pos_cmp, ss_cap.zorder( 0, main_pos_cmp.y() ) );
-  decorate_obstacle( reg, cap_entt, cap_pos_cmp, ss_cap, 0, cap_zorder, false );
-  reg.emplace_or_replace<Cmp::UUID>( cap_entt, uuid );
-  add_obstacle_cap( reg, cap_entt );
-  if ( reserved_sm ) reserved_sm->insert( cap_entt, cap_pos_cmp );
+  // every wall gets a cap, drawn over any wall in the cell above
+  const float cap_zorder = cap_zorder_over_walls( reg, reserved_sm, main_pos_cmp, ss_cap.zorder( 0, main_pos_cmp.y() ) );
+  const auto cap_entt = add_cap( reg, main_entt, ss_cap, 0, cap_zorder, reserved_sm );
   return { main_entt, cap_entt };
 }
 
