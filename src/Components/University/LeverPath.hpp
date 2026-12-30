@@ -72,8 +72,9 @@ struct LeverPath
     //! @brief The player has tried the door, and this leads to the lever or chest that opens it. Every line off its
     //!        route is hidden.
     SELECTED,
-    //! @brief The lever has been pulled, or the chest has been opened: sparks rise off the route (see Cmp::University::LeverPathSparks). A pulled lever's
-    //!        doors only open once its unlock delay is up (see unlock_in).
+    //! @brief The lever's apparatus has warmed up (see awaiting_warmup), or the chest has been opened: sparks rise off
+    //!        the route (see Cmp::University::LeverPathSparks). A pulled lever's doors only open once its unlock delay is
+    //!        up (see unlock_in).
     OPEN
   };
 
@@ -89,6 +90,9 @@ struct LeverPath
   //! @brief Time left until the doors open, once the selected lever at the end of this branch is pulled (its
   //!        apparatus's unlock delay), else std::nullopt. Counted down by Sys::UniversityLeverSystem::update().
   std::optional<sf::Time> unlock_in;
+  //! @brief On a branch: its selected lever is pulled, and the route opens (State::OPEN) once the lever's apparatus has
+  //!        warmed up. Set by Sys::UniversityLeverSystem.
+  bool awaiting_warmup{ false };
   //! @brief The walkable route, from the door's end: its ends and corners, in world pixels.
   Cmp::Player::Doglegs::Dogleg dogleg;
   //! @brief Triangle list of the line, in world pixels.

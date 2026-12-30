@@ -74,7 +74,8 @@ namespace Game::Sys::ProcGen
 //!             electrical labs, the pipes group to the mechanical labs and the admin group to the admin offices. The
 //!             lines keep to the main corridors, entering only the room they lead to; a room without a door onto them is
 //!             reached through room links and utility rooms, never another main room. Lines of one group form a tree and never
-//!             cross; a line may cross another group's straight across. A lever is kept a free cell away from its
+//!             cross; a line may cross another group's straight across. A chest stands on its office's north, east or
+//!             west edge, like the passage key chests (see step 7). A lever is kept a free cell away from its
 //!             apparatus, and its line clear of it. An apparatus whose room gets no lever is removed again. The lines
 //!             placed per group are logged against Cmp::Persist::UniversityMainRoomMaxCount.
 //!          7. Storage, then decorations, along the north, east and west edges of the main rooms. Storage first: up to
@@ -298,9 +299,10 @@ private:
   std::size_t remove_unlevered_apparatus();
 
   //! @brief Per lever path group: one random cell per main room of that type that a lever or chest could go in, in random
-  //!        order. Each is reachable from the spawn area and not under a wall cap. Best is a cell with only its own room's
-  //!        floor around it, so it never blocks a doorway or splits the room; else one against a wall, but not just inside
-  //!        a doorway. In a room with an apparatus it is a free cell away from it (else just clear of it), and its spur
+  //!        order. Each is reachable from the spawn area and not under a wall cap. A lever's best is a cell with only its own
+  //!        room's floor around it, so it never blocks a doorway or splits the room; else one against a wall, but not just
+  //!        inside a doorway. An admin office's chest is on an edge cell (edge_cells()) a storage tile could stand on
+  //!        (can_place_storage()). In a room with an apparatus it is a free cell away from it (else just clear of it), and its spur
   //!        doesn't cross it. Marks a spur to each in `floor`: from the room's door onto the main corridors (those reached
   //!        from the central door) nearest it, straight in, then across; for a room with no such door, the shortest way
   //!        out to them through room links, doors and utility rooms, never another main room. Drops those the lines can't

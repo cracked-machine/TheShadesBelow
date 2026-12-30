@@ -157,6 +157,23 @@ void UniversityLeverSystem::select_path()
 
 void UniversityLeverSystem::update( sf::Time dt )
 {
+  // the pulled selected lever's route opens once its apparatus has warmed up
+  std::vector<entt::entity> warmed_up;
+  for ( auto [path_entt, path_cmp] : reg().view<Cmp::University::LeverPath>().each() )
+  {
+    if ( not path_cmp.awaiting_warmup ) continue;
+    const auto *lever_cmp = reg().try_get<Cmp::University::Lever>( path_cmp.target );
+    const auto *apparatus_cmp = lever_cmp ? reg().try_get<Cmp::University::Apparatus>( lever_cmp->apparatus ) : nullptr;
+    if ( apparatus_cmp and apparatus_cmp->state == Cmp::University::Apparatus::State::WARMUP ) continue;
+    path_cmp.awaiting_warmup = false;
+    warmed_up.push_back( path_entt );
+  }
+  // after the view: setting the state rebuilds every line
+  for ( const entt::entity path_entt : warmed_up )
+  {
+    set_route_state( path_entt, Cmp::University::LeverPath::State::OPEN );
+  }
+
   update_sparks( dt );
   for ( auto [path_entt, path_cmp] : reg().view<Cmp::University::LeverPath>().each() )
   {
@@ -241,21 +258,24 @@ void UniversityLeverSystem::try_lever()
   m_sound_bank.get_effect( "crypt_lever_open" ).play();
 
   sf::Time unlock_delay = sf::Time::Zero;
+  bool warming_up = false;
   if ( auto *apparatus_cmp = reg().try_get<Cmp::University::Apparatus>( lever_cmp.apparatus ) )
   {
     apparatus_cmp->state = Cmp::University::Apparatus::State::WARMUP;
     apparatus_cmp->elapsed = sf::Time::Zero;
     apparatus_cmp->since_damage = sf::Time::Zero;
     unlock_delay = Sys::ApparatusStore::instance().get( apparatus_cmp->type ).unlock_delay;
+    warming_up = true;
   }
 
-  // the selected lever also opens the doors, once the delay is up. Its route sparks from now on
+  // the selected lever also opens the doors, once the delay is up. Its route sparks once the apparatus has warmed up
   entt::entity opened_entt = entt::null;
   for ( auto [path_entt, path_cmp] : reg().view<Cmp::University::LeverPath>().each() )
   {
     if ( path_cmp.target != lever_entt or path_cmp.state != Cmp::University::LeverPath::State::SELECTED or path_cmp.unlock_in ) continue;
     path_cmp.unlock_in = unlock_delay;
-    opened_entt = path_entt;
+    path_cmp.awaiting_warmup = warming_up;
+    if ( not warming_up ) opened_entt = path_entt;
     SPDLOG_INFO( "University doors open in {}s", unlock_delay.asSeconds() );
   }
   // after the view: setting the state rebuilds every line

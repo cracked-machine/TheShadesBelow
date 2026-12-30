@@ -25,7 +25,7 @@ namespace Game::Sys
 //!          room. When the player tries that door (Events::UniversityDoorLockedEvent), a random branch is selected.
 //!          Every lever can be pulled at any time, starting its room's apparatus (Cmp::University::Apparatus, run by
 //!          Sys::UniversityApparatusSystem, which also resets the lever). Once a branch is selected every line off its
-//!          route is hidden. Pulling the selected branch's lever makes its route spark, and removes every
+//!          route is hidden. Pulling the selected branch's lever makes its route spark once its apparatus has warmed up, and removes every
 //!          Cmp::University::ObjectiveDoor once its apparatus's unlock delay is up. Its chest instead gives the player an
 //!          "item.theatrekey", which opens the doors when held at the central door, and makes its route spark. The other
 //!          chests do nothing. Placed by ProcGen::UniversityBuildingGenerator.
@@ -40,8 +40,8 @@ public:
   //! @param reserved_sm Scene structures: opened doors and the opened chest are removed from it.
   void init( const PathFinding::SpatialHashGridSharedPtr &npc_navmesh, const PathFinding::SpatialHashGridSharedPtr &reserved_sm );
 
-  //! @brief Spark the open route, and count down the pulled selected lever's unlock delay
-  //!        (Cmp::University::LeverPath::unlock_in), then open the doors.
+  //! @brief Open the pulled selected lever's route once its apparatus has warmed up, spark the open route, and count
+  //!        down the lever's unlock delay (Cmp::University::LeverPath::unlock_in), then open the doors.
   void update( sf::Time dt );
 
 private:
@@ -56,7 +56,8 @@ private:
   void select_path();
 
   //! @brief If the player is near a lever that isn't pulled, pull it: start its apparatus and, if it is the selected
-  //!        branch's lever, open its route and start the countdown to opening the doors.
+  //!        branch's lever, start the countdown to opening the doors. Its route opens once the apparatus has warmed up
+  //!        (see update()), or at once if it has none.
   void try_lever();
 
   //! @brief If the player is near the selected branch's chest, swap it for the key.

@@ -1549,8 +1549,22 @@ UniversityLeverRouter::Candidates UniversityBuildingGenerator::lever_candidates(
       }
       return kept;
     };
+    // an admin office's chest stands on the room edge, as its passage key chests do (see place_room_storage())
+    const bool admin = type == Cmp::University::LeverPath::Group::ADMIN;
+    std::vector<sf::Vector2i> storage_cells;
+    if ( admin and not room.doorways.empty() )
+    {
+      // the connectivity check floods from just inside a doorway, which the chest never takes
+      const sf::Vector2i seed = room.doorways.front().cells.position - room.doorways.front().outward;
+      for ( const sf::Vector2i cell : UniversityBuildingGenerator::edge_cells( interior ) )
+      {
+        if ( reached.at( cell_index( cell ) ) and can_place_storage( cell, interior, seed ) ) storage_cells.push_back( cell );
+      }
+    }
+    using Tiers = std::vector<const std::vector<sf::Vector2i> *>;
+    const Tiers tiers = admin ? Tiers{ &storage_cells } : Tiers{ &clear_cells, &edge_cells };
     std::vector<sf::Vector2i> cells;
-    for ( const auto *tier : { &clear_cells, &edge_cells } )
+    for ( const auto *tier : tiers )
     {
       cells = keep_clear_of( *tier, 1 );
       if ( cells.empty() and apparatus ) cells = keep_clear_of( *tier, 0 );
@@ -1559,7 +1573,7 @@ UniversityLeverRouter::Candidates UniversityBuildingGenerator::lever_candidates(
 
     if ( cells.empty() )
     {
-      if ( clear_cells.empty() and edge_cells.empty() )
+      if ( admin ? storage_cells.empty() : ( clear_cells.empty() and edge_cells.empty() ) )
       {
         SPDLOG_WARN( "University main room at ({}, {}) has no cell for a lever or chest", interior.position.x, interior.position.y );
       }
