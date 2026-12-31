@@ -125,6 +125,7 @@
 #include <Systems/BaseSystem.hpp>
 #include <Systems/FlyingSystem.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Stores/ApparatusStore.hpp>
 #include <Systems/Stores/ItemStore.hpp>

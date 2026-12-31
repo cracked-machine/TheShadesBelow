@@ -19,8 +19,6 @@ public:
   }
   //! @brief Returns the unique registry identifier for this persistent setting.
   [[nodiscard]] std::string class_name() const override { return "InventorySlotRollover"; }
-  //! @brief Returns the display description for this setting (unset; see persist.json).
-  [[nodiscard]] const std::string get_detail() const override { return ""; }
 };
 
 } // namespace Game::Cmp::Persist

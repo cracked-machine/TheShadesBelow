@@ -59,6 +59,7 @@
 #include <Systems/BaseSystem.hpp>
 #include <Systems/FlyingSystem.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Render/UiLayout.hpp>

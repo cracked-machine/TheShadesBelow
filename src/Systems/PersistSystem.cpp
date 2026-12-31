@@ -183,21 +183,21 @@
 #include <Components/Persistent/UniversityAdminPathColour.hpp>
 #include <Components/Persistent/UniversityCorridorExtraLinks.hpp>
 #include <Components/Persistent/UniversityCorridorHubClearance.hpp>
-#include <Components/Persistent/UniversityDeskChance.hpp>
-#include <Components/Persistent/UniversityDeskDecorationChance.hpp>
-#include <Components/Persistent/UniversitySecretPassageMaxCount.hpp>
-#include <Components/Persistent/UniversitySecretPassageMaxLength.hpp>
-#include <Components/Persistent/UniversityTntBarrelMaxCount.hpp>
-#include <Components/Persistent/UniversityPassageKeyMaxCount.hpp>
 #include <Components/Persistent/UniversityCorridorHubMaxCount.hpp>
 #include <Components/Persistent/UniversityCorridorWidth.hpp>
+#include <Components/Persistent/UniversityDeskChance.hpp>
+#include <Components/Persistent/UniversityDeskDecorationChance.hpp>
 #include <Components/Persistent/UniversityDoorKnockWear.hpp>
 #include <Components/Persistent/UniversityMainRoomMaxCount.hpp>
 #include <Components/Persistent/UniversityMaskHidesWalls.hpp>
+#include <Components/Persistent/UniversityPassageKeyMaxCount.hpp>
 #include <Components/Persistent/UniversityPipePathColour.hpp>
 #include <Components/Persistent/UniversityRoomLinkMaxLength.hpp>
 #include <Components/Persistent/UniversityRoomMaxArea.hpp>
 #include <Components/Persistent/UniversityRoomMinArea.hpp>
+#include <Components/Persistent/UniversitySecretPassageMaxCount.hpp>
+#include <Components/Persistent/UniversitySecretPassageMaxLength.hpp>
+#include <Components/Persistent/UniversityTntBarrelMaxCount.hpp>
 #include <Components/Persistent/UniversityUtilityRoomMaxCount.hpp>
 #include <Components/Persistent/UniversityWirePathColour.hpp>
 #include <Components/Persistent/VenomHealthDmgPerSec.hpp>
@@ -248,7 +248,7 @@ PersistSystem::PersistSystem( entt::registry &reg, sf::RenderWindow &window, Aud
   SPDLOG_DEBUG( "PersistSystem initialized" );
 }
 
-/* static */ std::optional<nlohmann::json> PersistSystem::load_json_file( const std::string &path )
+/* static */ std::optional<nlohmann::ordered_json> PersistSystem::load_json_file( const std::string &path )
 {
   std::ifstream inputFile( path );
   if ( not inputFile.is_open() )
@@ -257,16 +257,13 @@ PersistSystem::PersistSystem( entt::registry &reg, sf::RenderWindow &window, Aud
     return std::nullopt;
   }
 
-  nlohmann::json data;
+  nlohmann::ordered_json data;
   inputFile >> data;
   return data;
 }
 
 void PersistSystem::initialize_component_registry()
 {
-  // Load component definitions from JSON
-  const auto definitions = load_json_file( kPersistFilePath );
-  if ( not definitions ) { return; }
 
   // Register the serialize/deserialize functions for every persistent component type.
   add_component<Cmp::Persist::ArmedBlinkFreq>();
@@ -491,7 +488,9 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::GrimoireHover>();
   add_component<Cmp::Persist::PrepopulateGrimoire>();
 
-  // Add serdes functions to each component
+  // Load component definitions from JSON and initialise each component with the deserialized data
+  const auto definitions = load_json_file( kPersistFilePath );
+  if ( not definitions ) { return; }
   for ( const auto &[name, config] : definitions->items() )
   {
     if ( m_components.contains( name ) ) { m_components.at( name ).initialise( config ); }
@@ -499,9 +498,9 @@ void PersistSystem::initialize_component_registry()
   }
 
   // Add components not stored in JSON (runtime-only seeds)
-  Sys::PersistSystem::add<Cmp::Persist::WormholeSeed>( reg(), 0 );
-  Sys::PersistSystem::add<Cmp::Persist::SinkholeSeed>( reg(), 0 );
-  Sys::PersistSystem::add<Cmp::Persist::CorruptionSeed>( reg(), 0 );
+  add_runtime_component<Cmp::Persist::WormholeSeed>( "Hazard Settings", 0 );
+  add_runtime_component<Cmp::Persist::CorruptionSeed>( "Hazard Settings", 0 );
+  add_runtime_component<Cmp::Persist::SinkholeSeed>( "Hazard Settings", 0 );
 }
 
 void PersistSystem::load_state()
@@ -521,12 +520,14 @@ void PersistSystem::load_state()
     try
     {
       const auto &ops = m_components.at( key );
-      if ( not ops.deserialiser )
+      if ( ops.runtime_only or ops.setting.component == nullptr )
       {
-        throw std::runtime_error( "Persistent component " + key + " has not been initialised (no matching entry was present in " +
-                                  std::string( kPersistFilePath ) + " at startup)" );
+        throw std::runtime_error(
+            "Persistent component " + key + " has not been initialised (no matching entry was present in " + std::string( kPersistFilePath ) +
+            " at startup)"
+        );
       }
-      ops.deserialiser( value );
+      ops.setting.component->deserialize( value );
     } catch ( const std::exception &e )
     {
       SPDLOG_WARN( "Failed to load component {}: {}", key, e.what() );
@@ -537,19 +538,16 @@ void PersistSystem::load_state()
 void PersistSystem::save_state()
 {
   SPDLOG_DEBUG( "Saving persistent state..." );
-  nlohmann::json jsonData;
+  nlohmann::ordered_json jsonData;
 
-  // Use the component instances registered during initialize_component_registry()
+  // Use the component instances initialised by initialize_component_registry(), in alphabetical order. A component with
+  // no instance had no entry in persist.json at startup, so there is nothing to save.
   for ( const auto &[key, ops] : m_components )
   {
+    if ( ops.runtime_only or ops.setting.component == nullptr ) { continue; }
     try
     {
-      if ( not ops.serialiser )
-      {
-        throw std::runtime_error( "Persistent component " + key + " has not been initialised (no matching entry was present in " +
-                                  std::string( kPersistFilePath ) + " at startup)" );
-      }
-      auto result = ops.serialiser();
+      auto result = ops.setting.component->serialize();
       if ( not result.is_null() ) { jsonData[key] = result; }
     } catch ( const std::exception &e )
     {
@@ -560,12 +558,20 @@ void PersistSystem::save_state()
   write_json_file( kPersistFilePath, jsonData );
 }
 
-/* static */ void PersistSystem::write_json_file( const std::string &path, const nlohmann::json &json_data )
+void PersistSystem::for_each_setting( const std::function<void( const SettingRef & )> &fn ) const
+{
+  for ( const auto &[key, ops] : m_components )
+  {
+    if ( ops.setting.component != nullptr ) { fn( ops.setting ); }
+  }
+}
+
+/* static */ void PersistSystem::write_json_file( const std::string &path, const nlohmann::ordered_json &json_data )
 {
   std::ofstream outputFile( path );
   if ( outputFile.is_open() )
   {
-    outputFile << json_data.dump( 4 );
+    outputFile << json_data.dump( 2 );
     outputFile.close();
     SPDLOG_DEBUG( "Persistent state saved successfully" );
   }

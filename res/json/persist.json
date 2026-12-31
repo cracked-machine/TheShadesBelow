@@ -1,229 +1,807 @@
 {
-  "ArmedBlinkFreq": {
-    "type": "float",
-    "value": 2.0,
-    "min_value": 1.0,
-    "max_value": 5.0,
-    "detail": "Armed Blink Frequency",
-    "format": "%.1f"
-  },
-  "ArmedBlockColourBorder": {
-    "type": "sf::Color",
-    "value" : {
-      "r": 255,
-      "g": 0,
-      "b": 0,
-      "a": 255
-    }
-  },
-  "ArmedBlockColourFill": {
-    "type": "sf::Color",
-    "value" : {
-      "r": 255,
-      "g": 0,
-      "b": 0,
-      "a": 48
-    }
-  },
-  "ArmedOffDelay": {
-    "type": "float",
-    "value": 0.05,
-    "min_value": 0.001,
-    "max_value": 0.5,
-    "detail": "Armed Off Delay",
-    "format": "%.3f"
-  },
-  "ArmedOnDelay": {
-    "type": "float",
-    "value": 0.025,
-    "min_value": 0.001,
-    "max_value": 0.5,
-    "detail": "Armed Detonation Delay Increment",
-    "format": "%.3f"
-  },
-  "MeleeHitCooldown": {
-    "type": "float",
-    "value": 0.3,
-    "min_value": 0.0,
-    "max_value": 2.0,
-    "detail": "Seconds between shovel melee hits on the same NPC",
-    "format": "%.2f"
-  },
   "AltarOfferingCooldown": {
     "type": "float",
     "value": 0.5,
     "min_value": 0.0,
     "max_value": 10.0,
-    "detail": "Altar Offering Cooldown",
-    "format": "%.1f"
+    "hint": "Altar Offering Cooldown",
+    "format": "%.1f",
+    "section": "Hazard Settings",
+    "developer_only": false
   },
   "AltarSummonOfferingCooldown": {
     "type": "float",
     "value": 1.5,
     "min_value": 0.0,
     "max_value": 3.0,
-    "detail": "Altar Summon Offering Cooldown",
-    "format": "%.1f"
+    "hint": "Altar Summon Offering Cooldown",
+    "format": "%.1f",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "ArmedBlinkFreq": {
+    "type": "float",
+    "value": 2.0,
+    "min_value": 1.0,
+    "max_value": 5.0,
+    "hint": "Armed Blink Frequency",
+    "format": "%.1f",
+    "section": "Bomb Settings",
+    "developer_only": false
+  },
+  "ArmedBlockColourBorder": {
+    "type": "sf::Color",
+    "value": {
+      "r": 255,
+      "g": 0,
+      "b": 0,
+      "a": 255
+    },
+    "section": "Bomb Settings",
+    "developer_only": false
+  },
+  "ArmedBlockColourFill": {
+    "type": "sf::Color",
+    "value": {
+      "r": 255,
+      "g": 0,
+      "b": 0,
+      "a": 48
+    },
+    "section": "Bomb Settings",
+    "developer_only": false
+  },
+  "ArmedOffDelay": {
+    "type": "float",
+    "value": 0.05,
+    "min_value": 0.001,
+    "max_value": 0.5,
+    "hint": "Armed Off Delay",
+    "format": "%.3f",
+    "section": "Bomb Settings",
+    "developer_only": false
+  },
+  "ArmedOnDelay": {
+    "type": "float",
+    "value": 0.025,
+    "min_value": 0.001,
+    "max_value": 0.5,
+    "hint": "Armed Detonation Delay Increment",
+    "format": "%.3f",
+    "section": "Bomb Settings",
+    "developer_only": false
   },
   "AzazelFireballArc": {
     "type": "float",
     "value": 60.0,
     "min_value": 0.0,
     "max_value": 400.0,
-    "detail": "Azazel Fireball Arc",
-    "format": "%.0f"
+    "hint": "Azazel Fireball Arc",
+    "format": "%.0f",
+    "section": "Hazard Settings",
+    "developer_only": false
   },
   "AzazelFireballColour": {
     "type": "sf::Color",
-    "value" : {
+    "value": {
       "r": 170,
       "g": 60,
       "b": 255,
       "a": 255
-    }
+    },
+    "section": "Hazard Settings",
+    "developer_only": false
   },
   "AzazelFireballCooldown": {
     "type": "float",
     "value": 1.5,
     "min_value": 0.2,
     "max_value": 10.0,
-    "detail": "Azazel Fireball Cooldown",
-    "format": "%.1f"
+    "hint": "Azazel Fireball Cooldown",
+    "format": "%.1f",
+    "section": "Hazard Settings",
+    "developer_only": false
   },
   "AzazelFireballDamage": {
     "type": "int",
     "value": 10,
     "min_value": 0,
     "max_value": 100,
-    "detail": "Azazel Fireball Damage",
-    "format": "%d"
+    "hint": "Azazel Fireball Damage",
+    "format": "%d",
+    "section": "Hazard Settings",
+    "developer_only": false
   },
   "AzazelFireballSpeed": {
     "type": "float",
     "value": 90.0,
     "min_value": 20.0,
     "max_value": 400.0,
-    "detail": "Azazel Fireball Speed",
-    "format": "%.0f"
+    "hint": "Azazel Fireball Speed",
+    "format": "%.0f",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "BloodMinChance": {
+    "type": "int",
+    "value": 10,
+    "min_value": 1,
+    "max_value": 50,
+    "hint": "Blood Min Chance",
+    "format": "%d%%",
+    "section": "Procedural Generation",
+    "developer_only": false
   },
   "BombBonus": {
     "type": "int",
     "value": 3,
     "min_value": 0,
     "max_value": 20,
-    "detail": "Bomb Bonus",
-    "format": "%d"
+    "hint": "Bomb Bonus",
+    "format": "%d",
+    "section": "Loot Settings",
+    "developer_only": false
   },
   "BombDamage": {
     "type": "int",
     "value": 10,
     "min_value": 1,
     "max_value": 50,
-    "detail": "Bomb Damage",
-    "format": "%d"
+    "hint": "Bomb Damage",
+    "format": "%d",
+    "section": "Bomb Settings",
+    "developer_only": false
   },
   "BombsExhumeGraves": {
     "type": "bool",
     "value": true,
-    "detail": "Bombs Exhume Graves"
+    "hint": "Bombs Exhume Graves",
+    "section": "Bomb Settings",
+    "developer_only": false
   },
   "BombsIgnitePlants": {
     "type": "bool",
     "value": true,
-    "detail": "Bombs Ignite Plants"
+    "hint": "Bombs Ignite Plants",
+    "section": "Bomb Settings",
+    "developer_only": false
   },
   "BowReleaseWear": {
     "type": "float",
     "value": 1.0,
     "min_value": 0.0,
     "max_value": 5.0,
-    "detail": "Bow wear: per arrow released",
-    "format": "%.1f"
+    "hint": "Bow wear: per arrow released",
+    "format": "%.1f",
+    "section": "Weapon Wear Settings",
+    "developer_only": false
+  },
+  "BradycardiaHealthDmgPerSec": {
+    "type": "int",
+    "value": 5,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "Bradycardia Health Dmg Per Sec",
+    "format": "%d",
+    "section": "Player Damage Settings",
+    "developer_only": false
+  },
+  "BradycardiaMovementSpeed": {
+    "type": "float",
+    "value": 50.0,
+    "min_value": 1.0,
+    "max_value": 120.0,
+    "hint": "Bradycardia Max Movement Speed",
+    "format": "%.1f",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "BurrExpiry": {
     "type": "float",
     "value": 10.0,
     "min_value": 1.0,
     "max_value": 60.0,
-    "detail": "Burr expiry (seconds)",
-    "format": "%.1f"
+    "hint": "Burr expiry (seconds)",
+    "format": "%.1f",
+    "section": "Burr Settings",
+    "developer_only": false
   },
   "BurrSlowFactor": {
     "type": "float",
     "value": 0.75,
     "min_value": 0.1,
     "max_value": 1.0,
-    "detail": "Burr slow factor (per burr, compounding)",
-    "format": "%.2f"
+    "hint": "Burr slow factor (per burr, compounding)",
+    "format": "%.2f",
+    "section": "Burr Settings",
+    "developer_only": false
   },
   "BurrThrowCooldown": {
     "type": "float",
     "value": 1.0,
     "min_value": 0.0,
     "max_value": 5.0,
-    "detail": "Burr throw cooldown after pickup/throw (seconds)",
-    "format": "%.1f"
+    "hint": "Burr throw cooldown after pickup/throw (seconds)",
+    "format": "%.1f",
+    "section": "Burr Settings",
+    "developer_only": false
   },
-  "FlyingOscillationAmplitude": {
+  "CameraSmoothSpeed": {
     "type": "float",
-    "value": 0.1,
+    "value": 8.0,
+    "min_value": 1,
+    "max_value": 20,
+    "hint": "Camera Smoothing Speed",
+    "format": "%.1f",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "CobwebSlowFactor": {
+    "type": "float",
+    "value": 0.3,
+    "min_value": 0.05,
+    "max_value": 1.0,
+    "hint": "Cobweb: player movement speed multiplier",
+    "format": "%.2f",
+    "section": "Item Effect Settings",
+    "developer_only": false
+  },
+  "CorruptionDamage": {
+    "type": "int",
+    "value": 1,
+    "min_value": 0,
+    "max_value": 10,
+    "hint": "Corruption Damage",
+    "format": "%d",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "CorruptionSpreadPeriod": {
+    "type": "float",
+    "value": 5.0,
+    "min_value": 0.1,
+    "max_value": 30.0,
+    "hint": "Seconds between corruption spread ticks (at most one new cell per tick)",
+    "format": "%.1f seconds",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "CryptCorruptionSpreadPeriod": {
+    "type": "float",
+    "value": 0.75,
+    "min_value": 0.1,
+    "max_value": 30.0,
+    "hint": "Seconds between corruption spread ticks in the Corruption crypt (at most one new cell per tick)",
+    "format": "%.2f seconds",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "CryptDarkTorchRadiusScale": {
+    "type": "float",
+    "value": 2.0,
+    "min_value": 1.0,
+    "max_value": 4.0,
+    "hint": "Player torch radius multiplier in the dark Sinkholes/Corruption crypts",
+    "format": "%.1fx",
+    "section": "Display Settings",
+    "developer_only": false
+  },
+  "CryptFloodDeepSlowFactor": {
+    "type": "float",
+    "value": 0.5,
+    "min_value": 0.1,
+    "max_value": 1.0,
+    "hint": "Flooded crypt: movement speed multiplier in deep water",
+    "format": "%.2f",
+    "section": "Item Effect Settings",
+    "developer_only": false
+  },
+  "CryptMaxSpiders": {
+    "type": "int",
+    "value": 1,
+    "min_value": 0,
+    "max_value": 10,
+    "hint": "Spiders per open room in the Spiders crypt",
+    "format": "%d",
+    "section": "NPC Settings",
+    "developer_only": false
+  },
+  "CryptNpcSpawnCount": {
+    "type": "int",
+    "value": 5,
+    "min_value": 1,
+    "max_value": 10,
+    "hint": "NPC Crypt Spawn Count",
+    "format": "%d",
+    "section": "NPC Settings",
+    "developer_only": false
+  },
+  "CryptShuffleTimeout": {
+    "type": "float",
+    "value": 20.0,
+    "min_value": 10.0,
+    "max_value": 40.0,
+    "hint": "Crypt Shuffke Timeout",
+    "format": "%.1f",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "CryptSinkholeSpreadPeriod": {
+    "type": "float",
+    "value": 2.0,
+    "min_value": 0.1,
+    "max_value": 30.0,
+    "hint": "Seconds between sinkhole spread ticks in the Sinkholes crypt (at most one new cell per tick)",
+    "format": "%.1f seconds",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "CryptSpiderChaseRange": {
+    "type": "int",
+    "value": 6,
+    "min_value": 1,
+    "max_value": 20,
+    "hint": "Spiders crypt: chase range in cells",
+    "format": "%d",
+    "section": "NPC Settings",
+    "developer_only": false
+  },
+  "CryptVariantOverride": {
+    "type": "int",
+    "value": -1,
+    "min_value": -1,
+    "max_value": 4,
+    "hint": "Crypt Variant (-1 = random, 0 = Classic, 1 = Sinkholes, 2 = Corruption, 3 = Spiders, 4 = Flooded)",
+    "format": "%d",
+    "section": "NPC Settings",
+    "developer_only": false
+  },
+  "DespairHealthDmgPerSec": {
+    "type": "int",
+    "value": 1,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "Despair Health Dmg Per Sec",
+    "format": "%d",
+    "section": "Player Damage Settings",
+    "developer_only": false
+  },
+  "DiggingCooldownThreshold": {
+    "type": "float",
+    "value": 0.4,
+    "min_value": 0.05,
+    "max_value": 1.0,
+    "hint": "Digging Cooldown",
+    "format": "%.2f seconds",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "DiggingDamagePerHit": {
+    "type": "int",
+    "value": 25,
+    "min_value": 1,
+    "max_value": 100,
+    "hint": "Digging Damage Per Hit",
+    "format": "%d",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "DisplayResolution": {
+    "type": "sf::Vector2u",
+    "value": {
+      "x": 1920,
+      "y": 1080
+    },
+    "hint": "Display Resolution",
+    "section": "Display Settings",
+    "developer_only": false
+  },
+  "EffectsVolume": {
+    "type": "float",
+    "value": 100.0,
     "min_value": 0.0,
-    "max_value": 8.0,
-    "detail": "Broom flight: max vertical oscillation amplitude (px)",
-    "format": "%.1f"
+    "max_value": 100.0,
+    "hint": "Effects Volume",
+    "format": "%.1f",
+    "section": "Audio",
+    "developer_only": false
   },
-  "WorldLightRadius": {
-    "type": "float",
-    "value": 32.0,
-    "min_value": 8.0,
-    "max_value": 256.0,
-    "detail": "Radius of every light except the player's torch (world torches, flames, wisps)",
-    "format": "%.0f px"
+  "EmberDamage": {
+    "type": "int",
+    "value": 5,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "Ember Damage",
+    "format": "%d",
+    "section": "Hazard Settings",
+    "developer_only": false
   },
-  "WormholeAbortThreshold": {
-    "type": "float",
-    "value": 1.0,
-    "min_value": 0.0,
-    "max_value": 2.0,
-    "detail": "Wormhole: seconds into a jump after which flying can no longer abort it",
-    "format": "%.1f"
-  },
-  "GravityWellDiameter": {
-    "type": "float",
-    "value": 7.0,
-    "min_value": 0.0,
-    "max_value": 20.0,
-    "detail": "Wormhole: gravity well diameter in grid cells (0 disables the pull)",
-    "format": "%.1f cells"
-  },
-  "GravityWellForce": {
-    "type": "float",
-    "value": 30.0,
-    "min_value": 0.0,
-    "max_value": 120.0,
-    "detail": "Wormhole: gravity well pull speed",
-    "format": "%.0f px/s"
-  },
-  "WormHoleWaitForPlayer": {
-    "type": "bool",
-    "value": true,
-    "detail": "Wormhole: wait for the player to enter the singularity before jumping"
+  "FearHealthDmgPerSec": {
+    "type": "int",
+    "value": 1,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "Fear Health Dmg Per Sec",
+    "format": "%d",
+    "section": "Player Damage Settings",
+    "developer_only": false
   },
   "FlyingLandingOverlap": {
     "type": "float",
     "value": 0.1,
     "min_value": 0.0,
     "max_value": 0.4,
-    "detail": "Broom flight: fraction of the player (per side) allowed to overlap an obstacle when landing",
-    "format": "%.2f"
+    "hint": "Broom flight: fraction of the player (per side) allowed to overlap an obstacle when landing",
+    "format": "%.2f",
+    "section": "Broom Flight Settings",
+    "developer_only": false
+  },
+  "FlyingLiftOffset": {
+    "type": "float",
+    "value": 16.0,
+    "min_value": 0.0,
+    "max_value": 48.0,
+    "hint": "Broom flight: vertical lift of the player sprite (px)",
+    "format": "%.1f",
+    "section": "Broom Flight Settings",
+    "developer_only": false
+  },
+  "FlyingOscillationAmplitude": {
+    "type": "float",
+    "value": 0.1,
+    "min_value": 0.0,
+    "max_value": 8.0,
+    "hint": "Broom flight: max vertical oscillation amplitude (px)",
+    "format": "%.1f",
+    "section": "Broom Flight Settings",
+    "developer_only": false
   },
   "FlyingTransitionTime": {
     "type": "float",
     "value": 0.3,
     "min_value": 0.05,
     "max_value": 2.0,
-    "detail": "Broom flight: take-off/landing transition time (s)",
-    "format": "%.2f"
+    "hint": "Broom flight: take-off/landing transition time (s)",
+    "format": "%.2f",
+    "section": "Broom Flight Settings",
+    "developer_only": false
+  },
+  "FuseDelay": {
+    "type": "float",
+    "value": 2.5,
+    "min_value": 1.0,
+    "max_value": 10.0,
+    "hint": "Fuse Delay",
+    "format": "%.1f seconds",
+    "section": "Bomb Settings",
+    "developer_only": false
+  },
+  "GlovesWearPerForage": {
+    "type": "float",
+    "value": 3.0,
+    "min_value": 0.0,
+    "max_value": 100.0,
+    "hint": "Gloves wear: per item foraged",
+    "format": "%.1f",
+    "section": "Weapon Wear Settings",
+    "developer_only": false
+  },
+  "GrassSlowFactor": {
+    "type": "float",
+    "value": 0,
+    "min_value": 0.0,
+    "max_value": 1.0,
+    "hint": "Grass: movement speed multiplier (0: grass blocks the player instead)",
+    "format": "%.2f",
+    "section": "Item Effect Settings",
+    "developer_only": false
+  },
+  "GrassSpawnChance": {
+    "type": "int",
+    "value": 60,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "Grass: chance (%) per free open cell",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "GraveClusterExternalPadding": {
+    "type": "int",
+    "value": 4,
+    "min_value": 0,
+    "max_value": 10,
+    "hint": "Grave Cluster External Padding",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "GraveClusterGridSize": {
+    "type": "int",
+    "value": 5,
+    "min_value": 1,
+    "max_value": 10,
+    "hint": "Grave Cluster Grid Size",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "GraveDampDuration": {
+    "type": "float",
+    "value": 30.0,
+    "min_value": 5.0,
+    "max_value": 120.0,
+    "hint": "Seconds a GraveDamp cloud lingers after a grave releases it",
+    "format": "%.0f seconds",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "GraveDampPlantDamage": {
+    "type": "int",
+    "value": 5,
+    "min_value": 0,
+    "max_value": 50,
+    "hint": "GraveDamp Plant Damage /s",
+    "format": "%d",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "GraveDampPlayerDamage": {
+    "type": "int",
+    "value": 5,
+    "min_value": 0,
+    "max_value": 50,
+    "hint": "GraveDamp Player Damage /s",
+    "format": "%d",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "GraveDampSpreadPeriod": {
+    "type": "float",
+    "value": 0.35,
+    "min_value": 0.05,
+    "max_value": 5.0,
+    "hint": "Seconds between GraveDamp spread ticks",
+    "format": "%.2f seconds",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "GraveDampSpreadRadius": {
+    "type": "int",
+    "value": 4,
+    "min_value": 1,
+    "max_value": 12,
+    "hint": "Furthest a GraveDamp cloud spreads from its grave (grid cells)",
+    "format": "%d cells",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "GraveDropBloodRank": {
+    "type": "int",
+    "value": 30,
+    "min_value": -1,
+    "max_value": 100,
+    "hint": "Blood",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false,
+    "group": "Grave Drop Ranks"
+  },
+  "GraveDropBombTrapRank": {
+    "type": "int",
+    "value": 30,
+    "min_value": -1,
+    "max_value": 100,
+    "hint": "Bomb",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false,
+    "group": "Grave Drop Ranks"
+  },
+  "GraveDropCadaverRank": {
+    "type": "int",
+    "value": 40,
+    "min_value": -1,
+    "max_value": 100,
+    "hint": "Cadaver",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false,
+    "group": "Grave Drop Ranks"
+  },
+  "GraveDropCurseTabletRank": {
+    "type": "int",
+    "value": 5,
+    "min_value": -1,
+    "max_value": 100,
+    "hint": "Curse",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false,
+    "group": "Grave Drop Ranks",
+    "group_hint": "-1 = off, 0 = worst, 100 = best; equal values share a band; applies next level"
+  },
+  "GraveDropGraveDampRank": {
+    "type": "int",
+    "value": 20,
+    "min_value": -1,
+    "max_value": 100,
+    "hint": "Damp",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false,
+    "group": "Grave Drop Ranks"
+  },
+  "GraveDropNpcTrapRank": {
+    "type": "int",
+    "value": 30,
+    "min_value": -1,
+    "max_value": 100,
+    "hint": "NPC",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false,
+    "group": "Grave Drop Ranks"
+  },
+  "GraveDropTalismanRank": {
+    "type": "int",
+    "value": -1,
+    "min_value": -1,
+    "max_value": 100,
+    "hint": "Talisman",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false,
+    "group": "Grave Drop Ranks"
+  },
+  "GraveDropTorchRank": {
+    "type": "int",
+    "value": 5,
+    "min_value": -1,
+    "max_value": 100,
+    "hint": "Torch",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false,
+    "group": "Grave Drop Ranks"
+  },
+  "GraveNumMultiplier": {
+    "type": "int",
+    "value": 60,
+    "min_value": 20,
+    "max_value": 100,
+    "hint": "Grave Number Multiplier",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "GraveTripWireChance": {
+    "type": "int",
+    "value": 50,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "Grave trip wire: chance (%) each paired wire is kept",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "GraveTripWireColour": {
+    "type": "sf::Color",
+    "value": {
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "GraveTripWireMaxGap": {
+    "type": "int",
+    "value": 2,
+    "min_value": 0,
+    "max_value": 10,
+    "hint": "Grave trip wire: max gap between graves (cells, 0 = off)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "GraveyardProcGenBirthThreshold": {
+    "type": "int",
+    "value": 5,
+    "min_value": 0,
+    "max_value": 10,
+    "hint": "GraveyardProcGenBirthThreshold",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "GraveyardProcGenInitChance": {
+    "type": "float",
+    "value": 0.5,
+    "min_value": 0,
+    "max_value": 1.0,
+    "hint": "GraveyardProcGenInitChance",
+    "format": "%.1f",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "GraveyardProcGenMaxIterations": {
+    "type": "int",
+    "value": 5,
+    "min_value": 1,
+    "max_value": 100,
+    "hint": "GraveyardProcGenMaxIterations",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "GraveyardProcGenSurvivalThreshold": {
+    "type": "int",
+    "value": 9,
+    "min_value": 0,
+    "max_value": 10,
+    "hint": "GraveyardProcGenSurvivalThreshold",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "GravityWellDiameter": {
+    "type": "float",
+    "value": 7.0,
+    "min_value": 0.0,
+    "max_value": 20.0,
+    "hint": "Wormhole: gravity well diameter in grid cells (0 disables the pull)",
+    "format": "%.1f cells",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "GravityWellForce": {
+    "type": "float",
+    "value": 30.0,
+    "min_value": 0.0,
+    "max_value": 120.0,
+    "hint": "Wormhole: gravity well pull speed",
+    "format": "%.0f px/s",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "GrimoireHover": {
+    "type": "string",
+    "value": "Disabled",
+    "hint": "Grimoire hover info: Anchored (fixed position), FollowMouse (follows cursor) or Disabled",
+    "section": "Interface",
+    "developer_only": false
+  },
+  "HallucinogenHealthDmgPerSec": {
+    "type": "int",
+    "value": 5,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "Hallucinogen Health Dmg Per Sec",
+    "format": "%d",
+    "section": "Player Damage Settings",
+    "developer_only": false
+  },
+  "HazardBalanceOverlap": {
+    "type": "float",
+    "value": 0.5,
+    "min_value": 0.0,
+    "max_value": 0.75,
+    "hint": "How far the player can step onto a lethal hazard cell before balancing on its edge",
+    "format": "%.2f cells",
+    "section": "Hazard Settings",
+    "developer_only": false
+  },
+  "HazardBalanceTimeout": {
+    "type": "float",
+    "value": 1.5,
+    "min_value": 0.0,
+    "max_value": 3.0,
+    "hint": "How long the player balances on a lethal hazard's edge before falling in",
+    "format": "%.2f seconds",
+    "section": "Hazard Settings",
+    "developer_only": false
   },
   "HeldItemOffset": {
     "type": "sf::Vector2f",
@@ -233,1038 +811,376 @@
     },
     "min_value": -16.0,
     "max_value": 16.0,
-    "detail": "Held item offset",
-    "format": "%.1f"
-  },
-  "HeldItemScale": {
-    "type": "float",
-    "value": 1.0,
-    "min_value": 0.1,
-    "max_value": 2.0,
-    "detail": "Held item scale facing south",
-    "format": "%.2f"
-  },
-  "HeldItemSideOffsetX": {
-    "type": "float",
-    "value": 8.0,
-    "min_value": 0.0,
-    "max_value": 16.0,
-    "detail": "Held item offset facing east/west",
-    "format": "%.1f"
+    "hint": "Held item offset",
+    "format": "%.1f",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "HeldItemRotation": {
     "type": "float",
     "value": 45.0,
     "min_value": -180.0,
     "max_value": 180.0,
-    "detail": "Held item rotation facing east",
-    "format": "%.0f"
+    "hint": "Held item rotation facing east",
+    "format": "%.0f",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "HeldItemRotationSouth": {
     "type": "float",
     "value": 45.0,
     "min_value": 0.0,
     "max_value": 360.0,
-    "detail": "Held item rotation facing south",
-    "format": "%.0f"
+    "hint": "Held item rotation facing south",
+    "format": "%.0f",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "HeldItemRotationWest": {
     "type": "float",
     "value": 315.0,
     "min_value": 0.0,
     "max_value": 360.0,
-    "detail": "Held item rotation facing north",
-    "format": "%.0f"
+    "hint": "Held item rotation facing north",
+    "format": "%.0f",
+    "section": "Player Settings",
+    "developer_only": false
   },
-  "InventorySwapCooldown": {
+  "HeldItemScale": {
     "type": "float",
-    "value": 0.75,
-    "min_value": 0.0,
-    "max_value": 3.0,
-    "detail": "Item pickup/drop cooldown (seconds)",
-    "format": "%.2f"
+    "value": 1.0,
+    "min_value": 0.1,
+    "max_value": 2.0,
+    "hint": "Held item scale facing south",
+    "format": "%.2f",
+    "section": "Player Settings",
+    "developer_only": false
   },
-  "InventorySlotCount": {
-    "type": "int",
-    "value": 5,
-    "min_value": 1,
-    "max_value": 5,
-    "detail": "Inventory slot count",
-    "format": "%d"
-  },
-  "InventoryStackSize": {
-    "type": "int",
-    "value": 10,
-    "min_value": 1,
-    "max_value": 20,
-    "detail": "Max stackable items in one inventory slot",
-    "format": "%d"
-  },
-  "StowedTorchLit": {
-    "type": "bool",
-    "value": false,
-    "detail": "Torch stays lit when its slot is not selected"
-  },
-  "VillageMaskHidesWalls": {
-    "type": "bool",
-    "value": false,
-    "detail": "Village: visibility mask hides building walls"
-  },
-  "UniversityMaskHidesWalls": {
-    "type": "bool",
-    "value": true,
-    "detail": "University: visibility mask hides walls of hidden rooms"
-  },
-  "InventorySlotRollover": {
-    "type": "bool",
-    "value": false,
-    "detail": "Inventory slot selection wraps around"
-  },
-  "ShowHealthBar": {
-    "type": "bool",
-    "value": true,
-    "detail": "Show a health bar over damaged plants and NPCs"
-  },
-  "ShowStackMarker": {
-    "type": "bool",
-    "value": true,
-    "detail": "Show dropped item stacks as a pile with their count"
-  },
-  "WorldHealthBarFill": {
-    "type": "sf::Color",
-    "value" : {
-      "r": 0,
-      "g": 255,
-      "b": 0,
-      "a": 224
-    }
-  },
-  "InventoryWearBarFill": {
-    "type": "sf::Color",
-    "value" : {
-      "r": 255,
-      "g": 0,
-      "b": 0,
-      "a": 255
-    }
-  },
-  "WorldHealthBarOffset": {
+  "HeldItemSideOffsetX": {
     "type": "float",
     "value": 8.0,
-    "min_value": -16.0,
+    "min_value": 0.0,
     "max_value": 16.0,
-    "detail": "Vertical offset of the health/wear bars over plants, NPCs, doors and rotting items (px, positive is down over the object, negative is above)",
-    "format": "%1f"
-  },
-  "ShowDamageText": {
-    "type": "bool",
-    "value": true,
-    "detail": "Show floating damage numbers when plants and NPCs are hit"
-  },
-  "NpcDamageTextOffset": {
-    "type": "float",
-    "value": 0.0,
-    "min_value": -16.0,
-    "max_value": 16.0,
-    "detail": "Vertical offset of NPC damage numbers from the top of the sprite (px, positive is over the sprite, negative is above)",
-    "format": "%1f"
-  },
-  "PlayerRenderOffset": {
-    "type": "float",
-    "value": -4.0,
-    "min_value": -8.0,
-    "max_value": 0.0,
-    "detail": "Vertical render offset of the player sprite (px, negative is up)",
-    "format": "%1f"
-  },
-  "FlyingLiftOffset": {
-    "type": "float",
-    "value": 16.0,
-    "min_value": 0.0,
-    "max_value": 48.0,
-    "detail": "Broom flight: vertical lift of the player sprite (px)",
-    "format": "%.1f"
-  },
-  "CobwebSlowFactor": {
-    "type": "float",
-    "value": 0.3,
-    "min_value": 0.05,
-    "max_value": 1.0,
-    "detail": "Cobweb: player movement speed multiplier",
-    "format": "%.2f"
-  },
-  "GrassSlowFactor": {
-    "type": "float",
-    "value": 0,
-    "min_value": 0.0,
-    "max_value": 1.0,
-    "detail": "Grass: movement speed multiplier (0: grass blocks the player instead)",
-    "format": "%.2f"
-  },
-  "CryptFloodDeepSlowFactor": {
-    "type": "float",
-    "value": 0.5,
-    "min_value": 0.1,
-    "max_value": 1.0,
-    "detail": "Flooded crypt: movement speed multiplier in deep water",
-    "format": "%.2f"
-  },
-  "WhirlpoolWellDiameter": {
-    "type": "float",
-    "value": 4.0,
-    "min_value": 0.0,
-    "max_value": 20.0,
-    "detail": "Flooded crypt: whirlpool pull diameter in grid cells for a 16px whirlpool, doubled for 32px (0 disables the pull)",
-    "format": "%.1f cells"
-  },
-  "WhirlpoolWellForce": {
-    "type": "float",
-    "value": 30.0,
-    "min_value": 0.0,
-    "max_value": 120.0,
-    "detail": "Flooded crypt: whirlpool pull speed",
-    "format": "%.0f px/s"
-  },
-  "WhirlpoolMaxCount": {
-    "type": "int",
-    "value": 6,
-    "min_value": 0,
-    "max_value": 16,
-    "detail": "Flooded crypt: maximum whirlpools per crypt",
-    "format": "%d"
-  },
-  "PlantWearPerForage": {
-    "type": "float",
-    "value": 10.0,
-    "min_value": 1.0,
-    "max_value": 100.0,
-    "detail": "Plant wear: per item foraged",
-    "format": "%.1f"
-  },
-  "GlovesWearPerForage": {
-    "type": "float",
-    "value": 3.0,
-    "min_value": 0.0,
-    "max_value": 100.0,
-    "detail": "Gloves wear: per item foraged",
-    "format": "%.1f"
-  },
-  "BradycardiaHealthDmgPerSec": {
-    "type": "int",
-    "value": 5,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "Bradycardia Health Dmg Per Sec",
-    "format": "%d"
-  },
-  "BradycardiaMovementSpeed": {
-    "type": "float",
-    "value": 50.0,
-    "min_value": 1.0,
-    "max_value": 120.0,
-    "detail": "Bradycardia Max Movement Speed",
-    "format": "%.1f"
-  },
-  "CameraSmoothSpeed": {
-    "type": "float",
-    "value": 8.0,
-    "min_value": 1,
-    "max_value": 20,
-    "detail": "Camera Smoothing Speed",
-    "format": "%.1f"
-  },
-  "CorruptionDamage": {
-    "type": "int",
-    "value": 1,
-    "min_value": 0,
-    "max_value": 10,
-    "detail": "Corruption Damage",
-    "format": "%d"
-  },
-  "CorruptionSpreadPeriod": {
-    "type": "float",
-    "value": 5.0,
-    "min_value": 0.1,
-    "max_value": 30.0,
-    "detail": "Seconds between corruption spread ticks (at most one new cell per tick)",
-    "format": "%.1f seconds"
-  },
-  "GraveDampDuration": {
-    "type": "float",
-    "value": 30.0,
-    "min_value": 5.0,
-    "max_value": 120.0,
-    "detail": "Seconds a GraveDamp cloud lingers after a grave releases it",
-    "format": "%.0f seconds"
-  },
-  "GraveDampSpreadPeriod": {
-    "type": "float",
-    "value": 0.35,
-    "min_value": 0.05,
-    "max_value": 5.0,
-    "detail": "Seconds between GraveDamp spread ticks",
-    "format": "%.2f seconds"
-  },
-  "GraveDampSpreadRadius": {
-    "type": "int",
-    "value": 4,
-    "min_value": 1,
-    "max_value": 12,
-    "detail": "Furthest a GraveDamp cloud spreads from its grave (grid cells)",
-    "format": "%d cells"
-  },
-  "GraveDampPlayerDamage": {
-    "type": "int",
-    "value": 5,
-    "min_value": 0,
-    "max_value": 50,
-    "detail": "GraveDamp Player Damage /s",
-    "format": "%d"
-  },
-  "GraveDampPlantDamage": {
-    "type": "int",
-    "value": 5,
-    "min_value": 0,
-    "max_value": 50,
-    "detail": "GraveDamp Plant Damage /s",
-    "format": "%d"
-  },
-  "CryptCorruptionSpreadPeriod": {
-    "type": "float",
-    "value": 0.75,
-    "min_value": 0.1,
-    "max_value": 30.0,
-    "detail": "Seconds between corruption spread ticks in the Corruption crypt (at most one new cell per tick)",
-    "format": "%.2f seconds"
-  },
-  "CryptDarkTorchRadiusScale": {
-    "type": "float",
-    "value": 2.0,
-    "min_value": 1.0,
-    "max_value": 4.0,
-    "detail": "Player torch radius multiplier in the dark Sinkholes/Corruption crypts",
-    "format": "%.1fx"
-  },
-  "CryptSpiderChaseRange": {
-    "type": "int",
-    "value": 6,
-    "min_value": 1,
-    "max_value": 20,
-    "detail": "Spiders crypt: chase range in cells",
-    "format": "%d"
-  },
-  "CryptMaxSpiders": {
-    "type": "int",
-    "value": 1,
-    "min_value": 0,
-    "max_value": 10,
-    "detail": "Spiders per open room in the Spiders crypt",
-    "format": "%d"
-  },
-  "CryptNpcSpawnCount": {
-    "type": "int",
-    "value": 5,
-    "min_value": 1,
-    "max_value": 10,
-    "detail": "NPC Crypt Spawn Count",
-    "format": "%d"
-  },
-  "CryptShuffleTimeout": {
-    "type": "float",
-    "value": 20.0,
-    "min_value": 10.0,
-    "max_value": 40.0,
-    "detail": "Crypt Shuffke Timeout",
-    "format": "%.1f"
-  },
-  "CryptSinkholeSpreadPeriod": {
-    "type": "float",
-    "value": 2.0,
-    "min_value": 0.1,
-    "max_value": 30.0,
-    "detail": "Seconds between sinkhole spread ticks in the Sinkholes crypt (at most one new cell per tick)",
-    "format": "%.1f seconds"
-  },
-  "CryptVariantOverride": {
-    "type": "int",
-    "value": -1,
-    "min_value": -1,
-    "max_value": 4,
-    "detail": "Crypt Variant (-1 = random, 0 = Classic, 1 = Sinkholes, 2 = Corruption, 3 = Spiders, 4 = Flooded)",
-    "format": "%d"
-  },
-  "DespairHealthDmgPerSec": {
-    "type": "int",
-    "value": 1,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "Despair Health Dmg Per Sec",
-    "format": "%d"
-  },
-  "DiggingCooldownThreshold":{
-    "type": "float",
-    "value": 0.4,
-    "min_value": 0.05,
-    "max_value": 1.0,
-    "detail": "Digging Cooldown",
-    "format": "%.2f seconds"
-  },
-  "DiggingDamagePerHit":{
-    "type": "int",
-    "value": 25,
-    "min_value": 1,
-    "max_value": 100,
-    "detail": "Digging Damage Per Hit",
-    "format": "%d"
-  },
-  "DisplayResolution": {
-    "type": "sf::Vector2u",
-    "value": {
-      "x": 1920,
-      "y": 1080
-    }
-  },
-  "EffectsVolume": {
-    "type": "float",
-    "value": 100.0,
-    "min_value": 0.0,
-    "max_value": 100.0,
-    "detail": "Effects Volume",
-    "format": "%.1f"
-  },
-  "EmberDamage": {
-    "type": "int",
-    "value": 5,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "Ember Damage",
-    "format": "%d"
-  },
-  "FearHealthDmgPerSec": {
-    "type": "int",
-    "value": 1,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "Fear Health Dmg Per Sec",
-    "format": "%d"
-  },
-  "FuseDelay": {
-    "type": "float",
-    "value": 2.5,
-    "min_value": 1.0,
-    "max_value": 10.0,
-    "detail": "Fuse Delay",
-    "format": "%.1f seconds"
-  },
-  "GraveNumMultiplier": {
-    "type": "int",
-    "value": 60,
-    "min_value": 20,
-    "max_value": 100,
-    "detail": "Grave Number Multiplier",
-    "format": "%d"
-  },
-  "MaxLevelDepth": {
-    "type": "int",
-    "value": 5,
-    "min_value": 5,
-    "max_value": 5,
-    "detail": "Max Level Depth",
-    "format": "%d"
-  },
-  "BloodMinChance": {
-    "type": "int",
-    "value": 10,
-    "min_value": 1,
-    "max_value": 50,
-    "detail": "Blood Min Chance",
-    "format": "%d%%"
-  },
-  "GraveDropCurseTabletRank": {
-    "type": "int",
-    "value": 5,
-    "min_value": -1,
-    "max_value": 100,
-    "detail": "Curse",
-    "format": "%d"
-  },
-  "GraveDropBombTrapRank": {
-    "type": "int",
-    "value": 30,
-    "min_value": -1,
-    "max_value": 100,
-    "detail": "Bomb",
-    "format": "%d"
-  },
-  "GraveDropTorchRank": {
-    "type": "int",
-    "value": 5,
-    "min_value": -1,
-    "max_value": 100,
-    "detail": "Torch",
-    "format": "%d"
-  },
-  "GraveDropNpcTrapRank": {
-    "type": "int",
-    "value": 30,
-    "min_value": -1,
-    "max_value": 100,
-    "detail": "NPC",
-    "format": "%d"
-  },
-  "GraveDropBloodRank": {
-    "type": "int",
-    "value": 30,
-    "min_value": -1,
-    "max_value": 100,
-    "detail": "Blood",
-    "format": "%d"
-  },
-  "GraveDropCadaverRank": {
-    "type": "int",
-    "value": 40,
-    "min_value": -1,
-    "max_value": 100,
-    "detail": "Cadaver",
-    "format": "%d"
-  },
-  "GraveDropTalismanRank": {
-    "type": "int",
-    "value": -1,
-    "min_value": -1,
-    "max_value": 100,
-    "detail": "Talisman",
-    "format": "%d"
-  },
-  "GraveDropGraveDampRank": {
-    "type": "int",
-    "value": 20,
-    "min_value": -1,
-    "max_value": 100,
-    "detail": "Damp",
-    "format": "%d"
-  },
-  "GrassSpawnChance": {
-    "type": "int",
-    "value": 60,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "Grass: chance (%) per free open cell",
-    "format": "%d"
-  },
-  "GraveClusterGridSize": {
-    "type": "int",
-    "value": 5,
-    "min_value": 1,
-    "max_value": 10,
-    "detail": "Grave Cluster Grid Size",
-    "format": "%d"
-  },
-  "GraveTripWireMaxGap": {
-    "type": "int",
-    "value": 2,
-    "min_value": 0,
-    "max_value": 10,
-    "detail": "Grave trip wire: max gap between graves (cells, 0 = off)",
-    "format": "%d"
-  },
-  "GraveTripWireChance": {
-    "type": "int",
-    "value": 50,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "Grave trip wire: chance (%) each paired wire is kept",
-    "format": "%d"
-  },
-  "GraveTripWireColour": {
-    "type": "sf::Color",
-    "value" : {
-      "r": 255,
-      "g": 255,
-      "b": 255,
-      "a": 255
-    }
-  },
-  "VillageBuildingMaxCount": {
-    "type": "int",
-    "value": 100,
-    "min_value": 0,
-    "max_value": 200,
-    "detail": "Village: max building count",
-    "format": "%d"
-  },
-  "VillageBuildingClearance": {
-    "type": "int",
-    "value": 3,
-    "min_value": 0,
-    "max_value": 10,
-    "detail": "Village: min clearance between buildings (cells)",
-    "format": "%d"
-  },
-  "VillageSignpostGridDivisions": {
-    "type": "int",
-    "value": 4,
-    "min_value": 1,
-    "max_value": 50,
-    "detail": "Village: signpost grid divisions (per side)",
-    "format": "%d"
-  },
-  "VillageExteriorPropChance": {
-    "type": "int",
-    "value": 30,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "Village: exterior prop chance per free 2x2 patch (%)",
-    "format": "%d"
-  },
-  "VillageFenceLineCount": {
-    "type": "int",
-    "value": 40,
-    "min_value": 0,
-    "max_value": 200,
-    "detail": "Village: fence lines over open ground",
-    "format": "%d"
-  },
-  "VillageWallItemChance": {
-    "type": "int",
-    "value": 60,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "Village: wall item chance per inner wall cell (%)",
-    "format": "%d"
-  },
-  "VillageStorageChance": {
-    "type": "int",
-    "value": 35,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "Village: wall item is storage (%)",
-    "format": "%d"
-  },
-  "VillagePotChance": {
-    "type": "int",
-    "value": 20,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "Village: wall item is a pot (%)",
-    "format": "%d"
-  },
-  "VillageBuildingMinArea": {
-    "type": "int",
-    "value": 25,
-    "min_value": 9,
-    "max_value": 50,
-    "detail": "Village: min building interior area (cells)",
-    "format": "%d"
-  },
-  "VillageBuildingMaxArea": {
-    "type": "int",
-    "value": 100,
-    "min_value": 50,
-    "max_value": 400,
-    "detail": "Village: max building interior area (cells)",
-    "format": "%d"
-  },
-  "VillagePathMinWidth": {
-    "type": "int",
-    "value": 2,
-    "min_value": 2,
-    "max_value": 5,
-    "detail": "Village: min path width (cells)",
-    "format": "%d"
-  },
-  "VillagePathMaxWidth": {
-    "type": "int",
-    "value": 5,
-    "min_value": 2,
-    "max_value": 5,
-    "detail": "Village: max path width (cells)",
-    "format": "%d"
-  },
-  "UniversityMainRoomMaxCount": {
-    "type": "int",
-    "value": 4,
-    "min_value": 0,
-    "max_value": 10,
-    "detail": "University: max count per main room type (electrical lab, mechanical lab, admin office)",
-    "format": "%d"
-  },
-  "UniversityUtilityRoomMaxCount": {
-    "type": "int",
-    "value": 40,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "University: max utility room count",
-    "format": "%d"
-  },
-  "UniversityCorridorHubMaxCount": {
-    "type": "int",
-    "value": 40,
-    "min_value": 1,
-    "max_value": 80,
-    "detail": "University: max corridor hub count",
-    "format": "%d"
-  },
-  "UniversityCorridorHubClearance": {
-    "type": "int",
-    "value": 4,
-    "min_value": 2,
-    "max_value": 12,
-    "detail": "University: min spacing between corridor hubs (cells)",
-    "format": "%d"
-  },
-  "UniversityCorridorExtraLinks": {
-    "type": "int",
-    "value": 15,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "University: extra corridor links (% of hubs)",
-    "format": "%d"
-  },
-  "UniversityRoomLinkMaxLength": {
-    "type": "int",
-    "value": 12,
-    "min_value": 0,
-    "max_value": 40,
-    "detail": "University: max length of corridors linking room sides (cells, 0 = off)",
-    "format": "%d"
-  },
-  "UniversityDoorKnockWear": {
-    "type": "int",
-    "value": 34,
-    "min_value": 1,
-    "max_value": 100,
-    "detail": "University: door wear removed per NPC knock",
-    "format": "%d"
-  },
-  "UniversityCorridorWidth": {
-    "type": "int",
-    "value": 2,
-    "min_value": 1,
-    "max_value": 4,
-    "detail": "University: corridor width (cells)",
-    "format": "%d"
-  },
-  "UniversityRoomMinArea": {
-    "type": "int",
-    "value": 100,
-    "min_value": 9,
-    "max_value": 200,
-    "detail": "University: min main room interior area (cells)",
-    "format": "%d"
-  },
-  "UniversityRoomMaxArea": {
-    "type": "int",
-    "value": 200,
-    "min_value": 12,
-    "max_value": 400,
-    "detail": "University: max main room interior area (cells)",
-    "format": "%d"
-  },
-  "UniversityDeskChance": {
-    "type": "int",
-    "value": 60,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "University: desks along main room edges (% of free edge cells)",
-    "format": "%d"
-  },
-  "UniversityDeskDecorationChance": {
-    "type": "int",
-    "value": 60,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "University: desks with books or glassware (%)",
-    "format": "%d"
-  },
-  "UniversitySecretPassageMaxCount": {
-    "type": "int",
-    "value": 20,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "University: max secret passage count",
-    "format": "%d"
-  },
-  "UniversitySecretPassageMaxLength": {
-    "type": "int",
-    "value": 12,
-    "min_value": 1,
-    "max_value": 40,
-    "detail": "University: max secret passage length (cells)",
-    "format": "%d"
-  },
-  "UniversityTntBarrelMaxCount": {
-    "type": "int",
-    "value": 2,
-    "min_value": 0,
-    "max_value": 10,
-    "detail": "University: max TNT barrels per lab",
-    "format": "%d"
-  },
-  "UniversityPassageKeyMaxCount": {
-    "type": "int",
-    "value": 1,
-    "min_value": 0,
-    "max_value": 10,
-    "detail": "University: max passage key chests per admin office",
-    "format": "%d"
-  },
-  "UniversityPipePathColour": {
-    "type": "sf::Color",
-    "value" : {
-      "r": 255,
-      "g": 48,
-      "b": 48,
-      "a": 255
-    }
-  },
-  "UniversityWirePathColour": {
-    "type": "sf::Color",
-    "value" : {
-      "r": 64,
-      "g": 128,
-      "b": 255,
-      "a": 255
-    }
-  },
-  "UniversityAdminPathColour": {
-    "type": "sf::Color",
-    "value" : {
-      "r": 48,
-      "g": 224,
-      "b": 48,
-      "a": 255
-    }
-  },
-  "GraveClusterExternalPadding": {
-    "type": "int",
-    "value": 4,
-    "min_value": 0,
-    "max_value": 10,
-    "detail": "Grave Cluster External Padding",
-    "format": "%d"
-  },
-  "GraveyardProcGenBirthThreshold": {
-    "type": "int",
-    "value": 5,
-    "min_value": 0,
-    "max_value": 10,
-    "detail": "GraveyardProcGenBirthThreshold",
-    "format": "%d"
-  },
-  "GraveyardProcGenInitChance": {
-    "type": "float",
-    "value": 0.5,
-    "min_value": 0,
-    "max_value": 1.0,
-    "detail": "GraveyardProcGenInitChance",
-    "format": "%.1f"
-  },
-  "GraveyardProcGenMaxIterations": {
-    "type": "int",
-    "value": 5,
-    "min_value": 1,
-    "max_value": 100,
-    "detail": "GraveyardProcGenMaxIterations",
-    "format": "%d"
-  },
-  "GraveyardProcGenSurvivalThreshold": {
-    "type": "int",
-    "value": 9,
-    "min_value": 0,
-    "max_value": 10,
-    "detail": "GraveyardProcGenSurvivalThreshold",
-    "format": "%d"
-  },
-  "HazardBalanceOverlap": {
-    "type": "float",
-    "value": 0.5,
-    "min_value": 0.0,
-    "max_value": 0.75,
-    "detail": "How far the player can step onto a lethal hazard cell before balancing on its edge",
-    "format": "%.2f cells"
-  },
-  "HazardBalanceTimeout": {
-    "type": "float",
-    "value": 1.5,
-    "min_value": 0.0,
-    "max_value": 3.0,
-    "detail": "How long the player balances on a lethal hazard's edge before falling in",
-    "format": "%.2f seconds"
+    "hint": "Held item offset facing east/west",
+    "format": "%.1f",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "HypoxiaHealthDmgPerSec": {
     "type": "int",
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "detail": "Hypoxia Health Dmg Per Sec",
-    "format": "%d"
+    "hint": "Hypoxia Health Dmg Per Sec",
+    "format": "%d",
+    "section": "Player Damage Settings",
+    "developer_only": false
+  },
+  "InventorySlotCount": {
+    "type": "int",
+    "value": 5,
+    "min_value": 1,
+    "max_value": 5,
+    "hint": "Inventory slot count",
+    "format": "%d",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "InventorySlotRollover": {
+    "type": "bool",
+    "value": false,
+    "hint": "Inventory slot selection wraps around",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "InventoryStackSize": {
+    "type": "int",
+    "value": 10,
+    "min_value": 1,
+    "max_value": 20,
+    "hint": "Max stackable items in one inventory slot",
+    "format": "%d",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "InventorySwapCooldown": {
+    "type": "float",
+    "value": 0.75,
+    "min_value": 0.0,
+    "max_value": 3.0,
+    "hint": "Item pickup/drop cooldown (seconds)",
+    "format": "%.2f",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "InventoryWearBarFill": {
+    "type": "sf::Color",
+    "value": {
+      "r": 255,
+      "g": 0,
+      "b": 0,
+      "a": 255
+    },
+    "section": "Player Settings",
+    "developer_only": false
   },
   "LavaFireballDamage": {
     "type": "int",
     "value": 10,
     "min_value": 0,
     "max_value": 100,
-    "detail": "Lava Fireball Damage",
-    "format": "%d"
+    "hint": "Lava Fireball Damage",
+    "format": "%d",
+    "section": "Hazard Settings",
+    "developer_only": false
   },
   "LightningDamage": {
     "type": "int",
     "value": 25,
     "min_value": 0,
     "max_value": 100,
-    "detail": "Lightning Damage",
-    "format": "%d"
+    "hint": "Lightning Damage",
+    "format": "%d",
+    "section": "Hazard Settings",
+    "developer_only": false
   },
   "LightningRodDebrisDamage": {
     "type": "int",
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "detail": "Lightning Rod Debris Damage",
-    "format": "%d"
+    "hint": "Lightning Rod Debris Damage",
+    "format": "%d",
+    "section": "Hazard Settings",
+    "developer_only": false
   },
-  "PaidHealAmount": {
+  "LuckDropRate": {
+    "type": "float",
+    "value": 30.0,
+    "min_value": 0.0,
+    "max_value": 60.0,
+    "hint": "Luck drop rate, rises in the crypt (seconds per point, 0 = off)",
+    "format": "%.1f s",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "MaxLevelDepth": {
     "type": "int",
-    "value": 25,
-    "min_value": 1,
-    "max_value": 100,
-    "detail": "Paid heal amount (barber)",
-    "format": "%d"
+    "value": 5,
+    "min_value": 5,
+    "max_value": 5,
+    "hint": "Max Level Depth",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "MeleeHitCooldown": {
+    "type": "float",
+    "value": 0.3,
+    "min_value": 0.0,
+    "max_value": 2.0,
+    "hint": "Seconds between shovel melee hits on the same NPC",
+    "format": "%.2f",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "MusicVolume": {
     "type": "float",
     "value": 0.0,
     "min_value": 0.0,
     "max_value": 100.0,
-    "detail": "Music Volume",
-    "format": "%.1f"
+    "hint": "Music Volume",
+    "format": "%.1f",
+    "section": "Audio",
+    "developer_only": false
   },
   "NpcActivateScale": {
     "type": "float",
     "value": 6.0,
     "min_value": 1.0,
     "max_value": 20.0,
-    "detail": "NPC Activation Bounding Box Scale Factor",
-    "format": "%.1f pixels"
-    },
-  "NpcGhostDiagonalMovement": {
-    "type": "bool",
-    "value": false,
-    "detail": "Ghosts Move Diagonally"
+    "hint": "NPC Activation Bounding Box Scale Factor",
+    "format": "%.1f pixels",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcCrowFlightSpeed": {
     "type": "float",
     "value": 4.0,
     "min_value": 0.5,
     "max_value": 20.0,
-    "detail": "Crow Flight Speed",
-    "format": "%.1f tiles/s"
-  },
-  "NpcCrowMaxPerchWait": {
-    "type": "float",
-    "value": 1.0,
-    "min_value": 0.0,
-    "max_value": 10.0,
-    "detail": "Crow Max Perch Wait",
-    "format": "%.1f s"
-  },
-  "NpcCrowPerchRange": {
-    "type": "float",
-    "value": 8.0,
-    "min_value": 0.0,
-    "max_value": 32.0,
-    "detail": "Crow Perch Range",
-    "format": "%.1f pixels"
+    "hint": "Crow Flight Speed",
+    "format": "%.1f tiles/s",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcCrowGuideApproachDistance": {
     "type": "float",
     "value": 3.0,
     "min_value": 1.0,
     "max_value": 10.0,
-    "detail": "Crow Guide Approach Distance",
-    "format": "%.1f tiles"
+    "hint": "Crow Guide Approach Distance",
+    "format": "%.1f tiles",
+    "section": "NPC Settings",
+    "developer_only": false
+  },
+  "NpcCrowMaxPerchWait": {
+    "type": "float",
+    "value": 1.0,
+    "min_value": 0.0,
+    "max_value": 10.0,
+    "hint": "Crow Max Perch Wait",
+    "format": "%.1f s",
+    "section": "NPC Settings",
+    "developer_only": false
+  },
+  "NpcCrowPerchRange": {
+    "type": "float",
+    "value": 8.0,
+    "min_value": 0.0,
+    "max_value": 32.0,
+    "hint": "Crow Perch Range",
+    "format": "%.1f pixels",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcCrowPerchSpeed": {
     "type": "float",
     "value": 6.0,
     "min_value": 0.5,
     "max_value": 32.0,
-    "detail": "Crow Perch Speed",
-    "format": "%.1f pixels/s"
+    "hint": "Crow Perch Speed",
+    "format": "%.1f pixels/s",
+    "section": "NPC Settings",
+    "developer_only": false
+  },
+  "NpcDamageTextOffset": {
+    "type": "float",
+    "value": 0.0,
+    "min_value": -16.0,
+    "max_value": 16.0,
+    "hint": "Vertical offset of NPC damage numbers from the top of the sprite (px, positive is over the sprite, negative is above)",
+    "format": "%1f",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "NpcDrKnoxSpeedMultiplier": {
+    "type": "float",
+    "value": 1.15,
+    "min_value": 1.0,
+    "max_value": 2.0,
+    "hint": "NPC Dr Knox Speed (x player speed)",
+    "format": "%.2f",
+    "section": "NPC Settings",
+    "developer_only": false
+  },
+  "NpcFootstepFadeDelay": {
+    "type": "float",
+    "value": 5.0,
+    "min_value": 0.1,
+    "max_value": 10.0,
+    "hint": "NPC Footstep Fade Delay",
+    "format": "%.2f seconds",
+    "section": "NPC Settings",
+    "developer_only": false
+  },
+  "NpcGhostDiagonalMovement": {
+    "type": "bool",
+    "value": false,
+    "hint": "Ghosts Move Diagonally",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcMimicTint": {
     "type": "sf::Color",
-    "value" : {
+    "value": {
       "r": 124,
       "g": 255,
       "b": 124,
       "a": 255
-    }
-  },
-  "NpcRenderOffset": {
-    "type": "float",
-    "value": -4.0,
-    "min_value": -8.0,
-    "max_value": 0.0,
-    "detail": "Vertical render offset of NPC sprites (px, negative is up)",
-    "format": "%1f"
+    },
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcPushBack": {
     "type": "float",
     "value": 16.0,
     "min_value": 0.0,
     "max_value": 64.0,
-    "detail": "NPC Push Back Distance",
-    "format": "%.1f pixels"
+    "hint": "NPC Push Back Distance",
+    "format": "%.1f pixels",
+    "section": "NPC Settings",
+    "developer_only": false
+  },
+  "NpcRenderOffset": {
+    "type": "float",
+    "value": -4.0,
+    "min_value": -8.0,
+    "max_value": 0.0,
+    "hint": "Vertical render offset of NPC sprites (px, negative is up)",
+    "format": "%1f",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcShockwaveFreq": {
-    "type":"int",
+    "type": "int",
     "value": 5000,
     "min_value": 1,
     "max_value": 10000,
-    "detail": "NPC Shockwave Freq",
-    "format": "%d"
+    "hint": "NPC Shockwave Freq",
+    "format": "%d",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcShockwaveMaxRadius": {
-    "type":"float",
+    "type": "float",
     "value": 100.0,
     "min_value": 1.0,
     "max_value": 1000.0,
-    "detail": "NPC Shockwave Max Radius",
-    "format": "%.1f"
+    "hint": "NPC Shockwave Max Radius",
+    "format": "%.1f",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcShockwaveResolution": {
-    "type":"int",
+    "type": "int",
     "value": 48,
     "min_value": 32,
     "max_value": 64,
-    "detail": "NPC Shockwave Resolution",
-    "format": "%d"
+    "hint": "NPC Shockwave Resolution",
+    "format": "%d",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcShockwaveSpeed": {
-    "type":"int",
+    "type": "int",
     "value": 100,
     "min_value": 1,
     "max_value": 1000,
-    "detail": "NPC Shockwave Speed",
-    "format": "%d"
+    "hint": "NPC Shockwave Speed",
+    "format": "%d",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcWatchmanConeHalfAngle": {
     "type": "float",
     "value": 0.5,
     "min_value": 0.05,
     "max_value": 1.5,
-    "detail": "NPC Watchman Cone Half Angle (radians)",
-    "format": "%.2f"
+    "hint": "NPC Watchman Cone Half Angle (radians)",
+    "format": "%.2f",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcWatchmanConeLength": {
     "type": "float",
     "value": 150.0,
     "min_value": 32.0,
     "max_value": 2000.0,
-    "detail": "NPC Watchman Cone Length (px)",
-    "format": "%.1f"
+    "hint": "NPC Watchman Cone Length (px)",
+    "format": "%.1f",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcWatchmanConeOffset": {
     "type": "sf::Vector2f",
@@ -1274,470 +1190,1011 @@
     },
     "min_value": -16.0,
     "max_value": 16.0,
-    "detail": "NPC Watchman Cone Offset (px)",
-    "format": "%.1f"
+    "hint": "NPC Watchman Cone Offset (px)",
+    "format": "%.1f",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcWatchmanGunFireRate": {
     "type": "float",
     "value": 1.5,
     "min_value": 1.0,
     "max_value": 200.0,
-    "detail": "NPC Watchman Gun Fire Rate",
-    "format": "%.1f"
+    "hint": "NPC Watchman Gun Fire Rate",
+    "format": "%.1f",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcWatchmanGunReloadRate": {
     "type": "float",
     "value": 1.0,
     "min_value": 0.1,
     "max_value": 200.0,
-    "detail": "NPC Watchman Gun Reload Rate (fire to next cock, sec)",
-    "format": "%.1f"
+    "hint": "NPC Watchman Gun Reload Rate (fire to next cock, sec)",
+    "format": "%.1f",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcWatchmanGunShotCount": {
     "type": "int",
     "value": 10,
     "min_value": 1,
     "max_value": 20,
-    "detail": "NPC Watchman Gun Shot Count (per burst)",
-    "format": "%d"
+    "hint": "NPC Watchman Gun Shot Count (per burst)",
+    "format": "%d",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcWatchmanIdlePause": {
     "type": "float",
     "value": 2.0,
     "min_value": 0.5,
     "max_value": 120.0,
-    "detail": "NPC Watchman Idle Pause before/after walking (sec)",
-    "format": "%.1f"
+    "hint": "NPC Watchman Idle Pause before/after walking (sec)",
+    "format": "%.1f",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcWatchmanIdleWalkMax": {
     "type": "int",
     "value": 5,
     "min_value": 0,
     "max_value": 20,
-    "detail": "NPC Watchman Idle Walk Max (cells)",
-    "format": "%d"
+    "hint": "NPC Watchman Idle Walk Max (cells)",
+    "format": "%d",
+    "section": "NPC Settings",
+    "developer_only": false
   },
-  "NpcWatchmanSpottedMemory": {
+  "NpcWatchmanSpawnCooldown": {
     "type": "float",
-    "value": 8.0,
-    "min_value": 0.0,
-    "max_value": 60.0,
-    "detail": "NPC Watchman Spotted Direction Memory (sec)",
-    "format": "%.1f"
+    "value": 60.0,
+    "min_value": 1.0,
+    "max_value": 900.0,
+    "hint": "NPC Watchman Spawn Cooldown (sec)",
+    "format": "%.1f",
+    "section": "NPC Settings",
+    "developer_only": false
+  },
+  "NpcWatchmanSpawnInfamy": {
+    "type": "int",
+    "value": 50,
+    "min_value": 1,
+    "max_value": 100,
+    "hint": "NPC Watchman Spawn Infamy",
+    "format": "%d",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcWatchmanSpawnMax": {
     "type": "int",
     "value": 25,
     "min_value": 1,
     "max_value": 200,
-    "detail": "NPC Watchman Spawn Max",
-    "format": "%d"
+    "hint": "NPC Watchman Spawn Max",
+    "format": "%d",
+    "section": "NPC Settings",
+    "developer_only": false
   },
-    "NpcWatchmanSpawnCooldown": {
+  "NpcWatchmanSpottedMemory": {
     "type": "float",
-    "value": 60.0,
-    "min_value": 1.0,
-    "max_value": 900.0,
-    "detail": "NPC Watchman Spawn Cooldown (sec)",
-    "format": "%.1f"
-  },
-
-  "NpcWatchmanSpawnInfamy": {
-    "type": "int",
-    "value": 50,
-    "min_value": 1,
-    "max_value": 100,
-    "detail": "NPC Watchman Spawn Infamy",
-    "format": "%d"
+    "value": 8.0,
+    "min_value": 0.0,
+    "max_value": 60.0,
+    "hint": "NPC Watchman Spotted Direction Memory (sec)",
+    "format": "%.1f",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcWatchmanSweepAmplitude": {
     "type": "float",
     "value": 0.6,
     "min_value": 0.0,
     "max_value": 3.14,
-    "detail": "NPC Watchman Cone Sweep Amplitude (rad)",
-    "format": "%.2f"
+    "hint": "NPC Watchman Cone Sweep Amplitude (rad)",
+    "format": "%.2f",
+    "section": "NPC Settings",
+    "developer_only": false
   },
   "NpcWatchmanSweepSpeed": {
     "type": "float",
     "value": 1.2,
     "min_value": 0.0,
     "max_value": 10.0,
-    "detail": "NPC Watchman Cone Sweep Speed (rad/s)",
-    "format": "%.2f"
+    "hint": "NPC Watchman Cone Sweep Speed (rad/s)",
+    "format": "%.2f",
+    "section": "NPC Settings",
+    "developer_only": false
   },
-  "NpcDrKnoxSpeedMultiplier": {
+  "PaidHealAmount": {
+    "type": "int",
+    "value": 25,
+    "min_value": 1,
+    "max_value": 100,
+    "hint": "Paid heal amount (barber)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "PlantWearPerForage": {
     "type": "float",
-    "value": 1.15,
+    "value": 10.0,
     "min_value": 1.0,
-    "max_value": 2.0,
-    "detail": "NPC Dr Knox Speed (x player speed)",
-    "format": "%.2f"
-  },
-  "NpcFootstepFadeDelay": {
-    "type": "float",
-    "value": 5.0,
-    "min_value": 0.1,
-    "max_value": 10.0,
-    "detail": "NPC Footstep Fade Delay",
-    "format": "%.2f seconds"
+    "max_value": 100.0,
+    "hint": "Plant wear: per item foraged",
+    "format": "%.1f",
+    "section": "Weapon Wear Settings",
+    "developer_only": false
   },
   "PlayerAnimStrideLength": {
     "type": "float",
     "value": 7.5,
     "min_value": 1.0,
     "max_value": 64.0,
-    "detail": "Player Animation Stride Length",
-    "format": "%.1f px"
-  },
-  "PlayerDiagonalLerpSpeedModifier": {
-    "type": "float",
-    "value": 0.707,
-    "min_value": 0.001,
-    "max_value": 1.0,
-    "detail": "Player Diagonal Lerp Speed Modifier",
-    "format": "%.2f"
-  },
-  "PlayerFootstepAddDelay": {
-    "type": "float",
-    "value": 0.2,
-    "min_value": 0.01,
-    "max_value": 1.0,
-    "detail": "Player Footstep Add Delay",
-    "format": "%.2f seconds"
-  },
-  "PlayerFootstepFadeDelay": {
-    "type": "float",
-    "value": 5.0,
-    "min_value": 0.1,
-    "max_value": 10.0,
-    "detail": "Player Footstep Fade Delay",
-    "format": "%.2f seconds"
-  },
-  "PlayerFootstepSfxStrideLength": {
-    "type": "float",
-    "value": 30.0,
-    "min_value": 4.0,
-    "max_value": 64.0,
-    "detail": "Player Footstep Sfx Stride Length",
-    "format": "%.1f px"
+    "hint": "Player Animation Stride Length",
+    "format": "%.1f px",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "PlayerCornerAssistTolerance": {
     "type": "float",
     "value": 6.0,
     "min_value": 0.0,
     "max_value": 8.0,
-    "detail": "Player Corner Assist Tolerance",
-    "format": "%.1f px"
+    "hint": "Player Corner Assist Tolerance",
+    "format": "%.1f px",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "PlayerDiagonalGapCatch": {
     "type": "bool",
     "value": true,
-    "detail": "Player Diagonal Gap Catch (stop at openings when sliding)"
+    "hint": "Player Diagonal Gap Catch (stop at openings when sliding)",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "PlayerDiagonalLerpSpeedModifier": {
+    "type": "float",
+    "value": 0.707,
+    "min_value": 0.001,
+    "max_value": 1.0,
+    "hint": "Player Diagonal Lerp Speed Modifier",
+    "format": "%.2f",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "PlayerFootstepAddDelay": {
+    "type": "float",
+    "value": 0.2,
+    "min_value": 0.01,
+    "max_value": 1.0,
+    "hint": "Player Footstep Add Delay",
+    "format": "%.2f seconds",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "PlayerFootstepFadeDelay": {
+    "type": "float",
+    "value": 5.0,
+    "min_value": 0.1,
+    "max_value": 10.0,
+    "hint": "Player Footstep Fade Delay",
+    "format": "%.2f seconds",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "PlayerFootstepSfxStrideLength": {
+    "type": "float",
+    "value": 30.0,
+    "min_value": 4.0,
+    "max_value": 64.0,
+    "hint": "Player Footstep Sfx Stride Length",
+    "format": "%.1f px",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "PlayerLerpInterruptThreshold": {
     "type": "float",
     "value": 0.3,
     "min_value": 1.0,
     "max_value": 1.0,
-    "detail": "Player Lerp Interrupt Threshold",
-    "format": "%.2f"
+    "hint": "Player Lerp Interrupt Threshold",
+    "format": "%.2f",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "PlayerMovementSpeed": {
     "type": "float",
     "value": 70.0,
     "min_value": 1.0,
     "max_value": 120.0,
-    "detail": "Player Movement Speed",
-    "format": "%.1f"
+    "hint": "Player Movement Speed",
+    "format": "%.1f",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "PlayerOnFireHealthDmgPerSec": {
     "type": "int",
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "detail": "Player On Fire Health Dmg Per Sec",
-    "format": "%d"
+    "hint": "Player On Fire Health Dmg Per Sec",
+    "format": "%d",
+    "section": "Player Damage Settings",
+    "developer_only": false
+  },
+  "PlayerRenderOffset": {
+    "type": "float",
+    "value": -4.0,
+    "min_value": -8.0,
+    "max_value": 0.0,
+    "hint": "Vertical render offset of the player sprite (px, negative is up)",
+    "format": "%1f",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "PlayerShortcutLerpSpeedModifier": {
     "type": "float",
     "value": 0,
     "min_value": 0.001,
     "max_value": 1.0,
-    "detail": "Player Shortcut Lerp Speed Modifier",
-    "format": "%.3f seconds"
+    "hint": "Player Shortcut Lerp Speed Modifier",
+    "format": "%.3f seconds",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "PostPullMovementDelay": {
     "type": "float",
     "value": 0.5,
     "min_value": 0.1,
     "max_value": 3.0,
-    "detail": "Movement delay after pulling ruin obstacle",
-    "format": "%.1f seconds"
+    "hint": "Movement delay after pulling ruin obstacle",
+    "format": "%.1f seconds",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "PrepopulateGrimoire": {
+    "type": "bool",
+    "value": true,
+    "hint": "Pre-populate the grimoire with every NPC and plant (applies to new games)",
+    "section": "Interface",
+    "developer_only": false
   },
   "RepelNpcPlayerTint": {
     "type": "sf::Color",
-    "value" : {
+    "value": {
       "r": 255,
       "g": 90,
       "b": 90,
       "a": 255
-    }
+    },
+    "section": "Item Effect Settings",
+    "developer_only": false
+  },
+  "ReservedArmedBlockColourBorder": {
+    "type": "sf::Color",
+    "value": {
+      "r": 255,
+      "g": 0,
+      "b": 0,
+      "a": 128
+    },
+    "section": "Bomb Settings",
+    "developer_only": false
+  },
+  "ReservedArmedBlockColourFill": {
+    "type": "sf::Color",
+    "value": {
+      "r": 255,
+      "g": 0,
+      "b": 0,
+      "a": 24
+    },
+    "section": "Bomb Settings",
+    "developer_only": false
+  },
+  "ResetTutorial": {
+    "type": "bool",
+    "value": false,
+    "hint": "Reset Tutorial (show all tips again)",
+    "section": "Tutorial",
+    "developer_only": false
   },
   "RuinMaxSpiders": {
     "type": "int",
     "value": 5,
     "min_value": 1,
     "max_value": 10,
-    "detail": "RuinMaxSpiders",
-    "format": "%d"
+    "hint": "RuinMaxSpiders",
+    "format": "%d",
+    "section": "Hazard Settings",
+    "developer_only": false
   },
   "RuinProcGenBirthThreshold": {
     "type": "int",
     "value": 2,
     "min_value": 0,
     "max_value": 10,
-    "detail": "RuinProcGenBirthThreshold",
-    "format": "%d"
+    "hint": "RuinProcGenBirthThreshold",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
   },
   "RuinProcGenInitChance": {
     "type": "float",
     "value": 1.0,
     "min_value": 0,
     "max_value": 1.0,
-    "detail": "RuinProcGenInitChance",
-    "format": "%.1f"
+    "hint": "RuinProcGenInitChance",
+    "format": "%.1f",
+    "section": "Procedural Generation",
+    "developer_only": false
   },
   "RuinProcGenMaxIterations": {
     "type": "int",
     "value": 120,
     "min_value": 1,
     "max_value": 1000,
-    "detail": "RuinProcGenMaxIterations",
-    "format": "%d"
+    "hint": "RuinProcGenMaxIterations",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
   },
   "RuinProcGenSurvivalThreshold": {
     "type": "int",
     "value": 5,
     "min_value": 0,
     "max_value": 10,
-    "detail": "RuinProcGenSurvivalThreshold",
-    "format": "%d"
+    "hint": "RuinProcGenSurvivalThreshold",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
   },
   "ShopMaxItems": {
     "type": "int",
     "value": 3,
     "min_value": 3,
     "max_value": 3,
-    "detail": "Shop inventory maximum size",
-    "format": "%d"
+    "hint": "Shop inventory maximum size",
+    "format": "%d",
+    "section": "",
+    "developer_only": false
   },
   "ShopMaxPrice": {
     "type": "int",
     "value": 20,
     "min_value": 20,
     "max_value": 20,
-    "detail": "Shop inventory max price",
-    "format": "%d"
+    "hint": "Shop inventory max price",
+    "format": "%d",
+    "section": "",
+    "developer_only": false
   },
   "ShopMinPrice": {
     "type": "int",
     "value": 5,
     "min_value": 5,
     "max_value": 5,
-    "detail": "Shop inventory min price",
-    "format": "%d"
+    "hint": "Shop inventory min price",
+    "format": "%d",
+    "section": "",
+    "developer_only": false
   },
   "ShovelGraveDigWear": {
     "type": "float",
     "value": 1.0,
     "min_value": 0.0,
     "max_value": 5.0,
-    "detail": "Shovel wear: digging grave",
-    "format": "%.1f"
+    "hint": "Shovel wear: digging grave",
+    "format": "%.1f",
+    "section": "Weapon Wear Settings",
+    "developer_only": false
   },
   "ShovelObstacleDigWear": {
     "type": "float",
     "value": 0.1,
     "min_value": 0.0,
     "max_value": 5.0,
-    "detail": "Shovel wear: digging obstacle",
-    "format": "%.1f"
+    "hint": "Shovel wear: digging obstacle",
+    "format": "%.1f",
+    "section": "Weapon Wear Settings",
+    "developer_only": false
   },
   "ShovelPotSmashWear": {
     "type": "float",
     "value": 1.0,
     "min_value": 0.0,
     "max_value": 5.0,
-    "detail": "Shovel wear: smashing pot",
-    "format": "%.1f"
+    "hint": "Shovel wear: smashing pot",
+    "format": "%.1f",
+    "section": "Weapon Wear Settings",
+    "developer_only": false
+  },
+  "ShowDamageText": {
+    "type": "bool",
+    "value": true,
+    "hint": "Show floating damage numbers when plants and NPCs are hit",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "ShowHealthBar": {
+    "type": "bool",
+    "value": true,
+    "hint": "Show a health bar over damaged plants and NPCs",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "ShowStackMarker": {
+    "type": "bool",
+    "value": true,
+    "hint": "Show dropped item stacks as a pile with their count",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "SinkholeSpreadPeriod": {
     "type": "float",
     "value": 5.0,
     "min_value": 0.1,
     "max_value": 30.0,
-    "detail": "Seconds between sinkhole spread ticks (at most one new cell per tick)",
-    "format": "%.1f seconds"
-  },
-  "StatChangeDisplayDuration": {
-    "type": "float",
-    "value": 1.0,
-    "min_value": 0.1,
-    "max_value": 5.0,
-    "detail": "Stat change text display duration",
-    "format": "%.1f seconds"
-  },
-  "StartingHealth": {
-    "type": "int",
-    "value": 100,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "Health",
-    "format": "%d"
-  },
-  "StartingFear": {
-    "type": "int",
-    "value": 0,
-    "min_value": 0,
-    "max_value": 100,
-    "detail": "Fear",
-    "format": "%d"
+    "hint": "Seconds between sinkhole spread ticks (at most one new cell per tick)",
+    "format": "%.1f seconds",
+    "section": "Hazard Settings",
+    "developer_only": false
   },
   "StartingDespair": {
     "type": "int",
     "value": 0,
     "min_value": 0,
     "max_value": 100,
-    "detail": "Despair",
-    "format": "%d"
+    "hint": "Despair",
+    "format": "%d",
+    "section": "Player Settings",
+    "developer_only": false,
+    "group": "Starting Stats"
+  },
+  "StartingFear": {
+    "type": "int",
+    "value": 0,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "Fear",
+    "format": "%d",
+    "section": "Player Settings",
+    "developer_only": false,
+    "group": "Starting Stats"
+  },
+  "StartingHealth": {
+    "type": "int",
+    "value": 100,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "Health",
+    "format": "%d",
+    "section": "Player Settings",
+    "developer_only": false,
+    "group": "Starting Stats",
+    "group_hint": "applied at the start of every level"
   },
   "StartingInfamy": {
     "type": "int",
     "value": 0,
     "min_value": 0,
     "max_value": 100,
-    "detail": "Infamy",
-    "format": "%d"
+    "hint": "Infamy",
+    "format": "%d",
+    "section": "Player Settings",
+    "developer_only": false,
+    "group": "Starting Stats"
   },
   "StartingLuck": {
     "type": "int",
     "value": 50,
     "min_value": 0,
     "max_value": 100,
-    "detail": "Luck",
-    "format": "%d"
+    "hint": "Luck",
+    "format": "%d",
+    "section": "Player Settings",
+    "developer_only": false,
+    "group": "Starting Stats"
   },
-  "LuckDropRate": {
+  "StatChangeDisplayDuration": {
     "type": "float",
-    "value": 30.0,
-    "min_value": 0.0,
-    "max_value": 60.0,
-    "detail": "Luck drop rate, rises in the crypt (seconds per point, 0 = off)",
-    "format": "%.1f s"
+    "value": 1.0,
+    "min_value": 0.1,
+    "max_value": 5.0,
+    "hint": "Stat change text display duration",
+    "format": "%.1f seconds",
+    "section": "Item Effect Settings",
+    "developer_only": false
+  },
+  "StowedTorchLit": {
+    "type": "bool",
+    "value": false,
+    "hint": "Torch stays lit when its slot is not selected",
+    "section": "Player Settings",
+    "developer_only": false
   },
   "TachycardiaHealthDmgPerSec": {
     "type": "int",
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "detail": "Tachycardia Health Dmg Per Sec",
-    "format": "%d"
+    "hint": "Tachycardia Health Dmg Per Sec",
+    "format": "%d",
+    "section": "Player Damage Settings",
+    "developer_only": false
   },
   "TachycardiaMovementSpeed": {
     "type": "float",
     "value": 90.0,
     "min_value": 1.0,
     "max_value": 120.0,
-    "detail": "Tachycardia Max Movement Speed",
-    "format": "%.1f"
+    "hint": "Tachycardia Max Movement Speed",
+    "format": "%.1f",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "TooltipsSeen": {
+    "type": "std::set<std::string>",
+    "value": [],
+    "section": "",
+    "developer_only": false
   },
   "ToxicImmunityMeterFill": {
     "type": "sf::Color",
-    "value" : {
+    "value": {
       "r": 170,
       "g": 230,
       "b": 255,
       "a": 255
-    }
+    },
+    "section": "Item Effect Settings",
+    "developer_only": false
   },
   "ToxicImmunityMeterShimmer": {
     "type": "sf::Color",
-    "value" : {
+    "value": {
       "r": 255,
       "g": 255,
       "b": 255,
       "a": 160
-    }
+    },
+    "section": "Item Effect Settings",
+    "developer_only": false
   },
   "ToxicImmunityMeterTint": {
     "type": "sf::Color",
-    "value" : {
+    "value": {
       "r": 64,
       "g": 128,
       "b": 255,
       "a": 128
-    }
+    },
+    "section": "Item Effect Settings",
+    "developer_only": false
+  },
+  "UniversityAdminPathColour": {
+    "type": "sf::Color",
+    "value": {
+      "r": 48,
+      "g": 224,
+      "b": 48,
+      "a": 255
+    },
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityCorridorExtraLinks": {
+    "type": "int",
+    "value": 15,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "University: extra corridor links (% of hubs)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityCorridorHubClearance": {
+    "type": "int",
+    "value": 4,
+    "min_value": 2,
+    "max_value": 12,
+    "hint": "University: min spacing between corridor hubs (cells)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityCorridorHubMaxCount": {
+    "type": "int",
+    "value": 40,
+    "min_value": 1,
+    "max_value": 80,
+    "hint": "University: max corridor hub count",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityCorridorWidth": {
+    "type": "int",
+    "value": 2,
+    "min_value": 1,
+    "max_value": 4,
+    "hint": "University: corridor width (cells)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityDeskChance": {
+    "type": "int",
+    "value": 60,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "University: desks along main room edges (% of free edge cells)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityDeskDecorationChance": {
+    "type": "int",
+    "value": 60,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "University: desks with books or glassware (%)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityDoorKnockWear": {
+    "type": "int",
+    "value": 34,
+    "min_value": 1,
+    "max_value": 100,
+    "hint": "University: door wear removed per NPC knock",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityMainRoomMaxCount": {
+    "type": "int",
+    "value": 4,
+    "min_value": 0,
+    "max_value": 10,
+    "hint": "University: max count per main room type (electrical lab, mechanical lab, admin office)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityMaskHidesWalls": {
+    "type": "bool",
+    "value": true,
+    "hint": "University: visibility mask hides walls of hidden rooms",
+    "section": "",
+    "developer_only": false
+  },
+  "UniversityPassageKeyMaxCount": {
+    "type": "int",
+    "value": 1,
+    "min_value": 0,
+    "max_value": 10,
+    "hint": "University: max passage key chests per admin office",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityPipePathColour": {
+    "type": "sf::Color",
+    "value": {
+      "r": 255,
+      "g": 48,
+      "b": 48,
+      "a": 255
+    },
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityRoomLinkMaxLength": {
+    "type": "int",
+    "value": 12,
+    "min_value": 0,
+    "max_value": 40,
+    "hint": "University: max length of corridors linking room sides (cells, 0 = off)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityRoomMaxArea": {
+    "type": "int",
+    "value": 200,
+    "min_value": 12,
+    "max_value": 400,
+    "hint": "University: max main room interior area (cells)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityRoomMinArea": {
+    "type": "int",
+    "value": 100,
+    "min_value": 9,
+    "max_value": 200,
+    "hint": "University: min main room interior area (cells)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversitySecretPassageMaxCount": {
+    "type": "int",
+    "value": 20,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "University: max secret passage count",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversitySecretPassageMaxLength": {
+    "type": "int",
+    "value": 12,
+    "min_value": 1,
+    "max_value": 40,
+    "hint": "University: max secret passage length (cells)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityTntBarrelMaxCount": {
+    "type": "int",
+    "value": 2,
+    "min_value": 0,
+    "max_value": 10,
+    "hint": "University: max TNT barrels per lab",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityUtilityRoomMaxCount": {
+    "type": "int",
+    "value": 40,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "University: max utility room count",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "UniversityWirePathColour": {
+    "type": "sf::Color",
+    "value": {
+      "r": 64,
+      "g": 128,
+      "b": 255,
+      "a": 255
+    },
+    "section": "Procedural Generation",
+    "developer_only": false
   },
   "VenomHealthDmgPerSec": {
     "type": "int",
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "detail": "Venom Health Dmg Per Sec",
-    "format": "%d"
+    "hint": "Venom Health Dmg Per Sec",
+    "format": "%d",
+    "section": "Player Damage Settings",
+    "developer_only": false
   },
   "VertigoHealthDmgPerSec": {
     "type": "int",
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "detail": "Vertigo Health Dmg Per Sec",
-    "format": "%d"
+    "hint": "Vertigo Health Dmg Per Sec",
+    "format": "%d",
+    "section": "Player Damage Settings",
+    "developer_only": false
   },
-  "HallucinogenHealthDmgPerSec": {
+  "VillageBuildingClearance": {
     "type": "int",
-    "value": 5,
+    "value": 3,
+    "min_value": 0,
+    "max_value": 10,
+    "hint": "Village: min clearance between buildings (cells)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "VillageBuildingMaxArea": {
+    "type": "int",
+    "value": 100,
+    "min_value": 50,
+    "max_value": 400,
+    "hint": "Village: max building interior area (cells)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "VillageBuildingMaxCount": {
+    "type": "int",
+    "value": 100,
+    "min_value": 0,
+    "max_value": 200,
+    "hint": "Village: max building count",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "VillageBuildingMinArea": {
+    "type": "int",
+    "value": 25,
+    "min_value": 9,
+    "max_value": 50,
+    "hint": "Village: min building interior area (cells)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "VillageExteriorPropChance": {
+    "type": "int",
+    "value": 30,
     "min_value": 0,
     "max_value": 100,
-    "detail": "Hallucinogen Health Dmg Per Sec",
-    "format": "%d"
+    "hint": "Village: exterior prop chance per free 2x2 patch (%)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
   },
-  "ReservedArmedBlockColourBorder": {
-    "type": "sf::Color",
-    "value" : {
-      "r": 255,
-      "g": 0,
-      "b": 0,
-      "a": 128
-    }
+  "VillageFenceLineCount": {
+    "type": "int",
+    "value": 40,
+    "min_value": 0,
+    "max_value": 200,
+    "hint": "Village: fence lines over open ground",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
   },
-  "ReservedArmedBlockColourFill": {
-    "type": "sf::Color",
-    "value" : {
-      "r": 255,
-      "g": 0,
-      "b": 0,
-      "a": 24
-    }
-  },
-  "ResetTutorial": {
+  "VillageMaskHidesWalls": {
     "type": "bool",
     "value": false,
-    "detail": "Reset Tutorial (show all tips again)"
+    "hint": "Village: visibility mask hides building walls",
+    "section": "Procedural Generation",
+    "developer_only": false
   },
-  "GrimoireHover": {
-    "type": "string",
-    "value": "Disabled",
-    "detail": "Grimoire hover info: Anchored (fixed position), FollowMouse (follows cursor) or Disabled"
+  "VillagePathMaxWidth": {
+    "type": "int",
+    "value": 5,
+    "min_value": 2,
+    "max_value": 5,
+    "hint": "Village: max path width (cells)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
   },
-  "PrepopulateGrimoire": {
+  "VillagePathMinWidth": {
+    "type": "int",
+    "value": 2,
+    "min_value": 2,
+    "max_value": 5,
+    "hint": "Village: min path width (cells)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "VillagePotChance": {
+    "type": "int",
+    "value": 20,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "Village: wall item is a pot (%)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "VillageSignpostGridDivisions": {
+    "type": "int",
+    "value": 4,
+    "min_value": 1,
+    "max_value": 50,
+    "hint": "Village: signpost grid divisions (per side)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "VillageStorageChance": {
+    "type": "int",
+    "value": 35,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "Village: wall item is storage (%)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "VillageWallItemChance": {
+    "type": "int",
+    "value": 60,
+    "min_value": 0,
+    "max_value": 100,
+    "hint": "Village: wall item chance per inner wall cell (%)",
+    "format": "%d",
+    "section": "Procedural Generation",
+    "developer_only": false
+  },
+  "WhirlpoolMaxCount": {
+    "type": "int",
+    "value": 6,
+    "min_value": 0,
+    "max_value": 16,
+    "hint": "Flooded crypt: maximum whirlpools per crypt",
+    "format": "%d",
+    "section": "Item Effect Settings",
+    "developer_only": false
+  },
+  "WhirlpoolWellDiameter": {
+    "type": "float",
+    "value": 4.0,
+    "min_value": 0.0,
+    "max_value": 20.0,
+    "hint": "Flooded crypt: whirlpool pull diameter in grid cells for a 16px whirlpool, doubled for 32px (0 disables the pull)",
+    "format": "%.1f cells",
+    "section": "Item Effect Settings",
+    "developer_only": false
+  },
+  "WhirlpoolWellForce": {
+    "type": "float",
+    "value": 30.0,
+    "min_value": 0.0,
+    "max_value": 120.0,
+    "hint": "Flooded crypt: whirlpool pull speed",
+    "format": "%.0f px/s",
+    "section": "Item Effect Settings",
+    "developer_only": false
+  },
+  "WorldHealthBarFill": {
+    "type": "sf::Color",
+    "value": {
+      "r": 0,
+      "g": 255,
+      "b": 0,
+      "a": 224
+    },
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "WorldHealthBarOffset": {
+    "type": "float",
+    "value": 8.0,
+    "min_value": -16.0,
+    "max_value": 16.0,
+    "hint": "Vertical offset of the health/wear bars over plants, NPCs, doors and rotting items (px, positive is down over the object, negative is above)",
+    "format": "%1f",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "WorldLightRadius": {
+    "type": "float",
+    "value": 32.0,
+    "min_value": 8.0,
+    "max_value": 256.0,
+    "hint": "Radius of every light except the player's torch (world torches, flames, wisps)",
+    "format": "%.0f px",
+    "section": "Display Settings",
+    "developer_only": false
+  },
+  "WormHoleWaitForPlayer": {
     "type": "bool",
     "value": true,
-    "detail": "Pre-populate the grimoire with every NPC and plant (applies to new games)"
+    "hint": "Wormhole: wait for the player to enter the singularity before jumping",
+    "section": "Hazard Settings",
+    "developer_only": false
   },
-  "TooltipsSeen": {
-    "type": "std::set<std::string>",
-    "value": []
+  "WormholeAbortThreshold": {
+    "type": "float",
+    "value": 1.0,
+    "min_value": 0.0,
+    "max_value": 2.0,
+    "hint": "Wormhole: seconds into a jump after which flying can no longer abort it",
+    "format": "%.1f",
+    "section": "Hazard Settings",
+    "developer_only": false
   }
 }

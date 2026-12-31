@@ -21,9 +21,6 @@ public:
   //! @brief Returns the class name used for identification and JSON serialization.
   //! @return std::string The class name.
   [[nodiscard]] std::string class_name() const override { return "GrassSlowFactor"; }
-  //! @brief Returns the display detail string for this setting (currently unused/empty).
-  //! @return std::string The detail string.
-  [[nodiscard]] const std::string get_detail() const override { return ""; }
 };
 
 } // namespace Game::Cmp::Persist

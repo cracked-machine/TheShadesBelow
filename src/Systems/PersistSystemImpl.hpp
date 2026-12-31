@@ -3,10 +3,14 @@
 
 #include "PersistSystem.hpp"
 
+#include <Components/Persistent/BasePersistent.hpp>
+
 #include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 #include <stdexcept>
+#include <type_traits>
 #include <typeinfo>
+#include <utility>
 
 namespace Game::Sys
 {
@@ -43,7 +47,7 @@ T &PersistSystem::get( entt::registry &reg )
 template <typename T>
 void PersistSystem::save_component( entt::registry &reg )
 {
-  auto json_data = load_json_file( kPersistFilePath );
+  auto json_data = load_json_file( kPersistFilePath ); // ordered, so the other keys keep their place
   if ( not json_data )
   {
     SPDLOG_ERROR( "Failed to save {}: could not read {}", T{}.class_name(), kPersistFilePath );
@@ -61,10 +65,26 @@ void PersistSystem::add_component()
   {
     auto &cmp = Sys::PersistSystem::add<T>( reg() );
     cmp.deserialize( json );
-
-    m_components[name].deserialiser = [this]( const nlohmann::json &j ) { Sys::PersistSystem::get<T>( reg() ).deserialize( j ); };
-    m_components[name].serialiser = [this]() -> nlohmann::json { return Sys::PersistSystem::get<T>( reg() ).serialize(); };
+    m_components[name].setting = make_setting_ref( cmp );
   };
+}
+
+template <typename T, typename... Args>
+void PersistSystem::add_runtime_component( std::string section, Args &&...args )
+{
+  auto &cmp = Sys::PersistSystem::add<T>( reg(), std::forward<Args>( args )... );
+  cmp.set_section( std::move( section ) );
+  auto &component_ops = m_components[cmp.class_name()];
+  component_ops.setting = make_setting_ref( cmp );
+  component_ops.runtime_only = true;
+}
+
+template <typename T>
+PersistSystem::SettingRef PersistSystem::make_setting_ref( T &cmp )
+{
+  SettingRef ref{ .component = &cmp, .vslider_setting = nullptr, };
+  if constexpr ( std::is_base_of_v<Cmp::Persist::BasePersistent<int>, T> ) { ref.vslider_setting = &cmp; }
+  return ref;
 }
 
 } // namespace Game::Sys

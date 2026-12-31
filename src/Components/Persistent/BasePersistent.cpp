@@ -32,7 +32,8 @@ nlohmann::json BasePersistent<T>::serialize() const
     // booleans have no range or format, only a value and a label
     json_data["type"] = "bool";
     json_data["value"] = value;
-    json_data["detail"] = detail;
+    json_data["hint"] = m_hint;
+    serialize_menu_fields( json_data );
     return json_data;
   }
   if constexpr ( std::is_floating_point_v<T> ) { json_data["type"] = "float"; }
@@ -40,8 +41,9 @@ nlohmann::json BasePersistent<T>::serialize() const
   json_data["value"] = value;
   json_data["min_value"] = min_value;
   json_data["max_value"] = max_value;
-  json_data["detail"] = detail;
+  json_data["hint"] = m_hint;
   json_data["format"] = format;
+  serialize_menu_fields( json_data );
   return json_data;
 }
 
@@ -52,8 +54,9 @@ void BasePersistent<T>::deserialize( const nlohmann::json &json_data )
   {
     // booleans have no range or format, only a value and a label
     if ( json_data.contains( "value" ) && json_data["value"].is_boolean() ) value = json_data["value"].get<bool>();
-    if ( json_data.contains( "detail" ) && json_data["detail"].is_string() ) { detail = json_data["detail"].get<std::string>(); }
-    if ( detail.empty() ) { log_msg( "InvalidJSONField: 'details' for " + class_name() ); }
+    if ( json_data.contains( "hint" ) && json_data["hint"].is_string() ) { m_hint = json_data["hint"].get<std::string>(); }
+    if ( m_hint.empty() ) { log_msg( "InvalidJSONField: 'hint' for " + class_name() ); }
+    deserialize_menu_fields( json_data );
     return;
   }
 
@@ -63,11 +66,11 @@ void BasePersistent<T>::deserialize( const nlohmann::json &json_data )
 
   if ( json_data.contains( "max_value" ) && json_data["max_value"].is_number() ) { max_value = json_data["max_value"].get<T>(); }
 
-  if ( json_data.contains( "detail" ) )
+  if ( json_data.contains( "hint" ) )
   {
-    if ( json_data["detail"].is_string() ) { detail = json_data["detail"].get<std::string>(); }
+    if ( json_data["hint"].is_string() ) { m_hint = json_data["hint"].get<std::string>(); }
   }
-  else { log_msg( "detail field NOT found in json" ); }
+  else { log_msg( "hint field NOT found in json" ); }
 
   if ( json_data.contains( "format" ) )
   {
@@ -76,15 +79,16 @@ void BasePersistent<T>::deserialize( const nlohmann::json &json_data )
   else { log_msg( "format field NOT found in json" ); }
 
   if ( format.empty() ) { log_msg( "InvalidJSONField: 'format' for " + class_name() ); }
-  if ( detail.empty() ) { log_msg( "InvalidJSONField: 'details' for " + class_name() ); }
+  if ( m_hint.empty() ) { log_msg( "InvalidJSONField: 'hint' for " + class_name() ); }
+  deserialize_menu_fields( json_data );
 }
 
 template <typename T>
 void BasePersistent<T>::render_widget()
 {
-  const char *label = detail.empty() ? "<Invalid Label>" : detail.c_str();
+  const char *label = m_hint.empty() ? "<Invalid Label>" : m_hint.c_str();
 
-  // widget in the first table column, the detail wrapped in the second, so long details don't run off the edge of the window
+  // widget in the first table column, the hint wrapped in the second, so long hints don't run off the edge of the window
   auto labelled_slider = [&]( auto *value, const auto *min, const auto *max, const char *fmt, auto step )
   {
     Utils::imgui_labelled_row( this, label, [&]( float width ) { Utils::imgui_step_slider_body( "##value", value, min, max, fmt, step, width ); } );

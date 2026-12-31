@@ -21,9 +21,6 @@ struct HeldItemSideOffsetX : public BasePersistent<float>
   //! @brief Get the class name used for persistence/registry lookup.
   //! @return std::string the class name "HeldItemSideOffsetX"
   [[nodiscard]] std::string class_name() const override { return "HeldItemSideOffsetX"; }
-  //! @brief Get the human-readable detail/description text (currently unset).
-  //! @return std::string empty detail string
-  [[nodiscard]] const std::string get_detail() const override { return ""; }
 };
 
 } // namespace Game::Cmp::Persist

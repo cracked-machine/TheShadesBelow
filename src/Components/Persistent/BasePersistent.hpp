@@ -5,6 +5,7 @@
 
 #include <nlohmann/json_fwd.hpp>
 #include <source_location>
+#include <string>
 
 namespace Game::Cmp::Persist
 {
@@ -44,9 +45,6 @@ public:
   //! @brief Get a mutable reference to the maximum allowed value.
   //! @return T& the maximum value
   T &get_max_value() { return max_value; };
-  //! @brief Get a mutable reference to the human-readable detail string.
-  //! @return std::string& the detail string
-  std::string &get_detail() { return detail; };
   //! @brief Get a mutable reference to the ImGui format string used to display the value.
   //! @return std::string& the format string
   std::string &get_format() { return format; };
@@ -60,9 +58,9 @@ public:
   //! @brief Get a pointer to the maximum allowed value, for ImGui SliderScalar compatibility.
   //! @return T* pointer to the maximum value
   T *get_max_value_ptr() { return &max_value; };
-  //! @brief Get a pointer to the detail string, for ImGui SliderScalar compatibility.
-  //! @return std::string* pointer to the detail string
-  std::string *get_detail_ptr() { return &detail; };
+  //! @brief Get a pointer to the hint string, for ImGui SliderScalar compatibility.
+  //! @return std::string* pointer to the hint string
+  std::string *get_hint_ptr() { return &m_hint; };
   //! @brief Get a pointer to the format string, for ImGui SliderScalar compatibility.
   //! @return std::string* pointer to the format string
   std::string *get_format_ptr() { return &format; };
@@ -70,7 +68,7 @@ public:
   //! @brief serialise from peristent component object to json (res/json/persist.json)
   //! Declarations only - defined in .cpp
   //! @return nlohmann::json
-  virtual nlohmann::json serialize() const override;
+  [[nodiscard]] nlohmann::json serialize() const override;
 
   //! @brief deserialise from json (res/json/persist.json) to peristent component object
   //! Declarations only - defined in .cpp
@@ -88,8 +86,6 @@ protected:
   T min_value{};
   //! @brief the maximum allowed value
   T max_value{};
-  //! @brief human-readable detail/description string shown in the UI
-  std::string detail{ "" };
   //! @brief ImGui format string used to display the value
   std::string format{ "" };
 };

@@ -4,6 +4,7 @@
 #include <SFML/Graphics/Color.hpp>
 #include <Utils/ImGuiStepSlider.hpp>
 #include <imgui.h>
+#include <Components/Persistent/IBasePersistent.hpp>
 #include <nlohmann/json.hpp>
 
 #include <array>
@@ -14,9 +15,9 @@ namespace Game::Cmp::Persist
 {
 
 //! @brief Base for a persistent sf::Color setting (res/json/persist.json "type": "sf::Color").
-//! @details Derived classes only supply a default constructor passing their class name, which is used both as the
-//! persist.json key and the settings menu widget label.
-class BasePersistentColour : public sf::Color
+//! @details Derived classes only supply a default constructor passing their class name, which is used as the
+//! persist.json key, and as the settings menu widget label when persist.json gives no "hint".
+class BasePersistentColour : public sf::Color, public IBasePersistent
 {
 public:
   //! @brief Construct with the default sf::Color (transparent black).
@@ -28,18 +29,16 @@ public:
 
   //! @brief Get the class name used for persistence/registry lookup.
   //! @return std::string the class name
-  [[nodiscard]] std::string class_name() const { return m_name; }
-  //! @brief Get the human-readable detail/description text (currently unset).
-  //! @return std::string empty detail string
-  [[nodiscard]] std::string get_detail() const { return ""; }
+  [[nodiscard]] std::string class_name() const override { return m_name; }
 
   //! @brief Render an ImGui colour-edit widget bound to this colour's RGBA components.
-  void render_widget()
+  void render_widget() override
   {
     std::array<float, 4> colour = { static_cast<float>( r ) / 255.f, static_cast<float>( g ) / 255.f, static_cast<float>( b ) / 255.f,
                                     static_cast<float>( a ) / 255.f };
     bool changed = false;
-    Utils::imgui_labelled_row( this, m_name.c_str(), [&]( float width )
+    const char *label = m_hint.empty() ? m_name.c_str() : m_hint.c_str();
+    Utils::imgui_labelled_row( this, label, [&]( float width )
     {
       ImGui::SetNextItemWidth( width );
       changed = ImGui::ColorEdit4( "##colour", colour.data() );
@@ -55,7 +54,7 @@ public:
 
   //! @brief Deserialise this colour from json (res/json/persist.json).
   //! @param json_data json object expected to contain a "value" object with r/g/b/a keys
-  void deserialize( const nlohmann::json &json_data )
+  void deserialize( const nlohmann::json &json_data ) override
   {
     if ( json_data.contains( "value" ) and json_data["value"].is_object() )
     {
@@ -64,11 +63,13 @@ public:
       b = json_data["value"].value( "b", 0u );
       a = json_data["value"].value( "a", 0u );
     }
+    m_hint = json_data.value( "hint", std::string{} );
+    deserialize_menu_fields( json_data );
   }
 
   //! @brief Serialise this colour to json (res/json/persist.json).
   //! @return nlohmann::json json object containing the type and r/g/b/a value
-  [[nodiscard]] nlohmann::json serialize() const
+  [[nodiscard]] nlohmann::json serialize() const override
   {
     nlohmann::json json_data;
     json_data["type"] = "sf::Color";
@@ -76,6 +77,8 @@ public:
     json_data["value"]["g"] = g;
     json_data["value"]["b"] = b;
     json_data["value"]["a"] = a;
+    if ( not m_hint.empty() ) { json_data["hint"] = m_hint; }
+    serialize_menu_fields( json_data );
     return json_data;
   }
 

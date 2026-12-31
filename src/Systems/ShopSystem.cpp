@@ -20,6 +20,7 @@
 #include <Factory/ParticleFactory.hpp>
 #include <SceneControl/Events/SceneManagerEvent.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/ShopSystem.hpp>
 #include <Systems/Stores/ItemStore.hpp>

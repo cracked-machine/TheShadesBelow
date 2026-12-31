@@ -21,8 +21,6 @@ public:
   }
   //! @brief Returns the unique registry identifier for this persistent setting.
   [[nodiscard]] std::string class_name() const override { return "NpcWatchmanIdlePause"; }
-  //! @brief Returns the display description for this setting.
-  [[nodiscard]] const std::string get_detail() const override { return detail; }
 };
 
 } // namespace Game::Cmp::Persist

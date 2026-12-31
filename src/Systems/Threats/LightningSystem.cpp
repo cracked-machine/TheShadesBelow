@@ -18,6 +18,7 @@
 #include <Factory/LightningFactory.hpp>
 #include <Factory/ParticleFactory.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Threats/LightningSystem.hpp>

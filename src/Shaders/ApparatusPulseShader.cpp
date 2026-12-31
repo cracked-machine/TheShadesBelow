@@ -6,6 +6,7 @@
 #include <Shaders/ApparatusPulseShader.hpp>
 #include <Shaders/UniformBuilder.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Stores/ApparatusStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>

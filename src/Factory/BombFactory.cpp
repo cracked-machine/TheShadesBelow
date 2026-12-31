@@ -13,6 +13,7 @@
 #include <Components/ZOrderValue.hpp>
 #include <Factory/BombFactory.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 
 #include <Systems/BaseSystem.hpp>
 #include <Systems/Stores/ItemStore.hpp>

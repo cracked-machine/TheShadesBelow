@@ -43,6 +43,7 @@
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <SFML/Graphics/Rect.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Threats/BombSystem.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>

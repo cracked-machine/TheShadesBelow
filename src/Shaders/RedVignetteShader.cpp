@@ -4,6 +4,7 @@
 #include <SFML/System/Time.hpp>
 #include <Shaders/UniformBuilder.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Utils/Player.hpp>
 
 #include <Shaders/RedVignetteShader.hpp>

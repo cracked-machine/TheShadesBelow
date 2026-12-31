@@ -34,6 +34,7 @@
 #include <SFML/System/Angle.hpp>
 #include <SFML/System/Time.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Utils/Maths.hpp>
 #include <Utils/Player.hpp>
 

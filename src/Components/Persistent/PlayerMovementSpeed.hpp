@@ -21,9 +21,6 @@ public:
   //! @brief Returns the class name used for identification and JSON serialization.
   //! @return std::string The class name.
   [[nodiscard]] std::string class_name() const override { return "PlayerMovementSpeed"; }
-  //! @brief Returns the display detail string for this setting.
-  //! @return std::string The detail string.
-  [[nodiscard]] const std::string get_detail() const override { return detail; }
 };
 
 } // namespace Game::Cmp::Persist

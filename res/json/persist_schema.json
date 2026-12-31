@@ -12,7 +12,7 @@
           "description": "Anchored: fixed layout position. FollowMouse: beside the cursor. Disabled: no hover overlay"
         }
       },
-      "required": ["type", "value", "detail"]
+      "required": ["type", "value", "hint"]
     }
   },
   "patternProperties": {
@@ -107,16 +107,32 @@
           ],
           "description": "The maximum allowed value of the persistent component"
         },
-        "detail": {
+        "hint": {
           "type": "string",
-          "description": "Display name"
+          "description": "Human-readable label shown in the settings menu"
         },
         "format": {
           "type": "string",
           "description": "Formmatter"
+        },
+        "section": {
+          "type": "string",
+          "description": "Settings menu section the setting is listed under, in file order; empty means it is not listed"
+        },
+        "developer_only": {
+          "type": "boolean",
+          "description": "true if the setting is meant for developers only"
+        },
+        "group": {
+          "type": "string",
+          "description": "Int settings in the same section sharing a group are shown together as one vertical slider row titled with the group"
+        },
+        "group_hint": {
+          "type": "string",
+          "description": "Subtitle shown under the group title; set on any one member of the group"
         }
       },
-      "required": ["type", "value"],
+      "required": ["type", "value", "section", "developer_only"],
       "additionalProperties": false,
       "allOf": [
         {
@@ -131,7 +147,7 @@
               "min_value": {"type": "number"},
               "max_value": {"type": "number"}
             },
-            "required": ["value", "min_value", "max_value", "detail", "format"]
+            "required": ["value", "min_value", "max_value", "hint", "format"]
           }
         },
         {
@@ -146,7 +162,7 @@
               "min_value": {"type": "integer"},
               "max_value": {"type": "integer"}
             },
-            "required": ["value", "min_value", "max_value", "detail", "format"]
+            "required": ["value", "min_value", "max_value", "hint", "format"]
           }
         },
         {
@@ -206,7 +222,7 @@
               "min_value": {"type": "number"},
               "max_value": {"type": "number"}
             },
-            "required": ["value", "min_value", "max_value", "detail", "format"]
+            "required": ["value", "min_value", "max_value", "hint", "format"]
           }
         },
         {

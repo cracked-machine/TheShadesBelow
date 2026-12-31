@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <imgui.h>
+#include <Components/Persistent/IBasePersistent.hpp>
 #include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 #include <string>
@@ -18,7 +19,7 @@ namespace Game::Cmp::Persist
 //! position in res/ui/grimoire_plant_hover.json or res/ui/grimoire_npc_hover.json ("Anchored"), beside the mouse cursor
 //! ("FollowMouse"), or not at all ("Disabled").
 //! @note Read every frame by Sys::GrimoireOverlaySystem::update.
-class GrimoireHover
+class GrimoireHover : public IBasePersistent
 {
 public:
   //! @brief The hover overlay placement options, in the same order as kModeNames.
@@ -31,10 +32,7 @@ public:
   GrimoireHover() = default;
 
   //! @brief Returns the unique registry identifier for this persistent setting.
-  [[nodiscard]] std::string class_name() const { return "GrimoireHover"; }
-  //! @brief Get the human-readable detail/description text shown as the widget label.
-  //! @return std::string the detail string
-  [[nodiscard]] std::string get_detail() const { return m_detail; }
+  [[nodiscard]] std::string class_name() const override { return "GrimoireHover"; }
 
   //! @brief Get the current hover mode.
   //! @return Mode the current hover mode
@@ -42,8 +40,8 @@ public:
 
   //! @brief Deserialize the hover mode from json (res/json/persist.json).
   //! An unrecognised "value" is logged and leaves the mode unchanged.
-  //! @param json_data the json object to read the "value" and "detail" fields from
-  void deserialize( const nlohmann::json &json_data )
+  //! @param json_data the json object to read the "value", "hint" and settings menu fields from
+  void deserialize( const nlohmann::json &json_data ) override
   {
     if ( json_data.contains( "value" ) and json_data["value"].is_string() )
     {
@@ -60,24 +58,26 @@ public:
       if ( not found ) { SPDLOG_WARN( "{}: unknown value '{}'", class_name(), value ); }
     }
     else { SPDLOG_WARN( "{}: missing or non-string 'value'", class_name() ); }
-    if ( json_data.contains( "detail" ) and json_data["detail"].is_string() ) { m_detail = json_data["detail"].get<std::string>(); }
+    if ( json_data.contains( "hint" ) and json_data["hint"].is_string() ) { m_hint = json_data["hint"].get<std::string>(); }
+    deserialize_menu_fields( json_data );
   }
 
   //! @brief Serialize the hover mode to json (res/json/persist.json).
-  //! @return nlohmann::json object with "type", "value" and "detail" fields
-  nlohmann::json serialize() const
+  //! @return nlohmann::json object with "type", "value", "hint" and settings menu fields
+  [[nodiscard]] nlohmann::json serialize() const override
   {
     nlohmann::json json_data;
     json_data["type"] = "string";
     json_data["value"] = std::string( kModeNames.at( static_cast<std::size_t>( m_mode ) ) );
-    json_data["detail"] = m_detail;
+    json_data["hint"] = m_hint;
+    serialize_menu_fields( json_data );
     return json_data;
   }
 
-  //! @brief Draw a combobox selecting the hover mode, with the detail as its label.
-  void render_widget()
+  //! @brief Draw a combobox selecting the hover mode, with the hint as its label.
+  void render_widget() override
   {
-    const char *label = m_detail.empty() ? "<Invalid Label>" : m_detail.c_str();
+    const char *label = m_hint.empty() ? "<Invalid Label>" : m_hint.c_str();
     Utils::imgui_labelled_row( this, label, [&]( float width )
     {
       const auto idx = static_cast<std::size_t>( m_mode );
@@ -98,8 +98,6 @@ public:
 private:
   //! @brief the current hover mode
   Mode m_mode{ Mode::ANCHORED };
-  //! @brief human-readable detail/description string shown in the UI
-  std::string m_detail;
 };
 
 } // namespace Game::Cmp::Persist

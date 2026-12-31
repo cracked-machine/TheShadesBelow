@@ -13,6 +13,7 @@
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/UUID.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Maths.hpp>

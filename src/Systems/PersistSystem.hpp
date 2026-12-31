@@ -7,11 +7,13 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include <functional>
+#include <map>
 #include <optional>
-#include <unordered_map>
+#include <string>
 
 // clang-format off
 namespace Game::Events { struct LoadSettingsEvent; struct SaveSettingsEvent; }
+namespace Game::Cmp::Persist { class IBasePersistent; template <typename T> class BasePersistent; }
 // clang-format on
 
 namespace Game::Sys
@@ -22,6 +24,16 @@ namespace Game::Sys
 class PersistSystem : public BaseSystem
 {
 public:
+  //! @brief One persistent component, as the settings menu needs it. See for_each_setting().
+  struct SettingRef
+  {
+    //! @brief The component; its settings menu fields are read through it.
+    Cmp::Persist::IBasePersistent *component{ nullptr };
+    //! @brief The same component as an int setting, so it can be drawn in a vertical slider group row; nullptr if it's not an int
+    //! setting.
+    Cmp::Persist::BasePersistent<int> *vslider_setting{ nullptr };
+  };
+
   //! @brief Construct a new Persist System object
   //! @param reg
   //! @param window
@@ -42,6 +54,11 @@ public:
   //! @note Your scene must call `initialize_component_registry()` first.
   //! @throws std::ios_base::failure if file I/O operations fail
   void save_state();
+
+  //! @brief Call fn for every initialised persistent component, including the runtime-only components (see
+  //! add_runtime_component()), in class name order.
+  //! @param fn called with each component
+  void for_each_setting( const std::function<void( const SettingRef & )> &fn ) const;
 
   /// EVENTS
   //! @brief Event handler that forwards to save_state().
@@ -93,11 +110,11 @@ private:
   //! @brief Path to the JSON file used to load and save persistent component state.
   static constexpr const char *kPersistFilePath = "res/json/persist.json";
 
-  //! @brief Reads and parses kPersistFilePath, logging and returning std::nullopt on failure.
-  static std::optional<nlohmann::json> load_json_file( const std::string &path );
+  //! @brief Reads and parses kPersistFilePath, keeping its key order, logging and returning std::nullopt on failure.
+  static std::optional<nlohmann::ordered_json> load_json_file( const std::string &path );
 
   //! @brief Writes json to path, logging on failure.
-  static void write_json_file( const std::string &path, const nlohmann::json &json_data );
+  static void write_json_file( const std::string &path, const nlohmann::ordered_json &json_data );
 
   //! @brief Adds the uninitialised component to the registry and sets the serdes initialise function for the component T.
   //! @note  The component `initialise` functions are called by `initialize_component_registry()`.
@@ -105,21 +122,37 @@ private:
   template <typename T>
   void add_component();
 
+  //! @brief Adds a component that isn't stored in persist.json (e.g. a runtime-generated seed) and lists it in the
+  //! settings menu under section. It has no serdes functions.
+  //! @tparam T the Cmp::Persist component type
+  //! @tparam Args constructor argument types
+  //! @param section the settings menu section to list it under
+  //! @param args constructor arguments, used only if the component doesn't exist yet
+  template <typename T, typename... Args>
+  void add_runtime_component( std::string section, Args &&...args );
+
+  //! @brief Point a SettingRef at component T in the registry.
+  //! @tparam T the Cmp::Persist component type
+  //! @param cmp the component
+  //! @return SettingRef the component, and its vslider_setting view if T is an int setting
+  template <typename T>
+  static SettingRef make_setting_ref( T &cmp );
+
   struct ops
   {
-    //! @brief Lazily creates the component in the registry and deserialises its initial value.
+    //! @brief Lazily creates the component in the registry, deserialises its initial value and sets setting.
     std::function<void( const nlohmann::json & )> initialise;
 
-    //! @brief Deserialise from JSON to object. Not every persistent component derives from
-    //! IBasePersistent (e.g. DisplayResolution wraps sf::Vector2 instead), so
-    //! this has to be a type-erased closure rather than a common-base pointer.
-    std::function<void( const nlohmann::json & )> deserialiser;
+    //! @brief The component in the registry. component is nullptr until initialise() runs, i.e. when persist.json had
+    //! no entry for it at startup.
+    SettingRef setting;
 
-    //! @brief Serialise to JSON from object. See deserialiser for why this can't be a pointer.
-    std::function<nlohmann::json()> serialiser;
+    //! @brief true if added with add_runtime_component(): not stored in persist.json, so never saved.
+    bool runtime_only{ false };
   };
 
-  std::unordered_map<std::string, ops> m_components;
+  //! @brief Each persistent component, by class name. Sorted, so save_state() writes persist.json in alphabetical order.
+  std::map<std::string, ops> m_components;
 };
 
 } // namespace Game::Sys

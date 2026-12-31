@@ -20,9 +20,6 @@ public:
   //! @brief Get the class name used for persistence/registry lookup.
   //! @return std::string the class name "MaxLevelDepth"
   [[nodiscard]] std::string class_name() const override { return "MaxLevelDepth"; }
-  //! @brief Get the human-readable detail/description text (currently unset).
-  //! @return std::string empty detail string
-  [[nodiscard]] const std::string get_detail() const override { return ""; }
 };
 
 } // namespace Game::Cmp::Persist

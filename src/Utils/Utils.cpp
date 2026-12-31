@@ -18,6 +18,7 @@
 #include <Components/SelectedPosition.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Utils/Cardinal.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Npc.hpp>

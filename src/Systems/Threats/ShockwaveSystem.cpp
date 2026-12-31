@@ -18,6 +18,7 @@
 #include <Factory/ParticleFactory.hpp>
 #include <Sprites/Shockwave.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Optimizations.hpp>

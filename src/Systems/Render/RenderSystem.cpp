@@ -2,6 +2,7 @@
 #include <Components/RectBounds.hpp>
 #include <Sprites/VertexSprite.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Constants.hpp>

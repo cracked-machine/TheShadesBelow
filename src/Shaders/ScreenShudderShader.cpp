@@ -6,6 +6,7 @@
 #include <Components/Persistent/DisplayResolution.hpp>
 #include <Shaders/UniformBuilder.hpp>
 #include <Systems/PersistSystem.hpp>
+#include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 
 #include <Shaders/ScreenShudderShader.hpp>
