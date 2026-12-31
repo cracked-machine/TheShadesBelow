@@ -17,6 +17,7 @@
 #include <Components/Particle/SpriteBase.hpp>
 #include <Components/Particle/SpriteOwner.hpp>
 #include <Components/Persistent/CryptShuffleTimeout.hpp>
+#include <Components/Persistent/InventoryWearBarFill.hpp>
 #include <Components/Persistent/MaxLevelDepth.hpp>
 #include <Components/Persistent/ShowDamageText.hpp>
 #include <Components/Persistent/ShowHealthBar.hpp>
@@ -24,6 +25,7 @@
 #include <Components/Persistent/ToxicImmunityMeterFill.hpp>
 #include <Components/Persistent/ToxicImmunityMeterShimmer.hpp>
 #include <Components/Persistent/ToxicImmunityMeterTint.hpp>
+#include <Components/Persistent/WorldHealthBarFill.hpp>
 #include <Components/Player/LevelDepth.hpp>
 #include <Components/Player/ToxicImmunity.hpp>
 #include <Components/Player/Wealth.hpp>
@@ -328,7 +330,7 @@ void HudOverlaySystem::render_ui_inventory_table( sf::Time dt )
   {
     ImGui::PushStyleColor( ImGuiCol_Text, ImVec4( 1.f, 1.f, 1.f, 1.f ) );
     ImGui::PushStyleColor( ImGuiCol_TableBorderLight, ImVec4( 0.f, 0.f, 0.f, 0.5f ) );
-    ImGui::PushStyleColor( ImGuiCol_PlotHistogram, ImVec4( 1.f, 0.f, 0.f, 1.f ) );
+    ImGui::PushStyleColor( ImGuiCol_PlotHistogram, ImVec4( Sys::PersistSystem::get<Cmp::Persist::InventoryWearBarFill>( reg() ) ) );
     ImGui::PushStyleColor( ImGuiCol_FrameBg, ImVec4( 0.f, 0.f, 0.f, 0.5f ) );
     if ( ImGui::BeginTable( "##inventory", slot_count, ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingFixedFit ) )
     {
@@ -831,13 +833,12 @@ void HudOverlaySystem::render_world_health_bars()
   // the bar's inset and height in world pixels
   constexpr float kWorldPadding = 1.f;
   constexpr float kWorldHeight = 2.f;
-  const ImVec4 kFill = sf::Color( 255, 0, 0, 224 );
   const ImVec4 kBackground = sf::Color( 0, 0, 0, 128 );
 
   const sf::View &world_view = Sys::RenderSystem::get_world_view();
   ImGui::PushStyleVar( ImGuiStyleVar_FrameBorderSize, 0.f );
   ImGui::PushStyleVar( ImGuiStyleVar_FrameRounding, 0.f );
-  ImGui::PushStyleColor( ImGuiCol_PlotHistogram, kFill );
+  ImGui::PushStyleColor( ImGuiCol_PlotHistogram, ImVec4( Sys::PersistSystem::get<Cmp::Persist::WorldHealthBarFill>( reg() ) ) );
   ImGui::PushStyleColor( ImGuiCol_FrameBg, kBackground );
 
   // draws one bar along the top of the world-space bounds, filled to level (0-100)

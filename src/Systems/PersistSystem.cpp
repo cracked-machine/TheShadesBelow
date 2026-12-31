@@ -92,6 +92,7 @@
 #include <Components/Persistent/InventorySlotRollover.hpp>
 #include <Components/Persistent/InventoryStackSize.hpp>
 #include <Components/Persistent/InventorySwapCooldown.hpp>
+#include <Components/Persistent/InventoryWearBarFill.hpp>
 #include <Components/Persistent/LavaFireballDamage.hpp>
 #include <Components/Persistent/LightningDamage.hpp>
 #include <Components/Persistent/LightningRodDebrisDamage.hpp>
@@ -216,6 +217,7 @@
 #include <Components/Persistent/WhirlpoolMaxCount.hpp>
 #include <Components/Persistent/WhirlpoolWellDiameter.hpp>
 #include <Components/Persistent/WhirlpoolWellForce.hpp>
+#include <Components/Persistent/WorldHealthBarFill.hpp>
 #include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Persistent/WormHoleWaitForPlayer.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
@@ -455,6 +457,8 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::UniversityMaskHidesWalls>();
   add_component<Cmp::Persist::InventorySlotRollover>();
   add_component<Cmp::Persist::ShowHealthBar>();
+  add_component<Cmp::Persist::WorldHealthBarFill>();
+  add_component<Cmp::Persist::InventoryWearBarFill>();
   add_component<Cmp::Persist::ShowDamageText>();
   add_component<Cmp::Persist::NpcDamageTextOffset>();
   add_component<Cmp::Persist::FlyingOscillationAmplitude>();

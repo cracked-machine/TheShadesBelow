@@ -92,6 +92,7 @@
 #include <Components/Persistent/InventorySlotRollover.hpp>
 #include <Components/Persistent/InventoryStackSize.hpp>
 #include <Components/Persistent/InventorySwapCooldown.hpp>
+#include <Components/Persistent/InventoryWearBarFill.hpp>
 #include <Components/Persistent/LavaFireballDamage.hpp>
 #include <Components/Persistent/LightningDamage.hpp>
 #include <Components/Persistent/LightningRodDebrisDamage.hpp>
@@ -211,6 +212,7 @@
 #include <Components/Persistent/WhirlpoolMaxCount.hpp>
 #include <Components/Persistent/WhirlpoolWellDiameter.hpp>
 #include <Components/Persistent/WhirlpoolWellForce.hpp>
+#include <Components/Persistent/WorldHealthBarFill.hpp>
 #include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Persistent/WormHoleWaitForPlayer.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
@@ -413,6 +415,8 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::InventoryStackSize>();
     render_setting<Cmp::Persist::InventorySlotRollover>();
     render_setting<Cmp::Persist::ShowHealthBar>();
+    render_setting<Cmp::Persist::WorldHealthBarFill>();
+    render_setting<Cmp::Persist::InventoryWearBarFill>();
     render_setting<Cmp::Persist::ShowDamageText>();
     render_setting<Cmp::Persist::NpcDamageTextOffset>();
     render_setting<Cmp::Persist::MeleeHitCooldown>();
