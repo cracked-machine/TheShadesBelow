@@ -25,10 +25,11 @@ struct PlayerActionEvent
     SMASH_POT,
     //! @brief Perform a melee (shovel) attack.
     ATTACK,
-    //! @brief Drop one item from the selected slot's stack (onto a matching ground stack if there is one); once the slot
-    //! is empty, pick up the nearest world item (excludes plants)
+    //! @brief (E) Standing on a world item matching the selected slot's stack, pick it up into the stack. Otherwise drop
+    //! one item from the selected slot's stack and, once the slot is empty, pick up the world item underfoot (excludes plants)
     SWAP_INVENTORY,
-    //! @brief As SWAP_INVENTORY, but drop the selected slot's whole stack
+    //! @brief (Shift+E) Drop the selected slot's whole stack, onto a matching ground stack if standing on one. Never
+    //! picks anything up
     SWAP_INVENTORY_ALL,
     //! @brief Select a moveable obstacle.
     SELECT_POSITION,

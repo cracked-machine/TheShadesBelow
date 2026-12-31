@@ -121,9 +121,10 @@ private:
   //! @param idx The slot index, or std::nullopt for the selected slot.
   void add_inventory_item( const Sys::ItemKey &item, std::optional<uint8_t> idx = std::nullopt );
 
-  //! @brief Standing on the held stack's item, pick it up into the stack as far as it fits (see merge_into_stack()).
-  //! Otherwise drop one item from the selected slot's stack, or the whole stack (see drop_from_slot()), and once the
-  //! slot is empty pick up the nearest world item (not one of the type just dropped) into it.
+  //! @brief Standing on the held stack's item, E picks it up into the stack as far as it fits (see merge_into_stack()),
+  //! and Shift+E drops the stack onto it as far as it fits (see merge_onto_ground_stack()).
+  //! Otherwise E drops one item from the selected slot's stack (see drop_from_slot()) and, once the slot is empty,
+  //! picks up the world item underfoot into it; Shift+E drops the whole stack and picks nothing up.
   //! @param whole_stack true to drop the whole stack (Shift+E), false to drop one item (E)
   void swap_inventory( bool whole_stack );
 
@@ -175,6 +176,14 @@ private:
   //! @param world_item_entt The world item to take from.
   //! @return bool true if any of it was taken.
   bool merge_into_stack( entt::entity slot_entt, entt::entity world_item_entt );
+
+  //! @brief Move as much of an inventory slot's stack as fits (up to Cmp::Persist::InventoryStackSize) onto a matching
+  //! world item's stack (see Utils::Player::is_stack_match()). The slot keeps any leftover count, or is emptied once it
+  //! has all been moved. The opposite of merge_into_stack().
+  //! @param slot_entt The inventory slot to take from.
+  //! @param world_item_entt The world item whose stack it joins.
+  //! @return bool true if any of it was moved.
+  bool merge_onto_ground_stack( entt::entity slot_entt, entt::entity world_item_entt );
 
   void try_consume_item();
 

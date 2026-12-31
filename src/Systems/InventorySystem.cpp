@@ -77,10 +77,28 @@
 
 #include <SFML/System/Time.hpp>
 #include <cmath>
+#include <optional>
 #include <spdlog/spdlog.h>
 
 namespace Game::Sys
 {
+
+namespace
+{
+
+//! @brief The shared wear level of two stacks merged into one: the count-weighted average of their wear levels, a side
+//! without a Cmp::Inventory::WearLevel counting as unworn (100).
+//! @return std::optional<float> The merged wear level, or std::nullopt if neither side has a wear level.
+std::optional<float> merged_wear( const Cmp::Inventory::WearLevel *a_wear_cmp, int a_count, const Cmp::Inventory::WearLevel *b_wear_cmp,
+                                  int b_count )
+{
+  if ( not a_wear_cmp and not b_wear_cmp ) return std::nullopt;
+  const float a_wear = a_wear_cmp ? a_wear_cmp->m_level : 100.f;
+  const float b_wear = b_wear_cmp ? b_wear_cmp->m_level : 100.f;
+  return ( a_wear * static_cast<float>( a_count ) + b_wear * static_cast<float>( b_count ) ) / static_cast<float>( a_count + b_count );
+}
+
+} // namespace
 
 InventorySystem::InventorySystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
     : BaseSystem( reg, window, sound_bank )
@@ -521,8 +539,9 @@ void InventorySystem::swap_inventory( bool whole_stack )
 
   auto player_pos = Cmp::RectBounds::scaled( Utils::Player::get_position( reg() ), 0.5 );
 
-  // standing on the held stack's item: it joins the stack as far as it fits (see merge_into_stack()), the rest stays
-  // on the ground. Nothing is dropped, even when the stack is already full
+  // standing on the held stack's item: E picks it up into the stack as far as it fits (see merge_into_stack()), the rest
+  // stays on the ground; Shift+E drops the stack onto it as far as it fits (see merge_onto_ground_stack()), the rest stays
+  // in the slot. Nothing else is dropped or picked up, even when the receiving stack is already full
   if ( const auto selected_entt = Utils::Player::get_selected_slot_entt( reg() ); selected_entt != entt::null )
   {
     auto world_item_view = reg().view<Cmp::WorldItem, Cmp::Position>( entt::exclude<Cmp::PlantMultiBlock> );
@@ -530,21 +549,25 @@ void InventorySystem::swap_inventory( bool whole_stack )
     {
       if ( not player_pos.findIntersection( world_item_pos_cmp ) ) continue;
       if ( not Utils::Player::is_stack_match( reg(), selected_entt, world_item_entt ) ) continue;
-      merge_into_stack( selected_entt, world_item_entt );
+      if ( whole_stack ) { merge_onto_ground_stack( selected_entt, world_item_entt ); }
+      else { merge_into_stack( selected_entt, world_item_entt ); }
       m_swap_item_cooldown_timer = sf::Time::Zero;
       return;
     }
   }
 
   // choose what to pick up before dropping, so the item about to be dropped is never picked straight back up.
-  // An item of the same type already on the ground (e.g. with different wear) is still swapped for the held one
+  // Shift+E only ever drops, so it picks nothing up
   entt::entity pickup_entt = entt::null;
-  for ( auto [world_item_entt, world_item_cmp, world_item_pos_cmp] :
-        reg().view<Cmp::WorldItem, Cmp::Position>( entt::exclude<Cmp::PlantMultiBlock> ).each() )
+  if ( not whole_stack )
   {
-    if ( not player_pos.findIntersection( world_item_pos_cmp ) ) continue;
-    pickup_entt = world_item_entt;
-    break;
+    for ( auto [world_item_entt, world_item_cmp, world_item_pos_cmp] :
+          reg().view<Cmp::WorldItem, Cmp::Position>( entt::exclude<Cmp::PlantMultiBlock> ).each() )
+    {
+      if ( not player_pos.findIntersection( world_item_pos_cmp ) ) continue;
+      pickup_entt = world_item_entt;
+      break;
+    }
   }
 
   // drop one of the selected slot's stack, or all of it, if it has an item
@@ -906,17 +929,12 @@ bool InventorySystem::merge_into_stack( entt::entity slot_entt, entt::entity wor
     trigger_side_effects( spawn_action, *world_item_pos_cmp, world_item_entt );
   }
 
-  // a stack shares one wear level: the count-weighted average of the slot's and the merged items' wear.
-  // A side without a wear level counts as unworn. Any leftover on the ground keeps its own wear.
-  const auto *slot_wear_cmp = reg().try_get<Cmp::Inventory::WearLevel>( slot_entt );
+  // a stack shares one wear level: the count-weighted average of the slot's and the merged items' wear (see
+  // merged_wear()). Any leftover on the ground keeps its own wear.
   const auto *ground_wear_cmp = reg().valid( world_item_entt ) ? reg().try_get<Cmp::Inventory::WearLevel>( world_item_entt ) : nullptr;
-  if ( slot_wear_cmp or ground_wear_cmp )
+  if ( const auto wear = merged_wear( reg().try_get<Cmp::Inventory::WearLevel>( slot_entt ), slot_count, ground_wear_cmp, taken ) )
   {
-    const float slot_wear = slot_wear_cmp ? slot_wear_cmp->m_level : 100.f;
-    const float ground_wear = ground_wear_cmp ? ground_wear_cmp->m_level : 100.f;
-    const float avg_wear = ( slot_wear * static_cast<float>( slot_count ) + ground_wear * static_cast<float>( taken ) ) /
-                           static_cast<float>( slot_count + taken );
-    reg().emplace_or_replace<Cmp::Inventory::WearLevel>( slot_entt, avg_wear );
+    reg().emplace_or_replace<Cmp::Inventory::WearLevel>( slot_entt, *wear );
   }
 
   reg().emplace_or_replace<Cmp::Inventory::StackCount>( slot_entt, slot_count + taken );
@@ -940,6 +958,40 @@ bool InventorySystem::merge_into_stack( entt::entity slot_entt, entt::entity wor
   m_sound_bank.get_effect( "equip_inventory" ).play();
   // enqueued rather than triggered, as callers may still be iterating registry views
   get_systems_event_queue().enqueue( Events::ItemPickedUpEvent( picked_up_item ) );
+  return true;
+}
+
+bool InventorySystem::merge_onto_ground_stack( entt::entity slot_entt, entt::entity world_item_entt )
+{
+  if ( not Utils::Player::is_stack_match( reg(), slot_entt, world_item_entt ) ) return false;
+  const int max_stack = Sys::PersistSystem::get<Cmp::Persist::InventoryStackSize>( reg() ).get_value();
+  const int slot_count = Utils::Player::get_stack_count( reg(), slot_entt );
+  const int ground_count = Utils::Player::get_stack_count( reg(), world_item_entt );
+  const int moved = std::min( max_stack - ground_count, slot_count );
+  if ( moved <= 0 ) return false;
+
+  const Sys::ItemKey dropped_item = reg().get<Cmp::WorldItem>( world_item_entt ).item_type;
+
+  // the ground stack's wear becomes the count-weighted average with the dropped items' (see merged_wear()). Any
+  // leftover in the slot keeps its own wear.
+  if ( const auto wear = merged_wear( reg().try_get<Cmp::Inventory::WearLevel>( world_item_entt ), ground_count,
+                                      reg().try_get<Cmp::Inventory::WearLevel>( slot_entt ), moved ) )
+  {
+    reg().emplace_or_replace<Cmp::Inventory::WearLevel>( world_item_entt, *wear );
+  }
+
+  reg().emplace_or_replace<Cmp::Inventory::StackCount>( world_item_entt, ground_count + moved );
+  if ( slot_count > moved ) { reg().emplace_or_replace<Cmp::Inventory::StackCount>( slot_entt, slot_count - moved ); }
+  else
+  {
+    // the ground stack keeps its own particles (e.g. a torch's flame), so put out the slot's, or it would be left
+    // burning in the HUD where the slot was
+    Factory::Particle::destroy_bound_particles( reg(), slot_entt );
+    Factory::Player::clear_inventory_slot( reg(), slot_entt );
+  }
+
+  SPDLOG_DEBUG( "Dropped {} x{} onto ground stack (now {}, slot {})", dropped_item.str(), moved, ground_count + moved, slot_count - moved );
+  m_sound_bank.get_effect( "drop_inventory" ).play();
   return true;
 }
 
