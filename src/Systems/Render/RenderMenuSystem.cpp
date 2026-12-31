@@ -161,6 +161,7 @@
 #include <Components/Persistent/ShovelPotSmashWear.hpp>
 #include <Components/Persistent/ShowDamageText.hpp>
 #include <Components/Persistent/ShowHealthBar.hpp>
+#include <Components/Persistent/ShowStackMarker.hpp>
 #include <Components/Persistent/SinkholeSeed.hpp>
 #include <Components/Persistent/SinkholeSpreadPeriod.hpp>
 #include <Components/Persistent/StartingDespair.hpp>
@@ -416,6 +417,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::InventoryStackSize>();
     render_setting<Cmp::Persist::InventorySlotRollover>();
     render_setting<Cmp::Persist::ShowHealthBar>();
+    render_setting<Cmp::Persist::ShowStackMarker>();
     render_setting<Cmp::Persist::WorldHealthBarFill>();
     render_setting<Cmp::Persist::InventoryWearBarFill>();
     render_setting<Cmp::Persist::WorldHealthBarOffset>();

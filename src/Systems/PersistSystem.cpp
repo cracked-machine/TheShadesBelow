@@ -164,6 +164,7 @@
 #include <Components/Persistent/ShovelPotSmashWear.hpp>
 #include <Components/Persistent/ShowDamageText.hpp>
 #include <Components/Persistent/ShowHealthBar.hpp>
+#include <Components/Persistent/ShowStackMarker.hpp>
 #include <Components/Persistent/SinkholeSeed.hpp>
 #include <Components/Persistent/SinkholeSpreadPeriod.hpp>
 #include <Components/Persistent/StartingDespair.hpp>
@@ -458,6 +459,7 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::UniversityMaskHidesWalls>();
   add_component<Cmp::Persist::InventorySlotRollover>();
   add_component<Cmp::Persist::ShowHealthBar>();
+  add_component<Cmp::Persist::ShowStackMarker>();
   add_component<Cmp::Persist::WorldHealthBarFill>();
   add_component<Cmp::Persist::InventoryWearBarFill>();
   add_component<Cmp::Persist::WorldHealthBarOffset>();

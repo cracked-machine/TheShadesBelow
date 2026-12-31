@@ -11,6 +11,7 @@
 #include <Components/Inventory/FlashUIWealth.hpp>
 #include <Components/Inventory/InventoryDrag.hpp>
 #include <Components/Inventory/PlayerInventorySlot.hpp>
+#include <Components/Inventory/StackCount.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/Inventory/WearLevel.hpp>
 #include <Components/NoRender.hpp>
@@ -21,6 +22,7 @@
 #include <Components/Persistent/MaxLevelDepth.hpp>
 #include <Components/Persistent/ShowDamageText.hpp>
 #include <Components/Persistent/ShowHealthBar.hpp>
+#include <Components/Persistent/ShowStackMarker.hpp>
 #include <Components/Persistent/StatChangeDisplayDuration.hpp>
 #include <Components/Persistent/ToxicImmunityMeterFill.hpp>
 #include <Components/Persistent/ToxicImmunityMeterShimmer.hpp>
@@ -123,6 +125,7 @@ void HudOverlaySystem::update( sf::Time dt )
   // whatever order the windows were created in
   ImGui::BringWindowToDisplayBack( ImGui::GetCurrentWindow() );
   PROFILED( render_world_health_bars() );
+  PROFILED( render_world_stack_counts() );
   PROFILED( render_damage_popups( dt ) );
   PROFILED( render_ui_meters( dt ) );
   PROFILED( render_ui_labels( dt ) );
@@ -895,6 +898,30 @@ void HudOverlaySystem::render_world_health_bars()
   }
   ImGui::PopStyleColor( 2 );
   ImGui::PopStyleVar( 2 );
+}
+
+void HudOverlaySystem::render_world_stack_counts()
+{
+  if ( not Sys::PersistSystem::get<Cmp::Persist::ShowStackMarker>( reg() ).get_value() ) return;
+
+  // the count's text height in world px
+  constexpr float kWorldFontSize = 6.f;
+
+  const sf::View &world_view = Sys::RenderSystem::get_world_view();
+  // ImGui draws in window pixels
+  const float px_per_world_unit = static_cast<float>( m_window.getSize().y ) / world_view.getSize().y;
+  const float line_height = kWorldFontSize * px_per_world_unit;
+  // as render_damage_popups(): an outline about 1/16 of the text height keeps its copies from separating into ghost text
+  const float outline_px = std::max( 1.f, std::round( line_height / 16.f ) );
+
+  for ( auto [entity, stack_cmp, pos_cmp, item_cmp] : reg().view<Cmp::Inventory::StackCount, Cmp::Position, Cmp::WorldItem>().each() )
+  {
+    if ( stack_cmp.m_count < 2 or not Utils::is_visible_in_view( world_view, pos_cmp ) ) continue;
+    // right-aligned in the cell's bottom-right corner, lifted by the text height so it sits inside the cell
+    const sf::Vector2f corner( m_window.mapCoordsToPixel( pos_cmp.position + pos_cmp.size, world_view ) );
+    draw_text( std::format( "x{}", stack_cmp.m_count ), line_height, corner - sf::Vector2f( 0.f, line_height ), sf::Color::White, TextAlign::RIGHT,
+               sf::Color::Black, outline_px );
+  }
 }
 
 void HudOverlaySystem::render_damage_popups( sf::Time dt )

@@ -35,6 +35,7 @@
 #include <Components/Persistent/HeldItemRotationWest.hpp>
 #include <Components/Persistent/HeldItemScale.hpp>
 #include <Components/Persistent/HeldItemSideOffsetX.hpp>
+#include <Components/Persistent/ShowStackMarker.hpp>
 #include <Components/Player/ArrowCompass.hpp>
 #include <Components/Player/CameraHold.hpp>
 #include <Components/Player/Character.hpp>
@@ -383,8 +384,12 @@ void RenderGameSystem::draw_animated_sprite( entt::entity entity )
   // const bool held_item_behind = facing.y < 0.f;
   // if ( is_player and held_item_behind ) render_held_item( body_rect, facing, held_item_scale, alpha );
 
-  safe_render_sprite_world( anim_cmp.m_sprite_type, render_rect, anim_cmp.getFrameIndexOffset() + anim_cmp.m_current_frame, scale, alpha, origin,
-                            angle, tint, shader );
+  const std::size_t frame = anim_cmp.getFrameIndexOffset() + anim_cmp.m_current_frame;
+  if ( reg().all_of<Cmp::WorldItem>( entity ) )
+  {
+    render_stack_pile( entity, anim_cmp.m_sprite_type, render_rect, frame, scale, alpha, origin, angle, tint, shader );
+  }
+  safe_render_sprite_world( anim_cmp.m_sprite_type, render_rect, frame, scale, alpha, origin, angle, tint, shader );
 
   // per-entity decorations drawn on top of the sprite
   if ( const auto *armed_cmp = reg().try_get<Cmp::Armed>( entity ) ) render_armed_indicator( *armed_cmp, pos_cmp );
@@ -396,6 +401,32 @@ void RenderGameSystem::draw_animated_sprite( entt::entity entity )
   if ( const auto *burryman_cmp = reg().try_get<Cmp::Npc::Burryman>( entity ) ) render_carried_items( *burryman_cmp, body_rect );
   if ( const auto *crow_cmp = reg().try_get<Cmp::Npc::Crow>( entity ) ) render_carried_items( *crow_cmp, body_rect );
   // if ( is_player and not held_item_behind ) render_held_item( body_rect, facing, held_item_scale, alpha );
+}
+
+void RenderGameSystem::render_stack_pile( entt::entity entity, const Sys::SpriteKey &sprite_type, const sf::FloatRect &render_rect, std::size_t frame,
+                                          sf::Vector2f scale, uint8_t alpha, sf::Vector2f origin, sf::Angle angle, sf::Color tint,
+                                          const sf::Shader *shader )
+{
+  // each copy sits this far (world px) up and left of the one in front, and is darkened by this much more
+  constexpr float kStackPileStepPx = 2.f;
+  constexpr float kStackPileShade = 0.7f;
+
+  const int stack_count = Utils::Player::get_stack_count( reg(), entity );
+  if ( stack_count < 2 ) return;
+  if ( not Sys::PersistSystem::get<Cmp::Persist::ShowStackMarker>( reg() ).get_value() ) return;
+
+  // one copy for a pair, two for three or more; drawn back to front so the nearest copy overlaps the furthest
+  const int copies = stack_count >= 3 ? 2 : 1;
+  for ( int i = copies; i >= 1; --i )
+  {
+    const float step = kStackPileStepPx * static_cast<float>( i );
+    sf::FloatRect copy_rect = render_rect;
+    copy_rect.position -= sf::Vector2f( step, step );
+    const float shade = std::pow( kStackPileShade, static_cast<float>( i ) );
+    const sf::Color copy_tint( static_cast<uint8_t>( static_cast<float>( tint.r ) * shade ), static_cast<uint8_t>( static_cast<float>( tint.g ) * shade ),
+                               static_cast<uint8_t>( static_cast<float>( tint.b ) * shade ), tint.a );
+    safe_render_sprite_world( sprite_type, copy_rect, frame, scale, alpha, origin, angle, copy_tint, shader );
+  }
 }
 
 bool RenderGameSystem::load_submerged_shader()

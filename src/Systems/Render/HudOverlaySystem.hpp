@@ -153,6 +153,11 @@ private:
   //! grass). Must be called inside an overlay window.
   void render_world_health_bars();
 
+  //! @brief Draw an outlined "xN" in the bottom-right corner of each on-screen dropped world item stack
+  //! (Cmp::Inventory::StackCount of 2 or more). Hidden when Cmp::Persist::ShowStackMarker is off. The pile of sprites
+  //! behind the item is drawn by RenderGameSystem::render_stack_pile(). Must be called inside an overlay window.
+  void render_world_stack_counts();
+
   //! @brief Render each Cmp::DamagePopup rising and fading, then destroy it once it has faded: a TARGET popup as a red "-N"
   //! above where the hit landed, a PLAYER popup as its purple lines (health damage, toxidromes) above the player.
   //! Hidden (but still aged) when Cmp::Persist::ShowDamageText is off. Must be called inside an overlay window.

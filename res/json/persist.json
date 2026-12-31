@@ -325,6 +325,11 @@
     "value": true,
     "detail": "Show a health bar over damaged plants and NPCs"
   },
+  "ShowStackMarker": {
+    "type": "bool",
+    "value": true,
+    "detail": "Show dropped item stacks as a pile with their count"
+  },
   "WorldHealthBarFill": {
     "type": "sf::Color",
     "value" : {

@@ -119,6 +119,13 @@ public:
   //! (wear level, armed indicator)
   void draw_animated_sprite( entt::entity entity );
 
+  //! @brief Draw darkened copies of a dropped world item stack's sprite behind it, stepped up and left, so it reads as a
+  //! pile: one copy for 2 items, two for 3 or more. Nothing for a single item, or when Cmp::Persist::ShowStackMarker is off.
+  //! Called by draw_animated_sprite() before the sprite itself, with the same draw arguments.
+  //! @param entity The world item entity (its Cmp::Inventory::StackCount gives the count).
+  void render_stack_pile( entt::entity entity, const Sys::SpriteKey &sprite_type, const sf::FloatRect &render_rect, std::size_t frame,
+                          sf::Vector2f scale, uint8_t alpha, sf::Vector2f origin, sf::Angle angle, sf::Color tint, const sf::Shader *shader );
+
 private:
   //! @brief Draws every entity in `s_zorder_queue` (sprites, particles, shaders, floor tiles), lowest z-order first
   void render_zorder_queue();
