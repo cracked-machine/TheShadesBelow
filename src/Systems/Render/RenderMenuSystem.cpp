@@ -213,6 +213,7 @@
 #include <Components/Persistent/WhirlpoolWellDiameter.hpp>
 #include <Components/Persistent/WhirlpoolWellForce.hpp>
 #include <Components/Persistent/WorldHealthBarFill.hpp>
+#include <Components/Persistent/WorldHealthBarOffset.hpp>
 #include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Persistent/WormHoleWaitForPlayer.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
@@ -417,6 +418,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     render_setting<Cmp::Persist::ShowHealthBar>();
     render_setting<Cmp::Persist::WorldHealthBarFill>();
     render_setting<Cmp::Persist::InventoryWearBarFill>();
+    render_setting<Cmp::Persist::WorldHealthBarOffset>();
     render_setting<Cmp::Persist::ShowDamageText>();
     render_setting<Cmp::Persist::NpcDamageTextOffset>();
     render_setting<Cmp::Persist::MeleeHitCooldown>();

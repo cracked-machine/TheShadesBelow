@@ -343,6 +343,14 @@
       "a": 255
     }
   },
+  "WorldHealthBarOffset": {
+    "type": "float",
+    "value": 8.0,
+    "min_value": -16.0,
+    "max_value": 16.0,
+    "detail": "Vertical offset of the health/wear bars over plants, NPCs, doors and rotting items (px, positive is down over the object, negative is above)",
+    "format": "%1f"
+  },
   "ShowDamageText": {
     "type": "bool",
     "value": true,

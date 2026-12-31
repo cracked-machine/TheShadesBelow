@@ -218,6 +218,7 @@
 #include <Components/Persistent/WhirlpoolWellDiameter.hpp>
 #include <Components/Persistent/WhirlpoolWellForce.hpp>
 #include <Components/Persistent/WorldHealthBarFill.hpp>
+#include <Components/Persistent/WorldHealthBarOffset.hpp>
 #include <Components/Persistent/WorldLightRadius.hpp>
 #include <Components/Persistent/WormHoleWaitForPlayer.hpp>
 #include <Components/Persistent/WormholeAbortThreshold.hpp>
@@ -459,6 +460,7 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::ShowHealthBar>();
   add_component<Cmp::Persist::WorldHealthBarFill>();
   add_component<Cmp::Persist::InventoryWearBarFill>();
+  add_component<Cmp::Persist::WorldHealthBarOffset>();
   add_component<Cmp::Persist::ShowDamageText>();
   add_component<Cmp::Persist::NpcDamageTextOffset>();
   add_component<Cmp::Persist::FlyingOscillationAmplitude>();

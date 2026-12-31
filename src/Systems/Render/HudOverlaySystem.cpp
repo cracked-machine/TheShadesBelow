@@ -26,6 +26,7 @@
 #include <Components/Persistent/ToxicImmunityMeterShimmer.hpp>
 #include <Components/Persistent/ToxicImmunityMeterTint.hpp>
 #include <Components/Persistent/WorldHealthBarFill.hpp>
+#include <Components/Persistent/WorldHealthBarOffset.hpp>
 #include <Components/Player/LevelDepth.hpp>
 #include <Components/Player/ToxicImmunity.hpp>
 #include <Components/Player/Wealth.hpp>
@@ -834,6 +835,7 @@ void HudOverlaySystem::render_world_health_bars()
   constexpr float kWorldPadding = 1.f;
   constexpr float kWorldHeight = 2.f;
   const ImVec4 kBackground = sf::Color( 0, 0, 0, 128 );
+  const float bar_offset = Sys::PersistSystem::get<Cmp::Persist::WorldHealthBarOffset>( reg() ).get_value();
 
   const sf::View &world_view = Sys::RenderSystem::get_world_view();
   ImGui::PushStyleVar( ImGuiStyleVar_FrameBorderSize, 0.f );
@@ -841,9 +843,10 @@ void HudOverlaySystem::render_world_health_bars()
   ImGui::PushStyleColor( ImGuiCol_PlotHistogram, ImVec4( Sys::PersistSystem::get<Cmp::Persist::WorldHealthBarFill>( reg() ) ) );
   ImGui::PushStyleColor( ImGuiCol_FrameBg, kBackground );
 
-  // draws one bar along the top of the world-space bounds, filled to level (0-100)
-  const auto render_bar = [&]( entt::entity entity, const sf::FloatRect &bounds, float level )
+  // draws one bar along the top of the world-space bounds, shifted down by bar_offset, filled to level (0-100)
+  const auto render_bar = [&]( entt::entity entity, sf::FloatRect bounds, float level )
   {
+    bounds.position.y += bar_offset;
     if ( not Utils::is_visible_in_view( world_view, bounds ) ) return;
     // an item can opt out of its bar, e.g. grass ("show_damage_bar" in items.json)
     if ( const auto *item_cmp = reg().try_get<Cmp::WorldItem>( entity ); item_cmp and not item_cmp->shows_damage_bar() ) return;
