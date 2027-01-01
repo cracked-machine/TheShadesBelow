@@ -2,9 +2,8 @@
 #define SRC_COMPONENTS_PERSISTENT_BASEPERSISTENTCOLOUR_HPP__
 
 #include <SFML/Graphics/Color.hpp>
-#include <Utils/ImGuiStepSlider.hpp>
 #include <imgui.h>
-#include <Components/Persistent/IBasePersistent.hpp>
+#include <Components/Persistent/BasePersistent.hpp>
 #include <nlohmann/json.hpp>
 
 #include <array>
@@ -16,8 +15,8 @@ namespace Game::Cmp::Persist
 
 //! @brief Base for a persistent sf::Color setting (res/json/persist.json "type": "sf::Color").
 //! @details Derived classes only supply a default constructor passing their class name, which is used as the
-//! persist.json key, and as the settings menu widget label when persist.json gives no "hint".
-class BasePersistentColour : public sf::Color, public IBasePersistent
+//! persist.json key, and as the settings menu widget label when persist.json gives neither "longhint" nor "inlinehint".
+class BasePersistentColour : public sf::Color, public BasePersistent
 {
 public:
   //! @brief Construct with the default sf::Color (transparent black).
@@ -37,8 +36,10 @@ public:
     std::array<float, 4> colour = { static_cast<float>( r ) / 255.f, static_cast<float>( g ) / 255.f, static_cast<float>( b ) / 255.f,
                                     static_cast<float>( a ) / 255.f };
     bool changed = false;
-    const char *label = m_hint.empty() ? m_name.c_str() : m_hint.c_str();
-    Utils::imgui_labelled_row( this, label, [&]( float width )
+    // most colours have no hints yet, so fall back to the class name rather than an unlabelled widget
+    const bool no_hints = m_inlinehint.empty() and m_longhint.empty();
+    const char *label = no_hints ? m_name.c_str() : m_inlinehint.c_str();
+    labelled_row( label, [&]( float width )
     {
       ImGui::SetNextItemWidth( width );
       changed = ImGui::ColorEdit4( "##colour", colour.data() );
@@ -63,7 +64,6 @@ public:
       b = json_data["value"].value( "b", 0u );
       a = json_data["value"].value( "a", 0u );
     }
-    m_hint = json_data.value( "hint", std::string{} );
     deserialize_menu_fields( json_data );
   }
 
@@ -77,7 +77,6 @@ public:
     json_data["value"]["g"] = g;
     json_data["value"]["b"] = b;
     json_data["value"]["a"] = a;
-    if ( not m_hint.empty() ) { json_data["hint"] = m_hint; }
     serialize_menu_fields( json_data );
     return json_data;
   }

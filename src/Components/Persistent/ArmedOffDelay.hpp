@@ -1,12 +1,12 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_ARMEDOFFDELAY_HPP__
 #define SRC_COMPONENTS_PERSISTENT_ARMEDOFFDELAY_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 namespace Game::Cmp::Persist
 {
 
 //! @brief Delay between each concentric obstacle in a bomb pattern being disarmed (exploding).
-class ArmedOffDelay : public BasePersistent<float>
+class ArmedOffDelay : public BasePersistentScalar<float>
 {
 public:
   //! @brief Construct with an initial delay and optional min/max bounds.
@@ -14,7 +14,7 @@ public:
   //! @param min_value minimum allowed delay
   //! @param max_value maximum allowed delay
   ArmedOffDelay( float delay = 0.f, float min_value = 0.f, float max_value = 0.f )
-      : BasePersistent<float>( delay, min_value, max_value )
+      : BasePersistentScalar<float>( delay, min_value, max_value )
   {
   }
 

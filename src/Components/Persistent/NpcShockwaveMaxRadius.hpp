@@ -1,13 +1,13 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_NPCSHOCKWAVEMAXRADIUS_HPP__
 #define SRC_COMPONENTS_PERSISTENT_NPCSHOCKWAVEMAXRADIUS_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief Maximum radius an NPC shockwave ring expands to before it is removed.
-class NpcShockwaveMaxRadius : public BasePersistent<float>
+class NpcShockwaveMaxRadius : public BasePersistentScalar<float>
 {
 public:
   //! @brief Construct the NPC shockwave max radius setting.
@@ -15,7 +15,7 @@ public:
   //! @param min_value Minimum allowed value (ImGui slider bound).
   //! @param max_value Maximum allowed value (ImGui slider bound).
   NpcShockwaveMaxRadius( float value = 0.f, float min_value = 0.f, float max_value = 0.f )
-      : BasePersistent<float>( value, min_value, max_value )
+      : BasePersistentScalar<float>( value, min_value, max_value )
   {
   }
   //! @brief Returns the unique registry identifier for this persistent setting.

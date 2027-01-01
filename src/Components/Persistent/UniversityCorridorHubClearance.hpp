@@ -1,12 +1,12 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_UNIVERSITYCORRIDORHUBCLEARANCE_HPP__
 #define SRC_COMPONENTS_PERSISTENT_UNIVERSITYCORRIDORHUBCLEARANCE_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 namespace Game::Cmp::Persist
 {
 
 //! @brief Minimum spacing in cells between university corridor hubs. See ProcGen::UniversityBuildingGenerator::generate().
-class UniversityCorridorHubClearance : public BasePersistent<int>
+class UniversityCorridorHubClearance : public BasePersistentScalar<int>
 {
 public:
   //! @brief Construct with an initial value and optional min/max bounds.
@@ -14,7 +14,7 @@ public:
   //! @param min_value minimum allowed value
   //! @param max_value maximum allowed value
   UniversityCorridorHubClearance( int value = 0, int min_value = 0, int max_value = 0 )
-      : BasePersistent<int>( value, min_value, max_value )
+      : BasePersistentScalar<int>( value, min_value, max_value )
   {
   }
   //! @brief Get the class name used for persistence/registry lookup.

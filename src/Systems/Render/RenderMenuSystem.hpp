@@ -1,15 +1,16 @@
 #ifndef SRC_SYSTEMS_RENDER_RENDERMENUSYSTEM_HPP__
 #define SRC_SYSTEMS_RENDER_RENDERMENUSYSTEM_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Systems/PersistSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 
 #include <SFML/System/Time.hpp>
 #include <imgui.h>
 
-#include <span>
+#include <functional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace Game::Sprites
 {
@@ -18,8 +19,6 @@ class TitleScreenShader;
 
 namespace Game::Sys
 {
-
-class PersistSystem;
 
 //! @brief Renders the non-gameplay menu screens: the title screen, settings menu, defeat screen and victory screen.
 class RenderMenuSystem : public RenderSystem
@@ -37,18 +36,21 @@ public:
   //! @brief Render the title screen: background shaders plus the title and prompt text.
   void render_title();
 
-  //! @brief Render the ImGui widgets for every persistent setting with a section, grouped under one header per section, with
-  //! sections sorted by name and settings by class name (see PersistSystem::for_each_setting). Handles a pending display-resolution change by deferring the window
-  //! recreation until after the current ImGui frame has rendered.
+  //! @brief Arrange the persistent settings into the settings menu's sections and rows. Call after
+  //! PersistSystem::initialize_component_registry(), before render_settings(): the layout holds pointers to the components.
+  //! @param persist_sys The source of the settings to list.
+  void build_settings_layout( const PersistSystem &persist_sys );
+
+  //! @brief Render the ImGui widgets for every persistent setting with a section, as arranged by build_settings_layout().
+  //! Handles a pending display-resolution change by deferring the window recreation until after the current ImGui frame has
+  //! rendered.
   //! @param dt
   //! @param title_text_dimensions Bounds of the "Settings" title text, used to position the ImGui window below it.
-  //! @param persist_sys The source of the settings to list.
-  void render_settings_widgets( sf::Time dt, sf::FloatRect title_text_dimensions, const PersistSystem &persist_sys );
+  void render_settings_widgets( sf::Time dt, sf::FloatRect title_text_dimensions );
 
   //! @brief Render the settings screen: title/hint text plus the settings ImGui widgets.
   //! @param dt
-  //! @param persist_sys The source of the settings to list.
-  void render_settings( sf::Time dt, const PersistSystem &persist_sys );
+  void render_settings( sf::Time dt );
 
   //! @brief Render the defeat (game over) screen.
   void render_defeat_screen();
@@ -57,10 +59,24 @@ public:
   void render_game_complete_screen();
 
 private:
-  //! @brief Render a row of int settings as vertical sliders, each labelled underneath with its hint string.
-  //! Every column is as wide as the widest slider or label, so the sliders sit at equal x intervals.
-  //! @param settings The settings to show, left to right.
-  void render_vslider_row( std::span<Cmp::Persist::BasePersistent<int> *const> settings );
+  //! @brief One or more settings listed together. A named group (the settings' "group") is drawn as its name and group hint,
+  //! followed by its settings indented; an ungrouped setting is a group of one with no name, drawn on its own.
+  struct SettingsGroup
+  {
+    //! @brief The group name; empty for an ungrouped setting.
+    std::string name;
+    //! @brief The group's settings, top to bottom; never empty.
+    std::vector<std::reference_wrapper<Cmp::Persist::IBasePersistent>> members;
+  };
+
+  //! @brief A settings menu section and its groups, in display order.
+  struct SettingsSection
+  {
+    //! @brief The section header text.
+    std::string name;
+    //! @brief The section's groups.
+    std::vector<SettingsGroup> groups;
+  };
 
   //! @brief Draw the settings search bar (text box plus "Clear" button) bound to m_settings_filter.
   void render_settings_search_bar();
@@ -79,6 +95,8 @@ private:
   //! Call immediately before drawing any setting that passed the filter.
   void flush_settings_section();
 
+  //! @brief The settings menu's sections, sorted by name. Built by build_settings_layout().
+  std::vector<SettingsSection> m_settings_layout;
   //! @brief Search filter applied to the settings list, edited via the search bar.
   ImGuiTextFilter m_settings_filter;
   //! @brief Section header waiting to be drawn before the section's first visible setting; empty once drawn.
@@ -87,6 +105,8 @@ private:
   bool m_section_matches{ false };
   //! @brief true once any setting has been drawn this frame; used to show a "no matches" hint.
   bool m_any_setting_shown{ false };
+  //! @brief The settings window's font scale this frame; section titles are drawn larger than it, then it is restored.
+  float m_settings_font_scale{ 1.f };
 };
 
 } // namespace Game::Sys

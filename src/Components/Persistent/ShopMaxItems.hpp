@@ -1,14 +1,14 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_SHOPMAXITEMS_HPP__
 #define SRC_COMPONENTS_PERSISTENT_SHOPMAXITEMS_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 #include <cstdint>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief Maximum number of items the shop generates for sale.
-class ShopMaxItems : public BasePersistent<uint8_t>
+class ShopMaxItems : public BasePersistentScalar<uint8_t>
 {
 public:
   //! @brief Construct with an initial item count and optional min/max bounds.
@@ -16,7 +16,7 @@ public:
   //! @param min_value minimum allowed item count
   //! @param max_value maximum allowed item count
   ShopMaxItems( uint8_t value = 0, uint8_t min_value = 0, uint8_t max_value = 0 )
-      : BasePersistent<uint8_t>( value, min_value, max_value )
+      : BasePersistentScalar<uint8_t>( value, min_value, max_value )
   {
   }
 

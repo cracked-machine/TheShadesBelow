@@ -1,21 +1,21 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_HAZARDBALANCETIMEOUT_HPP__
 #define SRC_COMPONENTS_PERSISTENT_HAZARDBALANCETIMEOUT_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief How long (seconds) the player balances on the edge of a lethal hazard cell (sinkhole/lava pit)
 //!        before falling in. See Cmp::Player::HazardBalance.
-struct HazardBalanceTimeout : BasePersistent<float>
+struct HazardBalanceTimeout : BasePersistentScalar<float>
 {
   //! @brief Construct the hazard balance timeout setting.
   //! @param value Initial balance timeout, in seconds.
   //! @param min_value Minimum allowed value (ImGui slider bound).
   //! @param max_value Maximum allowed value (ImGui slider bound).
   HazardBalanceTimeout( float value = 0, float min_value = 0, float max_value = 0 )
-      : BasePersistent( value, min_value, max_value )
+      : BasePersistentScalar( value, min_value, max_value )
   {
   }
 

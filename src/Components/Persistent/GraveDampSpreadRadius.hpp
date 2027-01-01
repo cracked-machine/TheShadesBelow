@@ -1,12 +1,12 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_GRAVEDAMPSPREADRADIUS_HPP__
 #define SRC_COMPONENTS_PERSISTENT_GRAVEDAMPSPREADRADIUS_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 namespace Game::Cmp::Persist
 {
 
 //! @brief Furthest a GraveDamp cloud spreads from its grave, in grid cells. See Sys::FumeSystem.
-class GraveDampSpreadRadius : public BasePersistent<uint8_t>
+class GraveDampSpreadRadius : public BasePersistentScalar<uint8_t>
 {
 public:
   //! @brief Construct with an initial radius value and optional min/max bounds.
@@ -14,7 +14,7 @@ public:
   //! @param min_value minimum allowed radius value
   //! @param max_value maximum allowed radius value
   GraveDampSpreadRadius( uint8_t value = 0, uint8_t min_value = 0, uint8_t max_value = 0 )
-      : BasePersistent<uint8_t>( value, min_value, max_value )
+      : BasePersistentScalar<uint8_t>( value, min_value, max_value )
   {
   }
   //! @brief Get the class name used for persistence/registry lookup.

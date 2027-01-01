@@ -1,20 +1,20 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_FLYINGTRANSITIONTIME_HPP__
 #define SRC_COMPONENTS_PERSISTENT_FLYINGTRANSITIONTIME_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief Duration (s) of the broom take-off and landing transitions.
-struct FlyingTransitionTime : public BasePersistent<float>
+struct FlyingTransitionTime : public BasePersistentScalar<float>
 {
   //! @brief Construct with an initial duration and optional min/max bounds.
   //! @param value initial duration
   //! @param min_value minimum allowed duration
   //! @param max_value maximum allowed duration
   FlyingTransitionTime( float value = 0.f, float min_value = 0.f, float max_value = 0.f )
-      : BasePersistent<float>( value, min_value, max_value )
+      : BasePersistentScalar<float>( value, min_value, max_value )
   {
   }
   //! @brief Get the class name used for persistence/registry lookup.

@@ -1,10 +1,9 @@
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/IBasePersistent.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderMenuSystem.hpp>
-#include <Utils/ImGuiStepSlider.hpp>
 #include <Utils/ImGuiTheme.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
@@ -14,7 +13,6 @@
 
 #include "imgui-SFML.h"
 #include <algorithm>
-#include <format>
 #include <imgui.h>
 #include <string>
 #include <vector>
@@ -41,23 +39,47 @@ void RenderMenuSystem::render_title()
     sf::Color txt_color{ 64, 96, 184 };
     sf::Color txt_outline_color{ 48, 48, 48 };
 
-    render_text( "The Shades Below", static_cast<int>( display_size.x / 20 ), { display_size.x * 0.25f, display_size.y * 0.25f }, Alignment::CENTER,
-                 2.f, txt_outline_color );
+    render_text(
+        "The Shades Below",
+        static_cast<int>( display_size.x / 20 ),
+        { display_size.x * 0.25f, display_size.y * 0.25f },
+        Alignment::CENTER,
+        2.f,
+        txt_outline_color
+    );
 
-    render_text( "Press <Enter> key to start", static_cast<int>( display_size.x / 40 ), { display_size.x * 0.25f, display_size.y * 0.5f },
-                 Alignment::CENTER, 3.f, txt_color );
+    render_text(
+        "Press <Enter> key to start",
+        static_cast<int>( display_size.x / 40 ),
+        { display_size.x * 0.25f, display_size.y * 0.5f },
+        Alignment::CENTER,
+        3.f,
+        txt_color
+    );
 
-    render_text( "Press <Q> key to quit", static_cast<int>( display_size.x / 40 ), { display_size.x * 0.25f, ( display_size.y * 0.5f ) + 100.f },
-                 Alignment::CENTER, 3.f, txt_color );
+    render_text(
+        "Press <Q> key to quit",
+        static_cast<int>( display_size.x / 40 ),
+        { display_size.x * 0.25f, ( display_size.y * 0.5f ) + 100.f },
+        Alignment::CENTER,
+        3.f,
+        txt_color
+    );
 
-    render_text( "Press <S> key for settings", static_cast<int>( display_size.x / 40 ), { display_size.x * 0.25f, ( display_size.y * 0.5f ) + 200.f },
-                 Alignment::CENTER, 3.f, txt_color );
+    render_text(
+        "Press <S> key for settings",
+        static_cast<int>( display_size.x / 40 ),
+        { display_size.x * 0.25f, ( display_size.y * 0.5f ) + 200.f },
+        Alignment::CENTER,
+        3.f,
+        txt_color
+    );
   }
 }
 
 void RenderMenuSystem::render_settings_search_bar()
 {
-  const float clear_button_width = ImGui::CalcTextSize( "Clear" ).x + ImGui::GetStyle().FramePadding.x * 2.f;
+  const float clear_button_width = ImGui::CalcTextSize( "Clear" ).x + ( ImGui::GetStyle().FramePadding.x * 2.f );
   ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x - clear_button_width - ImGui::GetStyle().ItemSpacing.x );
   if ( ImGui::InputTextWithHint( "##settings_search", "Search settings...", m_settings_filter.InputBuf, IM_ARRAYSIZE( m_settings_filter.InputBuf ) ) )
   {
@@ -83,64 +105,55 @@ void RenderMenuSystem::flush_settings_section()
 {
   if ( not m_pending_section.empty() )
   {
+    // section titles are larger than the settings text, so the sections stand out. This runs inside the ##settings_list
+    // child window, whose font scale multiplies the Settings window's, so scale relative to 1.
+    constexpr float kSectionTitleScale = 1.5f;
+    ImGui::SetWindowFontScale( kSectionTitleScale );
     ImGui::SeparatorText( m_pending_section.c_str() );
+    ImGui::SetWindowFontScale( 1.f );
     m_pending_section.clear();
   }
   m_any_setting_shown = true;
 }
 
-namespace
+void RenderMenuSystem::build_settings_layout( const PersistSystem &persist_sys )
 {
-
-//! @brief One row of the settings menu: a single setting, or the int settings sharing a group, drawn as one vertical slider row.
-struct SettingsRow
-{
-  //! @brief The group name; empty for a single setting.
-  std::string group;
-  //! @brief Indices into the frame's settings list.
-  std::vector<std::size_t> members;
-};
-
-//! @brief A settings menu section and its rows, in display order.
-struct SettingsSection
-{
-  //! @brief The section header text.
-  std::string name;
-  //! @brief The section's rows.
-  std::vector<SettingsRow> rows;
-};
-
-//! @brief Arrange the settings into sections, sorted by name. Settings with no section are left out. Within a section, rows keep
-//! the order of settings. Int settings sharing a group become one row, placed where the group's first member appears; a grouped
-//! setting that isn't an int setting gets a row of its own.
-//! @param settings the settings, in display order
-//! @return std::vector<SettingsSection> the sections, in display order
-std::vector<SettingsSection> arrange_settings( const std::vector<Sys::PersistSystem::SettingRef> &settings )
-{
-  std::vector<SettingsSection> sections;
-  for ( std::size_t i = 0; i < settings.size(); ++i )
+  // Settings with no section are left out. Within a section, groups keep the settings' (class name) order: settings sharing
+  // a group join the group where its first member appears, and every other setting is a group of one.
+  m_settings_layout.clear();
+  for ( const auto &setting : persist_sys.get_settings() )
   {
-    const auto &setting = *settings[i].component;
-    const auto &section = setting.get_section();
+    const std::string &section = setting.get().get_section();
     if ( section.empty() ) continue;
 
-    auto section_it = std::ranges::find( sections, section, &SettingsSection::name );
-    if ( section_it == sections.end() ) { section_it = sections.insert( sections.end(), SettingsSection{ .name = section, .rows = {}, } ); }
-    auto &rows = section_it->rows;
+    auto section_it = std::ranges::find( m_settings_layout, section, &SettingsSection::name );
+    if ( section_it == m_settings_layout.end() )
+    {
+      section_it = m_settings_layout.insert(
+          m_settings_layout.end(),
+          SettingsSection{
+              .name = section,
+              .groups = {},
+          }
+      );
+    }
+    auto &groups = section_it->groups;
 
-    const auto &group = setting.get_group();
-    const bool grouped = not group.empty() and settings[i].vslider_setting != nullptr;
-    auto row_it = grouped ? std::ranges::find( rows, group, &SettingsRow::group ) : rows.end();
-    if ( row_it == rows.end() ) { rows.push_back( SettingsRow{ .group = grouped ? group : std::string{}, .members = { i }, } ); }
-    else { row_it->members.push_back( i ); }
+    const auto &group = setting.get().get_group();
+    auto group_it = group.empty() ? groups.end() : std::ranges::find( groups, group, &SettingsGroup::name );
+    if ( group_it != groups.end() ) { group_it->members.push_back( setting ); }
+    else
+    {
+      groups.push_back( SettingsGroup{
+          .name = group,
+          .members = { setting },
+      } );
+    }
   }
-  std::ranges::stable_sort( sections, {}, &SettingsSection::name );
-  return sections;
+  std::ranges::stable_sort( m_settings_layout, {}, &SettingsSection::name );
 }
 
-} // namespace
-
-void RenderMenuSystem::render_settings( sf::Time dt, const PersistSystem &persist_sys )
+void RenderMenuSystem::render_settings( sf::Time dt )
 {
   sf::Vector2u display_size = Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( reg() );
   sf::Text title_text( m_font, "Settings", display_size.x / 20 );
@@ -161,12 +174,11 @@ void RenderMenuSystem::render_settings( sf::Time dt, const PersistSystem &persis
   m_window.draw( exit_text );
 
   // ImGUI should be rendered last, on top of the SFML draws above
-  render_settings_widgets( dt, title_text.getLocalBounds(), persist_sys );
+  render_settings_widgets( dt, title_text.getLocalBounds() );
 }
 
-void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title_text_dimensions, const PersistSystem &persist_sys )
+void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title_text_dimensions )
 {
-  auto padding_px = 10.f;
 
   // need to make sure we call Update() and Render() every frame
   ImGui::SFML::Update( m_window, dt );
@@ -178,10 +190,13 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     auto &display_resolution = Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( reg() );
     const float kFontScaleFactor = 1280.f;
 
-    ImVec2 window_size = ImVec2( static_cast<float>( display_resolution.x ) - padding_px,
-                                 static_cast<float>( display_resolution.y ) - ( title_text_dimensions.size.y * 2 ) - padding_px );
+    const auto kPaddingPx = 10.f;
+    ImVec2 window_size = ImVec2(
+        static_cast<float>( display_resolution.x ) - kPaddingPx,
+        static_cast<float>( display_resolution.y ) - ( title_text_dimensions.size.y * 2 ) - kPaddingPx
+    );
     ImGui::SetWindowSize( "Settings", window_size );
-    ImGui::SetWindowPos( "Settings", ImVec2( padding_px, title_text_dimensions.size.y * 2 ) );
+    ImGui::SetWindowPos( "Settings", ImVec2( kPaddingPx, title_text_dimensions.size.y * 2 ) );
     ImGui::SetWindowFontScale( static_cast<float>( display_resolution.x ) / kFontScaleFactor );
 
     // search bar stays above the scrolling settings list
@@ -192,42 +207,45 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     m_section_matches = false;
     m_any_setting_shown = false;
 
-    std::vector<PersistSystem::SettingRef> settings;
-    persist_sys.for_each_setting( [&settings]( const PersistSystem::SettingRef &setting ) { settings.push_back( setting ); } );
-    // the label shown is the hint, so also match the class name, which the hint may not contain
+    // also match the class name, which the hints may not contain
     const auto filter_matches = [this]( const Cmp::Persist::IBasePersistent &setting )
-    { return settings_filter_matches( setting.get_hint() ) or settings_filter_matches( setting.class_name() ); };
+    {
+      return settings_filter_matches( setting.get_longhint() ) or settings_filter_matches( setting.get_inlinehint() ) or
+             settings_filter_matches( setting.class_name() );
+    };
 
-    for ( const auto &section : arrange_settings( settings ) )
+    constexpr float kSettingsIndentPx = 40.f;
+    for ( const auto &section : m_settings_layout )
     {
       begin_settings_section( section.name );
-      for ( const auto &row : section.rows )
+      for ( const SettingsGroup &group : section.groups )
       {
-        if ( row.group.empty() )
-        {
-          auto &setting = *settings[row.members.front()].component;
-          if ( not filter_matches( setting ) ) continue;
-          flush_settings_section();
-          setting.render_widget();
-          continue;
-        }
-
-        // a group is shown whole if its title or any member matches
-        std::vector<Cmp::Persist::BasePersistent<int> *> members;
-        std::string group_hint;
-        bool matches = settings_filter_matches( row.group );
-        for ( const auto index : row.members )
-        {
-          const auto &setting = settings[index];
-          members.push_back( setting.vslider_setting );
-          matches = matches or filter_matches( *setting.component );
-          if ( group_hint.empty() ) { group_hint = setting.component->get_group_hint(); }
-        }
+        // a group is shown whole if its name or any member matches
+        const auto &members = group.members;
+        const bool matches = ( not group.name.empty() and settings_filter_matches( group.name ) ) or
+                             std::ranges::any_of( members, [&]( const auto &member ) { return filter_matches( member.get() ); } );
         if ( not matches ) continue;
         flush_settings_section();
-        ImGui::TextUnformatted( row.group.c_str() );
-        if ( not group_hint.empty() ) { ImGui::TextDisabled( "%s", group_hint.c_str() ); }
-        render_vslider_row( members );
+
+        // every group is indented one level: an ungrouped setting's long hint and widget, or a named group's name. A named
+        // group's long hint and widgets are indented one level further, under its name.
+        const bool named = not group.name.empty();
+        const float indent_px = named ? kSettingsIndentPx * 2.f : kSettingsIndentPx;
+        if ( named )
+        {
+          ImGui::Indent( kSettingsIndentPx );
+          ImGui::TextUnformatted( group.name.c_str() );
+          ImGui::Unindent( kSettingsIndentPx );
+        }
+        ImGui::Indent( indent_px );
+        // exactly one member of a group has the long hint (checked by scripts/validate_json.py)
+        const auto longhint_it = std::ranges::find_if( members, []( const auto &member ) { return not member.get().get_longhint().empty(); } );
+        if ( longhint_it != members.end() ) { ImGui::TextWrapped( "%s", longhint_it->get().get_longhint().c_str() ); }
+        for ( const auto &member : members )
+        {
+          member.get().render_widget();
+        }
+        ImGui::Unindent( indent_px );
       }
     }
   } catch ( const std::exception &e )
@@ -277,35 +295,6 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
         SPDLOG_DEBUG( "Selected resolution: {}x{}", display_resolution.x, display_resolution.y );
       }
     }
-  }
-}
-
-void RenderMenuSystem::render_vslider_row( std::span<Cmp::Persist::BasePersistent<int> *const> settings )
-{
-  // every column is as wide as the widest slider or label, so the sliders sit at equal x intervals
-  const ImVec2 slider_size( 48.0f, 160.0f );
-  float column_width = slider_size.x;
-  for ( auto *setting : settings )
-    column_width = std::max( column_width, ImGui::CalcTextSize( setting->get_hint_ptr()->c_str() ).x );
-  column_width += ImGui::GetStyle().ItemSpacing.x;
-
-  const float row_start_x = ImGui::GetCursorPosX();
-  for ( std::size_t i = 0; i < settings.size(); ++i )
-  {
-    auto &setting = *settings[i];
-    const float column_x = row_start_x + column_width * static_cast<float>( i );
-    if ( i > 0 ) ImGui::SameLine( column_x );
-    ImGui::PushID( &setting );
-    ImGui::BeginGroup();
-    // centre the slider and its label within the column
-    ImGui::SetCursorPosX( column_x + ( column_width - slider_size.x ) * 0.5f );
-    Utils::imgui_step_vslider( "##vslider", slider_size, setting.get_value_ptr(), setting.get_min_value_ptr(), setting.get_max_value_ptr(),
-                               setting.get_format().empty() ? "%d" : setting.get_format().c_str(), 1 );
-    const char *label = setting.get_hint_ptr()->c_str();
-    ImGui::SetCursorPosX( column_x + ( column_width - ImGui::CalcTextSize( label ).x ) * 0.5f );
-    ImGui::TextUnformatted( label );
-    ImGui::EndGroup();
-    ImGui::PopID();
   }
 }
 

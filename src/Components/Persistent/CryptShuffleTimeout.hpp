@@ -1,13 +1,13 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_CRYPTSHUFFLETIMEOUT_HPP__
 #define SRC_COMPONENTS_PERSISTENT_CRYPTSHUFFLETIMEOUT_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief Delay between each concentric obstacle in the bomb pattern being armed.
-class CryptShuffleTimeout : public BasePersistent<float>
+class CryptShuffleTimeout : public BasePersistentScalar<float>
 {
 public:
   //! @brief Construct with an initial timeout value and optional min/max bounds.
@@ -15,7 +15,7 @@ public:
   //! @param min_value minimum allowed timeout value
   //! @param max_value maximum allowed timeout value
   CryptShuffleTimeout( float value = 0.f, float min_value = 0.f, float max_value = 0.f )
-      : BasePersistent<float>( value, min_value, max_value )
+      : BasePersistentScalar<float>( value, min_value, max_value )
   {
   }
 

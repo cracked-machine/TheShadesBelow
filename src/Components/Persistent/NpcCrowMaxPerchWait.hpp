@@ -1,20 +1,20 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_NPCCROWMAXPERCHWAIT_HPP__
 #define SRC_COMPONENTS_PERSISTENT_NPCCROWMAXPERCHWAIT_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief Longest a perched crow stands still before its next move, in seconds.
-struct NpcCrowMaxPerchWait : public BasePersistent<float>
+struct NpcCrowMaxPerchWait : public BasePersistentScalar<float>
 {
   //! @brief Construct with an initial wait and optional min/max bounds.
   //! @param value initial wait, in seconds
   //! @param min_value minimum allowed wait
   //! @param max_value maximum allowed wait
   NpcCrowMaxPerchWait( float value = 0.f, float min_value = 0.f, float max_value = 0.f )
-      : BasePersistent<float>( value, min_value, max_value )
+      : BasePersistentScalar<float>( value, min_value, max_value )
   {
   }
   //! @brief Get the class name used for persistence/registry lookup.

@@ -1,14 +1,14 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_INVENTORYSTACKSIZE_HPP__
 #define SRC_COMPONENTS_PERSISTENT_INVENTORYSTACKSIZE_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief Maximum number of a stackable item (items.json "stackable") held in one inventory slot, see
 //! Cmp::Inventory::StackCount.
-class InventoryStackSize : public BasePersistent<int>
+class InventoryStackSize : public BasePersistentScalar<int>
 {
 public:
   //! @brief Construct with an initial stack size and optional min/max bounds.
@@ -16,7 +16,7 @@ public:
   //! @param min_value minimum allowed stack size
   //! @param max_value maximum allowed stack size
   InventoryStackSize( int value = 1, int min_value = 1, int max_value = 1 )
-      : BasePersistent<int>( value, min_value, max_value )
+      : BasePersistentScalar<int>( value, min_value, max_value )
   {
   }
   //! @brief Get the class name used for persistence/registry lookup.

@@ -1,7 +1,7 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_CRYPTSPIDERCHASERANGE_HPP__
 #define SRC_COMPONENTS_PERSISTENT_CRYPTSPIDERCHASERANGE_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 #include <cstdint>
 
 namespace Game::Cmp::Persist
@@ -9,7 +9,7 @@ namespace Game::Cmp::Persist
 
 //! @brief Persistent setting for how close (in cells, Chebyshev) the player must be before a spider in the Spiders crypt
 //! (Sys::Crypt::SpiderCryptVariant) stops wandering and gives chase. Overrides the spiders' Cmp::Npc::Wander chase_range.
-class CryptSpiderChaseRange : public BasePersistent<uint16_t>
+class CryptSpiderChaseRange : public BasePersistentScalar<uint16_t>
 {
 public:
   //! @brief Construct a new CryptSpiderChaseRange object.
@@ -17,7 +17,7 @@ public:
   //! @param min_value Minimum allowed value.
   //! @param max_value Maximum allowed value.
   CryptSpiderChaseRange( uint16_t value = 0, uint16_t min_value = 0, uint16_t max_value = 0 )
-      : BasePersistent<uint16_t>( value, min_value, max_value )
+      : BasePersistentScalar<uint16_t>( value, min_value, max_value )
   {
   }
 

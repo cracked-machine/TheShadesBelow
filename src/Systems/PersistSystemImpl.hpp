@@ -3,12 +3,11 @@
 
 #include "PersistSystem.hpp"
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/IBasePersistent.hpp>
 
 #include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 #include <stdexcept>
-#include <type_traits>
 #include <typeinfo>
 #include <utility>
 
@@ -65,7 +64,7 @@ void PersistSystem::add_component()
   {
     auto &cmp = Sys::PersistSystem::add<T>( reg() );
     cmp.deserialize( json );
-    m_components[name].setting = make_setting_ref( cmp );
+    m_components[name].component = &cmp;
   };
 }
 
@@ -75,16 +74,8 @@ void PersistSystem::add_runtime_component( std::string section, Args &&...args )
   auto &cmp = Sys::PersistSystem::add<T>( reg(), std::forward<Args>( args )... );
   cmp.set_section( std::move( section ) );
   auto &component_ops = m_components[cmp.class_name()];
-  component_ops.setting = make_setting_ref( cmp );
+  component_ops.component = &cmp;
   component_ops.runtime_only = true;
-}
-
-template <typename T>
-PersistSystem::SettingRef PersistSystem::make_setting_ref( T &cmp )
-{
-  SettingRef ref{ .component = &cmp, .vslider_setting = nullptr, };
-  if constexpr ( std::is_base_of_v<Cmp::Persist::BasePersistent<int>, T> ) { ref.vslider_setting = &cmp; }
-  return ref;
 }
 
 } // namespace Game::Sys

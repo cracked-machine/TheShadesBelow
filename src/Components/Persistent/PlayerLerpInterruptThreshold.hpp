@@ -1,7 +1,7 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_PLAYERLERPINTERRUPTTHRESHOLD_HPP__
 #define SRC_COMPONENTS_PERSISTENT_PLAYERLERPINTERRUPTTHRESHOLD_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
@@ -11,14 +11,14 @@ namespace Game::Cmp::Persist
 //! 0.25 = can interrupt in first 25% of lerp
 //! 0.5 = can interrupt in first 50% of lerp
 //! 1.0 = can always interrupt (very responsive, but may feel jittery)
-struct PlayerLerpInterruptThreshold : BasePersistent<float>
+struct PlayerLerpInterruptThreshold : BasePersistentScalar<float>
 {
   //! @brief Construct a new PlayerLerpInterruptThreshold object.
   //! @param value Initial threshold value.
   //! @param min Minimum allowed threshold value.
   //! @param max Maximum allowed threshold value.
   PlayerLerpInterruptThreshold( float value = 0.f, float min = 0.f, float max = 0.f )
-      : BasePersistent( value, min, max )
+      : BasePersistentScalar( value, min, max )
   {
   }
   //! @brief Returns the class name used for identification and JSON serialization.

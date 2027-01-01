@@ -1,13 +1,13 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_UNIVERSITYCORRIDORHUBMAXCOUNT_HPP__
 #define SRC_COMPONENTS_PERSISTENT_UNIVERSITYCORRIDORHUBMAXCOUNT_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 namespace Game::Cmp::Persist
 {
 
 //! @brief Maximum count of university corridor hubs: the junctions the corridor network joins up. See
 //! ProcGen::UniversityBuildingGenerator::generate().
-class UniversityCorridorHubMaxCount : public BasePersistent<int>
+class UniversityCorridorHubMaxCount : public BasePersistentScalar<int>
 {
 public:
   //! @brief Construct with an initial value and optional min/max bounds.
@@ -15,7 +15,7 @@ public:
   //! @param min_value minimum allowed value
   //! @param max_value maximum allowed value
   UniversityCorridorHubMaxCount( int value = 0, int min_value = 0, int max_value = 0 )
-      : BasePersistent<int>( value, min_value, max_value )
+      : BasePersistentScalar<int>( value, min_value, max_value )
   {
   }
   //! @brief Get the class name used for persistence/registry lookup.

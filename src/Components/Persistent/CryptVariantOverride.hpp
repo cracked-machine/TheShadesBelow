@@ -1,13 +1,13 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_CRYPTVARIANTOVERRIDE_HPP__
 #define SRC_COMPONENTS_PERSISTENT_CRYPTVARIANTOVERRIDE_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 namespace Game::Cmp::Persist
 {
 
 //! @brief Forces a specific crypt variant by its registration index in Sys::Crypt::CryptVariantArbiter
 //! (0 = Classic, 1 = Sinkholes, 2 = Corruption, 3 = Spiders, 4 = Flooded). -1 (or any out-of-range value) picks a variant at random.
-class CryptVariantOverride : public BasePersistent<int>
+class CryptVariantOverride : public BasePersistentScalar<int>
 {
 public:
   //! @brief Construct with an initial variant index and optional min/max bounds.
@@ -15,7 +15,7 @@ public:
   //! @param min_value minimum allowed index
   //! @param max_value maximum allowed index
   CryptVariantOverride( int value = -1, int min_value = -1, int max_value = 4 )
-      : BasePersistent<int>( value, min_value, max_value )
+      : BasePersistentScalar<int>( value, min_value, max_value )
   {
   }
   //! @brief Get the class name used for persistence/registry lookup.

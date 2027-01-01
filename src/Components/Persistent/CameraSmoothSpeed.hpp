@@ -1,20 +1,20 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_CAMERASMOOTHSPEED_HPP__
 #define SRC_COMPONENTS_PERSISTENT_CAMERASMOOTHSPEED_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief Controls the smoothing effect on the camera pan. Lower: smoother, Higher: snappier
-struct CameraSmoothSpeed : BasePersistent<float>
+struct CameraSmoothSpeed : BasePersistentScalar<float>
 {
   //! @brief Construct with an initial smoothing speed and optional min/max bounds.
   //! @param value initial smoothing speed
   //! @param min_value minimum allowed smoothing speed
   //! @param max_value maximum allowed smoothing speed
   CameraSmoothSpeed( float value = 0, float min_value = 0, float max_value = 0 )
-      : BasePersistent( value, min_value, max_value )
+      : BasePersistentScalar( value, min_value, max_value )
   {
   }
 

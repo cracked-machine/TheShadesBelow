@@ -1,20 +1,20 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_WORMHOLEWAITFORPLAYER_HPP__
 #define SRC_COMPONENTS_PERSISTENT_WORMHOLEWAITFORPLAYER_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 namespace Game::Cmp::Persist
 {
 
 //! @brief Whether a wormhole holds its jump candidates until the player is also in the singularity (true), or
 //! teleports as soon as every actor in the singularity, e.g. a lone NPC, has finished its countdown (false).
 //! @note Read by Sys::WormholeSystem.
-class WormHoleWaitForPlayer : public BasePersistent<bool>
+class WormHoleWaitForPlayer : public BasePersistentScalar<bool>
 {
 public:
   //! @brief Construct the setting.
   //! @param value true to make the wormhole wait for the player.
   WormHoleWaitForPlayer( bool value = false )
-      : BasePersistent<bool>( value )
+      : BasePersistentScalar<bool>( value )
   {
   }
   //! @brief Returns the unique registry identifier for this persistent setting.

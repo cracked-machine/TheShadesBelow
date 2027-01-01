@@ -1,7 +1,7 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_STOWEDTORCHLIT_HPP__
 #define SRC_COMPONENTS_PERSISTENT_STOWEDTORCHLIT_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
@@ -10,13 +10,13 @@ namespace Game::Cmp::Persist
 //! (Shaders::NightStaticShader) and shows its flame particle over its HUD slot.
 //! @note Only light and the HUD flame are affected; torch actions and carry effects still need the torch selected.
 //! See Utils::Player::is_torch_slot_lit().
-class StowedTorchLit : public BasePersistent<bool>
+class StowedTorchLit : public BasePersistentScalar<bool>
 {
 public:
   //! @brief Construct the stowed torch lit setting.
   //! @param value true to keep stowed torches lit.
   StowedTorchLit( bool value = false )
-      : BasePersistent<bool>( value )
+      : BasePersistentScalar<bool>( value )
   {
   }
   //! @brief Returns the unique registry identifier for this persistent setting.

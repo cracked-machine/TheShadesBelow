@@ -1,19 +1,19 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_SINKHOLESEED_HPP__
 #define SRC_COMPONENTS_PERSISTENT_SINKHOLESEED_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 namespace Game::Cmp::Persist
 {
 
 //! @brief RNG seed used to generate sinkhole placement/shape.
 //! @note This component does not use JSON serialization as it is managed internally by the game engine.
-class SinkholeSeed : public BasePersistent<uint64_t>
+class SinkholeSeed : public BasePersistentScalar<uint64_t>
 {
 public:
   //! @brief Construct with an initial seed value.
   //! @param value initial seed value
   SinkholeSeed( uint64_t value = 0 )
-      : BasePersistent<uint64_t>( value, 0, std::numeric_limits<uint64_t>::max() )
+      : BasePersistentScalar<uint64_t>( value, 0, std::numeric_limits<uint64_t>::max() )
   {
   }
   //! @brief Get the class name used for persistence/registry lookup.

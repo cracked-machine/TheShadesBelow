@@ -1,7 +1,7 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_PLAYERANIMSTRIDELENGTH_HPP__
 #define SRC_COMPONENTS_PERSISTENT_PLAYERANIMSTRIDELENGTH_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
@@ -9,7 +9,7 @@ namespace Game::Cmp::Persist
 //! @brief Persistent setting for the distance (in pixels) the player must travel between
 //! walk-cycle animation frame changes. Since the trigger is distance-based, this scales the
 //! animation cadence with the player's current speed (including any active Cmp::Player::SpeedPenalty).
-class PlayerAnimStrideLength : public BasePersistent<float>
+class PlayerAnimStrideLength : public BasePersistentScalar<float>
 {
 public:
   //! @brief Construct a new PlayerAnimStrideLength object.
@@ -17,7 +17,7 @@ public:
   //! @param min_value Minimum allowed stride length value.
   //! @param max_value Maximum allowed stride length value.
   PlayerAnimStrideLength( float value = 0.f, float min_value = 0.f, float max_value = 0.f )
-      : BasePersistent<float>( value, min_value, max_value )
+      : BasePersistentScalar<float>( value, min_value, max_value )
   {
   }
   //! @brief Returns the class name used for identification and JSON serialization.

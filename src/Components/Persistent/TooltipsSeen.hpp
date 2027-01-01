@@ -1,7 +1,7 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_TOOLTIPSSEEN_HPP__
 #define SRC_COMPONENTS_PERSISTENT_TOOLTIPSSEEN_HPP__
 
-#include <Components/Persistent/IBasePersistent.hpp>
+#include <Components/Persistent/BasePersistent.hpp>
 #include <nlohmann/json.hpp>
 #include <set>
 #include <string>
@@ -12,7 +12,7 @@ namespace Game::Cmp::Persist
 //! @brief Persistent set of tooltip ids (see res/json/tooltips.json) the player has already seen.
 //! Used by Sys::TooltipOverlaySystem so that "once" tooltips are only shown once, across scenes and restarts.
 //! @note Stored as a std::set so the serialized array keeps a stable order in persist.json.
-class TooltipsSeen : public IBasePersistent
+class TooltipsSeen : public BasePersistent
 {
 public:
   //! @brief Construct an empty seen-list.

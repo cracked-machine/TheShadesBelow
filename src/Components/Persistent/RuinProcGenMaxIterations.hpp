@@ -1,13 +1,13 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_RUINPROCGENMAXITERATIONS_HPP__
 #define SRC_COMPONENTS_PERSISTENT_RUINPROCGENMAXITERATIONS_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief Maximum number of cellular automaton iterations to run when procedurally generating a ruin.
-class RuinProcGenMaxIterations : public BasePersistent<uint16_t>
+class RuinProcGenMaxIterations : public BasePersistentScalar<uint16_t>
 {
 public:
   //! @brief Construct with an initial iteration count and optional min/max bounds.
@@ -15,7 +15,7 @@ public:
   //! @param min_value minimum allowed iteration count
   //! @param max_value maximum allowed iteration count
   RuinProcGenMaxIterations( uint16_t value = 0.f, uint16_t min_value = 0.f, uint16_t max_value = 0.f )
-      : BasePersistent<uint16_t>( value, min_value, max_value )
+      : BasePersistentScalar<uint16_t>( value, min_value, max_value )
   {
   }
   //! @brief Get the class name used for persistence/registry lookup.

@@ -1,14 +1,14 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_NPCSHOCKWAVERESOLUTION_HPP__
 #define SRC_COMPONENTS_PERSISTENT_NPCSHOCKWAVERESOLUTION_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 #include <cstdint>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief Number of segments used to approximate the circular NPC shockwave ring.
-class NpcShockwaveResolution : public BasePersistent<uint16_t>
+class NpcShockwaveResolution : public BasePersistentScalar<uint16_t>
 {
 public:
   //! @brief Construct the NPC shockwave resolution setting.
@@ -16,7 +16,7 @@ public:
   //! @param min_value Minimum allowed value (ImGui slider bound).
   //! @param max_value Maximum allowed value (ImGui slider bound).
   NpcShockwaveResolution( uint16_t value = 0, uint16_t min_value = 0, uint16_t max_value = 0 )
-      : BasePersistent<uint16_t>( value, min_value, max_value )
+      : BasePersistentScalar<uint16_t>( value, min_value, max_value )
   {
   }
   //! @brief Returns the unique registry identifier for this persistent setting.

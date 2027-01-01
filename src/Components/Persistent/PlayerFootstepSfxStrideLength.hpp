@@ -1,14 +1,14 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_PLAYERFOOTSTEPSFXSTRIDELENGTH_HPP__
 #define SRC_COMPONENTS_PERSISTENT_PLAYERFOOTSTEPSFXSTRIDELENGTH_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 namespace Game::Cmp::Persist
 {
 
 //! @brief Persistent setting for the distance (in pixels) the player must travel between
 //! footstep sound effects. Since the trigger is distance-based, this scales the sfx cadence
 //! with the player's current speed (including any active Cmp::Player::SpeedPenalty).
-class PlayerFootstepSfxStrideLength : public BasePersistent<float>
+class PlayerFootstepSfxStrideLength : public BasePersistentScalar<float>
 {
 public:
   //! @brief Construct a new PlayerFootstepSfxStrideLength object.
@@ -16,7 +16,7 @@ public:
   //! @param min_value Minimum allowed stride length value.
   //! @param max_value Maximum allowed stride length value.
   PlayerFootstepSfxStrideLength( float value = 0.f, float min_value = 0.f, float max_value = 0.f )
-      : BasePersistent<float>( value, min_value, max_value )
+      : BasePersistentScalar<float>( value, min_value, max_value )
   {
   }
   //! @brief Returns the class name used for identification and JSON serialization.

@@ -4,7 +4,7 @@
     "value": 0.5,
     "min_value": 0.0,
     "max_value": 10.0,
-    "hint": "Altar Offering Cooldown",
+    "longhint": "Altar Offering Cooldown",
     "format": "%.1f",
     "section": "Hazard Settings",
     "developer_only": false
@@ -14,7 +14,7 @@
     "value": 1.5,
     "min_value": 0.0,
     "max_value": 3.0,
-    "hint": "Altar Summon Offering Cooldown",
+    "longhint": "Altar Summon Offering Cooldown",
     "format": "%.1f",
     "section": "Hazard Settings",
     "developer_only": false
@@ -24,7 +24,7 @@
     "value": 2.0,
     "min_value": 1.0,
     "max_value": 5.0,
-    "hint": "Armed Blink Frequency",
+    "longhint": "Armed Blink Frequency",
     "format": "%.1f",
     "section": "Bomb Settings",
     "developer_only": false
@@ -56,7 +56,7 @@
     "value": 0.05,
     "min_value": 0.001,
     "max_value": 0.5,
-    "hint": "Armed Off Delay",
+    "longhint": "Armed Off Delay",
     "format": "%.3f",
     "section": "Bomb Settings",
     "developer_only": false
@@ -66,7 +66,7 @@
     "value": 0.025,
     "min_value": 0.001,
     "max_value": 0.5,
-    "hint": "Armed Detonation Delay Increment",
+    "longhint": "Armed Detonation Delay Increment",
     "format": "%.3f",
     "section": "Bomb Settings",
     "developer_only": false
@@ -76,7 +76,7 @@
     "value": 60.0,
     "min_value": 0.0,
     "max_value": 400.0,
-    "hint": "Azazel Fireball Arc",
+    "longhint": "Azazel Fireball Arc",
     "format": "%.0f",
     "section": "Hazard Settings",
     "developer_only": false
@@ -97,7 +97,7 @@
     "value": 1.5,
     "min_value": 0.2,
     "max_value": 10.0,
-    "hint": "Azazel Fireball Cooldown",
+    "longhint": "Azazel Fireball Cooldown",
     "format": "%.1f",
     "section": "Hazard Settings",
     "developer_only": false
@@ -107,7 +107,7 @@
     "value": 10,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Azazel Fireball Damage",
+    "longhint": "Azazel Fireball Damage",
     "format": "%d",
     "section": "Hazard Settings",
     "developer_only": false
@@ -117,7 +117,7 @@
     "value": 90.0,
     "min_value": 20.0,
     "max_value": 400.0,
-    "hint": "Azazel Fireball Speed",
+    "longhint": "Azazel Fireball Speed",
     "format": "%.0f",
     "section": "Hazard Settings",
     "developer_only": false
@@ -127,7 +127,7 @@
     "value": 10,
     "min_value": 1,
     "max_value": 50,
-    "hint": "Blood Min Chance",
+    "longhint": "Blood Min Chance",
     "format": "%d%%",
     "section": "Procedural Generation",
     "developer_only": false
@@ -137,7 +137,7 @@
     "value": 3,
     "min_value": 0,
     "max_value": 20,
-    "hint": "Bomb Bonus",
+    "longhint": "Bomb Bonus",
     "format": "%d",
     "section": "Loot Settings",
     "developer_only": false
@@ -147,7 +147,7 @@
     "value": 10,
     "min_value": 1,
     "max_value": 50,
-    "hint": "Bomb Damage",
+    "longhint": "Bomb Damage",
     "format": "%d",
     "section": "Bomb Settings",
     "developer_only": false
@@ -155,14 +155,14 @@
   "BombsExhumeGraves": {
     "type": "bool",
     "value": true,
-    "hint": "Bombs Exhume Graves",
+    "inlinehint": "Bombs Exhume Graves",
     "section": "Bomb Settings",
     "developer_only": false
   },
   "BombsIgnitePlants": {
     "type": "bool",
     "value": true,
-    "hint": "Bombs Ignite Plants",
+    "inlinehint": "Bombs Ignite Plants",
     "section": "Bomb Settings",
     "developer_only": false
   },
@@ -171,7 +171,7 @@
     "value": 1.0,
     "min_value": 0.0,
     "max_value": 5.0,
-    "hint": "Bow wear: per arrow released",
+    "longhint": "Bow wear: per arrow released",
     "format": "%.1f",
     "section": "Weapon Wear Settings",
     "developer_only": false
@@ -181,7 +181,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Bradycardia Health Dmg Per Sec",
+    "longhint": "Bradycardia Health Dmg Per Sec",
     "format": "%d",
     "section": "Player Damage Settings",
     "developer_only": false
@@ -191,7 +191,7 @@
     "value": 50.0,
     "min_value": 1.0,
     "max_value": 120.0,
-    "hint": "Bradycardia Max Movement Speed",
+    "longhint": "Bradycardia Max Movement Speed",
     "format": "%.1f",
     "section": "Player Settings",
     "developer_only": false
@@ -201,7 +201,7 @@
     "value": 10.0,
     "min_value": 1.0,
     "max_value": 60.0,
-    "hint": "Burr expiry (seconds)",
+    "longhint": "Burr expiry (seconds)",
     "format": "%.1f",
     "section": "Burr Settings",
     "developer_only": false
@@ -211,7 +211,7 @@
     "value": 0.75,
     "min_value": 0.1,
     "max_value": 1.0,
-    "hint": "Burr slow factor (per burr, compounding)",
+    "longhint": "Burr slow factor (per burr, compounding)",
     "format": "%.2f",
     "section": "Burr Settings",
     "developer_only": false
@@ -221,7 +221,7 @@
     "value": 1.0,
     "min_value": 0.0,
     "max_value": 5.0,
-    "hint": "Burr throw cooldown after pickup/throw (seconds)",
+    "longhint": "Burr throw cooldown after pickup/throw (seconds)",
     "format": "%.1f",
     "section": "Burr Settings",
     "developer_only": false
@@ -231,7 +231,7 @@
     "value": 8.0,
     "min_value": 1,
     "max_value": 20,
-    "hint": "Camera Smoothing Speed",
+    "longhint": "Camera Smoothing Speed",
     "format": "%.1f",
     "section": "Player Settings",
     "developer_only": false
@@ -241,7 +241,7 @@
     "value": 0.3,
     "min_value": 0.05,
     "max_value": 1.0,
-    "hint": "Cobweb: player movement speed multiplier",
+    "longhint": "Cobweb: player movement speed multiplier",
     "format": "%.2f",
     "section": "Item Effect Settings",
     "developer_only": false
@@ -251,7 +251,7 @@
     "value": 1,
     "min_value": 0,
     "max_value": 10,
-    "hint": "Corruption Damage",
+    "longhint": "Corruption Damage",
     "format": "%d",
     "section": "Hazard Settings",
     "developer_only": false
@@ -261,7 +261,7 @@
     "value": 5.0,
     "min_value": 0.1,
     "max_value": 30.0,
-    "hint": "Seconds between corruption spread ticks (at most one new cell per tick)",
+    "longhint": "Seconds between corruption spread ticks (at most one new cell per tick)",
     "format": "%.1f seconds",
     "section": "Hazard Settings",
     "developer_only": false
@@ -271,7 +271,7 @@
     "value": 0.75,
     "min_value": 0.1,
     "max_value": 30.0,
-    "hint": "Seconds between corruption spread ticks in the Corruption crypt (at most one new cell per tick)",
+    "longhint": "Seconds between corruption spread ticks in the Corruption crypt (at most one new cell per tick)",
     "format": "%.2f seconds",
     "section": "Hazard Settings",
     "developer_only": false
@@ -281,7 +281,7 @@
     "value": 2.0,
     "min_value": 1.0,
     "max_value": 4.0,
-    "hint": "Player torch radius multiplier in the dark Sinkholes/Corruption crypts",
+    "longhint": "Player torch radius multiplier in the dark Sinkholes/Corruption crypts",
     "format": "%.1fx",
     "section": "Display Settings",
     "developer_only": false
@@ -291,7 +291,7 @@
     "value": 0.5,
     "min_value": 0.1,
     "max_value": 1.0,
-    "hint": "Flooded crypt: movement speed multiplier in deep water",
+    "longhint": "Flooded crypt: movement speed multiplier in deep water",
     "format": "%.2f",
     "section": "Item Effect Settings",
     "developer_only": false
@@ -301,7 +301,7 @@
     "value": 1,
     "min_value": 0,
     "max_value": 10,
-    "hint": "Spiders per open room in the Spiders crypt",
+    "longhint": "Spiders per open room in the Spiders crypt",
     "format": "%d",
     "section": "NPC Settings",
     "developer_only": false
@@ -311,7 +311,7 @@
     "value": 5,
     "min_value": 1,
     "max_value": 10,
-    "hint": "NPC Crypt Spawn Count",
+    "longhint": "NPC Crypt Spawn Count",
     "format": "%d",
     "section": "NPC Settings",
     "developer_only": false
@@ -321,7 +321,7 @@
     "value": 20.0,
     "min_value": 10.0,
     "max_value": 40.0,
-    "hint": "Crypt Shuffke Timeout",
+    "longhint": "Crypt Shuffke Timeout",
     "format": "%.1f",
     "section": "Hazard Settings",
     "developer_only": false
@@ -331,7 +331,7 @@
     "value": 2.0,
     "min_value": 0.1,
     "max_value": 30.0,
-    "hint": "Seconds between sinkhole spread ticks in the Sinkholes crypt (at most one new cell per tick)",
+    "longhint": "Seconds between sinkhole spread ticks in the Sinkholes crypt (at most one new cell per tick)",
     "format": "%.1f seconds",
     "section": "Hazard Settings",
     "developer_only": false
@@ -341,7 +341,7 @@
     "value": 6,
     "min_value": 1,
     "max_value": 20,
-    "hint": "Spiders crypt: chase range in cells",
+    "longhint": "Spiders crypt: chase range in cells",
     "format": "%d",
     "section": "NPC Settings",
     "developer_only": false
@@ -351,7 +351,7 @@
     "value": -1,
     "min_value": -1,
     "max_value": 4,
-    "hint": "Crypt Variant (-1 = random, 0 = Classic, 1 = Sinkholes, 2 = Corruption, 3 = Spiders, 4 = Flooded)",
+    "longhint": "Crypt Variant (-1 = random, 0 = Classic, 1 = Sinkholes, 2 = Corruption, 3 = Spiders, 4 = Flooded)",
     "format": "%d",
     "section": "NPC Settings",
     "developer_only": false
@@ -361,7 +361,7 @@
     "value": 1,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Despair Health Dmg Per Sec",
+    "longhint": "Despair Health Dmg Per Sec",
     "format": "%d",
     "section": "Player Damage Settings",
     "developer_only": false
@@ -371,7 +371,7 @@
     "value": 0.4,
     "min_value": 0.05,
     "max_value": 1.0,
-    "hint": "Digging Cooldown",
+    "longhint": "Digging Cooldown",
     "format": "%.2f seconds",
     "section": "Player Settings",
     "developer_only": false
@@ -381,7 +381,7 @@
     "value": 25,
     "min_value": 1,
     "max_value": 100,
-    "hint": "Digging Damage Per Hit",
+    "longhint": "Digging Damage Per Hit",
     "format": "%d",
     "section": "Player Settings",
     "developer_only": false
@@ -392,7 +392,7 @@
       "x": 1920,
       "y": 1080
     },
-    "hint": "Display Resolution",
+    "longhint": "Display Resolution",
     "section": "Display Settings",
     "developer_only": false
   },
@@ -401,7 +401,7 @@
     "value": 100.0,
     "min_value": 0.0,
     "max_value": 100.0,
-    "hint": "Effects Volume",
+    "longhint": "Effects Volume",
     "format": "%.1f",
     "section": "Audio",
     "developer_only": false
@@ -411,7 +411,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Ember Damage",
+    "longhint": "Ember Damage",
     "format": "%d",
     "section": "Hazard Settings",
     "developer_only": false
@@ -421,7 +421,7 @@
     "value": 1,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Fear Health Dmg Per Sec",
+    "longhint": "Fear Health Dmg Per Sec",
     "format": "%d",
     "section": "Player Damage Settings",
     "developer_only": false
@@ -431,7 +431,7 @@
     "value": 0.1,
     "min_value": 0.0,
     "max_value": 0.4,
-    "hint": "Broom flight: fraction of the player (per side) allowed to overlap an obstacle when landing",
+    "longhint": "Broom flight: fraction of the player (per side) allowed to overlap an obstacle when landing",
     "format": "%.2f",
     "section": "Broom Flight Settings",
     "developer_only": false
@@ -441,7 +441,7 @@
     "value": 16.0,
     "min_value": 0.0,
     "max_value": 48.0,
-    "hint": "Broom flight: vertical lift of the player sprite (px)",
+    "longhint": "Broom flight: vertical lift of the player sprite (px)",
     "format": "%.1f",
     "section": "Broom Flight Settings",
     "developer_only": false
@@ -451,7 +451,7 @@
     "value": 0.1,
     "min_value": 0.0,
     "max_value": 8.0,
-    "hint": "Broom flight: max vertical oscillation amplitude (px)",
+    "longhint": "Broom flight: max vertical oscillation amplitude (px)",
     "format": "%.1f",
     "section": "Broom Flight Settings",
     "developer_only": false
@@ -461,7 +461,7 @@
     "value": 0.3,
     "min_value": 0.05,
     "max_value": 2.0,
-    "hint": "Broom flight: take-off/landing transition time (s)",
+    "longhint": "Broom flight: take-off/landing transition time (s)",
     "format": "%.2f",
     "section": "Broom Flight Settings",
     "developer_only": false
@@ -471,7 +471,7 @@
     "value": 2.5,
     "min_value": 1.0,
     "max_value": 10.0,
-    "hint": "Fuse Delay",
+    "longhint": "Fuse Delay",
     "format": "%.1f seconds",
     "section": "Bomb Settings",
     "developer_only": false
@@ -481,7 +481,7 @@
     "value": 3.0,
     "min_value": 0.0,
     "max_value": 100.0,
-    "hint": "Gloves wear: per item foraged",
+    "longhint": "Gloves wear: per item foraged",
     "format": "%.1f",
     "section": "Weapon Wear Settings",
     "developer_only": false
@@ -491,7 +491,7 @@
     "value": 0,
     "min_value": 0.0,
     "max_value": 1.0,
-    "hint": "Grass: movement speed multiplier (0: grass blocks the player instead)",
+    "longhint": "Grass: movement speed multiplier (0: grass blocks the player instead)",
     "format": "%.2f",
     "section": "Item Effect Settings",
     "developer_only": false
@@ -501,7 +501,7 @@
     "value": 60,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Grass: chance (%) per free open cell",
+    "longhint": "Grass: chance (%) per free open cell",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -511,7 +511,7 @@
     "value": 4,
     "min_value": 0,
     "max_value": 10,
-    "hint": "Grave Cluster External Padding",
+    "longhint": "Grave Cluster External Padding",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -521,7 +521,7 @@
     "value": 5,
     "min_value": 1,
     "max_value": 10,
-    "hint": "Grave Cluster Grid Size",
+    "longhint": "Grave Cluster Grid Size",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -531,7 +531,7 @@
     "value": 30.0,
     "min_value": 5.0,
     "max_value": 120.0,
-    "hint": "Seconds a GraveDamp cloud lingers after a grave releases it",
+    "longhint": "Seconds a GraveDamp cloud lingers after a grave releases it",
     "format": "%.0f seconds",
     "section": "Hazard Settings",
     "developer_only": false
@@ -541,7 +541,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 50,
-    "hint": "GraveDamp Plant Damage /s",
+    "longhint": "GraveDamp Plant Damage /s",
     "format": "%d",
     "section": "Hazard Settings",
     "developer_only": false
@@ -551,7 +551,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 50,
-    "hint": "GraveDamp Player Damage /s",
+    "longhint": "GraveDamp Player Damage /s",
     "format": "%d",
     "section": "Hazard Settings",
     "developer_only": false
@@ -561,7 +561,7 @@
     "value": 0.35,
     "min_value": 0.05,
     "max_value": 5.0,
-    "hint": "Seconds between GraveDamp spread ticks",
+    "longhint": "Seconds between GraveDamp spread ticks",
     "format": "%.2f seconds",
     "section": "Hazard Settings",
     "developer_only": false
@@ -571,7 +571,7 @@
     "value": 4,
     "min_value": 1,
     "max_value": 12,
-    "hint": "Furthest a GraveDamp cloud spreads from its grave (grid cells)",
+    "longhint": "Furthest a GraveDamp cloud spreads from its grave (grid cells)",
     "format": "%d cells",
     "section": "Hazard Settings",
     "developer_only": false
@@ -581,7 +581,7 @@
     "value": 30,
     "min_value": -1,
     "max_value": 100,
-    "hint": "Blood",
+    "inlinehint": "Blood",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false,
@@ -592,7 +592,7 @@
     "value": 30,
     "min_value": -1,
     "max_value": 100,
-    "hint": "Bomb",
+    "inlinehint": "Bomb",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false,
@@ -603,7 +603,7 @@
     "value": 40,
     "min_value": -1,
     "max_value": 100,
-    "hint": "Cadaver",
+    "inlinehint": "Cadaver",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false,
@@ -614,19 +614,19 @@
     "value": 5,
     "min_value": -1,
     "max_value": 100,
-    "hint": "Curse",
+    "inlinehint": "Curse",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false,
     "group": "Grave Drop Ranks",
-    "group_hint": "-1 = off, 0 = worst, 100 = best; equal values share a band; applies next level"
+    "longhint": "-1 = off, 0 = worst, 100 = best; equal values share a band; applies next level"
   },
   "GraveDropGraveDampRank": {
     "type": "int",
     "value": 20,
     "min_value": -1,
     "max_value": 100,
-    "hint": "Damp",
+    "inlinehint": "Damp",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false,
@@ -637,7 +637,7 @@
     "value": 30,
     "min_value": -1,
     "max_value": 100,
-    "hint": "NPC",
+    "inlinehint": "NPC",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false,
@@ -648,7 +648,7 @@
     "value": -1,
     "min_value": -1,
     "max_value": 100,
-    "hint": "Talisman",
+    "inlinehint": "Talisman",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false,
@@ -659,7 +659,7 @@
     "value": 5,
     "min_value": -1,
     "max_value": 100,
-    "hint": "Torch",
+    "inlinehint": "Torch",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false,
@@ -670,7 +670,7 @@
     "value": 60,
     "min_value": 20,
     "max_value": 100,
-    "hint": "Grave Number Multiplier",
+    "longhint": "Grave Number Multiplier",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -680,7 +680,7 @@
     "value": 50,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Grave trip wire: chance (%) each paired wire is kept",
+    "longhint": "Grave trip wire: chance (%) each paired wire is kept",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -701,7 +701,7 @@
     "value": 2,
     "min_value": 0,
     "max_value": 10,
-    "hint": "Grave trip wire: max gap between graves (cells, 0 = off)",
+    "longhint": "Grave trip wire: max gap between graves (cells, 0 = off)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -711,7 +711,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 10,
-    "hint": "GraveyardProcGenBirthThreshold",
+    "longhint": "GraveyardProcGenBirthThreshold",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -721,7 +721,7 @@
     "value": 0.5,
     "min_value": 0,
     "max_value": 1.0,
-    "hint": "GraveyardProcGenInitChance",
+    "longhint": "GraveyardProcGenInitChance",
     "format": "%.1f",
     "section": "Procedural Generation",
     "developer_only": false
@@ -731,7 +731,7 @@
     "value": 5,
     "min_value": 1,
     "max_value": 100,
-    "hint": "GraveyardProcGenMaxIterations",
+    "longhint": "GraveyardProcGenMaxIterations",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -741,7 +741,7 @@
     "value": 9,
     "min_value": 0,
     "max_value": 10,
-    "hint": "GraveyardProcGenSurvivalThreshold",
+    "longhint": "GraveyardProcGenSurvivalThreshold",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -751,7 +751,7 @@
     "value": 7.0,
     "min_value": 0.0,
     "max_value": 20.0,
-    "hint": "Wormhole: gravity well diameter in grid cells (0 disables the pull)",
+    "longhint": "Wormhole: gravity well diameter in grid cells (0 disables the pull)",
     "format": "%.1f cells",
     "section": "Hazard Settings",
     "developer_only": false
@@ -761,7 +761,7 @@
     "value": 30.0,
     "min_value": 0.0,
     "max_value": 120.0,
-    "hint": "Wormhole: gravity well pull speed",
+    "longhint": "Wormhole: gravity well pull speed",
     "format": "%.0f px/s",
     "section": "Hazard Settings",
     "developer_only": false
@@ -769,7 +769,7 @@
   "GrimoireHover": {
     "type": "string",
     "value": "Disabled",
-    "hint": "Grimoire hover info: Anchored (fixed position), FollowMouse (follows cursor) or Disabled",
+    "longhint": "Grimoire hover info: Anchored (fixed position), FollowMouse (follows cursor) or Disabled",
     "section": "Interface",
     "developer_only": false
   },
@@ -778,7 +778,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Hallucinogen Health Dmg Per Sec",
+    "longhint": "Hallucinogen Health Dmg Per Sec",
     "format": "%d",
     "section": "Player Damage Settings",
     "developer_only": false
@@ -788,7 +788,7 @@
     "value": 0.5,
     "min_value": 0.0,
     "max_value": 0.75,
-    "hint": "How far the player can step onto a lethal hazard cell before balancing on its edge",
+    "longhint": "How far the player can step onto a lethal hazard cell before balancing on its edge",
     "format": "%.2f cells",
     "section": "Hazard Settings",
     "developer_only": false
@@ -798,7 +798,7 @@
     "value": 1.5,
     "min_value": 0.0,
     "max_value": 3.0,
-    "hint": "How long the player balances on a lethal hazard's edge before falling in",
+    "longhint": "How long the player balances on a lethal hazard's edge before falling in",
     "format": "%.2f seconds",
     "section": "Hazard Settings",
     "developer_only": false
@@ -811,7 +811,7 @@
     },
     "min_value": -16.0,
     "max_value": 16.0,
-    "hint": "Held item offset",
+    "longhint": "Held item offset",
     "format": "%.1f",
     "section": "Player Settings",
     "developer_only": false
@@ -821,7 +821,7 @@
     "value": 45.0,
     "min_value": -180.0,
     "max_value": 180.0,
-    "hint": "Held item rotation facing east",
+    "longhint": "Held item rotation facing east",
     "format": "%.0f",
     "section": "Player Settings",
     "developer_only": false
@@ -831,7 +831,7 @@
     "value": 45.0,
     "min_value": 0.0,
     "max_value": 360.0,
-    "hint": "Held item rotation facing south",
+    "longhint": "Held item rotation facing south",
     "format": "%.0f",
     "section": "Player Settings",
     "developer_only": false
@@ -841,7 +841,7 @@
     "value": 315.0,
     "min_value": 0.0,
     "max_value": 360.0,
-    "hint": "Held item rotation facing north",
+    "longhint": "Held item rotation facing north",
     "format": "%.0f",
     "section": "Player Settings",
     "developer_only": false
@@ -851,7 +851,7 @@
     "value": 1.0,
     "min_value": 0.1,
     "max_value": 2.0,
-    "hint": "Held item scale facing south",
+    "longhint": "Held item scale facing south",
     "format": "%.2f",
     "section": "Player Settings",
     "developer_only": false
@@ -861,7 +861,7 @@
     "value": 8.0,
     "min_value": 0.0,
     "max_value": 16.0,
-    "hint": "Held item offset facing east/west",
+    "longhint": "Held item offset facing east/west",
     "format": "%.1f",
     "section": "Player Settings",
     "developer_only": false
@@ -871,7 +871,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Hypoxia Health Dmg Per Sec",
+    "longhint": "Hypoxia Health Dmg Per Sec",
     "format": "%d",
     "section": "Player Damage Settings",
     "developer_only": false
@@ -881,7 +881,7 @@
     "value": 5,
     "min_value": 1,
     "max_value": 5,
-    "hint": "Inventory slot count",
+    "longhint": "Inventory slot count",
     "format": "%d",
     "section": "Player Settings",
     "developer_only": false
@@ -889,7 +889,7 @@
   "InventorySlotRollover": {
     "type": "bool",
     "value": false,
-    "hint": "Inventory slot selection wraps around",
+    "inlinehint": "Inventory slot selection wraps around",
     "section": "Player Settings",
     "developer_only": false
   },
@@ -898,7 +898,7 @@
     "value": 10,
     "min_value": 1,
     "max_value": 20,
-    "hint": "Max stackable items in one inventory slot",
+    "longhint": "Max stackable items in one inventory slot",
     "format": "%d",
     "section": "Player Settings",
     "developer_only": false
@@ -908,7 +908,7 @@
     "value": 0.75,
     "min_value": 0.0,
     "max_value": 3.0,
-    "hint": "Item pickup/drop cooldown (seconds)",
+    "longhint": "Item pickup/drop cooldown (seconds)",
     "format": "%.2f",
     "section": "Player Settings",
     "developer_only": false
@@ -929,7 +929,7 @@
     "value": 10,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Lava Fireball Damage",
+    "longhint": "Lava Fireball Damage",
     "format": "%d",
     "section": "Hazard Settings",
     "developer_only": false
@@ -939,7 +939,7 @@
     "value": 25,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Lightning Damage",
+    "longhint": "Lightning Damage",
     "format": "%d",
     "section": "Hazard Settings",
     "developer_only": false
@@ -949,7 +949,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Lightning Rod Debris Damage",
+    "longhint": "Lightning Rod Debris Damage",
     "format": "%d",
     "section": "Hazard Settings",
     "developer_only": false
@@ -959,7 +959,7 @@
     "value": 30.0,
     "min_value": 0.0,
     "max_value": 60.0,
-    "hint": "Luck drop rate, rises in the crypt (seconds per point, 0 = off)",
+    "longhint": "Luck drop rate, rises in the crypt (seconds per point, 0 = off)",
     "format": "%.1f s",
     "section": "Player Settings",
     "developer_only": false
@@ -969,7 +969,7 @@
     "value": 5,
     "min_value": 5,
     "max_value": 5,
-    "hint": "Max Level Depth",
+    "longhint": "Max Level Depth",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -979,7 +979,7 @@
     "value": 0.3,
     "min_value": 0.0,
     "max_value": 2.0,
-    "hint": "Seconds between shovel melee hits on the same NPC",
+    "longhint": "Seconds between shovel melee hits on the same NPC",
     "format": "%.2f",
     "section": "Player Settings",
     "developer_only": false
@@ -989,7 +989,7 @@
     "value": 0.0,
     "min_value": 0.0,
     "max_value": 100.0,
-    "hint": "Music Volume",
+    "longhint": "Music Volume",
     "format": "%.1f",
     "section": "Audio",
     "developer_only": false
@@ -999,7 +999,7 @@
     "value": 6.0,
     "min_value": 1.0,
     "max_value": 20.0,
-    "hint": "NPC Activation Bounding Box Scale Factor",
+    "longhint": "NPC Activation Bounding Box Scale Factor",
     "format": "%.1f pixels",
     "section": "NPC Settings",
     "developer_only": false
@@ -1009,7 +1009,7 @@
     "value": 4.0,
     "min_value": 0.5,
     "max_value": 20.0,
-    "hint": "Crow Flight Speed",
+    "longhint": "Crow Flight Speed",
     "format": "%.1f tiles/s",
     "section": "NPC Settings",
     "developer_only": false
@@ -1019,7 +1019,7 @@
     "value": 3.0,
     "min_value": 1.0,
     "max_value": 10.0,
-    "hint": "Crow Guide Approach Distance",
+    "longhint": "Crow Guide Approach Distance",
     "format": "%.1f tiles",
     "section": "NPC Settings",
     "developer_only": false
@@ -1029,7 +1029,7 @@
     "value": 1.0,
     "min_value": 0.0,
     "max_value": 10.0,
-    "hint": "Crow Max Perch Wait",
+    "longhint": "Crow Max Perch Wait",
     "format": "%.1f s",
     "section": "NPC Settings",
     "developer_only": false
@@ -1039,7 +1039,7 @@
     "value": 8.0,
     "min_value": 0.0,
     "max_value": 32.0,
-    "hint": "Crow Perch Range",
+    "longhint": "Crow Perch Range",
     "format": "%.1f pixels",
     "section": "NPC Settings",
     "developer_only": false
@@ -1049,7 +1049,7 @@
     "value": 6.0,
     "min_value": 0.5,
     "max_value": 32.0,
-    "hint": "Crow Perch Speed",
+    "longhint": "Crow Perch Speed",
     "format": "%.1f pixels/s",
     "section": "NPC Settings",
     "developer_only": false
@@ -1059,7 +1059,7 @@
     "value": 0.0,
     "min_value": -16.0,
     "max_value": 16.0,
-    "hint": "Vertical offset of NPC damage numbers from the top of the sprite (px, positive is over the sprite, negative is above)",
+    "longhint": "Vertical offset of NPC damage numbers from the top of the sprite (px, positive is over the sprite, negative is above)",
     "format": "%1f",
     "section": "Player Settings",
     "developer_only": false
@@ -1069,7 +1069,7 @@
     "value": 1.15,
     "min_value": 1.0,
     "max_value": 2.0,
-    "hint": "NPC Dr Knox Speed (x player speed)",
+    "longhint": "NPC Dr Knox Speed (x player speed)",
     "format": "%.2f",
     "section": "NPC Settings",
     "developer_only": false
@@ -1079,7 +1079,7 @@
     "value": 5.0,
     "min_value": 0.1,
     "max_value": 10.0,
-    "hint": "NPC Footstep Fade Delay",
+    "longhint": "NPC Footstep Fade Delay",
     "format": "%.2f seconds",
     "section": "NPC Settings",
     "developer_only": false
@@ -1087,7 +1087,7 @@
   "NpcGhostDiagonalMovement": {
     "type": "bool",
     "value": false,
-    "hint": "Ghosts Move Diagonally",
+    "inlinehint": "Ghosts Move Diagonally",
     "section": "NPC Settings",
     "developer_only": false
   },
@@ -1107,7 +1107,7 @@
     "value": 16.0,
     "min_value": 0.0,
     "max_value": 64.0,
-    "hint": "NPC Push Back Distance",
+    "longhint": "NPC Push Back Distance",
     "format": "%.1f pixels",
     "section": "NPC Settings",
     "developer_only": false
@@ -1117,7 +1117,7 @@
     "value": -4.0,
     "min_value": -8.0,
     "max_value": 0.0,
-    "hint": "Vertical render offset of NPC sprites (px, negative is up)",
+    "longhint": "Vertical render offset of NPC sprites (px, negative is up)",
     "format": "%1f",
     "section": "NPC Settings",
     "developer_only": false
@@ -1127,7 +1127,7 @@
     "value": 5000,
     "min_value": 1,
     "max_value": 10000,
-    "hint": "NPC Shockwave Freq",
+    "longhint": "NPC Shockwave Freq",
     "format": "%d",
     "section": "NPC Settings",
     "developer_only": false
@@ -1137,7 +1137,7 @@
     "value": 100.0,
     "min_value": 1.0,
     "max_value": 1000.0,
-    "hint": "NPC Shockwave Max Radius",
+    "longhint": "NPC Shockwave Max Radius",
     "format": "%.1f",
     "section": "NPC Settings",
     "developer_only": false
@@ -1147,7 +1147,7 @@
     "value": 48,
     "min_value": 32,
     "max_value": 64,
-    "hint": "NPC Shockwave Resolution",
+    "longhint": "NPC Shockwave Resolution",
     "format": "%d",
     "section": "NPC Settings",
     "developer_only": false
@@ -1157,7 +1157,7 @@
     "value": 100,
     "min_value": 1,
     "max_value": 1000,
-    "hint": "NPC Shockwave Speed",
+    "longhint": "NPC Shockwave Speed",
     "format": "%d",
     "section": "NPC Settings",
     "developer_only": false
@@ -1167,7 +1167,7 @@
     "value": 0.5,
     "min_value": 0.05,
     "max_value": 1.5,
-    "hint": "NPC Watchman Cone Half Angle (radians)",
+    "longhint": "NPC Watchman Cone Half Angle (radians)",
     "format": "%.2f",
     "section": "NPC Settings",
     "developer_only": false
@@ -1177,7 +1177,7 @@
     "value": 150.0,
     "min_value": 32.0,
     "max_value": 2000.0,
-    "hint": "NPC Watchman Cone Length (px)",
+    "longhint": "NPC Watchman Cone Length (px)",
     "format": "%.1f",
     "section": "NPC Settings",
     "developer_only": false
@@ -1190,7 +1190,7 @@
     },
     "min_value": -16.0,
     "max_value": 16.0,
-    "hint": "NPC Watchman Cone Offset (px)",
+    "longhint": "NPC Watchman Cone Offset (px)",
     "format": "%.1f",
     "section": "NPC Settings",
     "developer_only": false
@@ -1200,7 +1200,7 @@
     "value": 1.5,
     "min_value": 1.0,
     "max_value": 200.0,
-    "hint": "NPC Watchman Gun Fire Rate",
+    "longhint": "NPC Watchman Gun Fire Rate",
     "format": "%.1f",
     "section": "NPC Settings",
     "developer_only": false
@@ -1210,7 +1210,7 @@
     "value": 1.0,
     "min_value": 0.1,
     "max_value": 200.0,
-    "hint": "NPC Watchman Gun Reload Rate (fire to next cock, sec)",
+    "longhint": "NPC Watchman Gun Reload Rate (fire to next cock, sec)",
     "format": "%.1f",
     "section": "NPC Settings",
     "developer_only": false
@@ -1220,7 +1220,7 @@
     "value": 10,
     "min_value": 1,
     "max_value": 20,
-    "hint": "NPC Watchman Gun Shot Count (per burst)",
+    "longhint": "NPC Watchman Gun Shot Count (per burst)",
     "format": "%d",
     "section": "NPC Settings",
     "developer_only": false
@@ -1230,7 +1230,7 @@
     "value": 2.0,
     "min_value": 0.5,
     "max_value": 120.0,
-    "hint": "NPC Watchman Idle Pause before/after walking (sec)",
+    "longhint": "NPC Watchman Idle Pause before/after walking (sec)",
     "format": "%.1f",
     "section": "NPC Settings",
     "developer_only": false
@@ -1240,7 +1240,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 20,
-    "hint": "NPC Watchman Idle Walk Max (cells)",
+    "longhint": "NPC Watchman Idle Walk Max (cells)",
     "format": "%d",
     "section": "NPC Settings",
     "developer_only": false
@@ -1250,7 +1250,7 @@
     "value": 60.0,
     "min_value": 1.0,
     "max_value": 900.0,
-    "hint": "NPC Watchman Spawn Cooldown (sec)",
+    "longhint": "NPC Watchman Spawn Cooldown (sec)",
     "format": "%.1f",
     "section": "NPC Settings",
     "developer_only": false
@@ -1260,7 +1260,7 @@
     "value": 50,
     "min_value": 1,
     "max_value": 100,
-    "hint": "NPC Watchman Spawn Infamy",
+    "longhint": "NPC Watchman Spawn Infamy",
     "format": "%d",
     "section": "NPC Settings",
     "developer_only": false
@@ -1270,7 +1270,7 @@
     "value": 25,
     "min_value": 1,
     "max_value": 200,
-    "hint": "NPC Watchman Spawn Max",
+    "longhint": "NPC Watchman Spawn Max",
     "format": "%d",
     "section": "NPC Settings",
     "developer_only": false
@@ -1280,7 +1280,7 @@
     "value": 8.0,
     "min_value": 0.0,
     "max_value": 60.0,
-    "hint": "NPC Watchman Spotted Direction Memory (sec)",
+    "longhint": "NPC Watchman Spotted Direction Memory (sec)",
     "format": "%.1f",
     "section": "NPC Settings",
     "developer_only": false
@@ -1290,7 +1290,7 @@
     "value": 0.6,
     "min_value": 0.0,
     "max_value": 3.14,
-    "hint": "NPC Watchman Cone Sweep Amplitude (rad)",
+    "longhint": "NPC Watchman Cone Sweep Amplitude (rad)",
     "format": "%.2f",
     "section": "NPC Settings",
     "developer_only": false
@@ -1300,7 +1300,7 @@
     "value": 1.2,
     "min_value": 0.0,
     "max_value": 10.0,
-    "hint": "NPC Watchman Cone Sweep Speed (rad/s)",
+    "longhint": "NPC Watchman Cone Sweep Speed (rad/s)",
     "format": "%.2f",
     "section": "NPC Settings",
     "developer_only": false
@@ -1310,7 +1310,7 @@
     "value": 25,
     "min_value": 1,
     "max_value": 100,
-    "hint": "Paid heal amount (barber)",
+    "longhint": "Paid heal amount (barber)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1320,7 +1320,7 @@
     "value": 10.0,
     "min_value": 1.0,
     "max_value": 100.0,
-    "hint": "Plant wear: per item foraged",
+    "longhint": "Plant wear: per item foraged",
     "format": "%.1f",
     "section": "Weapon Wear Settings",
     "developer_only": false
@@ -1330,7 +1330,7 @@
     "value": 7.5,
     "min_value": 1.0,
     "max_value": 64.0,
-    "hint": "Player Animation Stride Length",
+    "longhint": "Player Animation Stride Length",
     "format": "%.1f px",
     "section": "Player Settings",
     "developer_only": false
@@ -1340,7 +1340,7 @@
     "value": 6.0,
     "min_value": 0.0,
     "max_value": 8.0,
-    "hint": "Player Corner Assist Tolerance",
+    "longhint": "Player Corner Assist Tolerance",
     "format": "%.1f px",
     "section": "Player Settings",
     "developer_only": false
@@ -1348,7 +1348,7 @@
   "PlayerDiagonalGapCatch": {
     "type": "bool",
     "value": true,
-    "hint": "Player Diagonal Gap Catch (stop at openings when sliding)",
+    "inlinehint": "Player Diagonal Gap Catch (stop at openings when sliding)",
     "section": "Player Settings",
     "developer_only": false
   },
@@ -1357,7 +1357,7 @@
     "value": 0.707,
     "min_value": 0.001,
     "max_value": 1.0,
-    "hint": "Player Diagonal Lerp Speed Modifier",
+    "longhint": "Player Diagonal Lerp Speed Modifier",
     "format": "%.2f",
     "section": "Player Settings",
     "developer_only": false
@@ -1367,7 +1367,7 @@
     "value": 0.2,
     "min_value": 0.01,
     "max_value": 1.0,
-    "hint": "Player Footstep Add Delay",
+    "longhint": "Player Footstep Add Delay",
     "format": "%.2f seconds",
     "section": "Player Settings",
     "developer_only": false
@@ -1377,7 +1377,7 @@
     "value": 5.0,
     "min_value": 0.1,
     "max_value": 10.0,
-    "hint": "Player Footstep Fade Delay",
+    "longhint": "Player Footstep Fade Delay",
     "format": "%.2f seconds",
     "section": "Player Settings",
     "developer_only": false
@@ -1387,7 +1387,7 @@
     "value": 30.0,
     "min_value": 4.0,
     "max_value": 64.0,
-    "hint": "Player Footstep Sfx Stride Length",
+    "longhint": "Player Footstep Sfx Stride Length",
     "format": "%.1f px",
     "section": "Player Settings",
     "developer_only": false
@@ -1397,7 +1397,7 @@
     "value": 0.3,
     "min_value": 1.0,
     "max_value": 1.0,
-    "hint": "Player Lerp Interrupt Threshold",
+    "longhint": "Player Lerp Interrupt Threshold",
     "format": "%.2f",
     "section": "Player Settings",
     "developer_only": false
@@ -1407,7 +1407,7 @@
     "value": 70.0,
     "min_value": 1.0,
     "max_value": 120.0,
-    "hint": "Player Movement Speed",
+    "longhint": "Player Movement Speed",
     "format": "%.1f",
     "section": "Player Settings",
     "developer_only": false
@@ -1417,7 +1417,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Player On Fire Health Dmg Per Sec",
+    "longhint": "Player On Fire Health Dmg Per Sec",
     "format": "%d",
     "section": "Player Damage Settings",
     "developer_only": false
@@ -1427,7 +1427,7 @@
     "value": -4.0,
     "min_value": -8.0,
     "max_value": 0.0,
-    "hint": "Vertical render offset of the player sprite (px, negative is up)",
+    "longhint": "Vertical render offset of the player sprite (px, negative is up)",
     "format": "%1f",
     "section": "Player Settings",
     "developer_only": false
@@ -1437,7 +1437,7 @@
     "value": 0,
     "min_value": 0.001,
     "max_value": 1.0,
-    "hint": "Player Shortcut Lerp Speed Modifier",
+    "longhint": "Player Shortcut Lerp Speed Modifier",
     "format": "%.3f seconds",
     "section": "Player Settings",
     "developer_only": false
@@ -1447,7 +1447,7 @@
     "value": 0.5,
     "min_value": 0.1,
     "max_value": 3.0,
-    "hint": "Movement delay after pulling ruin obstacle",
+    "longhint": "Movement delay after pulling ruin obstacle",
     "format": "%.1f seconds",
     "section": "Player Settings",
     "developer_only": false
@@ -1455,7 +1455,7 @@
   "PrepopulateGrimoire": {
     "type": "bool",
     "value": true,
-    "hint": "Pre-populate the grimoire with every NPC and plant (applies to new games)",
+    "inlinehint": "Pre-populate the grimoire with every NPC and plant (applies to new games)",
     "section": "Interface",
     "developer_only": false
   },
@@ -1495,7 +1495,7 @@
   "ResetTutorial": {
     "type": "bool",
     "value": false,
-    "hint": "Reset Tutorial (show all tips again)",
+    "inlinehint": "Reset Tutorial (show all tips again)",
     "section": "Tutorial",
     "developer_only": false
   },
@@ -1504,7 +1504,7 @@
     "value": 5,
     "min_value": 1,
     "max_value": 10,
-    "hint": "RuinMaxSpiders",
+    "longhint": "RuinMaxSpiders",
     "format": "%d",
     "section": "Hazard Settings",
     "developer_only": false
@@ -1514,7 +1514,7 @@
     "value": 2,
     "min_value": 0,
     "max_value": 10,
-    "hint": "RuinProcGenBirthThreshold",
+    "longhint": "RuinProcGenBirthThreshold",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1524,7 +1524,7 @@
     "value": 1.0,
     "min_value": 0,
     "max_value": 1.0,
-    "hint": "RuinProcGenInitChance",
+    "longhint": "RuinProcGenInitChance",
     "format": "%.1f",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1534,7 +1534,7 @@
     "value": 120,
     "min_value": 1,
     "max_value": 1000,
-    "hint": "RuinProcGenMaxIterations",
+    "longhint": "RuinProcGenMaxIterations",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1544,7 +1544,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 10,
-    "hint": "RuinProcGenSurvivalThreshold",
+    "longhint": "RuinProcGenSurvivalThreshold",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1554,7 +1554,7 @@
     "value": 3,
     "min_value": 3,
     "max_value": 3,
-    "hint": "Shop inventory maximum size",
+    "longhint": "Shop inventory maximum size",
     "format": "%d",
     "section": "",
     "developer_only": false
@@ -1564,7 +1564,7 @@
     "value": 20,
     "min_value": 20,
     "max_value": 20,
-    "hint": "Shop inventory max price",
+    "longhint": "Shop inventory max price",
     "format": "%d",
     "section": "",
     "developer_only": false
@@ -1574,7 +1574,7 @@
     "value": 5,
     "min_value": 5,
     "max_value": 5,
-    "hint": "Shop inventory min price",
+    "longhint": "Shop inventory min price",
     "format": "%d",
     "section": "",
     "developer_only": false
@@ -1584,7 +1584,7 @@
     "value": 1.0,
     "min_value": 0.0,
     "max_value": 5.0,
-    "hint": "Shovel wear: digging grave",
+    "longhint": "Shovel wear: digging grave",
     "format": "%.1f",
     "section": "Weapon Wear Settings",
     "developer_only": false
@@ -1594,7 +1594,7 @@
     "value": 0.1,
     "min_value": 0.0,
     "max_value": 5.0,
-    "hint": "Shovel wear: digging obstacle",
+    "longhint": "Shovel wear: digging obstacle",
     "format": "%.1f",
     "section": "Weapon Wear Settings",
     "developer_only": false
@@ -1604,7 +1604,7 @@
     "value": 1.0,
     "min_value": 0.0,
     "max_value": 5.0,
-    "hint": "Shovel wear: smashing pot",
+    "longhint": "Shovel wear: smashing pot",
     "format": "%.1f",
     "section": "Weapon Wear Settings",
     "developer_only": false
@@ -1612,21 +1612,21 @@
   "ShowDamageText": {
     "type": "bool",
     "value": true,
-    "hint": "Show floating damage numbers when plants and NPCs are hit",
+    "inlinehint": "Show floating damage numbers when plants and NPCs are hit",
     "section": "Player Settings",
     "developer_only": false
   },
   "ShowHealthBar": {
     "type": "bool",
     "value": true,
-    "hint": "Show a health bar over damaged plants and NPCs",
+    "inlinehint": "Show a health bar over damaged plants and NPCs",
     "section": "Player Settings",
     "developer_only": false
   },
   "ShowStackMarker": {
     "type": "bool",
     "value": true,
-    "hint": "Show dropped item stacks as a pile with their count",
+    "inlinehint": "Show dropped item stacks as a pile with their count",
     "section": "Player Settings",
     "developer_only": false
   },
@@ -1635,7 +1635,7 @@
     "value": 5.0,
     "min_value": 0.1,
     "max_value": 30.0,
-    "hint": "Seconds between sinkhole spread ticks (at most one new cell per tick)",
+    "longhint": "Seconds between sinkhole spread ticks (at most one new cell per tick)",
     "format": "%.1f seconds",
     "section": "Hazard Settings",
     "developer_only": false
@@ -1645,7 +1645,7 @@
     "value": 0,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Despair",
+    "inlinehint": "Despair",
     "format": "%d",
     "section": "Player Settings",
     "developer_only": false,
@@ -1656,7 +1656,7 @@
     "value": 0,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Fear",
+    "inlinehint": "Fear",
     "format": "%d",
     "section": "Player Settings",
     "developer_only": false,
@@ -1667,19 +1667,19 @@
     "value": 100,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Health",
+    "inlinehint": "Health",
     "format": "%d",
     "section": "Player Settings",
     "developer_only": false,
     "group": "Starting Stats",
-    "group_hint": "applied at the start of every level"
+    "longhint": "applied at the start of every level"
   },
   "StartingInfamy": {
     "type": "int",
     "value": 0,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Infamy",
+    "inlinehint": "Infamy",
     "format": "%d",
     "section": "Player Settings",
     "developer_only": false,
@@ -1690,7 +1690,7 @@
     "value": 50,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Luck",
+    "inlinehint": "Luck",
     "format": "%d",
     "section": "Player Settings",
     "developer_only": false,
@@ -1701,7 +1701,7 @@
     "value": 1.0,
     "min_value": 0.1,
     "max_value": 5.0,
-    "hint": "Stat change text display duration",
+    "longhint": "Stat change text display duration",
     "format": "%.1f seconds",
     "section": "Item Effect Settings",
     "developer_only": false
@@ -1709,7 +1709,7 @@
   "StowedTorchLit": {
     "type": "bool",
     "value": false,
-    "hint": "Torch stays lit when its slot is not selected",
+    "inlinehint": "Torch stays lit when its slot is not selected",
     "section": "Player Settings",
     "developer_only": false
   },
@@ -1718,7 +1718,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Tachycardia Health Dmg Per Sec",
+    "longhint": "Tachycardia Health Dmg Per Sec",
     "format": "%d",
     "section": "Player Damage Settings",
     "developer_only": false
@@ -1728,7 +1728,7 @@
     "value": 90.0,
     "min_value": 1.0,
     "max_value": 120.0,
-    "hint": "Tachycardia Max Movement Speed",
+    "longhint": "Tachycardia Max Movement Speed",
     "format": "%.1f",
     "section": "Player Settings",
     "developer_only": false
@@ -1788,7 +1788,7 @@
     "value": 15,
     "min_value": 0,
     "max_value": 100,
-    "hint": "University: extra corridor links (% of hubs)",
+    "longhint": "University: extra corridor links (% of hubs)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1798,7 +1798,7 @@
     "value": 4,
     "min_value": 2,
     "max_value": 12,
-    "hint": "University: min spacing between corridor hubs (cells)",
+    "longhint": "University: min spacing between corridor hubs (cells)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1808,7 +1808,7 @@
     "value": 40,
     "min_value": 1,
     "max_value": 80,
-    "hint": "University: max corridor hub count",
+    "longhint": "University: max corridor hub count",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1818,7 +1818,7 @@
     "value": 2,
     "min_value": 1,
     "max_value": 4,
-    "hint": "University: corridor width (cells)",
+    "longhint": "University: corridor width (cells)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1828,7 +1828,7 @@
     "value": 60,
     "min_value": 0,
     "max_value": 100,
-    "hint": "University: desks along main room edges (% of free edge cells)",
+    "longhint": "University: desks along main room edges (% of free edge cells)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1838,7 +1838,7 @@
     "value": 60,
     "min_value": 0,
     "max_value": 100,
-    "hint": "University: desks with books or glassware (%)",
+    "longhint": "University: desks with books or glassware (%)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1848,7 +1848,7 @@
     "value": 34,
     "min_value": 1,
     "max_value": 100,
-    "hint": "University: door wear removed per NPC knock",
+    "longhint": "University: door wear removed per NPC knock",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1858,7 +1858,7 @@
     "value": 4,
     "min_value": 0,
     "max_value": 10,
-    "hint": "University: max count per main room type (electrical lab, mechanical lab, admin office)",
+    "longhint": "University: max count per main room type (electrical lab, mechanical lab, admin office)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1866,7 +1866,7 @@
   "UniversityMaskHidesWalls": {
     "type": "bool",
     "value": true,
-    "hint": "University: visibility mask hides walls of hidden rooms",
+    "inlinehint": "University: visibility mask hides walls of hidden rooms",
     "section": "",
     "developer_only": false
   },
@@ -1875,7 +1875,7 @@
     "value": 1,
     "min_value": 0,
     "max_value": 10,
-    "hint": "University: max passage key chests per admin office",
+    "longhint": "University: max passage key chests per admin office",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1896,7 +1896,7 @@
     "value": 12,
     "min_value": 0,
     "max_value": 40,
-    "hint": "University: max length of corridors linking room sides (cells, 0 = off)",
+    "longhint": "University: max length of corridors linking room sides (cells, 0 = off)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1906,7 +1906,7 @@
     "value": 200,
     "min_value": 12,
     "max_value": 400,
-    "hint": "University: max main room interior area (cells)",
+    "longhint": "University: max main room interior area (cells)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1916,7 +1916,7 @@
     "value": 100,
     "min_value": 9,
     "max_value": 200,
-    "hint": "University: min main room interior area (cells)",
+    "longhint": "University: min main room interior area (cells)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1926,7 +1926,7 @@
     "value": 20,
     "min_value": 0,
     "max_value": 100,
-    "hint": "University: max secret passage count",
+    "longhint": "University: max secret passage count",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1936,7 +1936,7 @@
     "value": 12,
     "min_value": 1,
     "max_value": 40,
-    "hint": "University: max secret passage length (cells)",
+    "longhint": "University: max secret passage length (cells)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1946,7 +1946,7 @@
     "value": 2,
     "min_value": 0,
     "max_value": 10,
-    "hint": "University: max TNT barrels per lab",
+    "longhint": "University: max TNT barrels per lab",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1956,7 +1956,7 @@
     "value": 40,
     "min_value": 0,
     "max_value": 100,
-    "hint": "University: max utility room count",
+    "longhint": "University: max utility room count",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -1977,7 +1977,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Venom Health Dmg Per Sec",
+    "longhint": "Venom Health Dmg Per Sec",
     "format": "%d",
     "section": "Player Damage Settings",
     "developer_only": false
@@ -1987,7 +1987,7 @@
     "value": 5,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Vertigo Health Dmg Per Sec",
+    "longhint": "Vertigo Health Dmg Per Sec",
     "format": "%d",
     "section": "Player Damage Settings",
     "developer_only": false
@@ -1997,7 +1997,7 @@
     "value": 3,
     "min_value": 0,
     "max_value": 10,
-    "hint": "Village: min clearance between buildings (cells)",
+    "longhint": "Village: min clearance between buildings (cells)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -2007,7 +2007,7 @@
     "value": 100,
     "min_value": 50,
     "max_value": 400,
-    "hint": "Village: max building interior area (cells)",
+    "longhint": "Village: max building interior area (cells)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -2017,7 +2017,7 @@
     "value": 100,
     "min_value": 0,
     "max_value": 200,
-    "hint": "Village: max building count",
+    "longhint": "Village: max building count",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -2027,7 +2027,7 @@
     "value": 25,
     "min_value": 9,
     "max_value": 50,
-    "hint": "Village: min building interior area (cells)",
+    "longhint": "Village: min building interior area (cells)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -2037,7 +2037,7 @@
     "value": 30,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Village: exterior prop chance per free 2x2 patch (%)",
+    "longhint": "Village: exterior prop chance per free 2x2 patch (%)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -2047,7 +2047,7 @@
     "value": 40,
     "min_value": 0,
     "max_value": 200,
-    "hint": "Village: fence lines over open ground",
+    "longhint": "Village: fence lines over open ground",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -2055,7 +2055,7 @@
   "VillageMaskHidesWalls": {
     "type": "bool",
     "value": false,
-    "hint": "Village: visibility mask hides building walls",
+    "inlinehint": "Village: visibility mask hides building walls",
     "section": "Procedural Generation",
     "developer_only": false
   },
@@ -2064,7 +2064,7 @@
     "value": 5,
     "min_value": 2,
     "max_value": 5,
-    "hint": "Village: max path width (cells)",
+    "longhint": "Village: max path width (cells)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -2074,7 +2074,7 @@
     "value": 2,
     "min_value": 2,
     "max_value": 5,
-    "hint": "Village: min path width (cells)",
+    "longhint": "Village: min path width (cells)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -2084,7 +2084,7 @@
     "value": 20,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Village: wall item is a pot (%)",
+    "longhint": "Village: wall item is a pot (%)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -2094,7 +2094,7 @@
     "value": 4,
     "min_value": 1,
     "max_value": 50,
-    "hint": "Village: signpost grid divisions (per side)",
+    "longhint": "Village: signpost grid divisions (per side)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -2104,7 +2104,7 @@
     "value": 35,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Village: wall item is storage (%)",
+    "longhint": "Village: wall item is storage (%)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -2114,7 +2114,7 @@
     "value": 60,
     "min_value": 0,
     "max_value": 100,
-    "hint": "Village: wall item chance per inner wall cell (%)",
+    "longhint": "Village: wall item chance per inner wall cell (%)",
     "format": "%d",
     "section": "Procedural Generation",
     "developer_only": false
@@ -2124,7 +2124,7 @@
     "value": 6,
     "min_value": 0,
     "max_value": 16,
-    "hint": "Flooded crypt: maximum whirlpools per crypt",
+    "longhint": "Flooded crypt: maximum whirlpools per crypt",
     "format": "%d",
     "section": "Item Effect Settings",
     "developer_only": false
@@ -2134,7 +2134,7 @@
     "value": 4.0,
     "min_value": 0.0,
     "max_value": 20.0,
-    "hint": "Flooded crypt: whirlpool pull diameter in grid cells for a 16px whirlpool, doubled for 32px (0 disables the pull)",
+    "longhint": "Flooded crypt: whirlpool pull diameter in grid cells for a 16px whirlpool, doubled for 32px (0 disables the pull)",
     "format": "%.1f cells",
     "section": "Item Effect Settings",
     "developer_only": false
@@ -2144,7 +2144,7 @@
     "value": 30.0,
     "min_value": 0.0,
     "max_value": 120.0,
-    "hint": "Flooded crypt: whirlpool pull speed",
+    "longhint": "Flooded crypt: whirlpool pull speed",
     "format": "%.0f px/s",
     "section": "Item Effect Settings",
     "developer_only": false
@@ -2165,7 +2165,7 @@
     "value": 8.0,
     "min_value": -16.0,
     "max_value": 16.0,
-    "hint": "Vertical offset of the health/wear bars over plants, NPCs, doors and rotting items (px, positive is down over the object, negative is above)",
+    "longhint": "Vertical offset of the health/wear bars over plants, NPCs, doors and rotting items (px, positive is down over the object, negative is above)",
     "format": "%1f",
     "section": "Player Settings",
     "developer_only": false
@@ -2175,7 +2175,7 @@
     "value": 32.0,
     "min_value": 8.0,
     "max_value": 256.0,
-    "hint": "Radius of every light except the player's torch (world torches, flames, wisps)",
+    "longhint": "Radius of every light except the player's torch (world torches, flames, wisps)",
     "format": "%.0f px",
     "section": "Display Settings",
     "developer_only": false
@@ -2183,7 +2183,7 @@
   "WormHoleWaitForPlayer": {
     "type": "bool",
     "value": true,
-    "hint": "Wormhole: wait for the player to enter the singularity before jumping",
+    "inlinehint": "Wormhole: wait for the player to enter the singularity before jumping",
     "section": "Hazard Settings",
     "developer_only": false
   },
@@ -2192,7 +2192,7 @@
     "value": 1.0,
     "min_value": 0.0,
     "max_value": 2.0,
-    "hint": "Wormhole: seconds into a jump after which flying can no longer abort it",
+    "longhint": "Wormhole: seconds into a jump after which flying can no longer abort it",
     "format": "%.1f",
     "section": "Hazard Settings",
     "developer_only": false

@@ -1,14 +1,14 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_STATCHANGEDISPLAYDURATION_HPP__
 #define SRC_COMPONENTS_PERSISTENT_STATCHANGEDISPLAYDURATION_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief How long (in seconds) a "<stat>_delta_lbl" UI label shows the change in its player stat or toxidrome
 //! before it is cleared.
-class StatChangeDisplayDuration : public BasePersistent<float>
+class StatChangeDisplayDuration : public BasePersistentScalar<float>
 {
 public:
   //! @brief Construct a new StatChangeDisplayDuration object.
@@ -16,7 +16,7 @@ public:
   //! @param min_value Minimum allowed duration.
   //! @param max_value Maximum allowed duration.
   StatChangeDisplayDuration( float value = 1.f, float min_value = 0.f, float max_value = 0.f )
-      : BasePersistent<float>( value, min_value, max_value )
+      : BasePersistentScalar<float>( value, min_value, max_value )
   {
   }
 

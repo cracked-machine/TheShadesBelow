@@ -2,9 +2,8 @@
 #define SRC_COMPONENTS_PERSISTENT_DISPLAYRESOLUTION_HPP__
 
 #include <SFML/System/Vector2.hpp>
-#include <Utils/ImGuiStepSlider.hpp>
 #include <imgui.h>
-#include <Components/Persistent/IBasePersistent.hpp>
+#include <Components/Persistent/BasePersistent.hpp>
 #include <nlohmann/json.hpp>
 
 #include <array>
@@ -18,7 +17,7 @@ namespace Game::Cmp::Persist
 //! @brief Persistent window/screen resolution setting, stored as an sf::Vector2u (width, height).
 //! @note Changing the resolution in the settings menu doesn't apply it straight away: render_widget() only records the
 //! choice, and Sys::RenderMenuSystem takes it with take_pending() once the ImGui frame has been rendered, then recreates the window.
-class DisplayResolution : public sf::Vector2u, public IBasePersistent
+class DisplayResolution : public sf::Vector2u, public BasePersistent
 {
 public:
   //! @brief The resolutions offered in the settings menu.
@@ -82,7 +81,6 @@ public:
         y = new_y;
       }
     }
-    m_hint = json_data.value( "hint", std::string{} );
     deserialize_menu_fields( json_data );
   }
 
@@ -94,7 +92,6 @@ public:
     json_data["type"] = "sf::Vector2u";
     json_data["value"]["x"] = x;
     json_data["value"]["y"] = y;
-    json_data["hint"] = m_hint;
     serialize_menu_fields( json_data );
     return json_data;
   }
@@ -103,11 +100,11 @@ public:
   //! @brief Draw a combobox of kResolutions. A new choice is only recorded, see take_pending().
   void render_widget() override
   {
-    const char *label = m_hint.empty() ? "Display Resolution" : m_hint.c_str();
+    const char *label = m_inlinehint.c_str();
     auto name_of = []( sf::Vector2u res ) { return std::to_string( res.x ) + "x" + std::to_string( res.y ); };
     // show the pending choice until it is applied, so the combo doesn't flick back for a frame
     const sf::Vector2u shown = m_pending.value_or( sf::Vector2u( x, y ) );
-    Utils::imgui_labelled_row( this, label, [&]( float width )
+    labelled_row( label, [&]( float width )
     {
       ImGui::SetNextItemWidth( width );
       if ( ImGui::BeginCombo( "##value", name_of( shown ).c_str() ) )

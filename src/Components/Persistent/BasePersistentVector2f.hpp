@@ -2,9 +2,8 @@
 #define SRC_COMPONENTS_PERSISTENT_BASEPERSISTENTVECTOR2F_HPP__
 
 #include <SFML/System/Vector2.hpp>
-#include <Utils/ImGuiStepSlider.hpp>
 #include <imgui.h>
-#include <Components/Persistent/IBasePersistent.hpp>
+#include <Components/Persistent/BasePersistent.hpp>
 #include <nlohmann/json.hpp>
 
 #include <string>
@@ -16,7 +15,7 @@ namespace Game::Cmp::Persist
 //! @brief Base for a persistent, tunable sf::Vector2f setting (res/json/persist.json "type": "sf::Vector2f").
 //! @details "value" is an {x, y} object; "min_value"/"max_value" are scalars bounding both axes.
 //! Derived classes only supply a default constructor passing their class name, which is the persist.json key.
-class BasePersistentVector2f : public sf::Vector2f, public IBasePersistent
+class BasePersistentVector2f : public sf::Vector2f, public BasePersistent
 {
 public:
   //! @brief Construct with a zero vector.
@@ -31,19 +30,19 @@ public:
   [[nodiscard]] std::string class_name() const override { return m_name; }
 
   //! @brief Render an x slider and a y slider, each with -/+ step buttons, side by side in the first table column, and the
-  //! label wrapped in the second (see Utils::imgui_labelled_row).
+  //! inline hint in the second (see BasePersistent::labelled_row).
   void render_widget() override
   {
-    const char *label = m_hint.empty() ? m_name.c_str() : m_hint.c_str();
+    const char *label = m_inlinehint.c_str();
     const char *fmt = m_format.empty() ? "%.3f" : m_format.c_str();
-    const float step = Utils::imgui_format_step( fmt );
-    Utils::imgui_labelled_row( this, label, [&]( float width )
+    const float step = format_step( fmt );
+    labelled_row( label, [&]( float width )
     {
       const float spacing = ImGui::GetStyle().ItemInnerSpacing.x;
       const float component_width = ( width - spacing ) * 0.5f;
-      Utils::imgui_step_slider_body( "x", &x, &m_min_value, &m_max_value, fmt, step, component_width );
+      step_slider( "x", &x, &m_min_value, &m_max_value, fmt, step, component_width );
       ImGui::SameLine( 0.f, spacing );
-      Utils::imgui_step_slider_body( "y", &y, &m_min_value, &m_max_value, fmt, step, component_width );
+      step_slider( "y", &y, &m_min_value, &m_max_value, fmt, step, component_width );
     } );
   }
 
@@ -58,13 +57,12 @@ public:
     }
     m_min_value = json_data.value( "min_value", 0.f );
     m_max_value = json_data.value( "max_value", 0.f );
-    m_hint = json_data.value( "hint", std::string{} );
     m_format = json_data.value( "format", std::string{} );
     deserialize_menu_fields( json_data );
   }
 
   //! @brief Serialise this vector to json (res/json/persist.json).
-  //! @return nlohmann::json json object containing the type, x/y value, bounds, hint, format and settings menu fields
+  //! @return nlohmann::json json object containing the type, x/y value, bounds, format and settings menu fields
   [[nodiscard]] nlohmann::json serialize() const override
   {
     nlohmann::json json_data;
@@ -73,7 +71,6 @@ public:
     json_data["value"]["y"] = y;
     json_data["min_value"] = m_min_value;
     json_data["max_value"] = m_max_value;
-    json_data["hint"] = m_hint;
     json_data["format"] = m_format;
     serialize_menu_fields( json_data );
     return json_data;

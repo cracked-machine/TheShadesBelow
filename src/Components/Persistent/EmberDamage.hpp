@@ -1,13 +1,13 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_EMBERDAMAGE_HPP__
 #define SRC_COMPONENTS_PERSISTENT_EMBERDAMAGE_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief Damage dealt to the player by each ember hit.
-class EmberDamage : public BasePersistent<uint8_t>
+class EmberDamage : public BasePersistentScalar<uint8_t>
 {
 public:
   //! @brief Construct the ember damage setting.
@@ -15,7 +15,7 @@ public:
   //! @param min_value Minimum allowed value (ImGui slider bound).
   //! @param max_value Maximum allowed value (ImGui slider bound).
   EmberDamage( uint8_t value = 0, uint8_t min_value = 0, uint8_t max_value = 0 )
-      : BasePersistent<uint8_t>( value, min_value, max_value )
+      : BasePersistentScalar<uint8_t>( value, min_value, max_value )
   {
   }
   //! @brief Returns the unique registry identifier for this persistent setting.

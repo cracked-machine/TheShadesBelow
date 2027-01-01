@@ -1,21 +1,21 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_HELDITEMSCALE_HPP__
 #define SRC_COMPONENTS_PERSISTENT_HELDITEMSCALE_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief Scale of the held inventory item drawn on the player, for all facing directions. Multiplied with the
 //! player's Cmp::AbsoluteScale; the item scales about its centre.
-struct HeldItemScale : public BasePersistent<float>
+struct HeldItemScale : public BasePersistentScalar<float>
 {
   //! @brief Construct with an initial scale and optional min/max bounds.
   //! @param value initial scale
   //! @param min_value minimum allowed scale
   //! @param max_value maximum allowed scale
   HeldItemScale( float value = 0.f, float min_value = 0.f, float max_value = 0.f )
-      : BasePersistent<float>( value, min_value, max_value )
+      : BasePersistentScalar<float>( value, min_value, max_value )
   {
   }
   //! @brief Get the class name used for persistence/registry lookup.

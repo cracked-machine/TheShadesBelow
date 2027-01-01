@@ -520,14 +520,14 @@ void PersistSystem::load_state()
     try
     {
       const auto &ops = m_components.at( key );
-      if ( ops.runtime_only or ops.setting.component == nullptr )
+      if ( ops.runtime_only or ops.component == nullptr )
       {
         throw std::runtime_error(
             "Persistent component " + key + " has not been initialised (no matching entry was present in " + std::string( kPersistFilePath ) +
             " at startup)"
         );
       }
-      ops.setting.component->deserialize( value );
+      ops.component->deserialize( value );
     } catch ( const std::exception &e )
     {
       SPDLOG_WARN( "Failed to load component {}: {}", key, e.what() );
@@ -544,10 +544,10 @@ void PersistSystem::save_state()
   // no instance had no entry in persist.json at startup, so there is nothing to save.
   for ( const auto &[key, ops] : m_components )
   {
-    if ( ops.runtime_only or ops.setting.component == nullptr ) { continue; }
+    if ( ops.runtime_only or ops.component == nullptr ) { continue; }
     try
     {
-      auto result = ops.setting.component->serialize();
+      auto result = ops.component->serialize();
       if ( not result.is_null() ) { jsonData[key] = result; }
     } catch ( const std::exception &e )
     {
@@ -558,12 +558,14 @@ void PersistSystem::save_state()
   write_json_file( kPersistFilePath, jsonData );
 }
 
-void PersistSystem::for_each_setting( const std::function<void( const SettingRef & )> &fn ) const
+std::vector<std::reference_wrapper<Cmp::Persist::IBasePersistent>> PersistSystem::get_settings() const
 {
+  std::vector<std::reference_wrapper<Cmp::Persist::IBasePersistent>> settings;
   for ( const auto &[key, ops] : m_components )
   {
-    if ( ops.setting.component != nullptr ) { fn( ops.setting ); }
+    if ( ops.component != nullptr ) { settings.emplace_back( *ops.component ); }
   }
+  return settings;
 }
 
 /* static */ void PersistSystem::write_json_file( const std::string &path, const nlohmann::ordered_json &json_data )

@@ -6,8 +6,6 @@
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/PauseOverlaySystem.hpp>
-#include <Utils/ImGuiStepSlider.hpp>
-
 
 #include <imgui.h>
 
@@ -78,14 +76,14 @@ void PauseOverlaySystem::update( [[maybe_unused]] sf::Time dt )
                                             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_AlwaysAutoResize;
   if ( ImGui::Begin( "##pause_overlay", nullptr, kWindowFlags ) )
   {
-    constexpr float kVolumeMin = 0.f;
-    constexpr float kVolumeMax = 100.f;
-    constexpr float kVolumeStep = 1.f;
+    // the volume settings have a longhint but no inlinehint, so show the longhint above each widget
     auto &music_volume = Sys::PersistSystem::get<Cmp::Persist::MusicVolume>( reg() );
-    Utils::imgui_step_slider( "Music Volume", &music_volume.get_value(), &kVolumeMin, &kVolumeMax, "%.1f", kVolumeStep );
+    ImGui::TextUnformatted( music_volume.get_longhint().c_str() );
+    music_volume.render_widget();
 
     auto &effects_volume = Sys::PersistSystem::get<Cmp::Persist::EffectsVolume>( reg() );
-    Utils::imgui_step_slider( "Effects Volume", &effects_volume.get_value(), &kVolumeMin, &kVolumeMax, "%.1f", kVolumeStep );
+    ImGui::TextUnformatted( effects_volume.get_longhint().c_str() );
+    effects_volume.render_widget();
 
     m_sound_bank.update_music_volume( music_volume.get_value() );
     m_sound_bank.update_effects_volume( effects_volume.get_value() );

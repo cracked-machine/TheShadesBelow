@@ -12,7 +12,8 @@
           "description": "Anchored: fixed layout position. FollowMouse: beside the cursor. Disabled: no hover overlay"
         }
       },
-      "required": ["type", "value", "hint"]
+      "required": ["type", "value"],
+      "anyOf": [{"required": ["longhint"]}, {"required": ["inlinehint"]}]
     }
   },
   "patternProperties": {
@@ -107,9 +108,13 @@
           ],
           "description": "The maximum allowed value of the persistent component"
         },
-        "hint": {
+        "longhint": {
           "type": "string",
-          "description": "Human-readable label shown in the settings menu"
+          "description": "Longer description shown above the widget in the settings menu. In a group, exactly one member has one and the group shows it (checked by scripts/validate_json.py)"
+        },
+        "inlinehint": {
+          "type": "string",
+          "description": "Text shown on the same line as the widget in the settings menu, to its right: a short label, or a checkbox's description"
         },
         "format": {
           "type": "string",
@@ -125,11 +130,7 @@
         },
         "group": {
           "type": "string",
-          "description": "Int settings in the same section sharing a group are shown together as one vertical slider row titled with the group"
-        },
-        "group_hint": {
-          "type": "string",
-          "description": "Subtitle shown under the group title; set on any one member of the group"
+          "description": "Settings in the same section sharing a group are listed together under the group name"
         }
       },
       "required": ["type", "value", "section", "developer_only"],
@@ -147,7 +148,8 @@
               "min_value": {"type": "number"},
               "max_value": {"type": "number"}
             },
-            "required": ["value", "min_value", "max_value", "hint", "format"]
+            "required": ["value", "min_value", "max_value", "format"],
+            "anyOf": [{"required": ["longhint"]}, {"required": ["inlinehint"]}]
           }
         },
         {
@@ -162,7 +164,8 @@
               "min_value": {"type": "integer"},
               "max_value": {"type": "integer"}
             },
-            "required": ["value", "min_value", "max_value", "hint", "format"]
+            "required": ["value", "min_value", "max_value", "format"],
+            "anyOf": [{"required": ["longhint"]}, {"required": ["inlinehint"]}]
           }
         },
         {
@@ -222,7 +225,8 @@
               "min_value": {"type": "number"},
               "max_value": {"type": "number"}
             },
-            "required": ["value", "min_value", "max_value", "hint", "format"]
+            "required": ["value", "min_value", "max_value", "format"],
+            "anyOf": [{"required": ["longhint"]}, {"required": ["inlinehint"]}]
           }
         },
         {

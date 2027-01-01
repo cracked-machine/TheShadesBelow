@@ -1,13 +1,13 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_DESPAIRHEALTHDMGPERSEC_HPP__
 #define SRC_COMPONENTS_PERSISTENT_DESPAIRHEALTHDMGPERSEC_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief Health lost by the player each second while despair is at maximum.
-class DespairHealthDmgPerSec : public BasePersistent<uint8_t>
+class DespairHealthDmgPerSec : public BasePersistentScalar<uint8_t>
 {
 public:
   //! @brief Construct the despair health dmg per sec setting.
@@ -15,7 +15,7 @@ public:
   //! @param min_value Minimum allowed value (ImGui slider bound).
   //! @param max_value Maximum allowed value (ImGui slider bound).
   DespairHealthDmgPerSec( uint8_t value = 0, uint8_t min_value = 0, uint8_t max_value = 0 )
-      : BasePersistent<uint8_t>( value, min_value, max_value )
+      : BasePersistentScalar<uint8_t>( value, min_value, max_value )
   {
   }
   //! @brief Returns the unique registry identifier for this persistent setting.

@@ -203,7 +203,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Utils/JsonDeserializer.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Font.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Persistent/BasePersistent.cpp
-    ${CMAKE_SOURCE_DIR}/src/Components/Persistent/IBasePersistent.cpp
+    ${CMAKE_SOURCE_DIR}/src/Components/Persistent/BasePersistentScalar.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Stats/ActionSet.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Stats/BaseAction.cpp
     ${CMAKE_SOURCE_DIR}/src/Components/Stats/PlayerStats.cpp

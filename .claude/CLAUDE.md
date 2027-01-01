@@ -12,3 +12,8 @@
   geometry maths (e.g. `Utils::Grid`, `Utils::Cardinal`, `Utils::Compass`), or creating and destroying entities
   (e.g. `Factory::University`). Check those for an existing helper before writing one. Keep the anonymous namespace for
   helpers tied to that one file's logic.
+- Avoid `std::function` callbacks unless absolutely necessary, e.g. a closure that must capture a type only known at
+  registration. If the caller just collects or loops over the items, return them (e.g. a `std::vector`) instead of
+  taking a `for_each(fn)`-style callback.
+- No C-style arrays: use `std::array` (or `std::vector` when the size isn't fixed).
+- Use `and`, `or` and `not` in place of `&&`, `||` and `!` in logical expressions.

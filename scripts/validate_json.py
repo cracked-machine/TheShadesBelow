@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate every <name>.json in a directory against its <name>_schema.json,
-then check cross-file name references (see REF_CHECKS) that JSON Schema can't express.
+then check what JSON Schema can't express: cross-file name references (see REF_CHECKS), and that
+each settings menu group in persist.json has exactly one longhint (see check_persist_groups).
 
 Usage: validate_json.py <json_dir>
 Exits 1 if any file fails validation, is missing its schema/data partner,
@@ -77,6 +78,26 @@ def check_refs(datas, loaded, errors):
     return count
 
 
+def check_persist_groups(datas, loaded, errors):
+    """Each settings menu group in persist.json (entries sharing a section and a non-empty "group") shows one longhint,
+    so exactly one of its members must have one. Returns number of groups checked."""
+    persist = loaded.get("persist")
+    if not isinstance(persist, dict):
+        return 0  # missing/invalid file already reported
+    groups = {}
+    for name, entry in persist.items():
+        if isinstance(entry, dict) and entry.get("group"):
+            groups.setdefault((entry.get("section", ""), entry["group"]), []).append(name)
+    for (section, group), members in sorted(groups.items()):
+        with_longhint = [m for m in members if persist[m].get("longhint")]
+        if len(with_longhint) == 1:
+            continue
+        found = f"{len(with_longhint)} members have a longhint ({', '.join(with_longhint)})" if with_longhint \
+            else "no member has a longhint"
+        errors.append(f"{datas['persist']}: group '{group}' ({section}) -> {found}; exactly one must")
+    return len(groups)
+
+
 def main():
     if len(sys.argv) != 2:
         print(__doc__, file=sys.stderr)
@@ -112,6 +133,7 @@ def main():
         checked += 1
 
     refs = check_refs(datas, loaded, errors)
+    groups = check_persist_groups(datas, loaded, errors)
 
     if errors:
         for msg in errors:
@@ -119,7 +141,7 @@ def main():
         print(f"JSON schema validation: {len(errors)} error(s)", file=sys.stderr)
         return 1
 
-    print(f"JSON schema validation: {checked} files OK, {refs} references OK")
+    print(f"JSON schema validation: {checked} files OK, {refs} references OK, {groups} settings groups OK")
     return 0
 
 

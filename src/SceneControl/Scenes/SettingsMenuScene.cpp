@@ -14,6 +14,7 @@ void SettingsMenuScene::on_enter()
   auto &m_persistent_sys = m_sys.find<Sys::Store::Type::PersistSystem>();
   m_persistent_sys.initialize_component_registry();
   m_persistent_sys.load_state();
+  m_sys.find<Sys::Store::Type::RenderMenuSystem>().build_settings_layout( m_persistent_sys );
 }
 void SettingsMenuScene::on_exit()
 {
@@ -24,7 +25,7 @@ void SettingsMenuScene::on_exit()
 void SettingsMenuScene::do_update( [[maybe_unused]] sf::Time dt )
 {
   auto &m_render_menu_sys = m_sys.find<Sys::Store::Type::RenderMenuSystem>();
-  m_render_menu_sys.render_settings( dt, m_sys.find<Sys::Store::Type::PersistSystem>() );
+  m_render_menu_sys.render_settings( dt );
 }
 
 entt::registry &SettingsMenuScene::registry() { return m_reg; }

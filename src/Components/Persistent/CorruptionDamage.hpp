@@ -1,12 +1,12 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_CORRUPTIONDAMAGE_HPP__
 #define SRC_COMPONENTS_PERSISTENT_CORRUPTIONDAMAGE_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 namespace Game::Cmp::Persist
 {
 
 //! @brief Damage dealt to the player by the corruption hazard field per tick/exposure.
-class CorruptionDamage : public BasePersistent<uint8_t>
+class CorruptionDamage : public BasePersistentScalar<uint8_t>
 {
 public:
   //! @brief Construct with an initial damage value and optional min/max bounds.
@@ -14,7 +14,7 @@ public:
   //! @param min_value minimum allowed damage value
   //! @param max_value maximum allowed damage value
   CorruptionDamage( uint8_t value = 0, uint8_t min_value = 0, uint8_t max_value = 0 )
-      : BasePersistent<uint8_t>( value, min_value, max_value )
+      : BasePersistentScalar<uint8_t>( value, min_value, max_value )
   {
   }
   //! @brief Get the class name used for persistence/registry lookup.

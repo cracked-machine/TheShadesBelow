@@ -1,14 +1,14 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_GRAVEYARDPROCGENBIRTHTHRESHOLD_HPP__
 #define SRC_COMPONENTS_PERSISTENT_GRAVEYARDPROCGENBIRTHTHRESHOLD_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief Minimum number of live neighbour cells required for a dead cell to become alive (birth) during
 //! the graveyard exterior's cellular-automaton procedural generation pass (see Sys::CellAutomataSystem).
-class GraveyardProcGenBirthThreshold : public BasePersistent<uint8_t>
+class GraveyardProcGenBirthThreshold : public BasePersistentScalar<uint8_t>
 {
 public:
   //! @brief Construct with an initial birth threshold and optional min/max bounds.
@@ -16,7 +16,7 @@ public:
   //! @param min_value minimum allowed birth threshold
   //! @param max_value maximum allowed birth threshold
   GraveyardProcGenBirthThreshold( uint8_t value = 0.f, uint8_t min_value = 0.f, uint8_t max_value = 0.f )
-      : BasePersistent<uint8_t>( value, min_value, max_value )
+      : BasePersistentScalar<uint8_t>( value, min_value, max_value )
   {
   }
   //! @brief Get the class name used for persistence/registry lookup.

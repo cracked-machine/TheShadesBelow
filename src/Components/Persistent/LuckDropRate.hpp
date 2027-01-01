@@ -1,14 +1,14 @@
 #ifndef SRC_COMPONENTS_PERSISTENT_LUCKDROPRATE_HPP__
 #define SRC_COMPONENTS_PERSISTENT_LUCKDROPRATE_HPP__
 
-#include <Components/Persistent/BasePersistent.hpp>
+#include <Components/Persistent/BasePersistentScalar.hpp>
 
 namespace Game::Cmp::Persist
 {
 
 //! @brief How many seconds of gameplay it takes for the player to lose 1 luck point, or gain 1 in the crypt. 0 disables both.
 //! See Sys::PlayerSystem::update_luck_drift.
-class LuckDropRate : public BasePersistent<float>
+class LuckDropRate : public BasePersistentScalar<float>
 {
 public:
   //! @brief Construct a new LuckDropRate object.
@@ -16,7 +16,7 @@ public:
   //! @param min_value Minimum allowed rate.
   //! @param max_value Maximum allowed rate.
   LuckDropRate( float value = 0.f, float min_value = 0.f, float max_value = 0.f )
-      : BasePersistent<float>( value, min_value, max_value )
+      : BasePersistentScalar<float>( value, min_value, max_value )
   {
   }
 

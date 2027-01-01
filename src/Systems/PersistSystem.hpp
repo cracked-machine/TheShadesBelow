@@ -10,10 +10,11 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <vector>
 
 // clang-format off
 namespace Game::Events { struct LoadSettingsEvent; struct SaveSettingsEvent; }
-namespace Game::Cmp::Persist { class IBasePersistent; template <typename T> class BasePersistent; }
+namespace Game::Cmp::Persist { class IBasePersistent; }
 // clang-format on
 
 namespace Game::Sys
@@ -24,16 +25,6 @@ namespace Game::Sys
 class PersistSystem : public BaseSystem
 {
 public:
-  //! @brief One persistent component, as the settings menu needs it. See for_each_setting().
-  struct SettingRef
-  {
-    //! @brief The component; its settings menu fields are read through it.
-    Cmp::Persist::IBasePersistent *component{ nullptr };
-    //! @brief The same component as an int setting, so it can be drawn in a vertical slider group row; nullptr if it's not an int
-    //! setting.
-    Cmp::Persist::BasePersistent<int> *vslider_setting{ nullptr };
-  };
-
   //! @brief Construct a new Persist System object
   //! @param reg
   //! @param window
@@ -55,10 +46,11 @@ public:
   //! @throws std::ios_base::failure if file I/O operations fail
   void save_state();
 
-  //! @brief Call fn for every initialised persistent component, including the runtime-only components (see
+  //! @brief Get every initialised persistent component, including the runtime-only components (see
   //! add_runtime_component()), in class name order.
-  //! @param fn called with each component
-  void for_each_setting( const std::function<void( const SettingRef & )> &fn ) const;
+  //! @note There is no iterable view on the ECS ctx so construct and return a vector.
+  //! @return std::vector<std::reference_wrapper<Cmp::Persist::IBasePersistent>> the components
+  [[nodiscard]] std::vector<std::reference_wrapper<Cmp::Persist::IBasePersistent>> get_settings() const;
 
   /// EVENTS
   //! @brief Event handler that forwards to save_state().
@@ -131,21 +123,14 @@ private:
   template <typename T, typename... Args>
   void add_runtime_component( std::string section, Args &&...args );
 
-  //! @brief Point a SettingRef at component T in the registry.
-  //! @tparam T the Cmp::Persist component type
-  //! @param cmp the component
-  //! @return SettingRef the component, and its vslider_setting view if T is an int setting
-  template <typename T>
-  static SettingRef make_setting_ref( T &cmp );
-
   struct ops
   {
-    //! @brief Lazily creates the component in the registry, deserialises its initial value and sets setting.
+    //! @brief Lazily creates the component in the registry, deserialises its initial value and sets component.
     std::function<void( const nlohmann::json & )> initialise;
 
-    //! @brief The component in the registry. component is nullptr until initialise() runs, i.e. when persist.json had
-    //! no entry for it at startup.
-    SettingRef setting;
+    //! @brief The component in the registry; nullptr until initialise() runs, i.e. when persist.json had no entry for it
+    //! at startup.
+    Cmp::Persist::IBasePersistent *component{ nullptr };
 
     //! @brief true if added with add_runtime_component(): not stored in persist.json, so never saved.
     bool runtime_only{ false };
