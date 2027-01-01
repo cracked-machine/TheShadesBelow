@@ -93,7 +93,7 @@ private:
 
   //! @brief Draw the pending section header (if any) and record that a setting is being shown.
   //! Call immediately before drawing any setting that passed the filter.
-  void flush_settings_section();
+  void add_section_header();
 
   //! @brief The settings menu's sections, sorted by name. Built by build_settings_layout().
   std::vector<SettingsSection> m_settings_layout;

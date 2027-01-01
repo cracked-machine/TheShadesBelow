@@ -1,5 +1,5 @@
-#include <Components/Persistent/IBasePersistent.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
+#include <Components/Persistent/IBasePersistent.hpp>
 #include <Components/Shader/SpriteOwner.hpp>
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
@@ -101,7 +101,7 @@ void RenderMenuSystem::begin_settings_section( const std::string &title )
   m_section_matches = m_settings_filter.IsActive() and m_settings_filter.PassFilter( title.c_str() );
 }
 
-void RenderMenuSystem::flush_settings_section()
+void RenderMenuSystem::add_section_header()
 {
   if ( not m_pending_section.empty() )
   {
@@ -111,6 +111,9 @@ void RenderMenuSystem::flush_settings_section()
     ImGui::SetWindowFontScale( kSectionTitleScale );
     ImGui::SeparatorText( m_pending_section.c_str() );
     ImGui::SetWindowFontScale( 1.f );
+    // vertical gap between the section title and its first setting
+    constexpr float kSectionTitlePaddingPx = 10.f;
+    ImGui::Dummy( ImVec2( 0.f, kSectionTitlePaddingPx ) );
     m_pending_section.clear();
   }
   m_any_setting_shown = true;
@@ -225,7 +228,7 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
         const bool matches = ( not group.name.empty() and settings_filter_matches( group.name ) ) or
                              std::ranges::any_of( members, [&]( const auto &member ) { return filter_matches( member.get() ); } );
         if ( not matches ) continue;
-        flush_settings_section();
+        add_section_header();
 
         // every group is indented one level: an ungrouped setting's long hint and widget, or a named group's name. A named
         // group's long hint and widgets are indented one level further, under its name.
@@ -243,7 +246,9 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
         if ( longhint_it != members.end() ) { ImGui::TextWrapped( "%s", longhint_it->get().get_longhint().c_str() ); }
         for ( const auto &member : members )
         {
+          ImGui::Indent( kSettingsIndentPx );
           member.get().render_widget();
+          ImGui::Unindent( kSettingsIndentPx );
         }
         ImGui::Unindent( indent_px );
       }
