@@ -58,8 +58,6 @@ public:
   //! fields, see tally_value().
   struct TallyCounts
   {
-    //! @brief Wealth added so far by the tally.
-    int score_wealth{ 0 };
     //! @brief Cadaver parts counted.
     int barrel_parts{ 0 };
     //! @brief Full barrels counted.
@@ -68,6 +66,25 @@ public:
     int inventory_jars{ 0 };
     //! @brief Spare cadaver parts (in the inventory, not a barrel) counted.
     int inventory_parts{ 0 };
+  };
+
+  //! @brief The res/ui/levelcomplete.json "tally_table" row keys, one per TallyCounts field (see tally_value()).
+  //! @{
+  static constexpr std::string_view kPartsRow = "parts";
+  static constexpr std::string_view kFullBarrelsRow = "full_barrels";
+  static constexpr std::string_view kJarsRow = "jars";
+  static constexpr std::string_view kSparePartsRow = "spare_parts";
+  //! @}
+
+  //! @brief A tally table row value pulsing as its entry is counted.
+  struct TallyPulse
+  {
+    //! @brief Key of the row being counted, e.g. kPartsRow.
+    std::string_view row;
+    //! @brief Colour of the pulse: the highlight colour of the element being counted.
+    sf::Color colour{ kTallyHighlight };
+    //! @brief How far the value is tinted toward `colour`: 1 is full colour, 0 is plain white.
+    float strength{ 0.f };
   };
 
   //! @brief Everything the screen shows this frame.
@@ -82,6 +99,8 @@ public:
     std::span<const IconRow> icon_rows;
     //! @brief What the tally has counted so far.
     TallyCounts counts;
+    //! @brief The row value pulsing as its entry is counted, or std::nullopt for none.
+    std::optional<TallyPulse> tally_pulse;
     //! @brief The item on the table, or std::nullopt for an empty table.
     std::optional<Icon> table_item;
     //! @brief Highlight colour of `table_item`.
@@ -114,7 +133,8 @@ private:
 
   //! @brief Draw the "tally_table": one row per layout row, its caption then its TallyCounts value.
   //! @param counts What the tally has counted so far.
-  void render_tally_table( const TallyCounts &counts );
+  //! @param pulse The row value pulsing as its entry is counted, or std::nullopt.
+  void render_tally_table( const TallyCounts &counts, const std::optional<TallyPulse> &pulse );
 
   //! @brief Draw the item on the table fitted and centred in the "table_icon" rect, highlighted.
   //! @param item The item.

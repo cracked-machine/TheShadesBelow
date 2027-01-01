@@ -6,6 +6,7 @@
 #include <Utils/Player.hpp>
 
 #include <algorithm>
+#include <cstdint>
 #include <format>
 #include <imgui-SFML.h>
 #include <imgui.h>
@@ -60,7 +61,7 @@ void LevelCompleteOverlaySystem::render( sf::Time dt, const Screen &screen )
   begin_overlay_window( "##level_tally" );
 
   render_labels( screen.show_continue );
-  render_tally_table( screen.counts );
+  render_tally_table( screen.counts, screen.tally_pulse );
   if ( screen.table_item ) { render_table_item( *screen.table_item, screen.table_highlight ); }
 
   // each section hangs from the top-left of its layout rect, under its caption, and grows rightwards
@@ -102,7 +103,7 @@ void LevelCompleteOverlaySystem::render_labels( bool show_continue )
   draw_label( m_wealth_idx, std::format( "Player wealth: {}", Utils::Player::get_wealth( reg() ).wealth ) );
 }
 
-void LevelCompleteOverlaySystem::render_tally_table( const TallyCounts &counts )
+void LevelCompleteOverlaySystem::render_tally_table( const TallyCounts &counts, const std::optional<TallyPulse> &pulse )
 {
   const auto &table = m_layout->m_tables.at( m_tally_table_idx );
   ImGui::SetCursorScreenPos( ImVec2( table.rect.position.x, table.rect.position.y ) );
@@ -110,6 +111,14 @@ void LevelCompleteOverlaySystem::render_tally_table( const TallyCounts &counts )
   // the layout's font size is already UI-scaled
   Sys::ScopedImGuiFont table_font( "font.default", Cmp::FontStyle::REGULAR, static_cast<float>( table.font_size ) );
   ImGui::PushStyleColor( ImGuiCol_Text, ImVec4( 1.f, 1.f, 1.f, 1.f ) );
+  // the value of the row being counted, tinted from white toward the pulse colour
+  std::optional<ImVec4> pulse_colour;
+  if ( pulse )
+  {
+    const float strength = std::clamp( pulse->strength, 0.f, 1.f );
+    const auto tint = [strength]( std::uint8_t channel ) { return 1.f + ( ( ( static_cast<float>( channel ) / 255.f ) - 1.f ) * strength ); };
+    pulse_colour = ImVec4( tint( pulse->colour.r ), tint( pulse->colour.g ), tint( pulse->colour.b ), 1.f );
+  }
   if ( ImGui::BeginTable( "##tally", 2, ImGuiTableFlags_SizingFixedFit ) )
   {
     ImGui::TableSetupColumn( "Caption", ImGuiTableColumnFlags_WidthFixed );
@@ -120,8 +129,11 @@ void LevelCompleteOverlaySystem::render_tally_table( const TallyCounts &counts )
       ImGui::TableSetColumnIndex( 0 );
       ImGui::TextUnformatted( caption.c_str() );
       ImGui::TableSetColumnIndex( 1 );
+      const bool pulsing = pulse_colour and key == pulse->row;
+      if ( pulsing ) { ImGui::PushStyleColor( ImGuiCol_Text, *pulse_colour ); }
       // row keys are checked in the constructor
       ImGui::TextUnformatted( std::to_string( tally_value( counts, key ).value_or( 0 ) ).c_str() );
+      if ( pulsing ) { ImGui::PopStyleColor(); }
     }
     ImGui::EndTable();
   }
@@ -145,11 +157,10 @@ void LevelCompleteOverlaySystem::render_table_item( const Icon &item, sf::Color 
 
 std::optional<int> LevelCompleteOverlaySystem::tally_value( const TallyCounts &counts, std::string_view key )
 {
-  if ( key == "score_wealth" ) { return counts.score_wealth; }
-  if ( key == "parts" ) { return counts.barrel_parts; }
-  if ( key == "full_barrels" ) { return counts.full_barrels; }
-  if ( key == "jars" ) { return counts.inventory_jars; }
-  if ( key == "spare_parts" ) { return counts.inventory_parts; }
+  if ( key == kPartsRow ) { return counts.barrel_parts; }
+  if ( key == kFullBarrelsRow ) { return counts.full_barrels; }
+  if ( key == kJarsRow ) { return counts.inventory_jars; }
+  if ( key == kSparePartsRow ) { return counts.inventory_parts; }
   return std::nullopt;
 }
 

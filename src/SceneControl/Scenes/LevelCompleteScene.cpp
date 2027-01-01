@@ -7,6 +7,7 @@
 #include <Components/LastDirection.hpp>
 #include <Components/Player/Wealth.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
+#include <Components/SceneSettings/ContinueAllowed.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/SceneSettings/Footsteps.hpp>
 #include <Components/SceneSettings/FullMapView.hpp>
@@ -68,6 +69,8 @@ constexpr int kPreservedJarWealth = 5;
 constexpr const char *kPreservedJars = "item.preservedjar*";
 //! @brief Seconds after the last entry before its barrel/item leaves the table and the panels dim.
 constexpr float kHandOverDelay = 0.5f;
+//! @brief Tally entries counted per second.
+constexpr float kTallyEntryHz = 1.f;
 //! @brief Seconds per flash of the continue prompt: shown for the first half, hidden for the second.
 constexpr float kContinueFlashPeriod = 1.f;
 } // namespace
@@ -90,6 +93,7 @@ void LevelCompleteScene::on_init()
   m_reg.emplace_or_replace<Cmp::SceneSettings::Paused>( scene_settings_entt, Cmp::SceneSettings::Paused::Reason::NONE );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Shaders>( scene_settings_entt, true );
   m_reg.emplace_or_replace<Cmp::SceneSettings::Footsteps>( scene_settings_entt, false, false );
+  m_reg.emplace_or_replace<Cmp::SceneSettings::ContinueAllowed>( scene_settings_entt, false );
   m_reg.emplace_or_replace<Cmp::SceneSettings::PlayerStartPosition>( scene_settings_entt, m_scene_data->get_player_start_position() );
 
   auto [map_size_grid, map_size_pixel] = m_scene_data->map_size();
@@ -195,39 +199,44 @@ void LevelCompleteScene::build_tally()
     return stack_cmp ? static_cast<std::size_t>( std::max( stack_cmp->m_count, 1 ) ) : std::size_t{ 1 };
   };
 
-  // one entry per item held in the slot (a stack counts as its size), keeping the frame the item has in the inventory
-  auto add_slot_entries = [this, &slot_item_count]( TallyEntry::Type type, entt::entity slot_entt, const Cmp::PlayerInventorySlot &slot_cmp )
+  // an entry for the slot's item, keeping the frame the item has in the inventory
+  auto slot_entry = [this]( TallyEntry::Type type, entt::entity slot_entt, const Cmp::PlayerInventorySlot &slot_cmp ) -> TallyEntry
   {
     const auto *anim_cmp = m_reg.try_get<Cmp::AnimData>( slot_entt );
     const std::size_t sprite_index = anim_cmp ? anim_cmp->getFrameIndexOffset() : slot_cmp.m_item->icon_sprite_index();
-    m_tally_entries.insert(
-        m_tally_entries.end(),
-        slot_item_count( slot_entt ),
-        { .type = type, .item = slot_cmp.m_item->item_type, .sprite_index = sprite_index }
-    );
+    return { .type = type, .item = slot_cmp.m_item->item_type, .sprite_index = sprite_index };
   };
 
+  // jars: one entry per jar held (a stack counts as its size)
   const auto jar_items = Sys::ItemStore::instance().get_item_matches( kPreservedJars );
   for ( auto [slot_entt, slot_cmp] : m_reg.view<Cmp::PlayerInventorySlot>().each() )
   {
     if ( slot_cmp.empty() or not std::ranges::contains( jar_items, slot_cmp.m_item->item_type ) ) continue;
-    add_slot_entries( TallyEntry::Type::INVENTORY_JAR, slot_entt, slot_cmp );
+    m_tally_entries.insert( m_tally_entries.end(), slot_item_count( slot_entt ), slot_entry( TallyEntry::Type::INVENTORY_JAR, slot_entt, slot_cmp ) );
   }
 
-  // spare cadaver parts: any not put in a barrel. Grouped by part, in the barrel's scoring order.
+  // spare cadaver parts: any not put in a barrel. One entry per part, in the barrel's scoring order, scoring every item of
+  // that part held across the inventory as one stack.
   const Cmp::Cart::Barrel empty_barrel;
   for ( const auto &[part_sprite, part_filled] : empty_barrel )
   {
+    std::optional<TallyEntry> stack;
     for ( auto [slot_entt, slot_cmp] : m_reg.view<Cmp::PlayerInventorySlot>().each() )
     {
       if ( slot_cmp.empty() or slot_cmp.m_item->sprite_type.str() != part_sprite ) continue;
-      add_slot_entries( TallyEntry::Type::INVENTORY_PART, slot_entt, slot_cmp );
+      if ( not stack )
+      {
+        stack = slot_entry( TallyEntry::Type::INVENTORY_PART, slot_entt, slot_cmp );
+        stack->count = 0;
+      }
+      stack->count += slot_item_count( slot_entt );
     }
+    if ( stack ) { m_tally_entries.push_back( *stack ); }
   }
 
   m_next_entry = 0;
   m_scorecheck_accumulator = sf::Time::Zero;
-  m_score_wealth = 0;
+  Utils::scene_setting<Cmp::SceneSettings::ContinueAllowed>( m_reg ).value = false;
 }
 
 Sys::LevelCompleteOverlaySystem::Icon LevelCompleteScene::TallyEntry::icon() const
@@ -238,6 +247,59 @@ Sys::LevelCompleteOverlaySystem::Icon LevelCompleteScene::TallyEntry::icon() con
 int LevelCompleteScene::counted( TallyEntry::Type type ) const
 {
   return static_cast<int>( std::ranges::count( m_tally_entries | std::views::take( m_next_entry ), type, &TallyEntry::type ) );
+}
+
+int LevelCompleteScene::counted_items( TallyEntry::Type type ) const
+{
+  std::size_t items = 0;
+  for ( const TallyEntry &entry : m_tally_entries | std::views::take( m_next_entry ) )
+  {
+    if ( entry.type == type ) { items += entry.count; }
+  }
+  return static_cast<int>( items );
+}
+
+bool LevelCompleteScene::tally_finished() const
+{
+  return m_next_entry >= m_tally_entries.size() and m_scorecheck_accumulator.asSeconds() >= kHandOverDelay;
+}
+
+std::optional<Sys::LevelCompleteOverlaySystem::TallyPulse> LevelCompleteScene::tally_pulse() const
+{
+  using Overlay = Sys::LevelCompleteOverlaySystem;
+  if ( m_next_entry == 0 ) { return std::nullopt; }
+
+  // full colour as the entry is counted, fading to white by the time the next one is
+  const float strength = std::clamp( 1.f - ( m_scorecheck_accumulator.asSeconds() * kTallyEntryHz ), 0.f, 1.f );
+  const TallyEntry &entry = m_tally_entries.at( m_next_entry - 1 );
+  switch ( entry.type )
+  {
+    case TallyEntry::Type::BARREL_PART:
+      return Overlay::TallyPulse{
+          .row = Overlay::kPartsRow,
+          .colour = Overlay::kTallyHighlight,
+          .strength = strength,
+      };
+    case TallyEntry::Type::FULL_BARREL:
+      return Overlay::TallyPulse{
+          .row = Overlay::kFullBarrelsRow,
+          .colour = Overlay::kTallyHighlight,
+          .strength = strength,
+      };
+    case TallyEntry::Type::INVENTORY_JAR:
+      return Overlay::TallyPulse{
+          .row = Overlay::kJarsRow,
+          .colour = Overlay::kTallyHighlight,
+          .strength = strength,
+      };
+    case TallyEntry::Type::INVENTORY_PART:
+      return Overlay::TallyPulse{
+          .row = Overlay::kSparePartsRow,
+          .colour = Overlay::kSpareHighlight,
+          .strength = strength,
+      };
+  }
+  return std::nullopt;
 }
 
 void LevelCompleteScene::count_next_entry()
@@ -257,12 +319,15 @@ void LevelCompleteScene::count_next_entry()
       Factory::Player::destroy_inventory( m_reg, entry.item );
       break;
     case TallyEntry::Type::INVENTORY_PART:
-      added = kSparePartWealth;
-      Factory::Player::destroy_inventory( m_reg, entry.item );
+      // the whole stack at once
+      added = kSparePartWealth * static_cast<int>( entry.count );
+      for ( std::size_t idx = 0; idx < entry.count; ++idx )
+      {
+        Factory::Player::destroy_inventory( m_reg, entry.item );
+      }
       break;
   }
   Utils::Player::get_wealth( m_reg ).wealth += added;
-  m_score_wealth += added;
   m_sound_bank.get_effect( "get_loot" ).play();
 }
 
@@ -273,13 +338,14 @@ void LevelCompleteScene::do_update( sf::Time dt )
 
   // the accumulator only restarts when an entry is counted, so once everything is counted it keeps counting up (see
   // kHandOverDelay) rather than flicking back to the last entry every second
-  static constexpr float kTallyEntryHz = 1.0f;
   m_scorecheck_accumulator += dt;
   if ( m_next_entry < m_tally_entries.size() and m_scorecheck_accumulator.asSeconds() >= 1.f / kTallyEntryHz )
   {
     count_next_entry();
     m_scorecheck_accumulator = sf::Time::Zero;
   }
+  // SceneInputRouter ignores the continue key until the tally has finished
+  Utils::scene_setting<Cmp::SceneSettings::ContinueAllowed>( m_reg ).value = tally_finished();
 
   m_sys.find<Sys::Store::Type::AnimSystem>().update( dt );
   m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, false );
@@ -295,12 +361,12 @@ void LevelCompleteScene::hold_player()
   Utils::Player::get_direction( m_reg ) = Cmp::Direction{ { 0.f, 0.f } };
 }
 
-std::pair<std::optional<Sys::LevelCompleteOverlaySystem::Icon>, sf::Color> LevelCompleteScene::table_item( bool all_counted ) const
+std::pair<std::optional<Sys::LevelCompleteOverlaySystem::Icon>, sf::Color> LevelCompleteScene::table_item() const
 {
   const sf::Color highlight = Sys::LevelCompleteOverlaySystem::kTallyHighlight;
   // nothing handed over yet, or the last item has gone to Dr Knox
   if ( m_next_entry == 0 ) { return { std::nullopt, highlight }; }
-  if ( all_counted and m_scorecheck_accumulator.asSeconds() >= kHandOverDelay ) { return { std::nullopt, highlight }; }
+  if ( tally_finished() ) { return { std::nullopt, highlight }; }
 
   // one item at a time: the one being counted
   const TallyEntry &entry = m_tally_entries.at( m_next_entry - 1 );
@@ -321,8 +387,6 @@ std::pair<std::optional<Sys::LevelCompleteOverlaySystem::Icon>, sf::Color> Level
 
 void LevelCompleteScene::render( sf::Time dt )
 {
-  const bool allow_continue = m_next_entry >= m_tally_entries.size();
-
   // highlight the entry just counted (m_next_entry - 1); everything before it is counted
   using BarrelProgress = Sys::LevelCompleteOverlaySystem::BarrelProgress;
   using IconProgress = Sys::LevelCompleteOverlaySystem::IconProgress;
@@ -362,7 +426,7 @@ void LevelCompleteScene::render( sf::Time dt )
         break;
     }
     // once everything is counted, dim the lot rather than leave the last entry highlighted
-    if ( allow_continue and m_scorecheck_accumulator.asSeconds() >= kHandOverDelay )
+    if ( tally_finished() )
     {
       barrel_progress = BarrelProgress{ .barrel = m_barrels.size() };
       jar_progress = IconProgress{ .current = jar_icons.size() };
@@ -376,10 +440,11 @@ void LevelCompleteScene::render( sf::Time dt )
       { .icons = spare_icons, .progress = spare_progress, .highlight = Sys::LevelCompleteOverlaySystem::kSpareHighlight },
   } };
 
-  const auto [item, item_highlight] = table_item( allow_continue );
-  // once everything is counted, flash the continue prompt once a second: shown for the first half of each second. The
+  const auto [item, item_highlight] = table_item();
+  // once the tally has finished, flash the continue prompt once a second: shown for the first half of each second. The
   // accumulator keeps counting up after the last entry, see do_update().
-  const bool show_continue = allow_continue and std::fmod( m_scorecheck_accumulator.asSeconds(), kContinueFlashPeriod ) < kContinueFlashPeriod / 2.f;
+  const float since_finished = m_scorecheck_accumulator.asSeconds() - kHandOverDelay;
+  const bool show_continue = tally_finished() and std::fmod( since_finished, kContinueFlashPeriod ) < kContinueFlashPeriod / 2.f;
   auto &overlay_sys = m_sys.find<Sys::Store::Type::LevelCompleteOverlaySystem>();
   overlay_sys.render(
       dt,
@@ -389,12 +454,12 @@ void LevelCompleteScene::render( sf::Time dt )
           .icon_rows = icon_rows,
           .counts =
               {
-                  .score_wealth = m_score_wealth,
-                  .barrel_parts = counted( TallyEntry::Type::BARREL_PART ),
-                  .full_barrels = counted( TallyEntry::Type::FULL_BARREL ),
-                  .inventory_jars = counted( TallyEntry::Type::INVENTORY_JAR ),
-                  .inventory_parts = counted( TallyEntry::Type::INVENTORY_PART ),
+                  .barrel_parts = counted_items( TallyEntry::Type::BARREL_PART ),
+                  .full_barrels = counted_items( TallyEntry::Type::FULL_BARREL ),
+                  .inventory_jars = counted_items( TallyEntry::Type::INVENTORY_JAR ),
+                  .inventory_parts = counted_items( TallyEntry::Type::INVENTORY_PART ),
               },
+          .tally_pulse = tally_pulse(),
           .table_item = item,
           .table_highlight = item_highlight,
           .show_continue = show_continue,

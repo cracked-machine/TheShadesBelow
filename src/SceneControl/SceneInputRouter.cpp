@@ -12,6 +12,7 @@
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/SceneSettings/CollisionDetection.hpp>
+#include <Components/SceneSettings/ContinueAllowed.hpp>
 #include <Components/SceneSettings/CurrentScene.hpp>
 #include <Components/SceneSettings/FullMapView.hpp>
 #include <Components/SceneSettings/Shaders.hpp>
@@ -618,7 +619,8 @@ void SceneInputRouter::level_complete_scene_state_handler()
     if ( dispatch_common_window_event( *event ) ) continue;
     if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
     {
-      if ( keyPressed->scancode == sf::Keyboard::Scancode::R )
+      // the continue key only works once the tally has finished (see Scene::LevelCompleteScene)
+      if ( keyPressed->scancode == sf::Keyboard::Scancode::R and Utils::scene_setting<Cmp::SceneSettings::ContinueAllowed>( reg() ).value )
       {
         // the deepest level ends the run, otherwise the player restocks at the shop before the next level
         enqueue(

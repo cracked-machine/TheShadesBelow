@@ -10,6 +10,8 @@
 #include <SFML/Graphics/Color.hpp>
 
 #include <cstddef>
+#include <optional>
+#include <utility>
 #include <vector>
 
 // clang-format off
@@ -23,9 +25,10 @@ namespace Game::Scene
 //! @brief The victory screen shown when the player leaves the graveyard by the horse: the res/scenes/levelcomplete.json
 //! room, with the player on the left handing everything over the table to Dr Knox on the right. It scores the cart barrels
 //! carried over from the graveyard (+1 per cadaver part, +2 per full barrel), then the inventory: preserved jars (+5 each)
-//! and spare cadaver parts not put in a barrel (+1 each), both consumed. One entry per second: each cadaver part, jar or
-//! spare part is put on the table on its own as it is counted, and highlighted in the cart/inventory panels.
-//! The player cannot move. They can only continue once everything has been counted. The barrels end with this scene.
+//! and spare cadaver parts not put in a barrel (+1 each), both consumed. One entry per second: each cadaver part and jar
+//! is put on the table on its own as it is counted, spare parts one stack per part type at a time; each is highlighted in
+//! the cart/inventory panels and its tally row value pulses. The player cannot move. They can only continue once
+//! everything has been counted and the last item has left the table. The barrels end with this scene.
 //! The screen text, tally table, table item and panels are laid out by res/ui/levelcomplete.json.
 class LevelCompleteScene : public Scene<Events::ProcessLevelCompleteSceneInputEvent>
 {
@@ -95,6 +98,8 @@ private:
     Sys::ItemKey item{};
     //! @brief JAR/SPARE_PART: the frame of the item's sprite it had in the inventory.
     std::size_t sprite_index{ 0 };
+    //! @brief How many items the entry scores: the stack size for INVENTORY_PART, 1 for every other type.
+    std::size_t count{ 1 };
 
     //! @brief JAR/SPARE_PART: the item's icon, its sprite from the item store.
     [[nodiscard]] Sys::LevelCompleteOverlaySystem::Icon icon() const;
@@ -109,6 +114,18 @@ private:
   //! @return The number of entries of that type before m_next_entry.
   [[nodiscard]] int counted( TallyEntry::Type type ) const;
 
+  //! @brief How many items of the given type have been counted so far, a stack counting as its size.
+  //! @param type The entry type.
+  //! @return The sum of TallyEntry::count over the entries of that type before m_next_entry.
+  [[nodiscard]] int counted_items( TallyEntry::Type type ) const;
+
+  //! @brief Whether the tally has finished: every entry is counted and the last item has left the table.
+  [[nodiscard]] bool tally_finished() const;
+
+  //! @brief The tally row value pulsing for the entry that has just been counted.
+  //! @return The pulse, or std::nullopt before the first entry is counted.
+  [[nodiscard]] std::optional<Sys::LevelCompleteOverlaySystem::TallyPulse> tally_pulse() const;
+
   //! @brief Count m_tally_entries[m_next_entry], adding its wealth to the player.
   void count_next_entry();
 
@@ -118,9 +135,8 @@ private:
 
   //! @brief What is on the table: the item of the entry that has just been counted (a barrel's cadaver part, a jar or a spare
   //! part), or nothing for a full-barrel bonus or once the last item has been handed over.
-  //! @param all_counted Whether every entry has been counted.
   //! @return The item, or std::nullopt for an empty table, and its highlight colour.
-  [[nodiscard]] std::pair<std::optional<Sys::LevelCompleteOverlaySystem::Icon>, sf::Color> table_item( bool all_counted ) const;
+  [[nodiscard]] std::pair<std::optional<Sys::LevelCompleteOverlaySystem::Icon>, sf::Color> table_item() const;
 
   //! @brief Re-wires the freshly (re)created navmeshes into the systems that depend on them
   void reinit_navmesh();
@@ -142,9 +158,6 @@ private:
 
   //! @brief Index of the next entry to count; m_tally_entries.size() once everything is counted
   std::size_t m_next_entry{ 0 };
-
-  //! @brief Wealth added so far by the tally, shown on the victory screen
-  int m_score_wealth{ 0 };
 };
 
 } // namespace Game::Scene
