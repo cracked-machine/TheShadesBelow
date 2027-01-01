@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Font families",
+  "description": "Font families keyed by role (e.g. font.default), each with the font file of every style. Loaded by Sys::FontStore, which holds the paths only: SFML and ImGui open the files themselves.",
+  "type": "object",
+  "definitions": {
+    "font_path": { "type": "string", "minLength": 1, "description": "Path of a .ttf/.otf file, relative to the working directory (e.g. res/fonts/...)" }
+  },
+  "additionalProperties": {
+    "type": "object",
+    "required": ["regular", "bold", "italic", "bold_italic"],
+    "additionalProperties": false,
+    "properties": {
+      "regular": { "$ref": "#/definitions/font_path" },
+      "bold": { "$ref": "#/definitions/font_path" },
+      "italic": { "$ref": "#/definitions/font_path" },
+      "bold_italic": { "$ref": "#/definitions/font_path" }
+    }
+  }
+}

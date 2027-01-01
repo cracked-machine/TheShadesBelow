@@ -105,12 +105,15 @@ void RenderMenuSystem::add_section_header()
 {
   if ( not m_pending_section.empty() )
   {
-    // section titles are larger than the settings text, so the sections stand out. This runs inside the ##settings_list
-    // child window, whose font scale multiplies the Settings window's, so scale relative to 1.
-    constexpr float kSectionTitleScale = 1.5f;
-    ImGui::SetWindowFontScale( kSectionTitleScale );
+    // section titles are bold and larger than the settings text, so the sections stand out. This runs inside the
+    // ##settings_list child window, whose font scale multiplies the Settings window's (resolution) scale, so this scale
+    // is relative to the bold font's rasterised size.
+    constexpr float kSectionTitlePx = 30.f;
+    ImGui::PushFont( Utils::imgui_bold_font() );
+    ImGui::SetWindowFontScale( kSectionTitlePx / Utils::kImGuiBoldFontPx );
     ImGui::SeparatorText( m_pending_section.c_str() );
     ImGui::SetWindowFontScale( 1.f );
+    ImGui::PopFont();
     // vertical gap between the section title and its first setting
     constexpr float kSectionTitlePaddingPx = 10.f;
     ImGui::Dummy( ImVec2( 0.f, kSectionTitlePaddingPx ) );

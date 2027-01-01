@@ -1,0 +1,8 @@
+{
+  "font.default": {
+    "regular": "res/fonts/tuffy/Tuffy-Regular.ttf",
+    "bold": "res/fonts/tuffy/Tuffy-Bold.ttf",
+    "italic": "res/fonts/tuffy/Tuffy-Italic.ttf",
+    "bold_italic": "res/fonts/tuffy/Tuffy-BoldItalic.ttf"
+  }
+}

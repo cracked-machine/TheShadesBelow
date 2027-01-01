@@ -15,6 +15,7 @@ class SpriteStore;
 class ItemStore;
 class NpcStore;
 class ApparatusStore;
+class FontStore;
 
 //! @brief Strongly-typed string key identifying an entry in one particular data store.
 //! Keys for different stores are distinct types, so e.g. an item key cannot be passed where a
@@ -86,6 +87,8 @@ using ItemKey = StoreKey<ItemStore>;
 using NpcKey = StoreKey<NpcStore>;
 //! @brief Key into Sys::ApparatusStore, e.g. "apparatus.electrical1"
 using ApparatusKey = StoreKey<ApparatusStore>;
+//! @brief Key into Sys::FontStore, e.g. "font.default"
+using FontKey = StoreKey<FontStore>;
 
 //! @brief Lets fmt/spdlog format a StoreKey as its underlying string (found via ADL).
 template <typename Tag>

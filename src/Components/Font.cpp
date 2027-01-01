@@ -6,10 +6,10 @@
 namespace Game::Cmp
 {
 
-Font::Font( std::string font_path )
+Font::Font( const std::filesystem::path &font_path )
 {
 
-  if ( !openFromFile( font_path ) ) { SPDLOG_ERROR( "Unable to load {}", font_path ); }
+  if ( !openFromFile( font_path ) ) { SPDLOG_ERROR( "Unable to load {}", font_path.string() ); }
 }
 
 } // namespace Game::Cmp

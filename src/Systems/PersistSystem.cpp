@@ -48,6 +48,7 @@
 #include <Components/Persistent/FlyingLiftOffset.hpp>
 #include <Components/Persistent/FlyingOscillationAmplitude.hpp>
 #include <Components/Persistent/FlyingTransitionTime.hpp>
+#include <Components/Persistent/FullChargeDuration.hpp>
 #include <Components/Persistent/FuseDelay.hpp>
 #include <Components/Persistent/GlovesWearPerForage.hpp>
 #include <Components/Persistent/GrassSlowFactor.hpp>
@@ -99,6 +100,7 @@
 #include <Components/Persistent/LuckDropRate.hpp>
 #include <Components/Persistent/MaxLevelDepth.hpp>
 #include <Components/Persistent/MeleeHitCooldown.hpp>
+#include <Components/Persistent/MinChargeFraction.hpp>
 #include <Components/Persistent/MusicVolume.hpp>
 #include <Components/Persistent/NpcActivateScale.hpp>
 #include <Components/Persistent/NpcCrowFlightSpeed.hpp>
@@ -448,6 +450,8 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::BurrExpiry>();
   add_component<Cmp::Persist::BurrSlowFactor>();
   add_component<Cmp::Persist::BurrThrowCooldown>();
+  add_component<Cmp::Persist::FullChargeDuration>();
+  add_component<Cmp::Persist::MinChargeFraction>();
   add_component<Cmp::Persist::InventorySwapCooldown>();
   add_component<Cmp::Persist::InventorySlotCount>();
   add_component<Cmp::Persist::InventoryStackSize>();

@@ -2,6 +2,7 @@
 
 #include <Components/Random.hpp>
 #include <Systems/Stores/ApparatusStore.hpp>
+#include <Systems/Stores/FontStore.hpp>
 #include <Systems/Stores/ItemStore.hpp>
 #include <Systems/Stores/NpcStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
@@ -151,5 +152,6 @@ template class StoreSingleton<SpriteStore, Sprites::SpriteSheet>;
 template class StoreSingleton<ItemStore, Cmp::WorldItem>;
 template class StoreSingleton<NpcStore, Cmp::Npc::NPC>;
 template class StoreSingleton<ApparatusStore, Cmp::University::ApparatusConfig>;
+template class StoreSingleton<FontStore, Cmp::FontFamily>;
 
 } // namespace Game::Sys

@@ -2,6 +2,7 @@
 #define SRC_SYSTEMS_RENDER_RENDERSYSTEM_HPP__
 
 #include <Components/Font.hpp>
+#include <Systems/Stores/FontStore.hpp>
 #include <Systems/BaseSystem.hpp>
 #include <Systems/Render/ZOrderQueue.hpp>
 #include <Systems/Stores/StoreKey.hpp>
@@ -216,7 +217,7 @@ protected:
   static ZOrderQueue s_zorder_queue;
 
   //! @brief Default font for rendering text
-  Cmp::Font m_font = Cmp::Font( "res/fonts/tuffy.ttf" );
+  Cmp::Font m_font = Cmp::Font( Sys::FontStore::get_path( "font.default" ) );
 
   //! @brief The render target reference. Initialised to the sf::RenderWindow.
   std::reference_wrapper<sf::RenderTarget> m_current_target{ m_window };

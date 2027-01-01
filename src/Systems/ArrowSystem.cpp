@@ -10,6 +10,8 @@
 #include <Components/Npc/Container.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Persistent/BowReleaseWear.hpp>
+#include <Components/Persistent/FullChargeDuration.hpp>
+#include <Components/Persistent/MinChargeFraction.hpp>
 #include <Components/Random.hpp>
 #include <Components/Weapons/Arrow.hpp>
 #include <Components/Weapons/InFlight.hpp>
@@ -68,9 +70,9 @@ void ArrowSystem::on_player_action_event( Game::Events::PlayerActionEvent ev )
     // release an arrow; how far it flies depends on how long the bow was held drawn
     m_sound_bank.get_effect( "release_bow" ).play();
 
-    float charge_fraction = m_bow_drawing
-                                ? std::clamp( m_bow_draw_timer.asSeconds() / Constants::kFullChargeSeconds, Constants::kMinChargeFraction, 1.f )
-                                : 1.f;
+    const float full_charge = Sys::PersistSystem::get<Cmp::Persist::FullChargeDuration>( reg() ).get_value();
+    const float min_charge = Sys::PersistSystem::get<Cmp::Persist::MinChargeFraction>( reg() ).get_value();
+    float charge_fraction = m_bow_drawing ? std::clamp( m_bow_draw_timer.asSeconds() / full_charge, min_charge, 1.f ) : 1.f;
     m_bow_drawing = false;
 
     create_player_arrow( charge_fraction );

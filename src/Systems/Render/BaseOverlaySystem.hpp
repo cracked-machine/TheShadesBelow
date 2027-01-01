@@ -119,7 +119,7 @@ protected:
   //! @return sf::Vector2f the text's width and height, in pixels
   [[nodiscard]] static sf::Vector2f measure_text( std::string_view text, float size );
 
-  //! @brief Draw overlay text (res/fonts/tuffy.ttf, see Utils::imgui_text_font) into the current ImGui window's draw
+  //! @brief Draw overlay text ("font.default" in res/json/fonts.json, see Utils::imgui_text_font) into the current ImGui window's draw
   //! list. ImGui renders after every SFML draw, so the text is never hidden by SFML drawing. Must be called inside an
   //! ImGui window, e.g. begin_overlay_window().
   //! @param text the text

@@ -13,6 +13,7 @@
 
 #include <Audio/SoundBank.hpp>
 #include <Components/Font.hpp>
+#include <Systems/Stores/FontStore.hpp>
 #include <SceneControl/SceneManager.hpp>
 #include <Systems/Stores/SystemStore.hpp>
 #include <Utils/LoadingScreen.hpp>
@@ -63,7 +64,7 @@ private:
   template <typename Callable>
   void loading_screen( Callable &&callable, const sf::Texture &loading_texture )
   {
-    Cmp::Font font( "res/fonts/tuffy.ttf" );
+    Cmp::Font font( Sys::FontStore::get_path( "font.default" ) );
     sf::Text loading_text( font, "Loading", 48 );
     loading_text.setFillColor( sf::Color::White );
     loading_text.setOutlineColor( sf::Color::Black );
@@ -123,6 +124,10 @@ private:
 
   //! @brief Owns and updates all ECS systems; created in init_systems().
   std::unique_ptr<Sys::Store> m_system_store;
+
+  //! @brief Font families from res/json/fonts.json. Created first in the constructor, since the loading screen, error
+  //! screen and ImGui font atlas all need fonts before m_system_store exists.
+  std::unique_ptr<Sys::FontStore> m_font_store;
   //! @brief Owns the scene stack and drives the active scene's update/render; created in init_systems().
   std::unique_ptr<Scene::SceneManager> m_scene_manager;
 

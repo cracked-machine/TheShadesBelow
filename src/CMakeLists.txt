@@ -135,6 +135,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/Stores/ItemStore.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Stores/NpcStore.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Stores/ApparatusStore.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/Stores/FontStore.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Stores/SpriteStore.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Stores/StoreSingleton.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Stores/SystemStore.cpp

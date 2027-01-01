@@ -10,6 +10,8 @@
 #include <Components/Npc/Wisp.hpp>
 #include <Components/Persistent/BurrExpiry.hpp>
 #include <Components/Persistent/BurrThrowCooldown.hpp>
+#include <Components/Persistent/FullChargeDuration.hpp>
+#include <Components/Persistent/MinChargeFraction.hpp>
 #include <Components/Player/NoPath.hpp>
 #include <Components/RectBounds.hpp>
 #include <Components/Weapons/Burr.hpp>
@@ -116,8 +118,9 @@ void BurrSystem::on_player_action_event( Game::Events::PlayerActionEvent ev )
     // throw the burr; how far it flies depends on how long the throw was charged
     m_sound_bank.get_effect( "burr_throw" ).play();
 
-    float charge_fraction = std::clamp( m_throw_charge_timer.asSeconds() / Constants::kFullChargeSeconds,
-                                        Constants::kMinChargeFraction, 1.f );
+    const float full_charge = Sys::PersistSystem::get<Cmp::Persist::FullChargeDuration>( reg() ).get_value();
+    const float min_charge = Sys::PersistSystem::get<Cmp::Persist::MinChargeFraction>( reg() ).get_value();
+    float charge_fraction = std::clamp( m_throw_charge_timer.asSeconds() / full_charge, min_charge, 1.f );
 
     create_player_burr( charge_fraction );
     Factory::Player::destroy_inventory( reg(), "item.burr" );

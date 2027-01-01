@@ -5,6 +5,7 @@
 #include <SFML/Graphics/RenderWindow.hpp>
 
 #include <Components/Font.hpp>
+#include <Systems/Stores/FontStore.hpp>
 #include <SceneControl/Events/SceneManagerEvent.hpp>
 #include <SceneControl/IScene.hpp>
 #include <SceneControl/RegistryTransfer.hpp>
@@ -99,7 +100,7 @@ private:
   template <typename Callable>
   void loading_screen( Callable &&callable, const sf::Texture &loading_texture )
   {
-    Cmp::Font font( "res/fonts/tuffy.ttf" );
+    Cmp::Font font( Sys::FontStore::get_path( "font.default" ) );
     sf::Text loading_text( font, "Loading", 48 );
     loading_text.setFillColor( sf::Color::White );
     loading_text.setOutlineColor( sf::Color::Black );

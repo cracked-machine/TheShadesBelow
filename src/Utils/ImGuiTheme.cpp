@@ -1,3 +1,4 @@
+#include <Systems/Stores/FontStore.hpp>
 #include <Utils/ImGuiTheme.hpp>
 
 #include <imgui-SFML.h>
@@ -14,6 +15,28 @@ namespace
 ImFont *s_grimoire_font = nullptr;
 //! @brief The game font at each of kImGuiTextFontPx, see imgui_text_font(). Entries are nullptr if loading failed.
 std::array<ImFont *, kImGuiTextFontPx.size()> s_text_fonts{};
+//! @brief The bold font added by load_imgui_fonts(), see imgui_bold_font().
+ImFont *s_bold_font = nullptr;
+//! @brief The italic font added by load_imgui_fonts(), see imgui_italic_font().
+ImFont *s_italic_font = nullptr;
+//! @brief The bold italic font added by load_imgui_fonts(), see imgui_bold_italic_font().
+ImFont *s_bold_italic_font = nullptr;
+
+//! @brief Add one style of "font.default" to the ImGui font atlas at `px`, cancelling io.FontGlobalScale.
+//! @return The font, or nullptr if it failed to load.
+ImFont *add_default_font_style( Cmp::FontStyle style, float px )
+{
+  ImGuiIO &io = ImGui::GetIO();
+  const std::string path = Sys::FontStore::get_path( "font.default", style ).string();
+  ImFont *font = io.Fonts->AddFontFromFileTTF( path.c_str(), px );
+  if ( not font )
+  {
+    SPDLOG_ERROR( "Failed to load the ImGui font {} at {}px", path, px );
+    return nullptr;
+  }
+  font->Scale = 1.f / io.FontGlobalScale;
+  return font;
+}
 } // namespace
 
 void apply_imgui_theme()
@@ -96,10 +119,11 @@ void apply_imgui_theme()
 void load_imgui_fonts()
 {
   ImGuiIO &io = ImGui::GetIO();
-  s_grimoire_font = io.Fonts->AddFontFromFileTTF( "res/fonts/tuffy.ttf", kImGuiGrimoireFontPx );
+  const std::string regular_path = Sys::FontStore::get_path( "font.default" ).string();
+  s_grimoire_font = io.Fonts->AddFontFromFileTTF( regular_path.c_str(), kImGuiGrimoireFontPx );
   if ( not s_grimoire_font )
   {
-    SPDLOG_ERROR( "Failed to load the ImGui grimoire font res/fonts/tuffy.ttf" );
+    SPDLOG_ERROR( "Failed to load the ImGui grimoire font {}", regular_path );
     return;
   }
   // cancel the global scale applied to every font, so this one draws at exactly the size it was rasterised at
@@ -114,18 +138,29 @@ void load_imgui_fonts()
       s_text_fonts.at( idx ) = s_grimoire_font;
       continue;
     }
-    s_text_fonts.at( idx ) = io.Fonts->AddFontFromFileTTF( "res/fonts/tuffy.ttf", kImGuiTextFontPx.at( idx ) );
+    s_text_fonts.at( idx ) = io.Fonts->AddFontFromFileTTF( regular_path.c_str(), kImGuiTextFontPx.at( idx ) );
     if ( not s_text_fonts.at( idx ) )
     {
-      SPDLOG_ERROR( "Failed to load res/fonts/tuffy.ttf at {}px for ImGui overlay text", kImGuiTextFontPx.at( idx ) );
+      SPDLOG_ERROR( "Failed to load {} at {}px for ImGui overlay text", regular_path, kImGuiTextFontPx.at( idx ) );
       continue;
     }
     s_text_fonts.at( idx )->Scale = 1.f / io.FontGlobalScale;
   }
+
+  s_bold_font = add_default_font_style( Cmp::FontStyle::BOLD, kImGuiBoldFontPx );
+  s_italic_font = add_default_font_style( Cmp::FontStyle::ITALIC, kImGuiItalicFontPx );
+  s_bold_italic_font = add_default_font_style( Cmp::FontStyle::BOLD_ITALIC, kImGuiBoldItalicFontPx );
+
   if ( not ImGui::SFML::UpdateFontTexture() ) { SPDLOG_ERROR( "Failed to update the ImGui font texture" ); }
 }
 
 ImFont *imgui_grimoire_font() { return s_grimoire_font; }
+
+ImFont *imgui_bold_font() { return s_bold_font; }
+
+ImFont *imgui_italic_font() { return s_italic_font; }
+
+ImFont *imgui_bold_italic_font() { return s_bold_italic_font; }
 
 ImFont *imgui_text_font( float px )
 {

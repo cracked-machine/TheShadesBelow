@@ -21,6 +21,15 @@ namespace Game
 
 Engine::Engine()
 {
+  try
+  {
+    m_font_store = std::make_unique<Sys::FontStore>();
+  } catch ( const std::exception &e )
+  {
+    SPDLOG_CRITICAL( "Failed to load fonts: {}", e.what() );
+    std::terminate();
+  }
+
   // the splash is drawn scaled to the window resolution, so filter it rather than sampling nearest-pixel
   m_splash_texture.setSmooth( true );
 
@@ -125,7 +134,7 @@ void Engine::show_error_screen( const std::string &error_msg )
   Debug::stack_trace();
 
   sf::Font font;
-  if ( !font.openFromFile( "res/fonts/tuffy.ttf" ) )
+  if ( !font.openFromFile( Sys::FontStore::get_path( "font.default" ) ) )
   {
     // Can't even show error screen, just exit
     return;

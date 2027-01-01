@@ -466,6 +466,16 @@
     "section": "Broom Flight Settings",
     "developer_only": false
   },
+  "FullChargeDuration": {
+    "type": "float",
+    "value": 1.0,
+    "min_value": 0.1,
+    "max_value": 5.0,
+    "longhint": "Bow draw/throw charge time to reach the cursor (seconds)",
+    "format": "%.1f",
+    "section": "Player Settings",
+    "developer_only": false
+  },
   "FuseDelay": {
     "type": "float",
     "value": 2.5,
@@ -980,6 +990,16 @@
     "min_value": 0.0,
     "max_value": 2.0,
     "longhint": "Seconds between shovel melee hits on the same NPC",
+    "format": "%.2f",
+    "section": "Player Settings",
+    "developer_only": false
+  },
+  "MinChargeFraction": {
+    "type": "float",
+    "value": 0.25,
+    "min_value": 0.0,
+    "max_value": 1.0,
+    "longhint": "Bow shot/throw distance on the briefest charge (fraction of cursor distance)",
     "format": "%.2f",
     "section": "Player Settings",
     "developer_only": false
