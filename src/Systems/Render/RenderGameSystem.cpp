@@ -19,7 +19,6 @@
 #include <Components/Inventory/WearLevel.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/Npc/Burryman.hpp>
-#include <Components/Npc/Crow.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Npc/Shockwave.hpp>
 #include <Components/Obstacle.hpp>
@@ -121,7 +120,6 @@ void RenderGameSystem::render_game( sf::Time dt, const PathFinding::SpatialHashG
   PROFILED( render_zorder_queue() );
   PROFILED( render_shockwaves() );
   PROFILED( render_arrow_compass() );
-  PROFILED( render_crow_delivery_indicators() );
 
   PROFILED( render_lightning_strike( dt ) );
   PROFILED( render_obstacle_cracks() );
@@ -400,7 +398,6 @@ void RenderGameSystem::draw_animated_sprite( entt::entity entity )
     render_attached_burrs( *burr_cmp, body_rect );
   }
   if ( const auto *burryman_cmp = reg().try_get<Cmp::Npc::Burryman>( entity ) ) render_carried_items( *burryman_cmp, body_rect );
-  if ( const auto *crow_cmp = reg().try_get<Cmp::Npc::Crow>( entity ) ) render_carried_items( *crow_cmp, body_rect );
   // if ( is_player and not held_item_behind ) render_held_item( body_rect, facing, held_item_scale, alpha );
 }
 
@@ -700,47 +697,6 @@ void RenderGameSystem::render_compass_label( std::string_view label, sf::Color c
   draw_world( it->second );
 }
 
-void RenderGameSystem::render_crow_delivery_indicators()
-{
-  auto crow_view = reg().view<Cmp::Npc::Crow, Cmp::Position>();
-  if ( crow_view.begin() == crow_view.end() ) return;
-
-  const sf::Vector2f player_center = Utils::Player::get_position( reg() ).getCenter();
-  // UI outlines are in screen pixels; scale the inset into world units (m_compass_left_inset_px is kept current by render_arrow_compass)
-  const float left_inset = m_compass_left_inset_px * s_world_view.getSize().x / get_screen_view().getSize().x;
-
-  for ( auto [crow_entt, crow_cmp, crow_pos_cmp] : crow_view.each() )
-  {
-    // only couriers still flying in with their item
-    if ( crow_cmp.carried == entt::null or crow_cmp.flee or not reg().valid( crow_cmp.carried ) ) continue;
-    const auto *item_cmp = reg().try_get<Cmp::WorldItem>( crow_cmp.carried );
-    if ( not item_cmp ) continue;
-
-    // hidden once the crow is in view
-    const auto edge = Cmp::Player::ArrowCompass::edge_point( crow_pos_cmp, player_center, s_world_view, left_inset );
-    if ( not edge ) continue;
-
-    const sf::Vector2f drop_centre = crow_cmp.drop_position + Constants::kGridSizePxF / 2.f;
-    const int tiles_left = static_cast<int>( std::ceil( ( drop_centre - crow_pos_cmp.getCenter() ).length() / Constants::kGridSizePxF.x ) );
-    const std::string_view key_name = item_cmp->item_type.contains( "cryptkey" ) ? "crypt key" : "item";
-    const std::string str = std::format( "{} {}", key_name, tiles_left );
-
-    auto it = m_crow_delivery_texts.find( item_cmp->item_type.str() );
-    if ( it == m_crow_delivery_texts.end() )
-    {
-      it = m_crow_delivery_texts.emplace( item_cmp->item_type.str(), make_world_label( str, sf::Color::White ) ).first;
-    }
-    else if ( it->second.getString() != str )
-    {
-      // only regenerate the glyph geometry when the count changes
-      it->second.setString( str );
-      centre_text_origin( it->second );
-    }
-    it->second.setPosition( edge->first );
-    draw_world( it->second );
-  }
-}
-
 void RenderGameSystem::render_attached_burrs( const Cmp::BurrCount &burr_cmp, const sf::FloatRect &body_rect )
 {
   const sf::Vector2f half_cell = Constants::kGridSizePxF / 2.f;
@@ -779,19 +735,6 @@ std::size_t RenderGameSystem::carried_item_frame( entt::entity item_entt, const 
 {
   if ( const auto *anim_cmp = reg().try_get<Cmp::AnimData>( item_entt ) ) { return anim_cmp->getFrameIndexOffset(); }
   return item_cmp.icon_sprite_index();
-}
-
-void RenderGameSystem::render_carried_items( const Cmp::Npc::Crow &crow_cmp, const sf::FloatRect &body_rect )
-{
-  if ( crow_cmp.carried == entt::null or not reg().valid( crow_cmp.carried ) ) return;
-  const auto *item_cmp = reg().try_get<Cmp::WorldItem>( crow_cmp.carried );
-  if ( not item_cmp ) return;
-  // the origin is the sprite centre, so the item is scaled down in place, centred on the crow's bottom edge
-  const sf::Vector2f half_cell = Constants::kGridSizePxF / 2.f;
-  const sf::Vector2f hang_point( body_rect.getCenter().x, body_rect.position.y + body_rect.size.y );
-  safe_render_sprite_world( item_cmp->sprite_type, sf::FloatRect( hang_point - half_cell, Constants::kGridSizePxF ),
-                            carried_item_frame( crow_cmp.carried, *item_cmp ), { Cmp::Npc::Crow::kCarriedScale, Cmp::Npc::Crow::kCarriedScale }, 255,
-                            half_cell );
 }
 
 void RenderGameSystem::render_held_item( const sf::FloatRect &body_rect, sf::Vector2f facing, sf::Vector2f scale, uint8_t alpha )

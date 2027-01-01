@@ -4,6 +4,7 @@
 #include <Components/Grave/Consequence.hpp>
 #include <Components/Grave/Exhumed.hpp>
 #include <Components/Grave/KeyGrave.hpp>
+#include <Components/Grave/KeyGraveSighted.hpp>
 #include <Components/Grave/MultiBlock.hpp>
 #include <Components/Grave/TripWire.hpp>
 #include <Components/Hazard/FumeCloud.hpp>
@@ -30,6 +31,7 @@
 #include <Components/UUID.hpp>
 #include <Events/CreateItemEvent.hpp>
 #include <Events/CreateNpcEvent.hpp>
+#include <Events/CrowGuideEvent.hpp>
 #include <Events/ExhumeGraveEvent.hpp>
 #include <Events/PlayerActionEvent.hpp>
 #include <Events/SpawnFumesEvent.hpp>
@@ -43,6 +45,7 @@
 #include <Systems/Stores/ItemStore.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Maths.hpp>
+#include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
 
@@ -67,6 +70,7 @@ void GraveSystem::update()
   // must run before the digging early-outs below: the flute is not a digging tool
   update_grave_halo_particles();
   update_trip_wires();
+  update_key_grave_sightings();
 
   // consume the dig request on the frame it arrives: leaving it latched across the early-outs below would
   // land a hit on a grave once the cooldown expires, long after the click that was aimed at something else
@@ -139,6 +143,27 @@ void GraveSystem::update_trip_wires()
 
     // arming the bomb created entities, which can reallocate the pools this view iterates: one wire per frame
     break;
+  }
+}
+
+void GraveSystem::update_key_grave_sightings()
+{
+  const sf::FloatRect view_bounds = Utils::calculate_view_bounds( RenderSystem::get_world_view() );
+  std::vector<entt::entity> sighted;
+  for ( auto [grave_entt, grave_pos_cmp] :
+        reg().view<Cmp::Grave::KeyGrave, Cmp::Position>( entt::exclude<Cmp::Grave::KeyGraveSighted, Cmp::Grave::Exhumed> ).each() )
+  {
+    if ( Utils::is_visible_in_view( view_bounds, grave_pos_cmp ) ) sighted.push_back( grave_entt );
+  }
+
+  // queued, not triggered: creating the crow emplaces components, which must not happen while iterating the view
+  for ( const entt::entity grave_entt : sighted )
+  {
+    reg().emplace<Cmp::Grave::KeyGraveSighted>( grave_entt );
+    get_systems_event_queue().enqueue( Events::CrowGuideEvent{
+        .key_grave = grave_entt,
+    } );
+    SPDLOG_INFO( "Key grave {} sighted, sending its crow", static_cast<uint32_t>( grave_entt ) );
   }
 }
 

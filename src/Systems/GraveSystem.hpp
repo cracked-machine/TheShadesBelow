@@ -57,6 +57,10 @@ private:
   //! nothing trips them while collision detection is disabled (Cmp::SceneSettings::CollisionDetection, F1).
   void update_trip_wires();
 
+  //! @brief The first time each Cmp::Grave::KeyGrave comes into view, tag it Cmp::Grave::KeyGraveSighted and send a crow
+  //! to perch on it (Events::CrowGuideEvent).
+  void update_key_grave_sightings();
+
   //! @brief Apply one dig hit: reduce tool wear and grave hp, then play the hit sound or open the grave
   //! @param grave_entity
   //! @param grave_cmp

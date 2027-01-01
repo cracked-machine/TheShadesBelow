@@ -52,7 +52,7 @@ class WorldItem;
 namespace Game::Cmp::Grave { struct TripWire; }
 namespace Game::Cmp::Hazard { struct SinkholeCorners; }
 
-namespace Game::Cmp::Npc { struct Burryman; struct Crow; }
+namespace Game::Cmp::Npc { struct Burryman; }
 namespace Game::Cmp::Particle { class IParticleSprite; struct SpriteOwner; }
 namespace Game::Cmp::Shader { struct SpriteOwner; }
 // clang-format on
@@ -176,9 +176,6 @@ private:
   //! @brief Used by GraveyardScene when player has key and relic carryitems
   void render_arrow_compass();
 
-  //! @brief Draw "<key> <tiles left>" at the screen edge towards each off-screen courier crow (see NpcSystem::on_crow_delivery_event).
-  void render_crow_delivery_indicators();
-
   //! @brief Build a world-space label: large glyphs scaled down into world units, black outline, origin centred.
   sf::Text make_world_label( const std::string &str, sf::Color fill ) const;
 
@@ -197,11 +194,6 @@ private:
   //! @param burryman_cmp The Burryman's carried items.
   //! @param body_rect The Burryman's on-screen bounds.
   void render_carried_items( const Cmp::Npc::Burryman &burryman_cmp, const sf::FloatRect &body_rect );
-
-  //! @brief Draw the world item a courier crow is carrying, scaled down and hanging under its body.
-  //! @param crow_cmp The crow, see Cmp::Npc::Crow::carried.
-  //! @param body_rect The crow's on-screen bounds.
-  void render_carried_items( const Cmp::Npc::Crow &crow_cmp, const sf::FloatRect &body_rect );
 
   //! @brief The sprite frame to draw a carried world item at.
   //! @param item_entt The carried item entity.
@@ -263,8 +255,6 @@ private:
 
   //! @brief Persistent compass label texts keyed by label, so their glyph geometry isn't regenerated every frame.
   std::unordered_map<std::string_view, sf::Text> m_compass_label_texts;
-  //! @brief Persistent crow delivery distance texts keyed by carried item type; only re-strung when the distance changes.
-  std::unordered_map<std::string, sf::Text> m_crow_delivery_texts;
 
   //! @brief Smoothed camera position, lerped towards the player's position each frame.
   sf::Vector2f m_camera_position{ 0.f, 0.f };

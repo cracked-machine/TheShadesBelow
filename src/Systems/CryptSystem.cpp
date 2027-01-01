@@ -44,7 +44,6 @@
 #include <Events/CreateItemEvent.hpp>
 #include <Events/CreateLootEvent.hpp>
 #include <Events/CreateNpcEvent.hpp>
-#include <Events/CrowDeliveryEvent.hpp>
 #include <Events/CryptRoomEvent.hpp>
 #include <Events/DestroyNpcEvent.hpp>
 #include <Events/PlayerMortalityEvent.hpp>
@@ -131,23 +130,6 @@ void CryptSystem::on_player_action( Events::PlayerActionEvent &event )
 
   if ( event.action == Events::PlayerActionEvent::GameActions::ACTIVATE ) check_objective_activation( event.action );
   if ( event.action == Events::PlayerActionEvent::GameActions::ACTIVATE ) check_chest_activation( event.action );
-  if ( event.action == Events::PlayerActionEvent::GameActions::ACTIVATE ) request_cryptkey_delivery();
-}
-
-void CryptSystem::request_cryptkey_delivery()
-{
-  auto [_, inventory_type, _] = Utils::Player::get_inventory( reg() );
-  if ( inventory_type == "item.cryptkey" ) return;
-
-  // Player can't intersect with a closed crypt door so expand their hitbox to facilitate collision detection
-  auto player_hitbox = Cmp::RectBounds::scaled( Utils::Player::get_position( reg() ), 5.f );
-  for ( auto [door_entity, cryptdoor_cmp, door_pos_cmp] : reg().view<Cmp::Crypt::Entrance, Cmp::Position>().each() )
-  {
-    if ( cryptdoor_cmp.is_open() or not player_hitbox.findIntersection( door_pos_cmp ) ) continue;
-    // NpcSystem ignores this if the key is in view or already on its way
-    get_systems_event_queue().enqueue( Events::CrowDeliveryEvent( "item.cryptkey" ) );
-    return;
-  }
 }
 
 void CryptSystem::on_room_event( Events::CryptRoomEvent &event )

@@ -19,7 +19,7 @@
 // clang-format off
 namespace Game::Sys { class Store; }
 namespace Game::Audio { class SoundBank; }
-namespace Game::Events { class UpdateNpcPositionEvent; class NpcKnockbackEvent; class DestroyNpcEvent; class WeaponHitEvent; struct CreateNpcEvent; struct CrowDeliveryEvent; struct CrowGuideEvent; struct NpcProximityEvent; struct NpcCollisionEvent; struct NpcProjectileEvent; }
+namespace Game::Events { class UpdateNpcPositionEvent; class NpcKnockbackEvent; class DestroyNpcEvent; class WeaponHitEvent; struct CreateNpcEvent; struct CrowGuideEvent; struct NpcProximityEvent; struct NpcCollisionEvent; struct NpcProjectileEvent; }
 namespace Game::Cmp { class Position; class BaseAction; class AnimData; }
 namespace Game::Cmp { class Direction; class LerpPosition; } 
 namespace Game::Cmp::Player { class Mortality; } 
@@ -118,30 +118,10 @@ private:
   //! @param dt
   void check_npc_proximity( sf::Time dt );
 
-  //! @brief Lift the least worn world item of type `event.m_item` out of the world and send a courier crow from where it
-  //! lay to drop it on a free cell beside the player, so delivery time grows with distance. No op if there is no such item,
-  //! the item is in view, a crow is already carrying one, or there is no free cell.
-  //! @param event
-  void on_crow_delivery_event( const Game::Events::CrowDeliveryEvent &event );
-
-  //! @brief Send a guide crow from the activated altar towards the key grave (see Events::CrowGuideEvent). It is never put
-  //! on a navmesh: it flies over everything.
+  //! @brief Send a crow to perch on a key grave that has just come into view (see Events::CrowGuideEvent). It takes off
+  //! from a random direction far enough out to be off screen. It is never put on a navmesh: it flies over everything.
   //! @param event
   void on_crow_guide_event( const Game::Events::CrowGuideEvent &event );
-
-  //! @brief Send a guide crow on its next leg: onto the key grave if it is in view, otherwise to land at the view edge
-  //! (clear of the HUD) on the line from the player towards the grave, snapped to a free cell nearby if there is one.
-  //! Makes the crow flee if its grave is gone.
-  //! @param crow_entt
-  //! @param crow_cmp
-  //! @param crow_pos_cmp
-  //! @param anim_cmp
-  void launch_guide_leg( entt::entity crow_entt, Cmp::Npc::Crow &crow_cmp, const Cmp::Position &crow_pos_cmp, Cmp::AnimData &anim_cmp );
-
-  //! @brief Drop a courier crow's carried item on its drop cell, or on the nearest free cell if that one has been taken
-  //! since, and clear Cmp::Npc::Crow::carried.
-  //! @param crow_cmp
-  void drop_crow_item( Cmp::Npc::Crow &crow_cmp );
 
   //! @brief Take a world item out of the world while an NPC carries it: it leaves the reserved grid and loses its
   //! Cmp::Position, Cmp::AnimData and Cmp::ZOrderValue, keeping every other component (wear level, uuid...).
@@ -190,11 +170,10 @@ private:
   //! @brief Update the NPC sfx
   void update_sfx( sf::Time dt );
 
-  //! @brief Each perched Cmp::Npc::Crow randomly waits a while or moves to a random spot along its grave. Fly any fleeing crow in a straight
-  //! line away from the player, over all obstacles, and destroy it once it has left the current view. A courier crow
-  //! (Cmp::Npc::Crow::carried) flies in to its drop cell, drops its item and flies back out the way it came. A guide crow
-  //! (Cmp::Npc::Crow::guide_grave) flies to its landing point and perches there; it flies on (see launch_guide_leg())
-  //! when the player comes within Cmp::Persist::NpcCrowGuideApproachDistance or it drops out of view.
+  //! @brief Each perched Cmp::Npc::Crow randomly waits a while or moves to a random spot along its grave, facing the
+  //! player while it stands. A crow sent to a key grave (Cmp::Npc::Crow::guide_grave) flies to its landing point on the
+  //! grave and perches there, in view or not, until the grave is exhumed; then it flees. Fly any fleeing crow in a
+  //! straight line away from the player, over all obstacles, and destroy it once it has left the current view.
   void update_crows( sf::Time dt );
 
   //! @brief Azazel shoots a straight fireball at the player every Cmp::Persist::AzazelFireballCooldown while on screen,
@@ -372,10 +351,6 @@ private:
   //! @brief How many rings out from the Burryman drop_burryman_items() searches for free cells.
   static constexpr int kBurrymanDropRadius = 4;
 
-  //! @brief How many rings out from the player on_crow_delivery_event() searches for a free drop cell.
-  static constexpr int kCrowDropRadius = 3;
-  //! @brief How many rings out from its view edge point launch_guide_leg() searches for a free cell for a guide crow.
-  static constexpr int kCrowGuideLandingRadius = 1;
 
   //! @brief Update NPC animation: enable it while the NPC moves, freeze NPCs blinded by the dowsing rod, and turn each
   //! NPC with a Cmp::Npc::Facing to face the way its rule says (see Cmp::Npc::NPC::sprite_type_list).

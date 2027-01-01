@@ -105,7 +105,6 @@
 #include <Components/Persistent/NpcContainerSpawnDelay.hpp>
 #include <Components/Persistent/NpcContainerSpawnDistance.hpp>
 #include <Components/Persistent/NpcCrowFlightSpeed.hpp>
-#include <Components/Persistent/NpcCrowGuideApproachDistance.hpp>
 #include <Components/Persistent/NpcCrowMaxPerchWait.hpp>
 #include <Components/Persistent/NpcCrowPerchRange.hpp>
 #include <Components/Persistent/NpcCrowPerchSpeed.hpp>
@@ -382,7 +381,6 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::NpcCrowPerchSpeed>();
   add_component<Cmp::Persist::NpcCrowPerchRange>();
   add_component<Cmp::Persist::NpcCrowMaxPerchWait>();
-  add_component<Cmp::Persist::NpcCrowGuideApproachDistance>();
   add_component<Cmp::Persist::NpcMimicTint>();
   add_component<Cmp::Persist::NpcRenderOffset>();
   add_component<Cmp::Persist::NpcPushBack>();

@@ -1044,16 +1044,6 @@
     "section": "NPC Settings",
     "developer_only": false
   },
-  "NpcCrowGuideApproachDistance": {
-    "type": "float",
-    "value": 3.0,
-    "min_value": 1.0,
-    "max_value": 10.0,
-    "longhint": "Crow Guide Approach Distance",
-    "format": "%.1f tiles",
-    "section": "NPC Settings",
-    "developer_only": false
-  },
   "NpcCrowMaxPerchWait": {
     "type": "float",
     "value": 1.0,

@@ -64,7 +64,6 @@
 #include <Components/Persistent/AzazelFireballSpeed.hpp>
 #include <Components/Persistent/NpcContainerSpawnDistance.hpp>
 #include <Components/Persistent/NpcCrowFlightSpeed.hpp>
-#include <Components/Persistent/NpcCrowGuideApproachDistance.hpp>
 #include <Components/Persistent/NpcCrowMaxPerchWait.hpp>
 #include <Components/Persistent/NpcCrowPerchRange.hpp>
 #include <Components/Persistent/NpcCrowPerchSpeed.hpp>
@@ -102,7 +101,6 @@
 #include <Events/CreateItemEvent.hpp>
 #include <Events/CreateNpcEvent.hpp>
 #include <Events/CreatePlantEvent.hpp>
-#include <Events/CrowDeliveryEvent.hpp>
 #include <Events/CrowGuideEvent.hpp>
 #include <Events/DestroyNpcEvent.hpp>
 #include <Events/DestroyPlantEvent.hpp>
@@ -152,8 +150,10 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <optional>
 #include <spdlog/spdlog.h>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -169,7 +169,6 @@ NpcSystem::NpcSystem( entt::registry &reg, sf::RenderWindow &window, Audio::Soun
   std::ignore = get_systems_event_queue().sink<Events::WeaponHitEvent>().connect<&NpcSystem::on_weapon_hit_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::DestroyNpcEvent>().connect<&NpcSystem::on_destroy_npc_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::CreateNpcEvent>().connect<&NpcSystem::on_create_npc_event>( this );
-  std::ignore = get_systems_event_queue().sink<Events::CrowDeliveryEvent>().connect<&NpcSystem::on_crow_delivery_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::CrowGuideEvent>().connect<&NpcSystem::on_crow_guide_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::NpcProximityEvent>().connect<&NpcSystem::on_npc_proximity_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::NpcCollisionEvent>().connect<&NpcSystem::on_npc_collision_event>( this );
@@ -273,215 +272,41 @@ void NpcSystem::on_create_npc_event( const Events::CreateNpcEvent &event )
   if ( event.m_on_created ) { event.m_on_created( npc_entt ); }
 }
 
-void NpcSystem::on_crow_delivery_event( const Events::CrowDeliveryEvent &event )
-{
-  // one courier per item type: the player may activate again while the crow is still on its way
-  for ( auto [crow_entt, crow_cmp] : reg().view<Cmp::Npc::Crow>().each() )
-  {
-    if ( crow_cmp.carried == entt::null or not reg().valid( crow_cmp.carried ) ) continue;
-    const auto *carried_cmp = reg().try_get<Cmp::WorldItem>( crow_cmp.carried );
-    if ( carried_cmp and carried_cmp->item_type == event.m_item ) return;
-  }
-
-  // the least worn matching item in the world. Items carried by NPCs or the player have no Cmp::Position
-  entt::entity item_entt = entt::null;
-  float best_level = -1.0f;
-  for ( auto [cand_entt, cand_cmp, cand_pos_cmp] : reg().view<Cmp::WorldItem, Cmp::Position>( entt::exclude<Cmp::PlantMultiBlock> ).each() )
-  {
-    if ( cand_cmp.item_type != event.m_item ) continue;
-    const auto *wear_cmp = reg().try_get<Cmp::Inventory::WearLevel>( cand_entt );
-    const float level = wear_cmp ? wear_cmp->m_level : 100.0f;
-    if ( level > best_level )
-    {
-      best_level = level;
-      item_entt = cand_entt;
-    }
-  }
-  if ( item_entt == entt::null )
-  {
-    SPDLOG_INFO( "No {} in the world for the crow to deliver", event.m_item.str() );
-    return;
-  }
-
-  // the player can see it, so they can fetch it themselves
-  const sf::FloatRect view_bounds = Utils::calculate_view_bounds( Sys::RenderSystem::get_world_view() );
-  const sf::Vector2f item_centre = reg().get<Cmp::Position>( item_entt ).getCenter();
-  if ( Utils::is_visible_in_view( view_bounds, reg().get<Cmp::Position>( item_entt ) ) )
-  {
-    SPDLOG_INFO( "{} is in view, no crow delivery", event.m_item.str() );
-    return;
-  }
-
-  auto npc_navmesh = m_nav_grids.blocked.lock();
-  auto ghost_navmesh = m_nav_grids.plant_permeable.lock();
-  auto loot_sm = m_loot_sm.lock();
-  auto reserved_sm = m_reserved_sm.lock();
-  auto item_sm = m_item_sm.lock();
-  const Utils::SpawnGrids grids{
-      .navmesh = npc_navmesh.get(),
-      .ghost_navmesh = ghost_navmesh.get(),
-      .loot_sm = loot_sm.get(),
-      .reserved_sm = reserved_sm.get(),
-      .item_sm = item_sm.get(),
-  };
-  const Cmp::Position player_pos = Utils::Player::get_position( reg() );
-  auto cell = Utils::find_random_cell_near(
-      player_pos,
-      kCrowDropRadius,
-      [&]( const sf::Vector2f &cell_pos ) { return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell_pos, Constants::kGridSizePxF ), grids ); }
-  );
-  if ( not cell )
-  {
-    SPDLOG_WARN( "No free cell for the crow to drop {} near [{},{}]", event.m_item.str(), player_pos.position.x, player_pos.position.y );
-    return;
-  }
-
-  // moved, not copied: the item leaves its old spot now and can't be picked up while it is carried
-  lift_world_item( item_entt );
-
-  // take off from where the item lay (always off screen), so the further away it is the longer the delivery takes
-  const sf::Vector2f drop_centre = *cell + Constants::kGridSizePxF / 2.0f;
-  const sf::Vector2f crow_size = npc_sprite_size( "npc.crow" );
-  const sf::Vector2f start_centre = item_centre;
-  const sf::Vector2f dir = ( drop_centre - start_centre ).normalized();
-
-  // NpcSystem owns the factory. The crow flies over everything, so it never goes on a navmesh
-  auto crow_entt = Factory::Npc::create_npc( reg(), Cmp::Position( start_centre - crow_size / 2.0f, crow_size ), "npc.crow", m_nav_grids );
-  if ( crow_entt == entt::null )
-  {
-    // better back where it was than lost
-    place_world_item( item_entt, *cell );
-    return;
-  }
-  apply_npc_spawn_action( crow_entt );
-  auto &crow_cmp = reg().get<Cmp::Npc::Crow>( crow_entt );
-  crow_cmp.carried = item_entt;
-  crow_cmp.drop_position = *cell;
-  crow_cmp.flight_direction = dir;
-  reg().emplace_or_replace<Cmp::Direction>( crow_entt, dir );
-  auto &anim_cmp = reg().get<Cmp::AnimData>( crow_entt );
-  anim_cmp.m_sprite_type = "sprite.crow.fly";
-  // the sprite faces east, so mirror it to fly west
-  anim_cmp.m_flip_x = dir.x < 0.0f;
-  anim_cmp.m_enabled = true;
-  SPDLOG_INFO( "Crow {} delivering {} ({}%) to [{},{}]", static_cast<int>( crow_entt ), event.m_item.str(), best_level, cell->x, cell->y );
-}
-
 void NpcSystem::on_crow_guide_event( const Events::CrowGuideEvent &event )
 {
   if ( not reg().valid( event.key_grave ) ) return;
+  const auto *grave_pos_cmp = reg().try_get<Cmp::Position>( event.key_grave );
+  if ( not grave_pos_cmp ) return;
 
-  // takes off from the altar the player has just lit
+  // take off from a random direction, one view diagonal out from the grave: the grave is in view, so that is always
+  // off screen
   const sf::Vector2f crow_size = npc_sprite_size( "npc.crow" );
-  auto crow_entt = Factory::Npc::create_npc(
-      reg(),
-      Cmp::Position( event.altar_position.getCenter() - crow_size / 2.0f, crow_size ),
-      "npc.crow",
-      m_nav_grids
-  );
+  const sf::FloatRect view_bounds = Utils::calculate_view_bounds( Sys::RenderSystem::get_world_view() );
+  const float start_distance = view_bounds.size.length() + crow_size.length();
+  const sf::Vector2f from_dir( 1.0f, sf::radians( Cmp::RandomFloat( 0.0f, 2.0f * std::numbers::pi_v<float> ).gen() ) );
+  const sf::Vector2f start_centre = grave_pos_cmp->getCenter() + from_dir * start_distance;
+
+  auto crow_entt = Factory::Npc::create_npc( reg(), Cmp::Position( start_centre - crow_size / 2.0f, crow_size ), "npc.crow", m_nav_grids );
   if ( crow_entt == entt::null )
   {
-    SPDLOG_WARN( "Failed to create the guide crow for key grave {}", static_cast<uint32_t>( event.key_grave ) );
+    SPDLOG_WARN( "Failed to create the crow for key grave {}", static_cast<uint32_t>( event.key_grave ) );
     return;
   }
   apply_npc_spawn_action( crow_entt );
+
+  // perch on top of the grave
+  const sf::Vector2f landing{ grave_pos_cmp->getCenter().x, grave_pos_cmp->position.y + crow_size.y };
   auto &crow_cmp = reg().get<Cmp::Npc::Crow>( crow_entt );
   crow_cmp.guide_grave = event.key_grave;
-  launch_guide_leg( crow_entt, crow_cmp, reg().get<Cmp::Position>( crow_entt ), reg().get<Cmp::AnimData>( crow_entt ) );
-  SPDLOG_INFO( "Guide crow {} leading to key grave {}", static_cast<int>( crow_entt ), static_cast<uint32_t>( event.key_grave ) );
-}
-
-void NpcSystem::launch_guide_leg( entt::entity crow_entt, Cmp::Npc::Crow &crow_cmp, const Cmp::Position &crow_pos_cmp, Cmp::AnimData &anim_cmp )
-{
-  const auto *grave_pos_cmp = reg().valid( crow_cmp.guide_grave ) ? reg().try_get<Cmp::Position>( crow_cmp.guide_grave ) : nullptr;
-  if ( not grave_pos_cmp )
-  {
-    crow_cmp.flee = true;
-    return;
-  }
-
-  const sf::View &world_view = Sys::RenderSystem::get_world_view();
-  const sf::Vector2f player_centre = Utils::Player::get_position( reg() ).getCenter();
-  std::optional<sf::Vector2f> edge;
-  if ( not Utils::is_visible_in_view( Utils::calculate_view_bounds( world_view ), *grave_pos_cmp ) )
-  {
-    const auto
-        edge_point = Cmp::Player::ArrowCompass::edge_point( *grave_pos_cmp, player_centre, world_view, Sys::RenderSystem::get_hud_left_inset() );
-    if ( edge_point ) edge = edge_point->first;
-  }
-
-  sf::Vector2f landing;
-  if ( edge )
-  {
-    // stand on open ground near the edge point rather than in a wall, if there is any
-    auto npc_navmesh = m_nav_grids.blocked.lock();
-    auto ghost_navmesh = m_nav_grids.plant_permeable.lock();
-    auto loot_sm = m_loot_sm.lock();
-    auto reserved_sm = m_reserved_sm.lock();
-    auto item_sm = m_item_sm.lock();
-    const Utils::SpawnGrids grids{
-        .navmesh = npc_navmesh.get(),
-        .ghost_navmesh = ghost_navmesh.get(),
-        .loot_sm = loot_sm.get(),
-        .reserved_sm = reserved_sm.get(),
-        .item_sm = item_sm.get(),
-    };
-    const sf::Vector2f half_grid = Constants::kGridSizePxF / 2.0f;
-    const auto cell = Utils::find_random_cell_near(
-        sf::FloatRect( *edge - half_grid, Constants::kGridSizePxF ),
-        kCrowGuideLandingRadius,
-        [&]( const sf::Vector2f &cell_pos ) { return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell_pos, Constants::kGridSizePxF ), grids ); }
-    );
-    landing = cell ? *cell + half_grid : *edge;
-    crow_cmp.on_key_grave = false;
-  }
-  else
-  {
-    // the grave is in view: perch on top of it, top-left aligned with the grave
-    landing = { grave_pos_cmp->getCenter().x, grave_pos_cmp->position.y + ( crow_pos_cmp.size.y / 2.0f ) };
-    crow_cmp.on_key_grave = true;
-  }
-
   crow_cmp.landing_centre = landing;
-  crow_cmp.perch_target_x.reset();
-  crow_cmp.perch_wait = sf::Time::Zero;
-  const sf::Vector2f offset = landing - crow_pos_cmp.getCenter();
-  crow_cmp.flight_direction = offset.lengthSquared() > 0.0f ? offset.normalized() : sf::Vector2f( 0.0f, -1.0f );
+  crow_cmp.flight_direction = ( landing - start_centre ).normalized();
   reg().emplace_or_replace<Cmp::Direction>( crow_entt, *crow_cmp.flight_direction );
+  auto &anim_cmp = reg().get<Cmp::AnimData>( crow_entt );
   anim_cmp.m_sprite_type = "sprite.crow.fly";
   // the sprite faces east, so mirror it to fly west
   anim_cmp.m_flip_x = crow_cmp.flight_direction->x < 0.0f;
   anim_cmp.m_enabled = true;
-}
-
-void NpcSystem::drop_crow_item( Cmp::Npc::Crow &crow_cmp )
-{
-  const entt::entity item_entt = std::exchange( crow_cmp.carried, entt::null );
-  if ( not reg().valid( item_entt ) or not reg().all_of<Cmp::WorldItem>( item_entt ) ) return;
-
-  // something may have landed on the drop cell during the flight
-  auto npc_navmesh = m_nav_grids.blocked.lock();
-  auto ghost_navmesh = m_nav_grids.plant_permeable.lock();
-  auto loot_sm = m_loot_sm.lock();
-  auto reserved_sm = m_reserved_sm.lock();
-  auto item_sm = m_item_sm.lock();
-  const Utils::SpawnGrids grids{
-      .navmesh = npc_navmesh.get(),
-      .ghost_navmesh = ghost_navmesh.get(),
-      .loot_sm = loot_sm.get(),
-      .reserved_sm = reserved_sm.get(),
-      .item_sm = item_sm.get(),
-  };
-  const auto is_free = [&]( const sf::Vector2f &cell_pos )
-  { return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell_pos, Constants::kGridSizePxF ), grids ); };
-  sf::Vector2f drop_pos = crow_cmp.drop_position;
-  if ( not is_free( drop_pos ) )
-  {
-    // better on the original cell than lost
-    drop_pos = Utils::find_random_cell_near( Cmp::Position( drop_pos, Constants::kGridSizePxF ), kCrowDropRadius, is_free ).value_or( drop_pos );
-  }
-  place_world_item( item_entt, drop_pos );
-  m_sound_bank.get_effect( "drop_inventory" ).play();
+  SPDLOG_INFO( "Crow {} flying to key grave {}", static_cast<int>( crow_entt ), static_cast<uint32_t>( event.key_grave ) );
 }
 
 void NpcSystem::lift_world_item( entt::entity item_entt )
@@ -953,7 +778,11 @@ void NpcSystem::check_npc_container_collision( sf::Time dt )
     auto &npc_container_spawn_distance = Sys::PersistSystem::get<Cmp::Persist::NpcContainerSpawnDistance>( reg() );
     // we just create a temporary RectBounds here instead of a component because we only need it
     // for this one comparison and it already contains the needed scaling logic
-    auto npc_activate_bounds = Cmp::RectBounds::scaled( npccontainer_pos_cmp.position, Constants::kGridSizePxF, npc_container_spawn_distance.get_value() );
+    auto npc_activate_bounds = Cmp::RectBounds::scaled(
+        npccontainer_pos_cmp.position,
+        Constants::kGridSizePxF,
+        npc_container_spawn_distance.get_value()
+    );
 
     if ( player_pos.findIntersection( npc_activate_bounds.getBounds() ) )
     {
@@ -1178,18 +1007,29 @@ void NpcSystem::update_sfx( sf::Time dt )
   }
   else { spider_sfx.stop(); }
 
-  std::vector<std::string> crow_calls{ "crow1", "crow2", "crow3", "crow4", "crow5" };
+  static const std::array<std::string, 5> crow_calls{ "crow1", "crow2", "crow3", "crow4", "crow5" };
   auto crow_call_picker = Cmp::RandomInt( 0, crow_calls.size() - 1 );
+  bool any_crow_in_view = false;
   for ( auto [crow_entt, crow_cmp, pos_cmp] : reg().view<Cmp::Npc::Crow, Cmp::Position>().each() )
   {
     sf::Time kCrowCallTimeout = crow_cmp.flee ? sf::seconds( 0.5f ) : sf::seconds( 3.f );
     crow_cmp.sfx_cooldown += dt;
+    // crows only caw while on screen: a perched crow out of view is silent until the player comes back
     if ( not Utils::is_visible_in_view( Sys::RenderSystem::get_world_view(), pos_cmp ) ) continue;
+    any_crow_in_view = true;
     if ( crow_cmp.sfx_cooldown >= kCrowCallTimeout )
     {
       auto &crow_sfx = m_sound_bank.get_effect( crow_calls.at( crow_call_picker.gen() ) );
       if ( crow_sfx.getStatus() != sf::Sound::Status::Playing ) { crow_sfx.play(); }
       crow_cmp.sfx_cooldown = sf::Time::Zero;
+    }
+  }
+  // the calls are shared by all crows, so only cut one short once the last crow has left the screen
+  if ( not any_crow_in_view )
+  {
+    for ( const auto &call : crow_calls )
+    {
+      m_sound_bank.get_effect( call ).stop();
     }
   }
 }
@@ -1200,37 +1040,13 @@ void NpcSystem::update_crows( sf::Time dt )
   const float perch_speed = Sys::PersistSystem::get<Cmp::Persist::NpcCrowPerchSpeed>( reg() ).get_value();
   const float perch_range = Sys::PersistSystem::get<Cmp::Persist::NpcCrowPerchRange>( reg() ).get_value();
   const float max_perch_wait = Sys::PersistSystem::get<Cmp::Persist::NpcCrowMaxPerchWait>( reg() ).get_value();
-  const float guide_approach_px = Constants::kGridSizePxF.x *
-                                  Sys::PersistSystem::get<Cmp::Persist::NpcCrowGuideApproachDistance>( reg() ).get_value();
   const sf::FloatRect view_bounds = Utils::calculate_view_bounds( Sys::RenderSystem::get_world_view() );
   const Cmp::Position player_pos = Utils::Player::get_position( reg() );
 
   std::vector<entt::entity> kill_list;
   for ( auto [crow_entt, crow_cmp, pos_cmp, anim_cmp] : reg().view<Cmp::Npc::Crow, Cmp::Position, Cmp::AnimData>().each() )
   {
-    // courier: fly in to the drop cell, drop the item, then fly back out the way it came
-    if ( crow_cmp.carried != entt::null and crow_cmp.flight_direction )
-    {
-      const sf::Vector2f drop_centre = crow_cmp.drop_position + Constants::kGridSizePxF / 2.0f;
-      const float step = flight_speed * dt.asSeconds();
-      const float remaining = ( drop_centre - pos_cmp.getCenter() ).dot( *crow_cmp.flight_direction );
-      if ( remaining > step ) { pos_cmp.position += *crow_cmp.flight_direction * step; }
-      else
-      {
-        pos_cmp.position = drop_centre - pos_cmp.size / 2.0f;
-        drop_crow_item( crow_cmp );
-        crow_cmp.flee = true;
-        crow_cmp.flight_direction = -*crow_cmp.flight_direction;
-        reg().emplace_or_replace<Cmp::Direction>( crow_entt, *crow_cmp.flight_direction );
-        anim_cmp.m_flip_x = crow_cmp.flight_direction->x < 0.0f;
-      }
-      const float zorder = Sys::SpriteStore::instance().get( anim_cmp.m_sprite_type ).zorder( 0, pos_cmp.position.y );
-      reg().patch<Cmp::ZOrderValue>( crow_entt, [&]( auto &zorder_cmp ) { zorder_cmp.set( zorder ); } );
-      // still flying in from off screen, so no off-view kill check
-      continue;
-    }
-
-    // guide: fly to the landing point, then wait there for the player to catch up
+    // key grave crow: fly to the landing point on the grave, then perch there until the grave is exhumed
     if ( crow_cmp.guide_grave != entt::null and not crow_cmp.flee )
     {
       if ( not reg().valid( crow_cmp.guide_grave ) or not reg().all_of<Cmp::Grave::KeyGrave>( crow_cmp.guide_grave ) )
@@ -1255,17 +1071,6 @@ void NpcSystem::update_crows( sf::Time dt )
         const float zorder = Sys::SpriteStore::instance().get( anim_cmp.m_sprite_type ).zorder( 0, pos_cmp.position.y );
         reg().patch<Cmp::ZOrderValue>( crow_entt, [&]( auto &zorder_cmp ) { zorder_cmp.set( zorder ); } );
         continue;
-      }
-      else
-      {
-        // the player has caught up, or has left the crow behind: fly on. On the key grave, only being left behind
-        // moves the crow; there it waits for the grave to be exhumed
-        const bool approached = not crow_cmp.on_key_grave and ( player_pos.getCenter() - pos_cmp.getCenter() ).length() <= guide_approach_px;
-        if ( approached or not Utils::is_visible_in_view( view_bounds, pos_cmp ) )
-        {
-          launch_guide_leg( crow_entt, crow_cmp, pos_cmp, anim_cmp );
-          continue;
-        }
       }
     }
 
@@ -1295,7 +1100,12 @@ void NpcSystem::update_crows( sf::Time dt )
       // done moving or waiting: either wait a while, or move to a random spot within perch_range of the grave centre
       if ( not crow_cmp.perch_target_x )
       {
-        if ( Cmp::RandomInt( 0, 1 ).gen() == 0 ) { crow_cmp.perch_wait = sf::seconds( Cmp::RandomFloat( 0.0f, max_perch_wait ).gen() ); }
+        if ( Cmp::RandomInt( 0, 1 ).gen() == 0 )
+        {
+          crow_cmp.perch_wait = sf::seconds( Cmp::RandomFloat( 0.0f, max_perch_wait ).gen() );
+          // stand facing the player to caw at them; the sprite faces east, so mirror it to face west
+          anim_cmp.m_flip_x = player_pos.getCenter().x < pos_cmp.getCenter().x;
+        }
         else
         {
           crow_cmp.perch_target_x = crow_cmp.perch_center_x + Cmp::RandomFloat( -perch_range, perch_range ).gen();
@@ -1316,7 +1126,7 @@ void NpcSystem::update_crows( sf::Time dt )
         set_perch_direction();
       }
       else { pos_cmp.position.x += std::copysign( step, remaining ); }
-      // a guide crow lands wherever it is leading the player, so it is never on a navmesh
+      // a key grave crow flies in over everything, so it is never on a navmesh
       if ( crow_cmp.guide_grave == entt::null )
       {
         if ( auto navmesh = navmesh_for( crow_entt ) ) { navmesh->update( crow_entt, old_position, pos_cmp ); }
