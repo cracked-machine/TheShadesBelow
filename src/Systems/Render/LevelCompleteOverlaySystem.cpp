@@ -1,8 +1,8 @@
 #include <Components/Player/LevelDepth.hpp>
 #include <Components/Player/Wealth.hpp>
 #include <Systems/Render/LevelCompleteOverlaySystem.hpp>
+#include <Systems/Stores/FontStore.hpp>
 #include <Utils/Constants.hpp>
-#include <Utils/ImGuiTheme.hpp>
 #include <Utils/Player.hpp>
 
 #include <algorithm>
@@ -107,8 +107,8 @@ void LevelCompleteOverlaySystem::render_tally_table( const TallyCounts &counts )
   const auto &table = m_layout->m_tables.at( m_tally_table_idx );
   ImGui::SetCursorScreenPos( ImVec2( table.rect.position.x, table.rect.position.y ) );
   ImGui::PushID( table.name.c_str() );
-  // the font is rasterised at kImGuiGrimoireFontPx, so scale it to the layout's (already UI-scaled) font size
-  ImGui::SetWindowFontScale( static_cast<float>( table.font_size ) / Utils::kImGuiGrimoireFontPx );
+  // the layout's font size is already UI-scaled
+  Sys::ScopedImGuiFont table_font( "font.default", Cmp::FontStyle::REGULAR, static_cast<float>( table.font_size ) );
   ImGui::PushStyleColor( ImGuiCol_Text, ImVec4( 1.f, 1.f, 1.f, 1.f ) );
   if ( ImGui::BeginTable( "##tally", 2, ImGuiTableFlags_SizingFixedFit ) )
   {
@@ -126,7 +126,6 @@ void LevelCompleteOverlaySystem::render_tally_table( const TallyCounts &counts )
     ImGui::EndTable();
   }
   ImGui::PopStyleColor();
-  ImGui::SetWindowFontScale( 1.f );
   ImGui::PopID();
 }
 

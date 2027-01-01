@@ -32,11 +32,11 @@
 #include <Systems/Render/GrimoireOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
 
+#include <Systems/Stores/FontStore.hpp>
 #include <Systems/Stores/ItemStore.hpp>
 #include <Systems/Stores/NpcStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Stores/StoreKey.hpp>
-#include <Utils/ImGuiTheme.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
 #include <algorithm>
@@ -272,7 +272,7 @@ void GrimoireOverlaySystem::update( sf::Time dt )
   }
   if ( not grimoire_open and not hover_npc_page and not hover_plant_page ) { return; }
 
-  ImGui::PushFont( Utils::imgui_grimoire_font() );
+  ImGui::PushFont( Sys::FontStore::get_imgui_font( "font.default", Cmp::FontStyle::REGULAR, Sys::FontStore::kImGuiDefaultPx ) );
   if ( grimoire_open ) { render_grimoire( *grimoire_cmp ); }
   else if ( hover_npc_page ) { render_hover( *m_npc_hover_ui_layout, "##grimoire_npc_hover", *hover_npc_page ); }
   else { render_hover( *m_plant_hover_ui_layout, "##grimoire_plant_hover", *hover_plant_page ); }
@@ -503,8 +503,7 @@ void GrimoireOverlaySystem::render_action_table( const Render::UiLayout::Table &
   constexpr ImGuiWindowFlags kChildFlags = ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBackground;
   if ( ImGui::BeginChild( "##table", ImVec2( table.rect.size.x, table.rect.size.y ), ImGuiChildFlags_None, kChildFlags ) )
   {
-    // the font is rasterised at kImGuiGrimoireFontPx, so scale it to the layout's font size
-    ImGui::SetWindowFontScale( static_cast<float>( table.font_size ) / Utils::kImGuiGrimoireFontPx );
+    Sys::ScopedImGuiFont table_font( "font.default", Cmp::FontStyle::REGULAR, static_cast<float>( table.font_size ) );
     ImGui::PushStyleColor( ImGuiCol_Text, ImVec4( 0.f, 0.f, 0.f, 1.f ) );
     ImGui::PushStyleColor( ImGuiCol_TableBorderLight, ImVec4( 0.f, 0.f, 0.f, 0.35f ) );
     constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingFixedFit;

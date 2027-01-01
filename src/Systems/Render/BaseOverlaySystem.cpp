@@ -4,9 +4,9 @@
 
 #include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/Sprite.hpp>
+#include <Systems/Stores/FontStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Utils/Constants.hpp>
-#include <Utils/ImGuiTheme.hpp>
 
 #include <imgui-SFML.h>
 #include <imgui.h>
@@ -51,7 +51,7 @@ void BaseOverlaySystem::begin_overlay_window( const char *id )
   ImGui::SetNextWindowSize( ImGui::GetIO().DisplaySize );
   ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0.f, 0.f ) );
   ImGui::PushStyleVar( ImGuiStyleVar_FrameRounding, 0.f );
-  ImGui::PushFont( Utils::imgui_grimoire_font() );
+  ImGui::PushFont( FontStore::get_imgui_font( "font.default", Cmp::FontStyle::REGULAR, FontStore::kImGuiDefaultPx ) );
   // the return value only says whether the window is collapsed or clipped; an invisible full-screen window never is
   std::ignore = ImGui::Begin( id, nullptr, kOverlayWindowFlags );
 }
@@ -65,7 +65,7 @@ void BaseOverlaySystem::end_overlay_window()
 
 sf::Vector2f BaseOverlaySystem::measure_text( std::string_view text, float size )
 {
-  const ImVec2 measured = Utils::imgui_text_font( size )->CalcTextSizeA( size, FLT_MAX, 0.f, text.data(), text.data() + text.size() );
+  const ImVec2 measured = FontStore::get_imgui_font( "font.default", Cmp::FontStyle::REGULAR, size )->CalcTextSizeA( size, FLT_MAX, 0.f, text.data(), text.data() + text.size() );
   return { measured.x, measured.y };
 }
 
@@ -73,7 +73,7 @@ void BaseOverlaySystem::draw_text( std::string_view text, float size, sf::Vector
                                    float outline_thickness )
 {
   if ( text.empty() ) return;
-  ImFont *font = Utils::imgui_text_font( size );
+  ImFont *font = FontStore::get_imgui_font( "font.default", Cmp::FontStyle::REGULAR, size );
   if ( align == TextAlign::CENTER ) { pos.x -= measure_text( text, size ).x / 2.f; }
   else if ( align == TextAlign::RIGHT ) { pos.x -= measure_text( text, size ).x; }
 
@@ -195,8 +195,7 @@ void BaseOverlaySystem::render_selection_menu( std::string_view title, std::stri
                                                std::span<const std::string_view> rows, std::size_t selected, std::string_view hint )
 {
   constexpr float kMenuTopFraction = 0.2f;
-  // one size up from the grimoire font
-  constexpr float kMenuFontPx = Utils::kImGuiTextFontPx.at( 1 );
+  constexpr float kMenuFontPx = 40.f;
   constexpr float kLabelColumnWidth = 220.f;
   constexpr float kMarkerColumnWidth = 40.f;
   const ImVec4 kTitleColour( 1.f, 0.85f, 0.4f, 1.f );
@@ -210,7 +209,7 @@ void BaseOverlaySystem::render_selection_menu( std::string_view title, std::stri
   constexpr ImGuiWindowFlags kWindowFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoSavedSettings |
                                             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing |
                                             ImGuiWindowFlags_NoNav;
-  ImGui::PushFont( Utils::imgui_text_font( kMenuFontPx ) );
+  ImGui::PushFont( FontStore::get_imgui_font( "font.default", Cmp::FontStyle::REGULAR, kMenuFontPx ) );
   if ( ImGui::Begin( "##selection_menu", nullptr, kWindowFlags ) )
   {
     ImGui::TextColored( kTitleColour, "%s", std::string( title ).c_str() );

@@ -59,7 +59,7 @@ Engine::Engine()
   io.FontGlobalScale = 1.5f;
   io.IniFilename = "res/imgui.ini";
   // also rebuilds the font texture
-  Utils::load_imgui_fonts();
+  Sys::FontStore::load_imgui_fonts();
 
   // SPDLOG does not allow formatting raw pointers as strings for safety reasons.
   SPDLOG_INFO( "OpenGL: {}", reinterpret_cast<const char *>( glGetString( GL_VERSION ) ) );

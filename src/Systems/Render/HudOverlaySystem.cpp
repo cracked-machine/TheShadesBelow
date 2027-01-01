@@ -52,10 +52,10 @@
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/HudOverlaySystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
+#include <Systems/Stores/FontStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 #include <Utils/Crypt.hpp>
-#include <Utils/ImGuiTheme.hpp>
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Profiling.hpp>
@@ -330,7 +330,7 @@ void HudOverlaySystem::render_ui_inventory_table( sf::Time dt )
   ImGui::SetNextWindowSize( ImVec2( slot_size.x * static_cast<float>( slot_count ), slot_size.y ) );
   ImGui::PushStyleVar( ImGuiStyleVar_WindowPadding, ImVec2( 0.f, 0.f ) );
   ImGui::PushStyleVar( ImGuiStyleVar_CellPadding, ImVec2( 0.f, 0.f ) );
-  ImGui::PushFont( Utils::imgui_grimoire_font() );
+  ImGui::PushFont( FontStore::get_imgui_font( "font.default", Cmp::FontStyle::REGULAR, FontStore::kImGuiDefaultPx ) );
   if ( ImGui::Begin( "##hud_inventory", nullptr, kHudWindowFlags ) )
   {
     ImGui::PushStyleColor( ImGuiCol_Text, ImVec4( 1.f, 1.f, 1.f, 1.f ) );
@@ -391,8 +391,8 @@ void HudOverlaySystem::render_inventory_drag_icon( const Cmp::InventoryDrag &dra
 
 void HudOverlaySystem::place_imgui_text( const Render::UiLayout::Label &label, sf::Vector2f slot_origin, const std::string &text )
 {
-  // the font is rasterised at kImGuiGrimoireFontPx, so scale it to the label's (HUD scaled) font size
-  ImGui::SetWindowFontScale( static_cast<float>( label.font_size ) / Utils::kImGuiGrimoireFontPx );
+  // the label's font size is already HUD scaled
+  const ScopedImGuiFont label_font( "font.default", Cmp::FontStyle::REGULAR, static_cast<float>( label.font_size ) );
   // like the HUD's other labels: the point is the text's top, and its left edge, centre or right edge per `align`
   sf::Vector2f pos = slot_origin + label.rect.position;
   const float text_w = ImGui::CalcTextSize( text.c_str() ).x;

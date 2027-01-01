@@ -1,43 +1,9 @@
-#include <Systems/Stores/FontStore.hpp>
 #include <Utils/ImGuiTheme.hpp>
 
-#include <imgui-SFML.h>
-#include <array>
 #include <imgui.h>
-#include <spdlog/spdlog.h>
 
 namespace Game::Utils
 {
-
-namespace
-{
-//! @brief The font added by load_imgui_fonts(). Owned by the current ImGui context's font atlas.
-ImFont *s_grimoire_font = nullptr;
-//! @brief The game font at each of kImGuiTextFontPx, see imgui_text_font(). Entries are nullptr if loading failed.
-std::array<ImFont *, kImGuiTextFontPx.size()> s_text_fonts{};
-//! @brief The bold font added by load_imgui_fonts(), see imgui_bold_font().
-ImFont *s_bold_font = nullptr;
-//! @brief The italic font added by load_imgui_fonts(), see imgui_italic_font().
-ImFont *s_italic_font = nullptr;
-//! @brief The bold italic font added by load_imgui_fonts(), see imgui_bold_italic_font().
-ImFont *s_bold_italic_font = nullptr;
-
-//! @brief Add one style of "font.default" to the ImGui font atlas at `px`, cancelling io.FontGlobalScale.
-//! @return The font, or nullptr if it failed to load.
-ImFont *add_default_font_style( Cmp::FontStyle style, float px )
-{
-  ImGuiIO &io = ImGui::GetIO();
-  const std::string path = Sys::FontStore::get_path( "font.default", style ).string();
-  ImFont *font = io.Fonts->AddFontFromFileTTF( path.c_str(), px );
-  if ( not font )
-  {
-    SPDLOG_ERROR( "Failed to load the ImGui font {} at {}px", path, px );
-    return nullptr;
-  }
-  font->Scale = 1.f / io.FontGlobalScale;
-  return font;
-}
-} // namespace
 
 void apply_imgui_theme()
 {
@@ -114,65 +80,6 @@ void apply_imgui_theme()
   colors[ImGuiCol_Tab] = kBackgroundLight;
   colors[ImGuiCol_TabHovered] = kAccentHover;
   colors[ImGuiCol_TabActive] = kAccent;
-}
-
-void load_imgui_fonts()
-{
-  ImGuiIO &io = ImGui::GetIO();
-  const std::string regular_path = Sys::FontStore::get_path( "font.default" ).string();
-  s_grimoire_font = io.Fonts->AddFontFromFileTTF( regular_path.c_str(), kImGuiGrimoireFontPx );
-  if ( not s_grimoire_font )
-  {
-    SPDLOG_ERROR( "Failed to load the ImGui grimoire font {}", regular_path );
-    return;
-  }
-  // cancel the global scale applied to every font, so this one draws at exactly the size it was rasterised at
-  s_grimoire_font->Scale = 1.f / io.FontGlobalScale;
-
-  // the overlay text font at a few sizes: ImGui 1.91 rasterises a font at one size, so large text drawn from a small
-  // font would be blurry. The grimoire font doubles as the smallest size.
-  for ( std::size_t idx = 0; idx < kImGuiTextFontPx.size(); ++idx )
-  {
-    if ( kImGuiTextFontPx.at( idx ) == kImGuiGrimoireFontPx )
-    {
-      s_text_fonts.at( idx ) = s_grimoire_font;
-      continue;
-    }
-    s_text_fonts.at( idx ) = io.Fonts->AddFontFromFileTTF( regular_path.c_str(), kImGuiTextFontPx.at( idx ) );
-    if ( not s_text_fonts.at( idx ) )
-    {
-      SPDLOG_ERROR( "Failed to load {} at {}px for ImGui overlay text", regular_path, kImGuiTextFontPx.at( idx ) );
-      continue;
-    }
-    s_text_fonts.at( idx )->Scale = 1.f / io.FontGlobalScale;
-  }
-
-  s_bold_font = add_default_font_style( Cmp::FontStyle::BOLD, kImGuiBoldFontPx );
-  s_italic_font = add_default_font_style( Cmp::FontStyle::ITALIC, kImGuiItalicFontPx );
-  s_bold_italic_font = add_default_font_style( Cmp::FontStyle::BOLD_ITALIC, kImGuiBoldItalicFontPx );
-
-  if ( not ImGui::SFML::UpdateFontTexture() ) { SPDLOG_ERROR( "Failed to update the ImGui font texture" ); }
-}
-
-ImFont *imgui_grimoire_font() { return s_grimoire_font; }
-
-ImFont *imgui_bold_font() { return s_bold_font; }
-
-ImFont *imgui_italic_font() { return s_italic_font; }
-
-ImFont *imgui_bold_italic_font() { return s_bold_italic_font; }
-
-ImFont *imgui_text_font( float px )
-{
-  // the smallest loaded size at least as big as `px`, so the text is only ever scaled down
-  ImFont *best = nullptr;
-  for ( std::size_t idx = 0; idx < kImGuiTextFontPx.size(); ++idx )
-  {
-    if ( not s_text_fonts.at( idx ) ) continue;
-    best = s_text_fonts.at( idx );
-    if ( kImGuiTextFontPx.at( idx ) >= px ) break;
-  }
-  return best ? best : ImGui::GetFont();
 }
 
 } // namespace Game::Utils

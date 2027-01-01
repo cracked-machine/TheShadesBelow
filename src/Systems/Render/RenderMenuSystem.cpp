@@ -4,6 +4,7 @@
 #include <Systems/PersistSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/Render/RenderMenuSystem.hpp>
+#include <Systems/Stores/FontStore.hpp>
 #include <Utils/ImGuiTheme.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Utils.hpp>
@@ -105,15 +106,13 @@ void RenderMenuSystem::add_section_header()
 {
   if ( not m_pending_section.empty() )
   {
-    // section titles are bold and larger than the settings text, so the sections stand out. This runs inside the
-    // ##settings_list child window, whose font scale multiplies the Settings window's (resolution) scale, so this scale
-    // is relative to the bold font's rasterised size.
+    // section titles are bold italic and larger than the settings text, so the sections stand out. This runs inside the
+    // ##settings_list child window, so the Settings window's (resolution) font scale multiplies this size.
     constexpr float kSectionTitlePx = 30.f;
-    ImGui::PushFont( Utils::imgui_bold_font() );
-    ImGui::SetWindowFontScale( kSectionTitlePx / Utils::kImGuiBoldFontPx );
-    ImGui::SeparatorText( m_pending_section.c_str() );
-    ImGui::SetWindowFontScale( 1.f );
-    ImGui::PopFont();
+    {
+      Sys::ScopedImGuiFont title_font( "font.default", Cmp::FontStyle::BOLD_ITALIC, kSectionTitlePx );
+      ImGui::SeparatorText( m_pending_section.c_str() );
+    }
     // vertical gap between the section title and its first setting
     constexpr float kSectionTitlePaddingPx = 10.f;
     ImGui::Dummy( ImVec2( 0.f, kSectionTitlePaddingPx ) );
@@ -290,8 +289,8 @@ void RenderMenuSystem::render_settings_widgets( sf::Time dt, sf::FloatRect title
     // ImGui::SFML::Init creates a brand new ImGuiContext, so the theme applied at startup
     // (Engine.cpp) doesn't carry over - it has to be re-applied here.
     Game::Utils::apply_imgui_theme();
-    // the new context's font atlas only has the default font, so the grimoire's font has to be re-added too
-    Game::Utils::load_imgui_fonts();
+    // the new context's font atlas only has ImGui's default font, so the game's fonts have to be baked again too
+    Sys::FontStore::load_imgui_fonts();
 
     auto shader_view = reg().view<Cmp::Shader::SpriteOwner>();
     for ( auto [entt, shader] : shader_view.each() )
