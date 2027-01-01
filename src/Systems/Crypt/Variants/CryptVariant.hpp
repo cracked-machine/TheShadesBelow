@@ -16,14 +16,14 @@ namespace Game::Sys { class CryptSystem; }
 namespace Game::Sys::Crypt
 {
 
-//! @brief A hazard field (see Sys::HazardFieldSystem) that CryptScene seeds at the map centre and spreads for a variant.
-enum class SpreadingHazard {
-  //! No spreading hazard
-  NONE,
+//! @brief The hazard fields (see Sys::HazardFieldSystem) that CryptScene seeds at the map centre and spreads for a
+//! variant. Any combination may be set: each field's cells exclude the other's, so they compete for the floor.
+struct SpreadingHazards
+{
   //! Sys::SinkHoleHazardSystem
-  SINKHOLE,
+  bool sinkholes{ false };
   //! Sys::CorruptionHazardSystem
-  CORRUPTION
+  bool corruption{ false };
 };
 
 //! @brief A crypt design: the policy for its layout, passages, open/shuffle behaviour, hazards and NPCs.
@@ -66,9 +66,9 @@ public:
   //! navmeshes are built and handed to the systems, so passages can be carved and NPCs spawned. Default: nothing.
   virtual void post_generate() {}
 
-  //! @brief The hazard field CryptScene seeds at the map centre after on_first_enter() and spreads every frame.
+  //! @brief The hazard fields CryptScene seeds at the map centre after on_first_enter() and spreads every frame.
   //! The variant owns the choice; the scene owns the hazard systems. Default: none.
-  [[nodiscard]] virtual SpreadingHazard spreading_hazard() const { return SpreadingHazard::NONE; }
+  [[nodiscard]] virtual SpreadingHazards spreading_hazards() const { return {}; }
 
   // ---- lifecycle ----
 

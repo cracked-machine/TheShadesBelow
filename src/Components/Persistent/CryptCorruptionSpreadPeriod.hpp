@@ -6,7 +6,7 @@
 namespace Game::Cmp::Persist
 {
 
-//! @brief Seconds between corruption spread ticks in the Corruption crypt variant. Each tick adds at most one new corruption cell, see HazardFieldSystem::update_hazard_field().
+//! @brief Seconds between corruption spread ticks in the Hazards crypt variant. Each tick adds at most one new corruption cell, see HazardFieldSystem::update_hazard_field().
 struct CryptCorruptionSpreadPeriod : public BasePersistentScalar<float>
 {
   //! @brief Construct with an initial value and optional min/max bounds.

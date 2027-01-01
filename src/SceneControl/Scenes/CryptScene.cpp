@@ -359,41 +359,37 @@ void CryptScene::reinit_navmesh()
 
 void CryptScene::seed_hazard_field()
 {
-  const auto hazard = m_variant->spreading_hazard();
-  if ( hazard == Sys::Crypt::SpreadingHazard::NONE ) return;
+  const auto hazards = m_variant->spreading_hazards();
+  if ( not hazards.sinkholes and not hazards.corruption ) return;
 
   const auto protected_areas = protected_rooms( m_sys.find<Sys::Store::Type::CryptSystem>() );
   const std::vector<std::vector<sf::Vector2f>> candidate_sets{
       hazard_seed_pool( m_reg, *m_reserved_sm, protected_areas, m_scene_data->map_size().second / 2.f )
   };
 
-  if ( hazard == Sys::Crypt::SpreadingHazard::SINKHOLE )
+  // both fields draw on the same pool: whichever is seeded second skips the cell the first one took
+  if ( hazards.sinkholes )
   {
     for ( const auto &new_sinkhole_pos : m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().init_hazard_field( candidate_sets ) )
     {
       remove_floor_tile( new_sinkhole_pos );
     }
   }
-  else { m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().init_hazard_field( candidate_sets ); }
+  if ( hazards.corruption ) { m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().init_hazard_field( candidate_sets ); }
 }
 
 void CryptScene::update_hazard_field( sf::Time dt )
 {
-  switch ( m_variant->spreading_hazard() )
+  const auto hazards = m_variant->spreading_hazards();
+  if ( hazards.sinkholes )
   {
-    case Sys::Crypt::SpreadingHazard::NONE:
-      break;
-    case Sys::Crypt::SpreadingHazard::SINKHOLE:
-      // each new sinkhole cell takes the floor tile under it
-      for ( const auto &pos : m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().update( dt ) )
-      {
-        remove_floor_tile( pos );
-      }
-      break;
-    case Sys::Crypt::SpreadingHazard::CORRUPTION:
-      m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().update( dt );
-      break;
+    // each new sinkhole cell takes the floor tile under it
+    for ( const auto &pos : m_sys.find<Sys::Store::Type::SinkHoleHazardSystem>().update( dt ) )
+    {
+      remove_floor_tile( pos );
+    }
   }
+  if ( hazards.corruption ) { m_sys.find<Sys::Store::Type::CorruptionHazardSystem>().update( dt ); }
 }
 
 void CryptScene::remove_floor_tile( sf::Vector2f pos )

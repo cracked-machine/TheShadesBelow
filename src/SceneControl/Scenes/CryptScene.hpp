@@ -62,11 +62,11 @@ private:
   //! hazard field systems to the crypt rules
   void reinit_navmesh();
 
-  //! @brief Seed the variant's spreading hazard (see Sys::Crypt::CryptVariant::spreading_hazard()) on open floor near
-  //! the map centre. Does nothing for variants without one.
+  //! @brief Seed the variant's spreading hazards (see Sys::Crypt::CryptVariant::spreading_hazards()) on open floor near
+  //! the map centre. Does nothing for variants without any.
   void seed_hazard_field();
 
-  //! @brief Spread the variant's hazard field and check for collisions with it; removes the floor under new sinkhole cells.
+  //! @brief Spread the variant's hazard fields and check for collisions with them; removes the floor under new sinkhole cells.
   //! @param dt The time elapsed since the last update
   void update_hazard_field( sf::Time dt );
 

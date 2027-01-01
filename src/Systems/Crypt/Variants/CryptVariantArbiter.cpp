@@ -2,9 +2,8 @@
 
 #include <Components/Random.hpp>
 #include <Systems/Crypt/Variants/ClassicCryptVariant.hpp>
-#include <Systems/Crypt/Variants/CorruptionCryptVariant.hpp>
 #include <Systems/Crypt/Variants/FloodedCryptVariant.hpp>
-#include <Systems/Crypt/Variants/SinkholeCryptVariant.hpp>
+#include <Systems/Crypt/Variants/HazardCryptVariant.hpp>
 #include <Systems/Crypt/Variants/SpiderCryptVariant.hpp>
 
 #include <spdlog/spdlog.h>
@@ -18,11 +17,10 @@ CryptVariantArbiter CryptVariantArbiter::with_default_variants()
 {
   // Be sure to adjust max size of CryptVariantOverride to match this number of variants.
   CryptVariantArbiter arbiter;
-  arbiter.register_variant<ClassicCryptVariant>( "Classic", 1 );       // index 0
-  arbiter.register_variant<SinkholeCryptVariant>( "Sinkholes", 1 );    // index 1
-  arbiter.register_variant<CorruptionCryptVariant>( "Corruption", 1 ); // index 2
-  arbiter.register_variant<SpiderCryptVariant>( "Spiders", 1 );       // index 3
-  arbiter.register_variant<FloodedCryptVariant>( "Flooded", 1 );      // index 4
+  arbiter.register_variant<ClassicCryptVariant>( "Classic", 1 ); // index 0
+  arbiter.register_variant<HazardCryptVariant>( "Hazards", 1 );  // index 1
+  arbiter.register_variant<SpiderCryptVariant>( "Spiders", 1 );  // index 2
+  arbiter.register_variant<FloodedCryptVariant>( "Flooded", 1 ); // index 3
   return arbiter;
 }
 

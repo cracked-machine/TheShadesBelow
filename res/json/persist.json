@@ -271,7 +271,7 @@
     "value": 0.75,
     "min_value": 0.1,
     "max_value": 30.0,
-    "longhint": "Seconds between corruption spread ticks in the Corruption crypt (at most one new cell per tick)",
+    "longhint": "Seconds between corruption spread ticks in the Hazards crypt (at most one new cell per tick)",
     "format": "%.2f seconds",
     "section": "Hazard Settings",
     "developer_only": false
@@ -281,7 +281,7 @@
     "value": 2.0,
     "min_value": 1.0,
     "max_value": 4.0,
-    "longhint": "Player torch radius multiplier in the dark Sinkholes/Corruption crypts",
+    "longhint": "Player torch radius multiplier in dark crypts",
     "format": "%.1fx",
     "section": "Display Settings",
     "developer_only": false
@@ -331,7 +331,7 @@
     "value": 2.0,
     "min_value": 0.1,
     "max_value": 30.0,
-    "longhint": "Seconds between sinkhole spread ticks in the Sinkholes crypt (at most one new cell per tick)",
+    "longhint": "Seconds between sinkhole spread ticks in the Hazards crypt (at most one new cell per tick)",
     "format": "%.1f seconds",
     "section": "Hazard Settings",
     "developer_only": false
@@ -350,8 +350,8 @@
     "type": "int",
     "value": -1,
     "min_value": -1,
-    "max_value": 4,
-    "longhint": "Crypt Variant (-1 = random, 0 = Classic, 1 = Sinkholes, 2 = Corruption, 3 = Spiders, 4 = Flooded)",
+    "max_value": 3,
+    "longhint": "Crypt Variant (-1 = random, 0 = Classic, 1 = Hazards, 2 = Spiders, 3 = Flooded)",
     "format": "%d",
     "section": "NPC Settings",
     "developer_only": false

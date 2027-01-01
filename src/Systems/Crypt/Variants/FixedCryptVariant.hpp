@@ -8,7 +8,7 @@ namespace Game::Sys::Crypt
 
 //! @brief Base for crypts whose layout never changes: every room is open and connected from the start, there is no
 //! shuffling, no lava and no levers, and every room has a chest. The player just reaches the objective and gets back out. Subclasses add their
-//! own twist in on_rooms_opened() or on_passages_connected(), or ask CryptScene for a spreading hazard (see CryptVariant::spreading_hazard()).
+//! own twist in on_rooms_opened() or on_passages_connected(), or ask CryptScene for spreading hazards (see CryptVariant::spreading_hazards()).
 class FixedCryptVariant : public CryptVariant
 {
 public:

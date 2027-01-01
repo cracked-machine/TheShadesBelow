@@ -6,7 +6,7 @@
 namespace Game::Cmp::Persist
 {
 
-//! @brief Seconds between sinkhole spread ticks in the Sinkholes crypt variant. Each tick adds at most one new sinkhole cell, see HazardFieldSystem::update_hazard_field().
+//! @brief Seconds between sinkhole spread ticks in the Hazards crypt variant. Each tick adds at most one new sinkhole cell, see HazardFieldSystem::update_hazard_field().
 struct CryptSinkholeSpreadPeriod : public BasePersistentScalar<float>
 {
   //! @brief Construct with an initial value and optional min/max bounds.
