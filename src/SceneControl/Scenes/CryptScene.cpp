@@ -92,8 +92,9 @@ std::vector<sf::FloatRect> protected_rooms( Sys::CryptSystem &crypt_sys )
 //! @param protected_areas Areas the field never enters
 //! @param map_centre Pixel position of the map centre
 //! @return std::vector<sf::Vector2f> Nearest first
-std::vector<sf::Vector2f> hazard_seed_pool( entt::registry &reg, const PathFinding::SpatialHashGrid &reserved_sm,
-                                            std::span<const sf::FloatRect> protected_areas, sf::Vector2f map_centre )
+std::vector<sf::Vector2f> hazard_seed_pool(
+    entt::registry &reg, const PathFinding::SpatialHashGrid &reserved_sm, std::span<const sf::FloatRect> protected_areas, sf::Vector2f map_centre
+)
 {
   static constexpr std::size_t kSeedPoolSize = 9;
 
@@ -232,7 +233,8 @@ void CryptScene::on_enter()
   if ( m_just_spawned )
   {
     Sys::BaseSystem::get_systems_event_queue().trigger(
-        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position ) );
+        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position )
+    );
     m_just_spawned = false;
     if ( Utils::Player::get_mortality( m_reg ).state != Cmp::Player::Mortality::State::DEAD )
     {
@@ -298,17 +300,19 @@ void CryptScene::do_update( sf::Time dt )
     PROFILED( m_sys.find<Sys::Store::Type::InventorySystem>().update( dt ) );
 
     // lava fireballs and burning plant embers arc over the walls rather than colliding with them
-    auto excludes = { std::string( Cmp::Particle::NoteParticleSprite::kPlayerNotesTag ),
-                      std::string( Cmp::Particle::LavaFireballParticleSprite::kLavaPitTag ),
-                      std::string( Cmp::Particle::EmberParticleSprite::kPlantTag ) };
+    auto excludes = {
+        std::string( Cmp::Particle::NoteParticleSprite::kPlayerNotesTag ),
+        std::string( Cmp::Particle::LavaFireballParticleSprite::kLavaPitTag ),
+        std::string( Cmp::Particle::EmberParticleSprite::kPlantTag )
+    };
     PROFILED( m_sys.find<Sys::Store::Type::ParticleSystem>().check_collsion( excludes ) );
     PROFILED( m_sys.find<Sys::Store::Type::ParticleSystem>().update( dt ) );
   }
 
   // outside the pause check: the night static keeps animating while paused, other shaders freeze (see ShaderSystem::update)
   PROFILED( m_sys.find<Sys::Store::Type::ShaderSystem>().update( dt, paused ) );
-  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().update_camera( world_dt, m_scene_data->map_size().second,
-                                                                            Sys::RenderGameSystem::CameraBounds::ClampToMap ) );
+  PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>()
+                .update_camera( world_dt, m_scene_data->map_size().second, Sys::RenderGameSystem::CameraBounds::ClampToMap ) );
   PROFILED( m_sys.find<Sys::Store::Type::RenderGameSystem>().render_game( world_dt ) );
   // HUD, shop, tooltip, grimoire, pause and debug overlays, in one shared ImGui frame. Real dt even while paused, for ImGui.
   PROFILED( m_sys.find<Sys::Store::Type::OverlayArbitrationSystem>().update( dt, world_dt ) );
@@ -316,16 +320,25 @@ void CryptScene::do_update( sf::Time dt )
 
 void CryptScene::reinit_navmesh()
 {
-  m_sys.find<Sys::Store::Type::NpcSystem>().init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh }, nullptr,
-                                                  m_loot_sm, m_item_sm );
+  m_sys.find<Sys::Store::Type::NpcSystem>().init(
+      Factory::Npc::NavGrids{
+          .blocked = m_generic_npc_navmesh,
+          .open = m_open_navmesh,
+          .plant_permeable = {},
+          .paths_only = {},
+      },
+      nullptr,
+      m_loot_sm,
+      m_item_sm
+  );
   // this scene's own grids for shovel melee, otherwise ActionSystem keeps reading the previous scene's
   m_sys.find<Sys::Store::Type::ActionSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_reserved_sm );
   // cobwebs are plants: spun by the spiders, destroyed by shovel or torch fire
-  m_sys.find<Sys::Store::Type::PlantSystem>().init( m_reserved_sm, m_world_tile_sm, m_item_sm, m_hazard_sm, m_generic_npc_navmesh, m_player_navmesh,
-                                                    m_ghost_navmesh, m_loot_sm );
+  m_sys.find<Sys::Store::Type::PlantSystem>()
+      .init( m_reserved_sm, m_world_tile_sm, m_item_sm, m_hazard_sm, m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_loot_sm );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, nullptr, m_loot_sm );
-  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
-                                                        m_ghost_navmesh );
+  m_sys.find<Sys::Store::Type::InventorySystem>()
+      .init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PassageSystem>().init_nav_mesh( m_generic_npc_navmesh );
   m_sys.find<Sys::Store::Type::DowsingGuideSystem>().init( m_generic_npc_navmesh );
   m_sys.find<Sys::Store::Type::CryptSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_loot_sm, m_item_sm );
@@ -351,7 +364,8 @@ void CryptScene::seed_hazard_field()
 
   const auto protected_areas = protected_rooms( m_sys.find<Sys::Store::Type::CryptSystem>() );
   const std::vector<std::vector<sf::Vector2f>> candidate_sets{
-      hazard_seed_pool( m_reg, *m_reserved_sm, protected_areas, m_scene_data->map_size().second / 2.f ) };
+      hazard_seed_pool( m_reg, *m_reserved_sm, protected_areas, m_scene_data->map_size().second / 2.f )
+  };
 
   if ( hazard == Sys::Crypt::SpreadingHazard::SINKHOLE )
   {
@@ -390,6 +404,9 @@ void CryptScene::remove_floor_tile( sf::Vector2f pos )
   }
 }
 
-entt::registry &CryptScene::registry() { return m_reg; }
+entt::registry &CryptScene::registry()
+{
+  return m_reg;
+}
 
 } // namespace Game::Scene

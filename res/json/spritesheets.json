@@ -952,11 +952,11 @@
         }
       }
     },
-    "sprite.graveyard.bones": {
+    "sprite.graveyard.container.npc": {
       "spritesheet": {
-        "displayname": "sprite.graveyard.bones",
+        "displayname": "sprite.graveyard.container.npc",
         "texture_path": "res/textures/graveyard.png",
-        "sprite_indices": [13, 14],
+        "sprite_indices": [10, 11, 12],
         "indices_per_sequence": 1,
         "framerate": 0,
         "grid_size": {
@@ -1854,9 +1854,9 @@
         }
       }
     },
-    "sprite.graveyard.pots": {
+    "sprite.graveyard.container.loot": {
       "spritesheet": {
-        "displayname": "sprite.graveyard.pots",
+        "displayname": "sprite.graveyard.container.loot",
         "texture_path": "res/textures/graveyard.png",
         "sprite_indices": [10,11,12],
         "indices_per_sequence": 1,

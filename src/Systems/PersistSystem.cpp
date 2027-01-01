@@ -102,7 +102,8 @@
 #include <Components/Persistent/MeleeHitCooldown.hpp>
 #include <Components/Persistent/MinChargeFraction.hpp>
 #include <Components/Persistent/MusicVolume.hpp>
-#include <Components/Persistent/NpcActivateScale.hpp>
+#include <Components/Persistent/NpcContainerSpawnDelay.hpp>
+#include <Components/Persistent/NpcContainerSpawnDistance.hpp>
 #include <Components/Persistent/NpcCrowFlightSpeed.hpp>
 #include <Components/Persistent/NpcCrowGuideApproachDistance.hpp>
 #include <Components/Persistent/NpcCrowMaxPerchWait.hpp>
@@ -374,7 +375,8 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::LightningDamage>();
   add_component<Cmp::Persist::PaidHealAmount>();
   add_component<Cmp::Persist::MusicVolume>();
-  add_component<Cmp::Persist::NpcActivateScale>();
+  add_component<Cmp::Persist::NpcContainerSpawnDistance>();
+  add_component<Cmp::Persist::NpcContainerSpawnDelay>();
   add_component<Cmp::Persist::NpcCrowFlightSpeed>();
   add_component<Cmp::Persist::NpcGhostDiagonalMovement>();
   add_component<Cmp::Persist::NpcCrowPerchSpeed>();

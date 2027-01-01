@@ -453,7 +453,12 @@ void GraveyardScene::do_update( sf::Time dt )
 void GraveyardScene::reinit_system_spatial_maps()
 {
   m_sys.find<Sys::Store::Type::NpcSystem>().init(
-      Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh, .plant_permeable = m_ghost_navmesh },
+      Factory::Npc::NavGrids{
+          .blocked = m_generic_npc_navmesh,
+          .open = m_open_navmesh,
+          .plant_permeable = m_ghost_navmesh,
+          .paths_only = {},
+      },
       m_reserved_sm,
       m_loot_sm,
       m_item_sm

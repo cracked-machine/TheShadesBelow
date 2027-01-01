@@ -25,15 +25,16 @@ namespace Game::Factory::Loot
 //! @param sprite_type
 //! @param sprite_tile_idx
 //! @param zorder
-void create_loot_container( entt::registry &registry, entt::entity entt, Cmp::Position pos_cmp, Sys::SpriteKey sprite_type,
-                            std::size_t sprite_tile_idx, float zorder );
+void create_loot_container(
+    entt::registry &registry, entt::entity entt, Cmp::Position pos_cmp, Sys::SpriteKey sprite_type, std::size_t sprite_tile_idx, float zorder
+);
 
 //! @brief Remove the components added by create_loot_container(), without destroying the entity.
 //! @note The NPC navmeshes dropped this tile when they were built, so the caller must re-insert the
 //! entity into them afterwards to make the tile traversable for NPCs again.
 //! @param registry
 //! @param loot_entity
-void destroy_loot_container( entt::registry &registry, entt::entity loot_entity );
+void destroy_loot_container( entt::registry &reg, entt::entity loot_container_entt );
 
 namespace detail
 {
@@ -76,10 +77,11 @@ bool has_any_spatial_excluded_at_pos( entt::registry &registry, const Cmp::Posit
 //! @param loot_sm If provided, the new loot entity is inserted into it.
 //! @return The newly created loot entity, or entt::null if no suitable location was found.
 template <typename... Include, typename... Exclude, typename... SpatialExclude>
-inline entt::entity create_loot_drop( entt::registry &registry, Cmp::AnimData &&loot_anim_cmp, sf::FloatRect search, IncludePack<Include...>,
-                                      ExcludePack<Exclude...>, ExcludePack<SpatialExclude...> spatial_exclude = ExcludePack<>{},
-                                      float zorder_offset = -8.f, const PathFinding::SpatialHashGrid *reserved_sm = nullptr,
-                                      PathFinding::SpatialHashGrid *loot_sm = nullptr )
+inline entt::entity create_loot_drop(
+    entt::registry &registry, Cmp::AnimData &&loot_anim_cmp, sf::FloatRect search, IncludePack<Include...>, ExcludePack<Exclude...>,
+    ExcludePack<SpatialExclude...> spatial_exclude = ExcludePack<>{}, float zorder_offset = -8.f,
+    const PathFinding::SpatialHashGrid *reserved_sm = nullptr, PathFinding::SpatialHashGrid *loot_sm = nullptr
+)
 {
   auto pos_view = registry.view<Cmp::Position, Include...>( entt::exclude<Exclude...> );
 
@@ -102,8 +104,13 @@ inline entt::entity create_loot_drop( entt::registry &registry, Cmp::AnimData &&
     registry.emplace<Cmp::ZOrderValue>( new_loot_entity, pos_cmp.position.y + zorder_offset );
     registry.emplace<Cmp::Loot>( new_loot_entity );
     if ( loot_sm ) loot_sm->insert( new_loot_entity, registry.get<Cmp::Position>( new_loot_entity ) );
-    SPDLOG_DEBUG( "Created loot entity {} of type {} at position ({}, {})", static_cast<int>( new_loot_entity ), loot_anim_cmp.m_sprite_type,
-                  pos_cmp.position.x, pos_cmp.position.y );
+    SPDLOG_DEBUG(
+        "Created loot entity {} of type {} at position ({}, {})",
+        static_cast<int>( new_loot_entity ),
+        loot_anim_cmp.m_sprite_type,
+        pos_cmp.position.x,
+        pos_cmp.position.y
+    );
     return new_loot_entity;
   }
 

@@ -6,12 +6,14 @@
 #include <Components/Position.hpp>
 #include <Factory/LootFactory.hpp>
 #include <PathFinding/SpatialHashGrid.hpp>
+#include <utility>
 
 namespace Game::Factory::Loot
 {
 
-void create_loot_container( entt::registry &reg, entt::entity entt, Cmp::Position pos_cmp, Sys::SpriteKey sprite_type, std::size_t sprite_tile_idx,
-                            float zorder )
+void create_loot_container(
+    entt::registry &reg, entt::entity entt, Cmp::Position pos_cmp, Sys::SpriteKey sprite_type, std::size_t sprite_tile_idx, float zorder
+)
 {
 
   reg.emplace_or_replace<Cmp::Armable>( entt );
@@ -21,7 +23,7 @@ void create_loot_container( entt::registry &reg, entt::entity entt, Cmp::Positio
   reg.emplace_or_replace<Cmp::Particle::BlockParticle>( entt );
   // clang-format off
   reg.emplace_or_replace<Cmp::AnimData>( entt, Cmp::AnimData::Config{ 
-        .sprite_type = sprite_type, 
+        .sprite_type = std::move(sprite_type), 
         .frame_index_offset = sprite_tile_idx,
         .enabled = false,
         .anim_type =   Cmp::AnimType::ONESHOTRESET
@@ -30,14 +32,14 @@ void create_loot_container( entt::registry &reg, entt::entity entt, Cmp::Positio
   reg.emplace_or_replace<Cmp::ZOrderValue>( entt, pos_cmp.position.y - zorder );
 }
 
-void destroy_loot_container( entt::registry &registry, entt::entity loot_container_entity )
+void destroy_loot_container( entt::registry &reg, entt::entity loot_container_entt )
 {
-  registry.remove<Cmp::LootContainer>( loot_container_entity );
-  registry.remove<Cmp::Player::NoPath>( loot_container_entity );
-  registry.remove<Cmp::Npc::NoPathFinding>( loot_container_entity );
-  registry.remove<Cmp::Particle::BlockParticle>( loot_container_entity );
-  registry.remove<Cmp::AnimData>( loot_container_entity );
-  registry.remove<Cmp::ZOrderValue>( loot_container_entity );
+  reg.remove<Cmp::LootContainer>( loot_container_entt );
+  reg.remove<Cmp::Player::NoPath>( loot_container_entt );
+  reg.remove<Cmp::Npc::NoPathFinding>( loot_container_entt );
+  reg.remove<Cmp::Particle::BlockParticle>( loot_container_entt );
+  reg.remove<Cmp::AnimData>( loot_container_entt );
+  reg.remove<Cmp::ZOrderValue>( loot_container_entt );
 }
 
 void destroy_loot_drop( entt::registry &registry, entt::entity loot_entity, PathFinding::SpatialHashGrid *loot_sm )

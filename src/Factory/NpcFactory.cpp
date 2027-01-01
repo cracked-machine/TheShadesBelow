@@ -2,10 +2,11 @@
 #include <Components/AnimData.hpp>
 #include <Components/Armable.hpp>
 #include <Components/Armed.hpp>
-#include <Components/Health.hpp>
 #include <Components/DeathPosition.hpp>
 #include <Components/Direction.hpp>
 #include <Components/Greyscale.hpp>
+#include <Components/Health.hpp>
+#include <Components/Inventory/WearLevel.hpp>
 #include <Components/Npc/Adder.hpp>
 #include <Components/Npc/AvoidsSpawn.hpp>
 #include <Components/Npc/Azazel.hpp>
@@ -14,9 +15,9 @@
 #include <Components/Npc/Crow.hpp>
 #include <Components/Npc/Drknox.hpp>
 #include <Components/Npc/ElderMother.hpp>
+#include <Components/Npc/Facing.hpp>
 #include <Components/Npc/Footprint.hpp>
 #include <Components/Npc/Friendly.hpp>
-#include <Components/Npc/Facing.hpp>
 #include <Components/Npc/Ghost.hpp>
 #include <Components/Npc/GrassSlowdown.hpp>
 #include <Components/Npc/IgnoreDowsingRod.hpp>
@@ -25,6 +26,7 @@
 #include <Components/Npc/Mimic.hpp>
 #include <Components/Npc/MoveCompass.hpp>
 #include <Components/Npc/NavLayer.hpp>
+#include <Components/Npc/NoPathFinding.hpp>
 #include <Components/Npc/Npc.hpp>
 #include <Components/Npc/PlantDamage.hpp>
 #include <Components/Npc/Priest.hpp>
@@ -38,9 +40,11 @@
 #include <Components/Npc/WatchmanSearchlight.hpp>
 #include <Components/Npc/WebSpinner.hpp>
 #include <Components/Npc/Wisp.hpp>
+#include <Components/Persistent/NpcContainerSpawnDelay.hpp>
 #include <Components/Persistent/NpcRenderOffset.hpp>
 #include <Components/Persistent/NpcShockwaveFreq.hpp>
 #include <Components/Persistent/NpcShockwaveResolution.hpp>
+#include <Components/Player/NoPath.hpp>
 #include <Components/Random.hpp>
 #include <Components/UUID.hpp>
 #include <Components/ZOrderValue.hpp>
@@ -65,11 +69,16 @@
 namespace Game::Factory::Npc
 {
 
-void create_npc_container( entt::registry &reg, entt::entity entt, Cmp::Position pos_cmp, Sys::SpriteKey sprite_type, std::size_t sprite_tile_idx,
-                           float zorder )
+void create_npc_container(
+    entt::registry &reg, entt::entity entt, Cmp::Position pos_cmp, Sys::SpriteKey sprite_type, std::size_t sprite_tile_idx, float zorder
+)
 {
   reg.emplace_or_replace<Cmp::Armable>( entt );
-  reg.emplace_or_replace<Cmp::Npc::Container>( entt );
+  const auto &spawn_delay = Sys::PersistSystem::get<Cmp::Persist::NpcContainerSpawnDelay>( reg );
+  reg.emplace_or_replace<Cmp::Npc::Container>( entt, "npc.skeleton", spawn_delay.get_value() );
+  reg.emplace_or_replace<Cmp::Player::NoPath>( entt );
+  reg.emplace_or_replace<Cmp::Npc::NoPathFinding>( entt );
+  reg.emplace_or_replace<Cmp::Inventory::WearLevel>( entt, 100 );
   // clang-format off
   reg.emplace_or_replace<Cmp::AnimData>( entt, Cmp::AnimData::Config{ 
         .sprite_type = std::move(sprite_type), 
@@ -80,55 +89,58 @@ void create_npc_container( entt::registry &reg, entt::entity entt, Cmp::Position
   reg.emplace_or_replace<Cmp::ZOrderValue>( entt, pos_cmp.position.y - zorder );
 }
 
-void destroy_npc_container( entt::registry &registry, entt::entity npc_container_entity, const PathFinding::SpatialHashGridSharedPtr &reserved_sm )
+void destroy_npc_container( entt::registry &reg, entt::entity entt, const PathFinding::SpatialHashGridSharedPtr &reserved_sm )
 {
   if ( reserved_sm )
   {
-    if ( auto *pos_cmp = registry.try_get<Cmp::Position>( npc_container_entity ) ) reserved_sm->remove( npc_container_entity, *pos_cmp );
+    if ( auto *pos_cmp = reg.try_get<Cmp::Position>( entt ) ) reserved_sm->remove( entt, *pos_cmp );
   }
-  registry.remove<Cmp::Armed>( npc_container_entity );
-  registry.remove<Cmp::Npc::Container>( npc_container_entity );
-  registry.remove<Cmp::AnimData>( npc_container_entity );
-  registry.remove<Cmp::ZOrderValue>( npc_container_entity );
+  reg.remove<Cmp::Armed>( entt );
+  reg.remove<Cmp::Npc::Container>( entt );
+  reg.remove<Cmp::Player::NoPath>( entt );
+  reg.remove<Cmp::Npc::NoPathFinding>( entt );
+
+  reg.remove<Cmp::AnimData>( entt );
+  reg.remove<Cmp::ZOrderValue>( entt );
 }
 
-bool create_shockwave( entt::registry &registry, entt::entity npc_entt )
+bool create_shockwave( entt::registry &reg, entt::entity entt )
 {
   // get the shockwave timer for the NPC
-  auto *shockwave_timer = registry.try_get<Cmp::Npc::ShockwaveTimer>( npc_entt );
+  auto *shockwave_timer = reg.try_get<Cmp::Npc::ShockwaveTimer>( entt );
   if ( not shockwave_timer ) { return false; }
 
   // check cooldown on this NPC shockwave timer
-  sf::Time sw_emit_freq{ sf::milliseconds( Sys::PersistSystem::get<Cmp::Persist::NpcShockwaveFreq>( registry ).get_value() ) };
+  sf::Time sw_emit_freq{ sf::milliseconds( Sys::PersistSystem::get<Cmp::Persist::NpcShockwaveFreq>( reg ).get_value() ) };
   if ( *shockwave_timer > sw_emit_freq )
   {
     // create a new entity for adding the shockwave component to the NPC position
-    auto *npc_pos = registry.try_get<Cmp::Position>( npc_entt );
+    auto *npc_pos = reg.try_get<Cmp::Position>( entt );
     if ( not npc_pos )
     {
       SPDLOG_WARN( "Unable to get position from NPC entity" );
       return false;
     }
-    auto npc_sw_entt = registry.create();
-    int circle_resolution = Sys::PersistSystem::get<Cmp::Persist::NpcShockwaveResolution>( registry ).get_value();
-    registry.emplace_or_replace<Cmp::Npc::Shockwave>( npc_sw_entt, npc_pos->getCenter(), circle_resolution );
-    registry.emplace_or_replace<Cmp::Npc::ShockwaveTimer>( npc_entt );
+    auto npc_sw_entt = reg.create();
+    int circle_resolution = Sys::PersistSystem::get<Cmp::Persist::NpcShockwaveResolution>( reg ).get_value();
+    reg.emplace_or_replace<Cmp::Npc::Shockwave>( npc_sw_entt, npc_pos->getCenter(), circle_resolution );
+    reg.emplace_or_replace<Cmp::Npc::ShockwaveTimer>( entt );
     return true;
   }
   return false;
 }
 
-void add_traits( entt::registry &reg, entt::entity npc_entity, const Cmp::Npc::NPC &npc_cmp )
+void add_traits( entt::registry &reg, entt::entity entt, const Cmp::Npc::NPC &npc_cmp )
 {
-  reg.emplace_or_replace<Cmp::Npc::MoveCompass>( npc_entity, npc_cmp.compass );
-  reg.emplace_or_replace<Cmp::Npc::GrassSlowdown>( npc_entity, npc_cmp.grass_slowdown );
-  if ( npc_cmp.damage_from_plants ) { reg.emplace_or_replace<Cmp::Npc::PlantDamage>( npc_entity ); }
-  if ( npc_cmp.ignore_dowsingrod ) { reg.emplace_or_replace<Cmp::Npc::IgnoreDowsingRod>( npc_entity ); }
-  if ( npc_cmp.facing ) { reg.emplace_or_replace<Cmp::Npc::Facing>( npc_entity, *npc_cmp.facing ); }
-  if ( npc_cmp.wander ) { reg.emplace_or_replace<Cmp::Npc::Wander>( npc_entity, *npc_cmp.wander ); }
-  if ( npc_cmp.spins_webs ) { reg.emplace_or_replace<Cmp::Npc::WebSpinner>( npc_entity ); }
-  if ( npc_cmp.ignores_light ) { reg.emplace_or_replace<Cmp::Npc::IgnoresLight>( npc_entity ); }
-  if ( npc_cmp.avoids_spawn ) { reg.emplace_or_replace<Cmp::Npc::AvoidsSpawn>( npc_entity ); }
+  reg.emplace_or_replace<Cmp::Npc::MoveCompass>( entt, npc_cmp.compass );
+  reg.emplace_or_replace<Cmp::Npc::GrassSlowdown>( entt, npc_cmp.grass_slowdown );
+  if ( npc_cmp.damage_from_plants ) { reg.emplace_or_replace<Cmp::Npc::PlantDamage>( entt ); }
+  if ( npc_cmp.ignore_dowsingrod ) { reg.emplace_or_replace<Cmp::Npc::IgnoreDowsingRod>( entt ); }
+  if ( npc_cmp.facing ) { reg.emplace_or_replace<Cmp::Npc::Facing>( entt, *npc_cmp.facing ); }
+  if ( npc_cmp.wander ) { reg.emplace_or_replace<Cmp::Npc::Wander>( entt, *npc_cmp.wander ); }
+  if ( npc_cmp.spins_webs ) { reg.emplace_or_replace<Cmp::Npc::WebSpinner>( entt ); }
+  if ( npc_cmp.ignores_light ) { reg.emplace_or_replace<Cmp::Npc::IgnoresLight>( entt ); }
+  if ( npc_cmp.avoids_spawn ) { reg.emplace_or_replace<Cmp::Npc::AvoidsSpawn>( entt ); }
 }
 
 namespace
@@ -146,11 +158,11 @@ PathFinding::SpatialHashGridWeakPtr navmesh_for_type( const Sys::NpcKey &npc_typ
 
 } // namespace
 
-void assign_nav_layer( entt::registry &reg, entt::entity npc_entity, const NavGrids &nav_grids )
+void assign_nav_layer( entt::registry &reg, entt::entity entt, const NavGrids &nav_grids )
 {
-  auto navmesh = navmesh_for_type( reg.get<Cmp::Npc::NPC>( npc_entity ).npc_type, nav_grids );
-  if ( navmesh.expired() ) { reg.remove<Cmp::Npc::NavLayer>( npc_entity ); }
-  else { reg.emplace_or_replace<Cmp::Npc::NavLayer>( npc_entity, std::move( navmesh ) ); }
+  auto navmesh = navmesh_for_type( reg.get<Cmp::Npc::NPC>( entt ).npc_type, nav_grids );
+  if ( navmesh.expired() ) { reg.remove<Cmp::Npc::NavLayer>( entt ); }
+  else { reg.emplace_or_replace<Cmp::Npc::NavLayer>( entt, std::move( navmesh ) ); }
 }
 
 entt::entity create_npc( entt::registry &reg, Cmp::Position pos_cmp, const Sys::NpcKey &npc_type, const NavGrids &nav_grids )
@@ -172,8 +184,10 @@ entt::entity create_npc( entt::registry &reg, Cmp::Position pos_cmp, const Sys::
   // weapon hits drain it by the NPC's damage_from_weapon (npc.json); at zero the NPC dies
   reg.emplace_or_replace<Cmp::Health>( new_pos_entity, 100.f );
   // lift the sprite so it looks centred on its grid cell, as the player does. Visual only
-  reg.emplace_or_replace<Cmp::AbsoluteRenderOffset>( new_pos_entity,
-                                                     sf::Vector2f{ 0.f, Sys::PersistSystem::get<Cmp::Persist::NpcRenderOffset>( reg ).get_value() } );
+  reg.emplace_or_replace<Cmp::AbsoluteRenderOffset>(
+      new_pos_entity,
+      sf::Vector2f{ 0.f, Sys::PersistSystem::get<Cmp::Persist::NpcRenderOffset>( reg ).get_value() }
+  );
 
   // clang-format off
   reg.emplace_or_replace<Cmp::AnimData>( new_pos_entity, Cmp::AnimData::Config{ 
@@ -202,8 +216,11 @@ entt::entity create_npc( entt::registry &reg, Cmp::Position pos_cmp, const Sys::
     Cmp::RandomInt idle_direction_rng( 0, 3 );
     reg.emplace_or_replace<Cmp::Npc::WatchmanSearchlight>(
         new_pos_entity,
-        Cmp::Npc::WatchmanSearchlight{ .sweep_phase = sweep_phase_rng.gen(),
-                                       .idle_direction = Utils::Cardinal( static_cast<Utils::Cardinal::Value>( idle_direction_rng.gen() ) ) } );
+        Cmp::Npc::WatchmanSearchlight{
+            .sweep_phase = sweep_phase_rng.gen(),
+            .idle_direction = Utils::Cardinal( static_cast<Utils::Cardinal::Value>( idle_direction_rng.gen() ) )
+        }
+    );
   }
   else if ( npc_type == "npc.skeleton" )
   {
@@ -282,14 +299,17 @@ entt::entity create_npc( entt::registry &reg, Cmp::Position pos_cmp, const Sys::
   return new_pos_entity;
 }
 
-void destroy_npc( entt::registry &reg, entt::entity npc_entity ) { reg.destroy( npc_entity ); }
-
-void remove_npc_death_anim( entt::registry &registry, entt::entity entity )
+void destroy_npc( entt::registry &reg, entt::entity entt )
 {
-  registry.remove<Cmp::DeathPosition>( entity );
-  registry.remove<Cmp::AnimData>( entity );
-  registry.remove<Cmp::ZOrderValue>( entity );
-  registry.remove<Cmp::Position>( entity );
+  reg.destroy( entt );
+}
+
+void remove_npc_death_anim( entt::registry &reg, entt::entity entt )
+{
+  reg.remove<Cmp::DeathPosition>( entt );
+  reg.remove<Cmp::AnimData>( entt );
+  reg.remove<Cmp::ZOrderValue>( entt );
+  reg.remove<Cmp::Position>( entt );
   SPDLOG_DEBUG( "Explosion animation complete, removing component from entity {}", static_cast<int>( entity ) );
 }
 

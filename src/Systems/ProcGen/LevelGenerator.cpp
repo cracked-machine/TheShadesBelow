@@ -14,26 +14,26 @@
 #include <Components/Grave/TripWire.hpp>
 #include <Components/Horse/MultiBlock.hpp>
 #include <Components/Horse/Segment.hpp>
+#include <Components/Inventory/WorldItem.hpp>
 #include <Components/LevelComplete/TableMultiBlock.hpp>
 #include <Components/LevelComplete/TableSegment.hpp>
-#include <Components/Inventory/WorldItem.hpp>
 #include <Components/Moveable.hpp>
-#include <Components/PathTile.hpp>
 #include <Components/Npc/Footprint.hpp>
+#include <Components/PathTile.hpp>
 #include <Components/Persistent/BloodMinChance.hpp>
 #include <Components/Persistent/GrassSpawnChance.hpp>
 #include <Components/Persistent/GraveClusterExternalPadding.hpp>
 #include <Components/Persistent/GraveClusterGridSize.hpp>
-#include <Components/Persistent/GraveTripWireChance.hpp>
-#include <Components/Persistent/GraveTripWireMaxGap.hpp>
 #include <Components/Persistent/GraveDropBloodRank.hpp>
 #include <Components/Persistent/GraveDropBombTrapRank.hpp>
 #include <Components/Persistent/GraveDropCadaverRank.hpp>
 #include <Components/Persistent/GraveDropCurseTabletRank.hpp>
-#include <Components/Persistent/GraveDropNpcTrapRank.hpp>
 #include <Components/Persistent/GraveDropGraveDampRank.hpp>
+#include <Components/Persistent/GraveDropNpcTrapRank.hpp>
 #include <Components/Persistent/GraveDropTalismanRank.hpp>
 #include <Components/Persistent/GraveDropTorchRank.hpp>
+#include <Components/Persistent/GraveTripWireChance.hpp>
+#include <Components/Persistent/GraveTripWireMaxGap.hpp>
 #include <Components/Persistent/MaxLevelDepth.hpp>
 #include <Components/Plant/Grass.hpp>
 #include <Components/Player/Character.hpp>
@@ -83,10 +83,10 @@
 #include <Systems/Stores/ItemStore.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Stores/StoreKey.hpp>
-#include <Utils/Obstacle.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Grid.hpp>
+#include <Utils/Obstacle.hpp>
 #include <Utils/Player.hpp>
 #include <Utils/Random.hpp>
 #include <Utils/Utils.hpp>
@@ -128,12 +128,27 @@ LevelGenerator::LevelGenerator( entt::registry &reg, sf::RenderWindow &window, A
 {
 }
 
-PathFinding::SpatialHashGrid &LevelGenerator::get_obstacle_sm() { return *m_obstacle_sm; }
-PathFinding::SpatialHashGrid &LevelGenerator::get_void_sm() { return *m_void_sm; }
-PathFinding::SpatialHashGrid &LevelGenerator::get_non_obstacle_sm() { return *m_non_obstacle_sm; }
-PathFinding::SpatialHashGrid &LevelGenerator::get_reserved_sm() { return *m_reserved_sm; }
+PathFinding::SpatialHashGrid &LevelGenerator::get_obstacle_sm()
+{
+  return *m_obstacle_sm;
+}
+PathFinding::SpatialHashGrid &LevelGenerator::get_void_sm()
+{
+  return *m_void_sm;
+}
+PathFinding::SpatialHashGrid &LevelGenerator::get_non_obstacle_sm()
+{
+  return *m_non_obstacle_sm;
+}
+PathFinding::SpatialHashGrid &LevelGenerator::get_reserved_sm()
+{
+  return *m_reserved_sm;
+}
 
-PathFinding::SpatialHashGrid &LevelGenerator::get_claims_sm() { return m_claims_sm; }
+PathFinding::SpatialHashGrid &LevelGenerator::get_claims_sm()
+{
+  return m_claims_sm;
+}
 
 bool LevelGenerator::is_cell_taken( const Cmp::Position &pos ) const
 {
@@ -152,7 +167,10 @@ bool LevelGenerator::is_area_taken( const sf::FloatRect &bounds ) const
   return item_sm and not item_sm->query_rect( bounds ).empty();
 }
 
-void LevelGenerator::discard_claims() { m_claims_sm.clear(); }
+void LevelGenerator::discard_claims()
+{
+  m_claims_sm.clear();
+}
 
 void LevelGenerator::build_scene_from_data( const Scene::SceneData &scene_data )
 {
@@ -228,8 +246,10 @@ void LevelGenerator::build_scene_from_data( const Scene::SceneData &scene_data )
       // a path cell is floor even where the path layer draws no tile over it (e.g. inside the graveyard spawn pen),
       // so items can be dropped there. Reserved and tagged like a drawn path tile: procgen keeps off it, drops don't.
       const Cmp::Position new_pos_cmp( new_pos, Constants::kGridSizePxF );
-      const auto has_path_tile = std::ranges::any_of( m_reserved_sm->at( new_pos_cmp ), [&]( entt::entity e )
-                                                      { return reg().valid( e ) and reg().all_of<Cmp::PathTile>( e ); } );
+      const auto has_path_tile = std::ranges::any_of(
+          m_reserved_sm->at( new_pos_cmp ),
+          [&]( entt::entity e ) { return reg().valid( e ) and reg().all_of<Cmp::PathTile>( e ); }
+      );
       if ( not has_path_tile )
       {
         auto entt = Factory::Obstacle::create_world_pos( reg(), new_pos );
@@ -327,7 +347,8 @@ void LevelGenerator::build_scene_from_data( const Scene::SceneData &scene_data )
         }
       };
       get_systems_event_queue().trigger(
-          Events::CreateNpcEvent( Sys::NpcKey( ms_type ), Cmp::Position( pos, Constants::kGridSizePxF ), 0, {}, reserve_npc_cells ) );
+          Events::CreateNpcEvent( Sys::NpcKey( ms_type ), Cmp::Position( pos, Constants::kGridSizePxF ), 0, {}, reserve_npc_cells )
+      );
       continue;
     }
 
@@ -378,7 +399,8 @@ void LevelGenerator::build_scene_from_data( const Scene::SceneData &scene_data )
         }
       };
       get_systems_event_queue().trigger(
-          Events::CreateNpcEvent( Sys::NpcKey( ms_type ), Cmp::Position( pos, Constants::kGridSizePxF ), 0, {}, reserve_npc_cells ) );
+          Events::CreateNpcEvent( Sys::NpcKey( ms_type ), Cmp::Position( pos, Constants::kGridSizePxF ), 0, {}, reserve_npc_cells )
+      );
       continue;
     }
 
@@ -433,8 +455,10 @@ void LevelGenerator::add_graveyard_exterior_obstacles( float init_chance )
   }
 }
 
-void LevelGenerator::decorate_obstacles( const Sprites::SpriteSheet &ss_main, const Sprites::SpriteSheet &ss_cap,
-                                         const std::function<std::size_t()> &pick_index, float cap_y_offset, bool moveable )
+void LevelGenerator::decorate_obstacles(
+    const Sprites::SpriteSheet &ss_main, const Sprites::SpriteSheet &ss_cap, const std::function<std::size_t()> &pick_index, float cap_y_offset,
+    bool moveable
+)
 {
   // Note: entities with Cmp::Obstacle here are only claimed (try_place_obstacle inserts them into
   // m_claims_sm to block *other* candidates from being picked), never skipped, so every one of them
@@ -458,8 +482,13 @@ void LevelGenerator::decorate_graveyard_exterior_obstacles()
   const Sprites::SpriteSheet &ss_main = Sys::SpriteStore::instance().get( "sprite.graveyard.wall.int.main" );
   const Sprites::SpriteSheet &ss_cap = Sys::SpriteStore::instance().get( "sprite.graveyard.wall.int.cap" );
 
-  decorate_obstacles( ss_main, ss_cap, [&ss_main]() { return ss_main.get_random_texture_index(); },
-                      /*cap_y_offset=*/1.f, /*moveable=*/false );
+  decorate_obstacles(
+      ss_main,
+      ss_cap,
+      [&ss_main]() { return ss_main.get_random_texture_index(); },
+      /*cap_y_offset=*/1.f,
+      /*moveable=*/false
+  );
 }
 
 void LevelGenerator::add_ruin_interior_obstacles( float init_chance )
@@ -476,8 +505,13 @@ void LevelGenerator::decorate_ruin_interior_obstacles()
   const Sprites::SpriteSheet &ss_main = Sys::SpriteStore::instance().get( "sprite.ruin.wall.int.main" );
   const Sprites::SpriteSheet &ss_cap = Sys::SpriteStore::instance().get( "sprite.ruin.wall.int.cap" );
 
-  decorate_obstacles( ss_main, ss_cap, []() -> std::size_t { return 0; },
-                      /*cap_y_offset=*/0.f, /*moveable=*/true );
+  decorate_obstacles(
+      ss_main,
+      ss_cap,
+      []() -> std::size_t { return 0; },
+      /*cap_y_offset=*/0.f,
+      /*moveable=*/true
+  );
 }
 
 void LevelGenerator::add_ruin_rune_markers()
@@ -509,8 +543,10 @@ void LevelGenerator::add_ruin_rune_markers()
   if ( placed < kRuneMarkerCount ) { SPDLOG_ERROR( "Only placed {}/{} rune markers after {} attempts.", placed, kRuneMarkerCount, attempts ); }
 }
 
-void LevelGenerator::gen_graveyard_exterior_multiblocks( const Scene::SceneData &scene_data, std::span<const sf::Vector2f> crypt_positions,
-                                                         std::optional<sf::Vector2f> healing_pos, std::optional<sf::Vector2f> ruin_pos )
+void LevelGenerator::gen_graveyard_exterior_multiblocks(
+    const Scene::SceneData &scene_data, std::span<const sf::Vector2f> crypt_positions, std::optional<sf::Vector2f> healing_pos,
+    std::optional<sf::Vector2f> ruin_pos
+)
 {
   // CRYPTS - any crypt takes any key grave's crypt key
   const auto &crypt_spritesheet = Sys::SpriteStore::instance().get( "sprite.graveyard.crypt.closed" );
@@ -600,8 +636,14 @@ void LevelGenerator::gen_graveyard_exterior_multiblocks( const Scene::SceneData 
       const int clusters_y = std::max( 0, ( q_rows + external_padding ) / cluster_stride );
       if ( clusters_x == 0 or clusters_y == 0 )
       {
-        SPDLOG_WARN( "Grave clusters: quadrant {} ({}x{} cells) is too small for a {}x{} cell cluster", quadrant, q_cols, q_rows, cluster_cells,
-                     cluster_cells );
+        SPDLOG_WARN(
+            "Grave clusters: quadrant {} ({}x{} cells) is too small for a {}x{} cell cluster",
+            quadrant,
+            q_cols,
+            q_rows,
+            cluster_cells,
+            cluster_cells
+        );
         continue;
       }
       const int offset_x = ( q_cols - ( ( clusters_x * cluster_stride ) - external_padding ) ) / 2;
@@ -645,21 +687,35 @@ void LevelGenerator::gen_graveyard_exterior_multiblocks( const Scene::SceneData 
 
               // omit the grave where the cluster overlaps walls, paths, buildings or the edge of the open ground
               if ( not scene_data.is_open_footprint( slot_pos, sf::Vector2u( grave_grid_size ) ) ) continue;
-              const bool footprint_taken = std::ranges::any_of( Utils::Grid::cells( grave_grid_size ), [&]( sf::Vector2i offset )
-              { return is_cell_taken( Cmp::Position( cell_px( slot_col + offset.x, slot_row + offset.y ), Constants::kGridSizePxF ) ); } );
+              const bool footprint_taken = std::ranges::any_of(
+                  Utils::Grid::cells( grave_grid_size ),
+                  [&]( sf::Vector2i offset )
+              { return is_cell_taken( Cmp::Position( cell_px( slot_col + offset.x, slot_row + offset.y ), Constants::kGridSizePxF ) ); }
+              );
               if ( footprint_taken ) continue;
               if ( has_structure_collision( Cmp::RectBounds::scaled( slot_pos, spritesheet.sprite_size(), 1.f ) ) ) continue;
 
               const auto index = spritesheet.get_random_texture_index();
               const Cmp::Position grave_pos( slot_pos, spritesheet.sprite_size() );
               auto [mb_entt, _] = Factory::Multiblock::add_multiblock_with_segments<Cmp::Grave::MultiBlock, Cmp::Grave::Segment>(
-                  reg(), slot_pos, spritesheet, index, 0, m_reserved_sm.get(), m_world_tile_sm.lock().get() );
+                  reg(),
+                  slot_pos,
+                  spritesheet,
+                  index,
+                  0,
+                  m_reserved_sm.get(),
+                  m_world_tile_sm.lock().get()
+              );
               m_reserved_sm->insert( mb_entt, grave_pos );
               // fix the roll at creation; the consequence is resolved against the player's current luck when needed
               if ( not consequence_line.empty() )
               {
-                auto &consequence = reg().emplace_or_replace<Cmp::Grave::Consequence>( mb_entt, Cmp::RandomInt( 0, 100 ).gen(),
-                                                                                       min_blood_chance_pct, consequence_line );
+                auto &consequence = reg().emplace_or_replace<Cmp::Grave::Consequence>(
+                    mb_entt,
+                    Cmp::RandomInt( 0, 100 ).gen(),
+                    min_blood_chance_pct,
+                    consequence_line
+                );
                 // simulate the rolls now to get an idea of the distribution with game start player luck
                 grave_consequences_distribution[consequence.roll( Utils::Player::get_stats( reg() ).luck() )]++;
               }
@@ -676,8 +732,10 @@ void LevelGenerator::gen_graveyard_exterior_multiblocks( const Scene::SceneData 
 
           if ( placed_end_col > placed_first_col )
           {
-            m_grave_cluster_bounds.emplace_back( sf::Vector2i( placed_first_col, placed_first_row ),
-                                                 sf::Vector2i( placed_end_col - placed_first_col, placed_end_row - placed_first_row ) );
+            m_grave_cluster_bounds.emplace_back(
+                sf::Vector2i( placed_first_col, placed_first_row ),
+                sf::Vector2i( placed_end_col - placed_first_col, placed_end_row - placed_first_row )
+            );
           }
         }
       }
@@ -690,8 +748,16 @@ void LevelGenerator::gen_graveyard_exterior_multiblocks( const Scene::SceneData 
         key_grave = quadrant_grave_entts.at( static_cast<std::size_t>( grave_picker.gen() ) );
         reg().emplace_or_replace<Cmp::Grave::KeyGrave>( key_grave );
       }
-      SPDLOG_INFO( "Grave clusters: quadrant {} has {}x{} clusters of {}x{} slots, {} graves placed, key grave {}", quadrant, clusters_x, clusters_y,
-                   slots_per_side, slots_per_side, quadrant_graves, static_cast<uint32_t>( key_grave ) );
+      SPDLOG_INFO(
+          "Grave clusters: quadrant {} has {}x{} clusters of {}x{} slots, {} graves placed, key grave {}",
+          quadrant,
+          clusters_x,
+          clusters_y,
+          slots_per_side,
+          slots_per_side,
+          quadrant_graves,
+          static_cast<uint32_t>( key_grave )
+      );
       placed_num_graves += quadrant_graves;
     }
     SPDLOG_INFO( "Added {} graves", placed_num_graves );
@@ -720,10 +786,14 @@ void LevelGenerator::gen_grave_trip_wires( std::span<const entt::entity> graves 
   {
     const auto *grave_cmp = reg().try_get<Cmp::Grave::MultiBlock>( grave_entt );
     if ( not grave_cmp ) continue;
-    const sf::Vector2i first( static_cast<int>( std::round( grave_cmp->position.x / Constants::kGridSizePxF.x ) ),
-                              static_cast<int>( std::round( grave_cmp->position.y / Constants::kGridSizePxF.y ) ) );
-    const sf::Vector2i size( static_cast<int>( std::round( grave_cmp->size.x / Constants::kGridSizePxF.x ) ),
-                             static_cast<int>( std::round( grave_cmp->size.y / Constants::kGridSizePxF.y ) ) );
+    const sf::Vector2i first(
+        static_cast<int>( std::round( grave_cmp->position.x / Constants::kGridSizePxF.x ) ),
+        static_cast<int>( std::round( grave_cmp->position.y / Constants::kGridSizePxF.y ) )
+    );
+    const sf::Vector2i size(
+        static_cast<int>( std::round( grave_cmp->size.x / Constants::kGridSizePxF.x ) ),
+        static_cast<int>( std::round( grave_cmp->size.y / Constants::kGridSizePxF.y ) )
+    );
     footprints.push_back( Footprint{ .entt = grave_entt, .first = first, .end = first + size, .centre = grave_cmp->getCenter() } );
   }
 
@@ -786,15 +856,28 @@ void LevelGenerator::gen_grave_trip_wires( std::span<const entt::entity> graves 
     reg().emplace<Cmp::ZOrderValue>( wire_entt, kTripWireZOrder );
     wire_count++;
   }
-  SPDLOG_INFO( "Added {} grave trip wires ({} paired of {} candidate pairs, max gap {}, keep chance {}%)", wire_count, paired.size(),
-               candidates.size(), max_gap, keep_chance_pct );
+  SPDLOG_INFO(
+      "Added {} grave trip wires ({} paired of {} candidate pairs, max gap {}, keep chance {}%)",
+      wire_count,
+      paired.size(),
+      candidates.size(),
+      max_gap,
+      keep_chance_pct
+  );
 }
 
 template <typename MULTIBLOCK, typename MBSEGMENT>
 entt::entity LevelGenerator::spawn_multiblock_at( sf::Vector2f pos, const Sprites::SpriteSheet &ss )
 {
-  auto [mb_entt, _] = Factory::Multiblock::add_multiblock_with_segments<MULTIBLOCK, MBSEGMENT>( reg(), pos, ss, 0, 0, m_reserved_sm.get(),
-                                                                                                m_world_tile_sm.lock().get() );
+  auto [mb_entt, _] = Factory::Multiblock::add_multiblock_with_segments<MULTIBLOCK, MBSEGMENT>(
+      reg(),
+      pos,
+      ss,
+      0,
+      0,
+      m_reserved_sm.get(),
+      m_world_tile_sm.lock().get()
+  );
   m_reserved_sm->insert( mb_entt, Cmp::Position( pos, Constants::kGridSizePxF ) );
   SPDLOG_INFO( "Added {} to {},{}", ss.type(), pos.x, pos.y );
   return mb_entt;
@@ -806,8 +889,8 @@ bool LevelGenerator::has_structure_collision( const Cmp::RectBounds &hitbox )
   return any_intersects<Cmp::Wall>( reg(), hitbox ) or any_intersects<Cmp::Grave::Segment>( reg(), hitbox ) or
          any_intersects<Cmp::Altar::Segment>( reg(), hitbox ) or any_intersects<Cmp::Crypt::BuildingSegment>( reg(), hitbox ) or
          any_intersects<Cmp::HealingSpringBuildingSegment>( reg(), hitbox ) or any_intersects<Cmp::Ruin::BuildingSegment>( reg(), hitbox ) or
-         any_intersects<Cmp::Crypt::ObjectiveSegment>( reg(), hitbox ) or
-         any_intersects<Cmp::SpawnArea>( reg(), hitbox ) or any_intersects<Cmp::Player::Character>( reg(), hitbox );
+         any_intersects<Cmp::Crypt::ObjectiveSegment>( reg(), hitbox ) or any_intersects<Cmp::SpawnArea>( reg(), hitbox ) or
+         any_intersects<Cmp::Player::Character>( reg(), hitbox );
 }
 
 std::pair<entt::entity, Cmp::Position> LevelGenerator::find_spawn_location( const Sprites::SpriteSheet &ms, unsigned long seed )
@@ -818,8 +901,12 @@ std::pair<entt::entity, Cmp::Position> LevelGenerator::find_spawn_location( cons
 
   while ( attempts < kMaxAttempts )
   {
-    auto [random_entity, random_pos] = Utils::Rnd::get_random_position( reg(), Utils::Rnd::IncludePack<>{},
-                                                                        Utils::Rnd::ExcludePack<Cmp::Wall, Cmp::Player::Character>{}, current_seed );
+    auto [random_entity, random_pos] = Utils::Rnd::get_random_position(
+        reg(),
+        Utils::Rnd::IncludePack<>{},
+        Utils::Rnd::ExcludePack<Cmp::Wall, Cmp::Player::Character>{},
+        current_seed
+    );
 
     auto lo_sprite_size = Sys::SpriteStore::instance().get( ms.type() ).sprite_size();
     auto new_lo_hitbox = Cmp::RectBounds::scaled( random_pos.position, lo_sprite_size, 1.f );
@@ -854,15 +941,26 @@ std::vector<entt::entity> LevelGenerator::gen_loot_containers( sf::Vector2u map_
   const std::size_t max_attempts = num_loot_containers * 20;
   for ( std::size_t attempts = 0; assigned_entts.size() < num_loot_containers and attempts < max_attempts; ++attempts )
   {
-    auto [random_entity,
-          random_origin_position] = Utils::Rnd::get_random_position( reg(), {}, Utils::Rnd::ExcludePack<Cmp::Player::Character, Cmp::Obstacle>{}, 0 );
+    auto [random_entity, random_origin_position] = Utils::Rnd::get_random_position(
+        reg(),
+        {},
+        Utils::Rnd::ExcludePack<Cmp::Player::Character, Cmp::Obstacle>{},
+        0
+    );
 
     if ( not is_cell_taken( random_origin_position ) )
     {
-      float zorder = Sys::SpriteStore::instance().get( "sprite.graveyard.pots" ).sprite_size().y;
+      float zorder = Sys::SpriteStore::instance().get( "sprite.graveyard.container.loot" ).sprite_size().y;
 
       Cmp::RandomInt pot_picker( 0, 2 );
-      Factory::Loot::create_loot_container( reg(), random_entity, random_origin_position, "sprite.graveyard.pots", pot_picker.gen(), zorder );
+      Factory::Loot::create_loot_container(
+          reg(),
+          random_entity,
+          random_origin_position,
+          "sprite.graveyard.container.loot",
+          pot_picker.gen(),
+          zorder
+      );
       assigned_entts.push_back( random_entity );
       m_claims_sm.insert( random_entity, random_origin_position );
     }
@@ -891,7 +989,9 @@ std::vector<entt::entity> LevelGenerator::gen_npc_containers( const Scene::Scene
   const auto level_depth = std::clamp<std::size_t>( Utils::Player::get_level_depth( reg() ).get_count(), 1, max_level_depth );
   const double depth_ratio = std::log1p( static_cast<double>( level_depth ) ) / std::log1p( static_cast<double>( max_level_depth ) );
   const std::size_t num_npc_containers = std::max<std::size_t>(
-      1, static_cast<std::size_t>( std::lround( static_cast<double>( max_npc_containers ) * depth_ratio ) ) );
+      1,
+      static_cast<std::size_t>( std::lround( static_cast<double>( max_npc_containers ) * depth_ratio ) )
+  );
 
   const auto world_tile_sm = m_world_tile_sm.lock();
   if ( not world_tile_sm )
@@ -906,7 +1006,6 @@ std::vector<entt::entity> LevelGenerator::gen_npc_containers( const Scene::Scene
 
   // Ring 1 is each cluster's whole bounding box plus its edge. While containers are still to place, move out one ring at a
   // time: each later ring is only the new perimeter, and neighbouring clusters' rings overlap, so cells are only visited once.
-  const Sys::SpriteKey npc_type = "sprite.graveyard.bones";
   const int max_ring = m_grave_cluster_bounds.empty() ? 0 : static_cast<int>( std::max( map_grid_size.x, map_grid_size.y ) );
   std::unordered_set<std::int64_t> visited_cells;
   std::vector<sf::Vector2f> ring_cells;
@@ -948,10 +1047,11 @@ std::vector<entt::entity> LevelGenerator::gen_npc_containers( const Scene::Scene
       const entt::entity tile_entity = *tile_it;
 
       // pick a random texture index for the npc container
-      auto rand_npc_tex_idx = Sys::SpriteStore::instance().get( npc_type ).get_random_texture_index();
+      const Sys::SpriteKey kNpcContainerSpriteSheet = "sprite.graveyard.container.npc";
+      auto rand_npc_tex_idx = Sys::SpriteStore::instance().get( kNpcContainerSpriteSheet ).get_random_texture_index();
 
       const auto &tile_pos = reg().get<Cmp::Position>( tile_entity );
-      Factory::Npc::create_npc_container( reg(), tile_entity, tile_pos, npc_type, rand_npc_tex_idx, 0.f );
+      Factory::Npc::create_npc_container( reg(), tile_entity, tile_pos, kNpcContainerSpriteSheet, rand_npc_tex_idx, 0.f );
       assigned_entts.push_back( tile_entity );
       m_reserved_sm->insert( tile_entity, tile_pos );
       outermost_ring = ring;
@@ -961,8 +1061,13 @@ std::vector<entt::entity> LevelGenerator::gen_npc_containers( const Scene::Scene
   {
     SPDLOG_WARN( "Only placed {} of {} NPC containers: no free cells left.", assigned_entts.size(), num_npc_containers );
   }
-  SPDLOG_INFO( "Added {} NPC containers (level depth {} of {}), outermost ring {}.", assigned_entts.size(), level_depth, max_level_depth,
-               outermost_ring );
+  SPDLOG_INFO(
+      "Added {} NPC containers (level depth {} of {}), outermost ring {}.",
+      assigned_entts.size(),
+      level_depth,
+      max_level_depth,
+      outermost_ring
+  );
   return assigned_entts;
 }
 
@@ -1048,14 +1153,18 @@ std::vector<entt::entity> LevelGenerator::gen_random_plants( const Scene::SceneD
       // (e.g. a loot container under the top cell of a 1x2 plant) here
       const auto &plant_sprite_type = Sys::ItemStore::instance().get( chosen_plant_item_type ).sprite_type;
       const auto plant_grid_size = Sys::SpriteStore::instance().get( plant_sprite_type ).get_grid_size();
-      const bool footprint_claimed = std::ranges::any_of( Utils::Grid::cells( plant_grid_size ), [&]( sf::Vector2i offset )
-      { return is_cell_taken( Cmp::Position( random_pos.position + Utils::Grid::cell_to_px( offset ), Constants::kGridSizePxF ) ); } );
+      const bool footprint_claimed = std::ranges::any_of(
+          Utils::Grid::cells( plant_grid_size ),
+          [&]( sf::Vector2i offset )
+      { return is_cell_taken( Cmp::Position( random_pos.position + Utils::Grid::cell_to_px( offset ), Constants::kGridSizePxF ) ); }
+      );
       if ( footprint_claimed ) continue;
 
       // Create the plant in the game area and increment the tracker counter
       bool created = false;
-      get_systems_event_queue().trigger( Events::CreatePlantEvent( chosen_plant_item_type, random_pos,
-                                                                   [&created]( [[maybe_unused]] entt::entity plant_entt ) { created = true; } ) );
+      get_systems_event_queue().trigger(
+          Events::CreatePlantEvent( chosen_plant_item_type, random_pos, [&created]( [[maybe_unused]] entt::entity plant_entt ) { created = true; } )
+      );
       if ( created )
       {
         assigned_entts.push_back( random_entity );
@@ -1067,7 +1176,9 @@ std::vector<entt::entity> LevelGenerator::gen_random_plants( const Scene::SceneD
     {
       SPDLOG_WARN(
           "gen_random_plants: quadrant {} ran out of free positions ({} candidates) before every plant type reached its spawn_count_per_quadrant",
-          quadrant, candidates.size() );
+          quadrant,
+          candidates.size()
+      );
     }
     for ( const auto &[plant_type, tracked] : plant_tracker )
     {
@@ -1094,7 +1205,8 @@ void LevelGenerator::gen_grass( const Scene::SceneData &scene_data )
     // PlantSystem re-checks the cell is a free world tile, clear of items and hazards
     bool created = false;
     get_systems_event_queue().trigger(
-        Events::CreatePlantEvent( grass_item, pos_cmp, [&created]( [[maybe_unused]] entt::entity grass_entt ) { created = true; } ) );
+        Events::CreatePlantEvent( grass_item, pos_cmp, [&created]( [[maybe_unused]] entt::entity grass_entt ) { created = true; } )
+    );
     if ( created ) ++placed_by_quadrant.at( scene_data.quadrant_of( pos ) );
   }
   for ( std::size_t quadrant = 0; quadrant < placed_by_quadrant.size(); ++quadrant )

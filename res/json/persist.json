@@ -1014,12 +1014,22 @@
     "section": "Audio",
     "developer_only": false
   },
-  "NpcActivateScale": {
+  "NpcContainerSpawnDelay": {
     "type": "float",
-    "value": 6.0,
+    "value": 3.0,
+    "min_value": 0.0,
+    "max_value": 10.0,
+    "longhint": "NPC Container Spawn Delay",
+    "format": "%.1f seconds",
+    "section": "NPC Settings",
+    "developer_only": false
+  },
+  "NpcContainerSpawnDistance": {
+    "type": "float",
+    "value": 2.0,
     "min_value": 1.0,
     "max_value": 20.0,
-    "longhint": "NPC Activation Bounding Box Scale Factor",
+    "longhint": "NPC Container Spawn Distance (Bounding Box Scale Factor)",
     "format": "%.1f pixels",
     "section": "NPC Settings",
     "developer_only": false

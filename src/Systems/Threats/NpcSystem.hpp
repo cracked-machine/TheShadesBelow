@@ -47,8 +47,10 @@ public:
   //! @param reserved_sm
   //! @param loot_sm loot drops, so NPCs don't spawn on them
   //! @param item_sm Ground world items (see Scene::m_item_sm).
-  void init( const Factory::Npc::NavGrids &nav_grids, const PathFinding::SpatialHashGridSharedPtr &reserved_sm = nullptr,
-             const PathFinding::SpatialHashGridSharedPtr &loot_sm = nullptr, const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr );
+  void init(
+      const Factory::Npc::NavGrids &nav_grids, const PathFinding::SpatialHashGridSharedPtr &reserved_sm = nullptr,
+      const PathFinding::SpatialHashGridSharedPtr &loot_sm = nullptr, const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr
+  );
 
   //! @brief Update the NpcSystem
   //! @param dt Delta time since last update call
@@ -200,7 +202,7 @@ private:
   void update_azazel( sf::Time dt );
 
   //! @brief Check for player collision proximity with NPC containers
-  void check_npc_container_collision();
+  void check_npc_container_collision( sf::Time dt );
 
   //! @brief Banish the ElderMother when she comes within range of a player carrying a usable ElderFlute.
   void check_elderflute_banish();
@@ -272,8 +274,10 @@ private:
   //! @param searchlight_cmp holds the direction and remaining steps of the walk
   //! @param lights light snapshot for this tick
   //! @return true while the Watchman is mid-step or has just started one
-  bool update_watchman_idle_walk( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Cmp::Npc::WatchmanSearchlight &searchlight_cmp,
-                                  const Utils::Collision::LightSources &lights );
+  bool update_watchman_idle_walk(
+      PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Cmp::Npc::WatchmanSearchlight &searchlight_cmp,
+      const Utils::Collision::LightSources &lights
+  );
 
   //! @brief Take the next step of a wandering NPC (Cmp::Npc::Wander): straight ahead in its wander direction, without
   //! pathfinding. Once a walk is done or blocked, a new random direction and length (1..walk_max cells) is picked.
@@ -281,8 +285,9 @@ private:
   //! @param npc_entity the wandering NPC
   //! @param wander_cmp holds the direction and remaining steps of the walk
   //! @param lights light snapshot for this tick
-  void update_wander( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Cmp::Npc::Wander &wander_cmp,
-                      const Utils::Collision::LightSources &lights );
+  void update_wander(
+      PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Cmp::Npc::Wander &wander_cmp, const Utils::Collision::LightSources &lights
+  );
 
   //! @brief Spin a cobweb (Cmp::Ruin::Cobweb) under each Cmp::Npc::WebSpinner resting on a cell. Skipped when the cell
   //! is not walkable on the NPC's navmesh, already has an intact cobweb, or holds loot. The cobweb is a plant
@@ -298,9 +303,10 @@ private:
   //! @param lerp_speed step speed; defaults to the NPC's Cmp::Npc::LerpSpeed
   //! @param ignore_occupied step even if another NPC occupies the target cells, e.g. NPCs pulled into a wormhole together
   //! @return true if the step was started
-  bool step_straight( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Utils::Cardinal cardinal,
-                      const Utils::Collision::LightSources &lights, std::optional<float> lerp_speed = std::nullopt,
-                      bool ignore_occupied = false );
+  bool step_straight(
+      PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Utils::Cardinal cardinal, const Utils::Collision::LightSources &lights,
+      std::optional<float> lerp_speed = std::nullopt, bool ignore_occupied = false
+  );
 
   //! @brief Whether a gravity well (wormhole or whirlpool) holds the NPC (see Sys::find_attractor_well_containing). Flying NPCs
   //! (wisps, crows) never are.
@@ -319,8 +325,10 @@ private:
   //! @param target_illuminated
   //! @param lights light snapshot for this tick; lights not covering the target or NPC block the path
   //! @param always_pathfind pathfind even while the NPC is off-screen, see Utils::Npc::pathfind_toward
-  void update_pathfinding_for( PathFinding::SpatialHashGrid &navmesh, const Cmp::Position &target_pos, entt::entity npc_entity,
-                               bool target_illuminated, const Utils::Collision::LightSources &lights, bool always_pathfind = false );
+  void update_pathfinding_for(
+      PathFinding::SpatialHashGrid &navmesh, const Cmp::Position &target_pos, entt::entity npc_entity, bool target_illuminated,
+      const Utils::Collision::LightSources &lights, bool always_pathfind = false
+  );
 
   //! @brief Get the flee target for an NPC while the player has Cmp::Player::RepelNpc: the point one cell outside
   //!        `view_bounds` on the ray from the player through the NPC. Once the NPC leaves the view, pathfind_toward
@@ -337,8 +345,9 @@ private:
   //! @param npc_entity
   //! @param player_pos
   //! @param view_bounds current world view bounds
-  void update_burryman_pathfinding( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, const Cmp::Position &player_pos,
-                                    const sf::FloatRect &view_bounds );
+  void update_burryman_pathfinding(
+      PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, const Cmp::Position &player_pos, const sf::FloatRect &view_bounds
+  );
 
   //! @brief Every Burryman picks up the world items next to him. A carried item keeps its entity, minus
   //! Cmp::Position, Cmp::AnimData and Cmp::ZOrderValue, and is tracked in Cmp::Npc::Burryman::carried.

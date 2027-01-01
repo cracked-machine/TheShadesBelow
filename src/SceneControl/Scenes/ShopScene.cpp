@@ -110,7 +110,8 @@ void ShopScene::on_enter()
   if ( m_just_spawned )
   {
     Sys::BaseSystem::get_systems_event_queue().trigger(
-        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position ) );
+        Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position )
+    );
     SPDLOG_DEBUG( "player_start_pos_px: {},{}", Utils::Player::get_position( m_reg ).position.x, Utils::Player::get_position( m_reg ).position.y );
 
     // restore the player between levels; infamy carries over to the next level
@@ -201,15 +202,27 @@ void ShopScene::close_overlay()
 
 void ShopScene::reinit_navmesh()
 {
-  m_sys.find<Sys::Store::Type::NpcSystem>().init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh }, nullptr,
-                                                  m_loot_sm, m_item_sm );
+  m_sys.find<Sys::Store::Type::NpcSystem>().init(
+      Factory::Npc::NavGrids{
+          .blocked = m_generic_npc_navmesh,
+          .open = m_open_navmesh,
+          .plant_permeable = {},
+          .paths_only = {},
+      },
+      nullptr,
+      m_loot_sm,
+      m_item_sm
+  );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, nullptr, m_loot_sm );
-  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm,
-                                                        m_ghost_navmesh );
+  m_sys.find<Sys::Store::Type::InventorySystem>()
+      .init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, nullptr );
 }
 
-entt::registry &ShopScene::registry() { return m_reg; }
+entt::registry &ShopScene::registry()
+{
+  return m_reg;
+}
 
 } // namespace Game::Scene

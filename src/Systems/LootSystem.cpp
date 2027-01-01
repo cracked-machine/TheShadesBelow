@@ -51,7 +51,10 @@ LootSystem::LootSystem( entt::registry &reg, sf::RenderWindow &window, Audio::So
   SPDLOG_DEBUG( "LootSystem initialized" );
 }
 
-void LootSystem::update_loot_container_particles() { Factory::Particle::delete_expired_particle_sprites( reg(), "graveyard.pot.particle.dig" ); }
+void LootSystem::update_loot_container_particles()
+{
+  Factory::Particle::delete_expired_particle_sprites( reg(), "graveyard.pot.particle.dig" );
+}
 
 void LootSystem::on_create_loot_event( const Events::CreateLootEvent &event )
 {
@@ -68,8 +71,11 @@ void LootSystem::on_create_loot_event( const Events::CreateLootEvent &event )
   auto reserved_sm = m_reserved_sm.lock();
   auto item_sm = m_item_sm.lock();
   const Utils::SpawnGrids grids{ npc_navmesh.get(), ghost_navmesh.get(), loot_sm.get(), reserved_sm.get(), item_sm.get() };
-  auto cell = Utils::find_random_cell_near( event.m_source, kLootDropSearchRadius, [&]( const sf::Vector2f &cell_pos )
-  { return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell_pos, Constants::kGridSizePxF ), grids ); } );
+  auto cell = Utils::find_random_cell_near(
+      event.m_source,
+      kLootDropSearchRadius,
+      [&]( const sf::Vector2f &cell_pos ) { return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell_pos, Constants::kGridSizePxF ), grids ); }
+  );
   if ( not cell )
   {
     SPDLOG_WARN( "No free cell to drop {} near [{},{}].", event.m_loot_type.str(), event.m_source.position.x, event.m_source.position.y );
@@ -130,8 +136,17 @@ void LootSystem::on_destroy_loot_container_event( const Events::DestroyLootConta
   if ( PathFinding::SpatialHashGridSharedPtr player_navmesh = m_player_navmesh.lock() ) player_navmesh->remove( loot_entity, destroyed_pos_cmp );
 
   auto pot_particle_uuid = Cmp::UUID::generate();
-  Factory::Particle::add_pot_ps( reg(), "graveyard.pot.particle.dig", 20, 2.f, 50.f, 10.f, pot_particle_uuid, destroyed_pos_cmp.position,
-                                 destroyed_pos_cmp.position.y );
+  Factory::Particle::add_pot_ps(
+      reg(),
+      "graveyard.pot.particle.dig",
+      20,
+      2.f,
+      50.f,
+      10.f,
+      pot_particle_uuid,
+      destroyed_pos_cmp.position,
+      destroyed_pos_cmp.position.y
+  );
 
   // walkable ground a container stands on, e.g. a village building floor, is reserved from procgen but takes loot:
   // only check the reserved grid when something else holds the cell

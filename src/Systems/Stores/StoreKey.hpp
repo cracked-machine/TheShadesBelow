@@ -79,7 +79,7 @@ private:
   std::string m_value;
 };
 
-//! @brief Key into Sys::SpriteStore, e.g. "sprite.graveyard.pots"
+//! @brief Key into Sys::SpriteStore, e.g. "sprite.graveyard.container.loot"
 using SpriteKey = StoreKey<SpriteStore>;
 //! @brief Key into Sys::ItemStore, e.g. "item.shovel"
 using ItemKey = StoreKey<ItemStore>;

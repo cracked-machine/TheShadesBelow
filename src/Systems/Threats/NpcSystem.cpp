@@ -62,7 +62,7 @@
 #include <Components/Persistent/AzazelFireballColour.hpp>
 #include <Components/Persistent/AzazelFireballCooldown.hpp>
 #include <Components/Persistent/AzazelFireballSpeed.hpp>
-#include <Components/Persistent/NpcActivateScale.hpp>
+#include <Components/Persistent/NpcContainerSpawnDistance.hpp>
 #include <Components/Persistent/NpcCrowFlightSpeed.hpp>
 #include <Components/Persistent/NpcCrowGuideApproachDistance.hpp>
 #include <Components/Persistent/NpcCrowMaxPerchWait.hpp>
@@ -325,8 +325,11 @@ void NpcSystem::on_crow_delivery_event( const Events::CrowDeliveryEvent &event )
       .item_sm = item_sm.get(),
   };
   const Cmp::Position player_pos = Utils::Player::get_position( reg() );
-  auto cell = Utils::find_random_cell_near( player_pos, kCrowDropRadius, [&]( const sf::Vector2f &cell_pos )
-  { return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell_pos, Constants::kGridSizePxF ), grids ); } );
+  auto cell = Utils::find_random_cell_near(
+      player_pos,
+      kCrowDropRadius,
+      [&]( const sf::Vector2f &cell_pos ) { return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell_pos, Constants::kGridSizePxF ), grids ); }
+  );
   if ( not cell )
   {
     SPDLOG_WARN( "No free cell for the crow to drop {} near [{},{}]", event.m_item.str(), player_pos.position.x, player_pos.position.y );
@@ -370,8 +373,12 @@ void NpcSystem::on_crow_guide_event( const Events::CrowGuideEvent &event )
 
   // takes off from the altar the player has just lit
   const sf::Vector2f crow_size = npc_sprite_size( "npc.crow" );
-  auto crow_entt = Factory::Npc::create_npc( reg(), Cmp::Position( event.altar_position.getCenter() - crow_size / 2.0f, crow_size ), "npc.crow",
-                                             m_nav_grids );
+  auto crow_entt = Factory::Npc::create_npc(
+      reg(),
+      Cmp::Position( event.altar_position.getCenter() - crow_size / 2.0f, crow_size ),
+      "npc.crow",
+      m_nav_grids
+  );
   if ( crow_entt == entt::null )
   {
     SPDLOG_WARN( "Failed to create the guide crow for key grave {}", static_cast<uint32_t>( event.key_grave ) );
@@ -398,8 +405,8 @@ void NpcSystem::launch_guide_leg( entt::entity crow_entt, Cmp::Npc::Crow &crow_c
   std::optional<sf::Vector2f> edge;
   if ( not Utils::is_visible_in_view( Utils::calculate_view_bounds( world_view ), *grave_pos_cmp ) )
   {
-    const auto edge_point = Cmp::Player::ArrowCompass::edge_point( *grave_pos_cmp, player_centre, world_view,
-                                                                   Sys::RenderSystem::get_hud_left_inset() );
+    const auto
+        edge_point = Cmp::Player::ArrowCompass::edge_point( *grave_pos_cmp, player_centre, world_view, Sys::RenderSystem::get_hud_left_inset() );
     if ( edge_point ) edge = edge_point->first;
   }
 
@@ -420,16 +427,18 @@ void NpcSystem::launch_guide_leg( entt::entity crow_entt, Cmp::Npc::Crow &crow_c
         .item_sm = item_sm.get(),
     };
     const sf::Vector2f half_grid = Constants::kGridSizePxF / 2.0f;
-    const auto cell = Utils::find_random_cell_near( sf::FloatRect( *edge - half_grid, Constants::kGridSizePxF ), kCrowGuideLandingRadius,
-                                                    [&]( const sf::Vector2f &cell_pos )
-    { return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell_pos, Constants::kGridSizePxF ), grids ); } );
+    const auto cell = Utils::find_random_cell_near(
+        sf::FloatRect( *edge - half_grid, Constants::kGridSizePxF ),
+        kCrowGuideLandingRadius,
+        [&]( const sf::Vector2f &cell_pos ) { return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell_pos, Constants::kGridSizePxF ), grids ); }
+    );
     landing = cell ? *cell + half_grid : *edge;
     crow_cmp.on_key_grave = false;
   }
   else
   {
     // the grave is in view: perch on top of it, top-left aligned with the grave
-    landing = { grave_pos_cmp->getCenter().x, grave_pos_cmp->position.y + crow_pos_cmp.size.y / 2.0f };
+    landing = { grave_pos_cmp->getCenter().x, grave_pos_cmp->position.y + ( crow_pos_cmp.size.y / 2.0f ) };
     crow_cmp.on_key_grave = true;
   }
 
@@ -490,7 +499,9 @@ void NpcSystem::place_world_item( entt::entity item_entt, sf::Vector2f cell )
   const Cmp::Position item_pos( cell, Constants::kGridSizePxF );
   reg().emplace_or_replace<Cmp::Position>( item_entt, item_pos );
   reg().emplace_or_replace<Cmp::AnimData>(
-      item_entt, Cmp::AnimData::Config{ .sprite_type = reg().get<Cmp::WorldItem>( item_entt ).sprite_type, .enabled = false } );
+      item_entt,
+      Cmp::AnimData::Config{ .sprite_type = reg().get<Cmp::WorldItem>( item_entt ).sprite_type, .enabled = false }
+  );
   reg().emplace_or_replace<Cmp::ZOrderValue>( item_entt, cell.y - 1.f );
   if ( auto item_sm = m_item_sm.lock() ) item_sm->insert( item_entt, item_pos );
 }
@@ -518,8 +529,11 @@ std::optional<sf::Vector2f> NpcSystem::find_nearby_spawn_cell( const Cmp::Positi
       .item_sm = item_sm.get(),
   };
   // the NPC's whole footprint must be free, not just its top-left cell
-  return Utils::find_random_cell_near( source, kNpcSpawnSearchRadius, [&]( const sf::Vector2f &cell )
-  { return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell, npc_size ), grids ); } );
+  return Utils::find_random_cell_near(
+      source,
+      kNpcSpawnSearchRadius,
+      [&]( const sf::Vector2f &cell ) { return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell, npc_size ), grids ); }
+  );
 }
 
 void NpcSystem::on_update_npc_position_event( const Events::UpdateNpcPositionEvent &event )
@@ -584,15 +598,36 @@ void NpcSystem::on_weapon_hit_event( const Events::WeaponHitEvent &event )
   auto burst_uuid = Cmp::UUID::generate();
   if ( reg().all_of<Cmp::Npc::Skeleton>( npc_entt ) )
   {
-    Factory::Particle::add_skelebones_ps( reg(), "graveyard.skele.particle.bones", 50, 2.f, 50.f, 14.f, burst_uuid, npc_pos_cmp.getCenter(),
-                                          npc_pos_cmp.position.y );
+    Factory::Particle::add_skelebones_ps(
+        reg(),
+        "graveyard.skele.particle.bones",
+        50,
+        2.f,
+        50.f,
+        14.f,
+        burst_uuid,
+        npc_pos_cmp.getCenter(),
+        npc_pos_cmp.position.y
+    );
   }
   else if ( reg().all_of<Cmp::Npc::Burryman>( npc_entt ) )
   {
-    Factory::Particle::add_planttwigs_ps( reg(), "graveyard.plant.particle.twigs", 10, 2.f, 50.f, 14.f, burst_uuid, npc_pos_cmp.getCenter(),
-                                          npc_pos_cmp.position.y );
+    Factory::Particle::add_planttwigs_ps(
+        reg(),
+        "graveyard.plant.particle.twigs",
+        10,
+        2.f,
+        50.f,
+        14.f,
+        burst_uuid,
+        npc_pos_cmp.getCenter(),
+        npc_pos_cmp.position.y
+    );
   }
-  const Cause cause = event.m_weapon == "item.longbow" ? Cause::ARROW : event.m_weapon == "item.shovel" ? Cause::MELEE : Cause::OTHER;
+
+  Cause cause = Cause::OTHER;
+  if ( event.m_weapon == "item.longbow" ) { cause = Cause::ARROW; }
+  else if ( event.m_weapon == "item.shovel" ) { cause = Cause::MELEE; }
   get_systems_event_queue().trigger( Events::DestroyNpcEvent( npc_entt, std::nullopt, std::nullopt, cause ) );
 }
 
@@ -668,8 +703,10 @@ entt::entity NpcSystem::create_death_anim( const Cmp::Position &npc_pos_cmp, con
   return npc_death_entity;
 }
 
-void NpcSystem::init( const Factory::Npc::NavGrids &nav_grids, const PathFinding::SpatialHashGridSharedPtr &reserved_sm,
-                      const PathFinding::SpatialHashGridSharedPtr &loot_sm, const PathFinding::SpatialHashGridSharedPtr &item_sm )
+void NpcSystem::init(
+    const Factory::Npc::NavGrids &nav_grids, const PathFinding::SpatialHashGridSharedPtr &reserved_sm,
+    const PathFinding::SpatialHashGridSharedPtr &loot_sm, const PathFinding::SpatialHashGridSharedPtr &item_sm
+)
 {
   m_nav_grids = nav_grids;
   m_reserved_sm = reserved_sm;
@@ -759,7 +796,8 @@ void NpcSystem::update( sf::Time dt )
   m_container_timer += dt;
   if ( m_container_timer.asSeconds() >= kContainerInterval )
   {
-    PROFILED( check_npc_container_collision() );
+    // pass the time accumulated since the last check, not this frame's dt, so the container damage timers run in real time
+    PROFILED( check_npc_container_collision( m_container_timer ) );
     m_container_timer = sf::Time::Zero;
   }
 
@@ -829,8 +867,13 @@ void NpcSystem::update( sf::Time dt )
     const float teleport_chance = 1.f - ( static_cast<float>( Utils::Player::get_stats( reg() ).luck() ) / 100.f );
     if ( Cmp::RandomFloat( 0.f, 1.f ).gen() < teleport_chance )
     {
-      get_systems_event_queue().trigger( Events::TeleportEntityEvent( Utils::Player::get_entity( reg() ), mimic_pos,
-                                                                      Sys::SpriteKey( "sprite.death.anim.banish" ), std::nullopt, teleport_delay ) );
+      get_systems_event_queue().trigger( Events::TeleportEntityEvent(
+          Utils::Player::get_entity( reg() ),
+          mimic_pos,
+          Sys::SpriteKey( "sprite.death.anim.banish" ),
+          std::nullopt,
+          teleport_delay
+      ) );
     }
   }
 
@@ -857,8 +900,10 @@ void NpcSystem::update_azazel( sf::Time dt )
   {
     // Azazel is banished once every offering dropped by its summoning offering (world item or carried) has been offered
     const auto offerings = reg().view<Cmp::Npc::SummonOffering>();
-    const bool has_offerings = std::ranges::any_of( offerings, [&]( entt::entity offering_entt )
-    { return offerings.get<Cmp::Npc::SummonOffering>( offering_entt ).m_summoner == spawned_by_cmp.m_source; } );
+    const bool has_offerings = std::ranges::any_of(
+        offerings,
+        [&]( entt::entity offering_entt ) { return offerings.get<Cmp::Npc::SummonOffering>( offering_entt ).m_summoner == spawned_by_cmp.m_source; }
+    );
     if ( not has_offerings )
     {
       kill_list.push_back( npc_entt );
@@ -872,8 +917,19 @@ void NpcSystem::update_azazel( sf::Time dt )
 
     // a shallow arc onto the player, low enough that obstacles in between still block it (see ParticleSystem::check_collsion)
     auto fireball_uuid = Cmp::UUID::generate();
-    Factory::Particle::add_aimed_fireball_ps( reg(), fireball_tag, 3.f, fire_speed, fire_arc, 4.f, fireball_uuid, pos_cmp.getCenter(), player_centre,
-                                              pos_cmp.position.y + 64.f, fire_palette );
+    Factory::Particle::add_aimed_fireball_ps(
+        reg(),
+        fireball_tag,
+        3.f,
+        fire_speed,
+        fire_arc,
+        4.f,
+        fireball_uuid,
+        pos_cmp.getCenter(),
+        player_centre,
+        pos_cmp.position.y + 64.f,
+        fire_palette
+    );
   }
   for ( auto azazel_entt : kill_list )
   {
@@ -882,30 +938,49 @@ void NpcSystem::update_azazel( sf::Time dt )
   }
 }
 
-void NpcSystem::check_npc_container_collision()
+void NpcSystem::check_npc_container_collision( sf::Time dt )
 {
 
   auto player_pos = Utils::Player::get_position( reg() );
-  auto npccontainer_collision_view = reg().view<Cmp::Npc::Container, Cmp::Position>();
+  auto npccontainer_collision_view = reg().view<Cmp::Npc::Container, Cmp::Inventory::WearLevel, Cmp::Position>();
   const auto view_bounds = Utils::calculate_view_bounds( RenderSystem::get_world_view() );
 
-  for ( auto [npccontainer_entt, npccontainer_cmp, npccontainer_pos_cmp] : npccontainer_collision_view.each() )
+  for ( auto [npccontainer_entt, npccontainer_cmp, npccontainer_wearlvl, npccontainer_pos_cmp] : npccontainer_collision_view.each() )
   {
+    npccontainer_cmp.damage_timer += dt;
     if ( !Utils::is_visible_in_view( view_bounds, npccontainer_pos_cmp ) ) continue;
 
-    auto &npc_activate_scale = Sys::PersistSystem::get<Cmp::Persist::NpcActivateScale>( reg() );
+    auto &npc_container_spawn_distance = Sys::PersistSystem::get<Cmp::Persist::NpcContainerSpawnDistance>( reg() );
     // we just create a temporary RectBounds here instead of a component because we only need it
     // for this one comparison and it already contains the needed scaling logic
-    auto npc_activate_bounds = Cmp::RectBounds::scaled( npccontainer_pos_cmp.position, Constants::kGridSizePxF, npc_activate_scale.get_value() );
+    auto npc_activate_bounds = Cmp::RectBounds::scaled( npccontainer_pos_cmp.position, Constants::kGridSizePxF, npc_container_spawn_distance.get_value() );
 
     if ( player_pos.findIntersection( npc_activate_bounds.getBounds() ) )
     {
+      if ( npccontainer_cmp.damage_timer < npccontainer_cmp.damage_timeout ) continue;
+      npccontainer_cmp.damage_timer = sf::Time::Zero;
+      npccontainer_wearlvl.m_level -= 100.f;
+      if ( npccontainer_wearlvl.m_level > 0 ) continue;
+
       auto npc_entt = Factory::Npc::create_npc( reg(), npccontainer_pos_cmp, "npc.skeleton", m_nav_grids );
       apply_npc_spawn_action( npc_entt );
       if ( auto navmesh = navmesh_for( npc_entt ); navmesh and npc_entt != entt::null )
       {
         navmesh->insert( npc_entt, reg().get<Cmp::Position>( npc_entt ) );
       }
+      auto pot_particle_uuid = Cmp::UUID::generate();
+      Factory::Particle::add_pot_ps(
+          reg(),
+          "graveyard.pot.particle.dig",
+          20,
+          2.f,
+          50.f,
+          10.f,
+          pot_particle_uuid,
+          npccontainer_pos_cmp.position,
+          npccontainer_pos_cmp.position.y
+      );
+      m_sound_bank.get_effect( "break_pot" ).play();
       Factory::Npc::destroy_npc_container( reg(), npccontainer_entt, m_reserved_sm.lock() );
     }
   }
@@ -939,11 +1014,14 @@ void NpcSystem::on_npc_knockback_event( const Events::NpcKnockbackEvent &event )
   for ( const auto &direction : candidate_directions )
   {
     const sf::Vector2f target = start + direction.componentWiseMul( Constants::kGridSizePxF );
-    const bool cells_free = std::ranges::all_of( footprint.world_cells( target ), [&]( const Cmp::Position &cell )
+    const bool cells_free = std::ranges::all_of(
+        footprint.world_cells( target ),
+        [&]( const Cmp::Position &cell )
     {
       return PathFinding::is_walkable( reg(), *navmesh, cell ) and not Utils::Player::is_in_spawn( reg(), cell ) and
              not player_pos.findIntersection( cell );
-    } );
+    }
+    );
     if ( not cells_free ) continue;
     if ( Utils::Npc::next_cells_occupied( reg(), npc_entity, footprint, target ) ) continue;
 
@@ -958,8 +1036,9 @@ namespace
 {
 
 //! @brief The way an NPC faces under `towards`, or nullopt to keep its current facing.
-std::optional<sf::Vector2f> facing_vector( Cmp::Npc::Facing::Towards towards, bool moving, const Cmp::Direction &direction,
-                                           const Cmp::Position &npc_pos, sf::Vector2f player_centre )
+std::optional<sf::Vector2f> facing_vector(
+    Cmp::Npc::Facing::Towards towards, bool moving, const Cmp::Direction &direction, const Cmp::Position &npc_pos, sf::Vector2f player_centre
+)
 {
   switch ( towards )
   {
@@ -1378,8 +1457,17 @@ void NpcSystem::update_pathfinding( sf::Time dt )
       if ( reg().all_of<Cmp::Npc::Mimic>( npc_entt ) )
       {
         const auto &npc_pos_cmp = reg().get<Cmp::Position>( npc_entt );
-        auto result = Utils::Npc::pathfind_toward( reg(), *navmesh, repel_target( player_pos, npc_pos_cmp, view_bounds ), npc_entt, false, false,
-                                                   false, nullptr, true );
+        auto result = Utils::Npc::pathfind_toward(
+            reg(),
+            *navmesh,
+            repel_target( player_pos, npc_pos_cmp, view_bounds ),
+            npc_entt,
+            false,
+            false,
+            false,
+            nullptr,
+            true
+        );
         if ( result == Utils::Npc::PathfindResult::NoPath )
         {
           reg().emplace_or_replace<Cmp::Direction>( npc_entt, Cmp::Direction( { 0.0f, 0.0f } ) );
@@ -1401,8 +1489,10 @@ void NpcSystem::update_pathfinding( sf::Time dt )
   }
 }
 
-bool NpcSystem::update_watchman_idle_walk( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity,
-                                           Cmp::Npc::WatchmanSearchlight &searchlight_cmp, const Utils::Collision::LightSources &lights )
+bool NpcSystem::update_watchman_idle_walk(
+    PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Cmp::Npc::WatchmanSearchlight &searchlight_cmp,
+    const Utils::Collision::LightSources &lights
+)
 {
   // let the step in progress finish, still facing the way it is going
   if ( reg().all_of<Cmp::LerpPosition>( npc_entity ) ) return true;
@@ -1418,8 +1508,9 @@ bool NpcSystem::update_watchman_idle_walk( PathFinding::SpatialHashGrid &navmesh
   return true;
 }
 
-void NpcSystem::update_wander( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Cmp::Npc::Wander &wander_cmp,
-                               const Utils::Collision::LightSources &lights )
+void NpcSystem::update_wander(
+    PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Cmp::Npc::Wander &wander_cmp, const Utils::Collision::LightSources &lights
+)
 {
   // let the step in progress finish, still facing the way it is going
   if ( reg().all_of<Cmp::LerpPosition>( npc_entity ) ) return;
@@ -1454,8 +1545,11 @@ void NpcSystem::update_web_spinners()
 
     const Cmp::Position cell_pos( Utils::snap_to_grid( pos_cmp.position ), Constants::kGridSizePxF );
     const auto cell_bounds = Cmp::RectBounds::scaled( cell_pos, 0.5f );
-    if ( Utils::Collision::any_intersects<Cmp::Ruin::Cobweb>( reg(), cell_bounds,
-                                                              []( const Cmp::Ruin::Cobweb &cobweb ) { return cobweb.integrity > 0; } ) )
+    if ( Utils::Collision::any_intersects<Cmp::Ruin::Cobweb>(
+             reg(),
+             cell_bounds,
+             []( const Cmp::Ruin::Cobweb &cobweb ) { return cobweb.integrity > 0; }
+         ) )
     {
       continue;
     }
@@ -1468,8 +1562,10 @@ void NpcSystem::update_web_spinners()
   }
 }
 
-bool NpcSystem::step_straight( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Utils::Cardinal cardinal,
-                               const Utils::Collision::LightSources &lights, std::optional<float> lerp_speed, bool ignore_occupied )
+bool NpcSystem::step_straight(
+    PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, Utils::Cardinal cardinal, const Utils::Collision::LightSources &lights,
+    std::optional<float> lerp_speed, bool ignore_occupied
+)
 {
   const auto *pos_cmp = reg().try_get<Cmp::Position>( npc_entity );
   const auto *footprint_cmp = reg().try_get<Cmp::Npc::Footprint>( npc_entity );
@@ -1480,13 +1576,16 @@ bool NpcSystem::step_straight( PathFinding::SpatialHashGrid &navmesh, entt::enti
   const sf::Vector2f target = Utils::snap_to_grid( pos_cmp->position ) + direction.componentWiseMul( Constants::kGridSizePxF );
   const bool ignores_light = reg().all_of<Cmp::Npc::IgnoresLight>( npc_entity );
   const bool avoids_spawn = reg().all_of<Cmp::Npc::AvoidsSpawn>( npc_entity );
-  const bool cells_free = std::ranges::all_of( footprint_cmp->world_cells( target ), [&]( const Cmp::Position &cell )
+  const bool cells_free = std::ranges::all_of(
+      footprint_cmp->world_cells( target ),
+      [&]( const Cmp::Position &cell )
   {
     // a closed university room door is only walked up to by pathfind_toward(), never stepped through
     return PathFinding::is_walkable( reg(), navmesh, cell ) and ( ignores_light or not lights.blocks( cell, {} ) ) and
            not( avoids_spawn and Utils::Player::is_in_spawn( reg(), cell ) ) and
            Utils::University::closed_room_door_at( reg(), cell.position ) == entt::null;
-  } );
+  }
+  );
   if ( not cells_free ) return false;
   if ( not ignore_occupied and Utils::Npc::next_cells_occupied( reg(), npc_entity, *footprint_cmp, target ) ) return false;
 
@@ -1543,15 +1642,26 @@ void NpcSystem::update_gravity_well_pull()
   }
 }
 
-void NpcSystem::update_pathfinding_for( PathFinding::SpatialHashGrid &navmesh, const Cmp::Position &target_pos, entt::entity npc_entity,
-                                        bool target_illuminated, const Utils::Collision::LightSources &lights, bool always_pathfind )
+void NpcSystem::update_pathfinding_for(
+    PathFinding::SpatialHashGrid &navmesh, const Cmp::Position &target_pos, entt::entity npc_entity, bool target_illuminated,
+    const Utils::Collision::LightSources &lights, bool always_pathfind
+)
 {
   // No spawn-boundary stop for player-chasing NPCs: light sources now provide the player's protection.
   // An unreachable player (e.g. flying over an obstacle) is approached as closely as possible rather than given up on.
   // an NPC that ignores light paths straight through it, and doesn't stop at the edge of the light around its target
   const bool ignores_light = reg().all_of<Cmp::Npc::IgnoresLight>( npc_entity );
-  auto result = Utils::Npc::pathfind_toward( reg(), navmesh, target_pos, npc_entity, false, target_illuminated and not ignores_light, always_pathfind,
-                                             ignores_light ? nullptr : &lights, true );
+  auto result = Utils::Npc::pathfind_toward(
+      reg(),
+      navmesh,
+      target_pos,
+      npc_entity,
+      false,
+      target_illuminated and not ignores_light,
+      always_pathfind,
+      ignores_light ? nullptr : &lights,
+      true
+  );
   if ( result == Utils::Npc::PathfindResult::NoPath ) { reg().emplace_or_replace<Cmp::Direction>( npc_entity, Cmp::Direction( { 0.0, 0.0 } ) ); }
 }
 
@@ -1565,8 +1675,10 @@ Cmp::Position NpcSystem::repel_target( const Cmp::Position &player_pos, const Cm
   if ( dir == sf::Vector2f( 0.f, 0.f ) )
   {
     const sf::Vector2f view_center = bounds.getCenter();
-    const sf::Vector2f corner( origin.x < view_center.x ? bounds.position.x + bounds.size.x : bounds.position.x,
-                               origin.y < view_center.y ? bounds.position.y + bounds.size.y : bounds.position.y );
+    const sf::Vector2f corner(
+        origin.x < view_center.x ? bounds.position.x + bounds.size.x : bounds.position.x,
+        origin.y < view_center.y ? bounds.position.y + bounds.size.y : bounds.position.y
+    );
     dir = corner - origin;
   }
 
@@ -1582,8 +1694,9 @@ Cmp::Position NpcSystem::repel_target( const Cmp::Position &player_pos, const Cm
   return Cmp::Position( target_center - player_pos.size * 0.5f, player_pos.size );
 }
 
-void NpcSystem::update_burryman_pathfinding( PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, const Cmp::Position &player_pos,
-                                             const sf::FloatRect &view_bounds )
+void NpcSystem::update_burryman_pathfinding(
+    PathFinding::SpatialHashGrid &navmesh, entt::entity npc_entity, const Cmp::Position &player_pos, const sf::FloatRect &view_bounds
+)
 {
   const auto &npc_pos_cmp = reg().get<Cmp::Position>( npc_entity );
 
@@ -1597,13 +1710,21 @@ void NpcSystem::update_burryman_pathfinding( PathFinding::SpatialHashGrid &navme
     candidates.emplace_back( delta.lengthSquared(), item_pos_cmp );
   }
   const std::size_t candidate_count = std::min( candidates.size(), kBurrymanMaxCandidates );
-  std::partial_sort( candidates.begin(), candidates.begin() + static_cast<std::ptrdiff_t>( candidate_count ), candidates.end(),
-                     []( const auto &lhs, const auto &rhs ) { return lhs.first < rhs.first; } );
+  std::partial_sort(
+      candidates.begin(),
+      candidates.begin() + static_cast<std::ptrdiff_t>( candidate_count ),
+      candidates.end(),
+      []( const auto &lhs, const auto &rhs ) { return lhs.first < rhs.first; }
+  );
 
   // Item cells may be missing from the navmesh (Cmp::Npc::NoPathFinding), so aim for a walkable cell next to the
   // item instead: update_burryman_pickup() collects it from there. No path to any of them means no clear path.
-  const std::array<sf::Vector2f, 4> neighbours{ sf::Vector2f( 0.f, -Constants::kGridSizePxF.y ), sf::Vector2f( Constants::kGridSizePxF.x, 0.f ),
-                                                sf::Vector2f( 0.f, Constants::kGridSizePxF.y ), sf::Vector2f( -Constants::kGridSizePxF.x, 0.f ) };
+  const std::array<sf::Vector2f, 4> neighbours{
+      sf::Vector2f( 0.f, -Constants::kGridSizePxF.y ),
+      sf::Vector2f( Constants::kGridSizePxF.x, 0.f ),
+      sf::Vector2f( 0.f, Constants::kGridSizePxF.y ),
+      sf::Vector2f( -Constants::kGridSizePxF.x, 0.f )
+  };
   for ( std::size_t i = 0; i < candidate_count; ++i )
   {
     const sf::Vector2f item_cell = Utils::snap_to_grid( candidates[i].second.position );
@@ -1617,8 +1738,17 @@ void NpcSystem::update_burryman_pathfinding( PathFinding::SpatialHashGrid &navme
   }
 
   // nothing left within reach: flee out of view, ignoring lights like the mimic
-  auto result = Utils::Npc::pathfind_toward( reg(), navmesh, repel_target( player_pos, npc_pos_cmp, view_bounds ), npc_entity, false, false, false,
-                                             nullptr, true );
+  auto result = Utils::Npc::pathfind_toward(
+      reg(),
+      navmesh,
+      repel_target( player_pos, npc_pos_cmp, view_bounds ),
+      npc_entity,
+      false,
+      false,
+      false,
+      nullptr,
+      true
+  );
   if ( result == Utils::Npc::PathfindResult::NoPath ) { reg().emplace_or_replace<Cmp::Direction>( npc_entity, Cmp::Direction( { 0.0f, 0.0f } ) ); }
 }
 
@@ -1671,9 +1801,18 @@ void NpcSystem::drop_skeleton_body_part( const Cmp::Position &skeleton_pos )
   // drop where the skeleton fell: the nearest cell to where it was seen, as it may have died mid-step. Spare the
   // drop from any blast that killed it
   const Cmp::Position drop_pos( Utils::snap_to_grid( skeleton_pos.position ), Constants::kGridSizePxF );
-  get_systems_event_queue().trigger( Events::CreateItemEvent( drop_pos, selected_item_type, "drop_loot", 0.f, /*spawn_nearby=*/false, 0, entt::null,
-                                                              [this]( entt::entity item_entt )
-  { reg().emplace_or_replace<Cmp::Inventory::BlastProof>( item_entt ); }, /*sting=*/true, /*player_reward=*/false ) );
+  get_systems_event_queue().trigger( Events::CreateItemEvent(
+      drop_pos,
+      selected_item_type,
+      "drop_loot",
+      0.f,
+      /*spawn_nearby=*/false,
+      0,
+      entt::null,
+      [this]( entt::entity item_entt ) { reg().emplace_or_replace<Cmp::Inventory::BlastProof>( item_entt ); },
+      /*sting=*/true,
+      /*player_reward=*/false
+  ) );
 }
 
 void NpcSystem::drop_burryman_items( entt::entity burryman_entity, const Cmp::Position &burryman_pos )
@@ -1701,11 +1840,15 @@ void NpcSystem::drop_burryman_items( entt::entity burryman_entity, const Cmp::Po
     // the item may have worn away while he carried it
     if ( not reg().valid( item_entt ) or not reg().all_of<Cmp::WorldItem>( item_entt ) ) continue;
 
-    auto cell = Utils::find_random_cell_near( burryman_pos, kBurrymanDropRadius, [&]( const sf::Vector2f &cell_pos )
+    auto cell = Utils::find_random_cell_near(
+        burryman_pos,
+        kBurrymanDropRadius,
+        [&]( const sf::Vector2f &cell_pos )
     {
       if ( std::ranges::find( used_cells, cell_pos ) != used_cells.end() ) return false;
       return Utils::is_free_spawn_area( reg(), sf::FloatRect( cell_pos, Constants::kGridSizePxF ), grids );
-    } );
+    }
+    );
     // better on top of him than lost
     const sf::Vector2f drop_pos = cell ? *cell : Utils::snap_to_grid( burryman_pos.position );
     used_cells.push_back( drop_pos );
@@ -1974,11 +2117,12 @@ void NpcSystem::check_plant_kill_npc( sf::Time dt )
       // each kill plays the plant's proximity_action "final" sfx (see items.json)
       const auto &kill_sfx = proximity_action.sfx().final;
       get_systems_event_queue().trigger(
-          Events::DestroyNpcEvent( npc_entt, kill_npc->death_anim, kill_sfx.empty() ? std::nullopt : std::optional<std::string>( kill_sfx ) ) );
+          Events::DestroyNpcEvent( npc_entt, kill_npc->death_anim, kill_sfx.empty() ? std::nullopt : std::optional<std::string>( kill_sfx ) )
+      );
       if ( kill_npc->wear_per_kill > 0.f ) get_systems_event_queue().trigger( Events::UpdateDmgEvent( plant_entt, kill_npc->wear_per_kill ) );
     }
-    get_systems_event_queue().trigger(
-        Events::GrimoireItemUpdateEvent( plant_worlditem_cmp.item_type, Cmp::ProximityAction::kKey, proximity_action ) );
+    get_systems_event_queue().trigger( Events::GrimoireItemUpdateEvent( plant_worlditem_cmp.item_type, Cmp::ProximityAction::kKey, proximity_action )
+    );
     // a plant worn out by its kills withers away, like a fully foraged one
     if ( Utils::is_plant_depleted( reg(), plant_entt ) ) worn_out_plants.push_back( plant_entt );
   }
@@ -2041,14 +2185,15 @@ void NpcSystem::check_plant_damage_npc( sf::Time dt )
         if ( Utils::Player::apply_damage( reg(), npc_entt, entry.amount ) )
         {
           get_systems_event_queue().trigger(
-              Events::DestroyNpcEvent( npc_entt, entry.death_anim, kill_sfx.empty() ? std::nullopt : std::optional<std::string>( kill_sfx ) ) );
+              Events::DestroyNpcEvent( npc_entt, entry.death_anim, kill_sfx.empty() ? std::nullopt : std::optional<std::string>( kill_sfx ) )
+          );
         }
       }
     }
     if ( not dealt_damage ) continue;
 
-    get_systems_event_queue().trigger(
-        Events::GrimoireItemUpdateEvent( plant_worlditem_cmp.item_type, Cmp::ProximityAction::kKey, proximity_action ) );
+    get_systems_event_queue().trigger( Events::GrimoireItemUpdateEvent( plant_worlditem_cmp.item_type, Cmp::ProximityAction::kKey, proximity_action )
+    );
     // a plant drained by the damage it deals withers away, like a fully foraged one
     if ( Utils::is_plant_depleted( reg(), plant_entt ) ) drained_plants.push_back( plant_entt );
   }
@@ -2173,8 +2318,9 @@ void NpcSystem::find_pushback_position( const Cmp::Direction &npc_direction, con
   {
     for ( int step = 1; step <= max_steps; ++step )
     {
-      auto new_position = Utils::snap_to_grid( player_pos.position +
-                                               direction.componentWiseMul( Constants::kGridSizePxF ) * static_cast<float>( step ) );
+      auto new_position = Utils::snap_to_grid(
+          player_pos.position + direction.componentWiseMul( Constants::kGridSizePxF ) * static_cast<float>( step )
+      );
       auto new_pos_rect = Cmp::RectBounds::scaled( new_position, Constants::kGridSizePxF, 1.f );
       if ( step < max_steps and new_pos_rect.findIntersection( npc_bounds ) ) continue;
 

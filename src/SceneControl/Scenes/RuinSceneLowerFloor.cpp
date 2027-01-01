@@ -98,8 +98,13 @@ void RuinSceneLowerFloor::on_init()
 
   const auto &max_iterations = Sys::PersistSystem::get<Cmp::Persist::RuinProcGenMaxIterations>( m_reg );
   auto &dla_sys = m_sys.find<Sys::Store::Type::DiffusionLtdAggrSystem>();
-  dla_sys.iterate( sf::FloatRect( { 0.f, 0.f }, map_size_pixel ), sf::Vector2f{ 224.f, 144.f }, max_iterations.get_value(),
-                   level_gen.get_obstacle_sm(), level_gen.get_claims_sm() );
+  dla_sys.iterate(
+      sf::FloatRect( { 0.f, 0.f }, map_size_pixel ),
+      sf::Vector2f{ 224.f, 144.f },
+      max_iterations.get_value(),
+      level_gen.get_obstacle_sm(),
+      level_gen.get_claims_sm()
+  );
 
   level_gen.decorate_ruin_interior_obstacles();
   // the interior obstacles are moveable puzzle blocks, not structures: their rules come from components that move with
@@ -117,10 +122,14 @@ void RuinSceneLowerFloor::on_init()
 
   m_sys.find<Sys::Store::Type::RuinSystem>().reset_player_curse();
 
-  Factory::Shader::add_red_vignette( m_sys.find<Sys::Store::Type::ShaderSystem>(),
-                                     Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );
-  Factory::Shader::add_screen_shudder( m_sys.find<Sys::Store::Type::ShaderSystem>(),
-                                       Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );
+  Factory::Shader::add_red_vignette(
+      m_sys.find<Sys::Store::Type::ShaderSystem>(),
+      Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg )
+  );
+  Factory::Shader::add_screen_shudder(
+      m_sys.find<Sys::Store::Type::ShaderSystem>(),
+      Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg )
+  );
 
   // create navmeshes for pathfinding
   m_generic_npc_navmesh = Factory::Pathfinding::create_npc_navmesh( m_reg );
@@ -177,7 +186,8 @@ void RuinSceneLowerFloor::on_enter()
       {
         SPDLOG_DEBUG( "Player entering from door" );
         Sys::BaseSystem::get_systems_event_queue().trigger(
-            Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position ) );
+            Events::UpdatePlayerPositionEvent( Utils::scene_setting<Cmp::SceneSettings::PlayerStartPosition>( m_reg ).position )
+        );
         m_just_spawned = false;
       }
       break;
@@ -251,19 +261,33 @@ void RuinSceneLowerFloor::do_update( sf::Time dt )
 
 void RuinSceneLowerFloor::reinit_navmesh()
 {
-  m_sys.find<Sys::Store::Type::NpcSystem>().init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh }, nullptr, m_loot_sm, m_item_sm );
+  m_sys.find<Sys::Store::Type::NpcSystem>().init(
+      Factory::Npc::NavGrids{
+          .blocked = m_generic_npc_navmesh,
+          .open = m_open_navmesh,
+          .plant_permeable = {},
+          .paths_only = {},
+      },
+      nullptr,
+      m_loot_sm,
+      m_item_sm
+  );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, nullptr, m_loot_sm );
-  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
+  m_sys.find<Sys::Store::Type::InventorySystem>()
+      .init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
   // this scene's own grids - otherwise ActionSystem keeps reading the graveyard's while the player is in the ruin
   m_sys.find<Sys::Store::Type::ActionSystem>().init( m_generic_npc_navmesh, m_player_navmesh, nullptr, m_reserved_sm );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, nullptr );
   m_sys.find<Sys::Store::Type::RuinSystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm );
   // cobwebs are plants: spun by the spiders, destroyed by shovel or torch fire
-  m_sys.find<Sys::Store::Type::PlantSystem>().init( m_reserved_sm, m_world_tile_sm, m_item_sm, nullptr, m_generic_npc_navmesh, m_player_navmesh,
-                                                    m_ghost_navmesh, m_loot_sm );
+  m_sys.find<Sys::Store::Type::PlantSystem>()
+      .init( m_reserved_sm, m_world_tile_sm, m_item_sm, nullptr, m_generic_npc_navmesh, m_player_navmesh, m_ghost_navmesh, m_loot_sm );
 }
 
-entt::registry &RuinSceneLowerFloor::registry() { return m_reg; }
+entt::registry &RuinSceneLowerFloor::registry()
+{
+  return m_reg;
+}
 
 } // namespace Game::Scene

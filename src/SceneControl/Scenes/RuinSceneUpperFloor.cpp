@@ -34,10 +34,10 @@
 #include <Systems/PersistSystemImpl.hpp>
 #include <Systems/PlayerSystem.hpp>
 #include <Systems/ProcGen/LevelGenerator.hpp>
-#include <Systems/Render/PauseOverlaySystem.hpp>
 #include <Systems/Render/DebugOverlaySystem.hpp>
-#include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
+#include <Systems/Render/PauseOverlaySystem.hpp>
+#include <Systems/Render/RenderGameSystem.hpp>
 #include <Systems/RuinSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
@@ -96,10 +96,14 @@ void RuinSceneUpperFloor::on_init()
   m_reg.emplace<Sprites::FloorMesh>( floor_entity, random_level_sys.get_void_sm(), m_scene_data, "sprite.ruin.floor" );
   m_reg.emplace<Cmp::ZOrderValue>( floor_entity, Sprites::FloorMesh::kZOrder );
 
-  Factory::Shader::add_red_vignette( m_sys.find<Sys::Store::Type::ShaderSystem>(),
-                                     Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );
-  Factory::Shader::add_screen_shudder( m_sys.find<Sys::Store::Type::ShaderSystem>(),
-                                       Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg ) );
+  Factory::Shader::add_red_vignette(
+      m_sys.find<Sys::Store::Type::ShaderSystem>(),
+      Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg )
+  );
+  Factory::Shader::add_screen_shudder(
+      m_sys.find<Sys::Store::Type::ShaderSystem>(),
+      Sys::PersistSystem::get<Cmp::Persist::DisplayResolution>( m_reg )
+  );
 
   // create navmeshes for pathfinding
   m_generic_npc_navmesh = Factory::Pathfinding::create_npc_navmesh( m_reg );
@@ -144,7 +148,8 @@ void RuinSceneUpperFloor::on_enter()
   if ( m_just_spawned )
   {
     Sys::BaseSystem::get_systems_event_queue().trigger(
-        Events::UpdatePlayerPositionEvent( Utils::snap_to_grid( Utils::Player::get_position( m_reg ).position ) ) );
+        Events::UpdatePlayerPositionEvent( Utils::snap_to_grid( Utils::Player::get_position( m_reg ).position ) )
+    );
     m_just_spawned = false;
   }
 
@@ -200,13 +205,27 @@ void RuinSceneUpperFloor::do_update( sf::Time dt )
 
 void RuinSceneUpperFloor::reinit_navmesh()
 {
-  m_sys.find<Sys::Store::Type::NpcSystem>().init( Factory::Npc::NavGrids{ .blocked = m_generic_npc_navmesh, .open = m_open_navmesh }, nullptr, m_loot_sm, m_item_sm );
+  m_sys.find<Sys::Store::Type::NpcSystem>().init(
+      Factory::Npc::NavGrids{
+          .blocked = m_generic_npc_navmesh,
+          .open = m_open_navmesh,
+          .plant_permeable = {},
+          .paths_only = {},
+      },
+      nullptr,
+      m_loot_sm,
+      m_item_sm
+  );
   m_sys.find<Sys::Store::Type::ItemSystem>().init( m_reserved_sm, m_item_sm, m_generic_npc_navmesh, nullptr, m_loot_sm );
-  m_sys.find<Sys::Store::Type::InventorySystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
+  m_sys.find<Sys::Store::Type::InventorySystem>()
+      .init( m_generic_npc_navmesh, m_player_navmesh, m_reserved_sm, m_item_sm, m_loot_sm, m_ghost_navmesh );
   m_sys.find<Sys::Store::Type::PlayerSystem>().init( m_generic_npc_navmesh, m_player_navmesh, m_open_navmesh );
   m_sys.find<Sys::Store::Type::DebugOverlaySystem>().init( m_generic_npc_navmesh, m_reserved_sm, m_item_sm, nullptr );
 }
 
-entt::registry &RuinSceneUpperFloor::registry() { return m_reg; }
+entt::registry &RuinSceneUpperFloor::registry()
+{
+  return m_reg;
+}
 
 } // namespace Game::Scene

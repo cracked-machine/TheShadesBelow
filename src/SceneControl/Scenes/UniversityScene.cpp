@@ -246,6 +246,7 @@ void UniversityScene::reinit_navmesh()
       Factory::Npc::NavGrids{
           .blocked = m_generic_npc_navmesh,
           .open = m_open_navmesh,
+          .plant_permeable = {},
           .paths_only = m_watchman_navmesh,
       },
       nullptr,
