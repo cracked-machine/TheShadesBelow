@@ -28,6 +28,23 @@ sf::Vector2f label_text_pos( const Render::UiLayout::Label &label )
 {
   return label.rect.position - sf::Vector2f{ 0.f, static_cast<float>( label.font_size ) };
 }
+
+//! @brief Begin a two-column (caption, value) ImGui table, each column sized to fit its text and spaced apart by
+//! `column_padding` either side. Call ImGui::EndTable() when this returns true.
+//! @param id ImGui table id.
+//! @param column_padding Horizontal cell padding, in window pixels.
+//! @return Whether the table is open, as ImGui::BeginTable().
+bool begin_caption_value_table( const char *id, float column_padding )
+{
+  // the table keeps the cell padding it began with, so it can be popped straight away
+  ImGui::PushStyleVar( ImGuiStyleVar_CellPadding, ImVec2( column_padding, ImGui::GetStyle().CellPadding.y ) );
+  const bool open = ImGui::BeginTable( id, 2, ImGuiTableFlags_SizingFixedFit );
+  ImGui::PopStyleVar();
+  if ( not open ) { return false; }
+  ImGui::TableSetupColumn( "Caption", ImGuiTableColumnFlags_WidthFixed );
+  ImGui::TableSetupColumn( "Value", ImGuiTableColumnFlags_WidthFixed );
+  return true;
+}
 } // namespace
 
 LevelCompleteOverlaySystem::LevelCompleteOverlaySystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
@@ -62,6 +79,7 @@ void LevelCompleteOverlaySystem::render( sf::Time dt, const Screen &screen )
 
   render_labels( screen.show_continue );
   render_tally_table( screen.counts, screen.tally_pulse );
+  render_wealth();
   if ( screen.table_item ) { render_table_item( *screen.table_item, screen.table_highlight ); }
 
   // each section hangs from the top-left of its layout rect, under its caption, and grows rightwards
@@ -100,7 +118,29 @@ void LevelCompleteOverlaySystem::render_labels( bool show_continue )
 
   draw_label( m_title_idx, final_depth ? std::format( "Final Level {} Complete!", depth ) : std::format( "Level {} Complete!", depth ) );
   if ( show_continue ) { draw_label( m_continue_idx, final_depth ? "Press <R> key to return to the title" : "Press <R> key to continue" ); }
-  draw_label( m_wealth_idx, std::format( "Player wealth: {}", Utils::Player::get_wealth( reg() ).wealth ) );
+}
+
+void LevelCompleteOverlaySystem::render_wealth()
+{
+  const auto &label = m_layout->m_labels.at( m_wealth_idx );
+  const sf::Vector2f top_left = label_text_pos( label );
+  ImGui::SetCursorScreenPos( ImVec2( top_left.x, top_left.y ) );
+  ImGui::PushID( label.name.c_str() );
+  // the layout's font size is already UI-scaled
+  Sys::ScopedImGuiFont wealth_font( "font.default", Cmp::FontStyle::REGULAR, static_cast<float>( label.font_size ) );
+  ImGui::PushStyleColor( ImGuiCol_Text, ImVec4( 1.f, 1.f, 1.f, 1.f ) );
+  // laid out like the tally table: caption, gap, value
+  if ( begin_caption_value_table( "##wealth", kTallyColumnPadding * m_layout->scale() ) )
+  {
+    ImGui::TableNextRow();
+    ImGui::TableSetColumnIndex( 0 );
+    ImGui::TextUnformatted( "Player wealth" );
+    ImGui::TableSetColumnIndex( 1 );
+    ImGui::TextUnformatted( std::to_string( Utils::Player::get_wealth( reg() ).wealth ).c_str() );
+    ImGui::EndTable();
+  }
+  ImGui::PopStyleColor();
+  ImGui::PopID();
 }
 
 void LevelCompleteOverlaySystem::render_tally_table( const TallyCounts &counts, const std::optional<TallyPulse> &pulse )
@@ -111,7 +151,7 @@ void LevelCompleteOverlaySystem::render_tally_table( const TallyCounts &counts, 
   // the layout's font size is already UI-scaled
   Sys::ScopedImGuiFont table_font( "font.default", Cmp::FontStyle::REGULAR, static_cast<float>( table.font_size ) );
   ImGui::PushStyleColor( ImGuiCol_Text, ImVec4( 1.f, 1.f, 1.f, 1.f ) );
-  // the value of the row being counted, tinted from white toward the pulse colour
+  // the row being counted, tinted from white toward the pulse colour
   std::optional<ImVec4> pulse_colour;
   if ( pulse )
   {
@@ -119,18 +159,17 @@ void LevelCompleteOverlaySystem::render_tally_table( const TallyCounts &counts, 
     const auto tint = [strength]( std::uint8_t channel ) { return 1.f + ( ( ( static_cast<float>( channel ) / 255.f ) - 1.f ) * strength ); };
     pulse_colour = ImVec4( tint( pulse->colour.r ), tint( pulse->colour.g ), tint( pulse->colour.b ), 1.f );
   }
-  if ( ImGui::BeginTable( "##tally", 2, ImGuiTableFlags_SizingFixedFit ) )
+  if ( begin_caption_value_table( "##tally", kTallyColumnPadding * m_layout->scale() ) )
   {
-    ImGui::TableSetupColumn( "Caption", ImGuiTableColumnFlags_WidthFixed );
-    ImGui::TableSetupColumn( "Value", ImGuiTableColumnFlags_WidthFixed );
     for ( const auto &[key, caption] : table.rows )
     {
       ImGui::TableNextRow();
+      // the whole row (caption and value) flashes while its entry is counted
+      const bool pulsing = pulse_colour and key == pulse->row;
+      if ( pulsing ) { ImGui::PushStyleColor( ImGuiCol_Text, *pulse_colour ); }
       ImGui::TableSetColumnIndex( 0 );
       ImGui::TextUnformatted( caption.c_str() );
       ImGui::TableSetColumnIndex( 1 );
-      const bool pulsing = pulse_colour and key == pulse->row;
-      if ( pulsing ) { ImGui::PushStyleColor( ImGuiCol_Text, *pulse_colour ); }
       // row keys are checked in the constructor
       ImGui::TextUnformatted( std::to_string( tally_value( counts, key ).value_or( 0 ) ).c_str() );
       if ( pulsing ) { ImGui::PopStyleColor(); }

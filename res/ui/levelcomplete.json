@@ -65,7 +65,7 @@
                         {
                          "name":"font_size",
                          "type":"int",
-                         "value":20
+                         "value":30
                         }, 
                         {
                          "name":"rows",
@@ -101,7 +101,7 @@
                  "visible":true,
                  "width":0,
                  "x":1300,
-                 "y":470
+                 "y":550
                 }, 
                 {
                  "height":90,

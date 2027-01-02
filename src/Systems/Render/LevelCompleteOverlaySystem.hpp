@@ -76,14 +76,14 @@ public:
   static constexpr std::string_view kSparePartsRow = "spare_parts";
   //! @}
 
-  //! @brief A tally table row value pulsing as its entry is counted.
+  //! @brief A tally table row (caption and value) pulsing as its entry is counted.
   struct TallyPulse
   {
     //! @brief Key of the row being counted, e.g. kPartsRow.
     std::string_view row;
     //! @brief Colour of the pulse: the highlight colour of the element being counted.
     sf::Color colour{ kTallyHighlight };
-    //! @brief How far the value is tinted toward `colour`: 1 is full colour, 0 is plain white.
+    //! @brief How far the row is tinted toward `colour`: 1 is full colour, 0 is plain white.
     float strength{ 0.f };
   };
 
@@ -99,7 +99,7 @@ public:
     std::span<const IconRow> icon_rows;
     //! @brief What the tally has counted so far.
     TallyCounts counts;
-    //! @brief The row value pulsing as its entry is counted, or std::nullopt for none.
+    //! @brief The row pulsing as its entry is counted, or std::nullopt for none.
     std::optional<TallyPulse> tally_pulse;
     //! @brief The item on the table, or std::nullopt for an empty table.
     std::optional<Icon> table_item;
@@ -127,13 +127,16 @@ public:
   void render( sf::Time dt, const Screen &screen );
 
 private:
-  //! @brief Draw the title, continue prompt and wealth labels.
+  //! @brief Draw the title and continue prompt labels.
   //! @param show_continue Whether to draw the continue prompt this frame.
   void render_labels( bool show_continue );
 
+  //! @brief Draw the player's wealth at the "wealth_txt" label as a caption/value row, spaced like the tally table.
+  void render_wealth();
+
   //! @brief Draw the "tally_table": one row per layout row, its caption then its TallyCounts value.
   //! @param counts What the tally has counted so far.
-  //! @param pulse The row value pulsing as its entry is counted, or std::nullopt.
+  //! @param pulse The row pulsing as its entry is counted, or std::nullopt.
   void render_tally_table( const TallyCounts &counts, const std::optional<TallyPulse> &pulse );
 
   //! @brief Draw the item on the table fitted and centred in the "table_icon" rect, highlighted.
@@ -174,7 +177,7 @@ private:
   //! @{
   std::size_t m_title_idx{ 0 };       //!< m_labels "title_lbl"
   std::size_t m_continue_idx{ 0 };    //!< m_labels "continue_txt"
-  std::size_t m_wealth_idx{ 0 };      //!< m_labels "wealth_txt"
+  std::size_t m_wealth_idx{ 0 };      //!< m_labels "wealth_txt": top-left of the wealth row
   std::size_t m_table_item_idx{ 0 };  //!< m_icons "table_icon"
   std::size_t m_barrels_idx{ 0 };     //!< m_icons "cart_icon": top-left of the "Barrels" section
   std::size_t m_inventory_idx{ 0 };   //!< m_icons "inventory_icon": top-left of the "Inventory" section
@@ -191,6 +194,9 @@ private:
   static constexpr float kCaptionFontSize = 32.f;
   //! @brief Gap under a section caption, before UI scaling.
   static constexpr float kCaptionGap = 10.f;
+  //! @brief Horizontal cell padding of the tally table and wealth row, so their columns are spaced apart, before UI
+  //! scaling.
+  static constexpr float kTallyColumnPadding = 12.f;
   //! @brief Outline width of the screen text, before UI scaling.
   static constexpr float kTextOutline = 2.f;
 };
