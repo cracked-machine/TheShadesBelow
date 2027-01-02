@@ -319,9 +319,6 @@ void GraveyardScene::on_enter()
   // prevent residual lerp movements from previous scene causing havoc in the new one
   Utils::Player::remove_lerp_cmp( m_reg );
 
-  // the crypt door the player came out of locks behind them
-  m_sys.find<Sys::Store::Type::CryptSystem>().lock_entered_crypt_doors();
-
   // Respawn player back in the graveyard: either at the last position when they left, or fallback to their start position
   const auto &player_pos = Utils::Player::get_position( m_reg );
   auto *player_last_graveyard_pos = Utils::Player::get_last_graveyard_pos( m_reg );
@@ -345,6 +342,9 @@ void GraveyardScene::on_enter()
 
   // check if the player inventory has a torch, if so light it up!
   Factory::Particle::add_flame_for_player_inventory_slot( m_reg );
+
+  // the crypt door the player came out of locks behind them
+  m_sys.find<Sys::Store::Type::CryptSystem>().lock_entered_crypt_doors();
 
   // Set the default footstep SFX for this scene
   m_reg.emplace_or_replace<Cmp::Player::Footstep>( Utils::Player::get_entity( m_reg ), Cmp::Player::Footstep::Type::GRASS );

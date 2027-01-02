@@ -4,6 +4,7 @@
 #include <SFML/System/Time.hpp>
 
 #include <Shaders/BaseShaderSprite.hpp>
+#include <utility>
 
 namespace Game::Sprites
 {
@@ -31,9 +32,11 @@ public:
   //! @param duration Default shudder length used by trigger(); see set_duration().
   //! @param amplitude Peak shake distance; see set_amplitude().
   //! @param frequency Main rumble rate; see set_frequency().
-  ScreenShudderShader( std::filesystem::path vert_shader_path, std::filesystem::path frag_shader_path, sf::Vector2u texture_size,
-                       sf::Time duration = sf::seconds( 1.5f ), float amplitude = 6.f, float frequency = 18.f )
-      : BaseShaderSprite( vert_shader_path, frag_shader_path, texture_size )
+  ScreenShudderShader(
+      std::filesystem::path vert_shader_path, std::filesystem::path frag_shader_path, sf::Vector2u texture_size,
+      sf::Time duration = sf::seconds( 1.5f ), float amplitude = 6.f, float frequency = 18.f
+  )
+      : BaseShaderSprite( std::move( vert_shader_path ), std::move( frag_shader_path ), texture_size )
   {
     set_duration( duration );
     set_amplitude( amplitude );
@@ -44,7 +47,10 @@ public:
   ~ScreenShudderShader() override = default;
 
   //! @brief Clear the render texture to black before the current frame is captured into it.
-  void pre_setup_texture() override { m_render_texture.clear( sf::Color::Black ); }
+  void pre_setup_texture() override
+  {
+    m_render_texture.clear( sf::Color::Black );
+  }
 
   //! @brief Bind the shader's `texture` uniform to whatever is currently bound (the captured frame) and set the
   //! fixed `resolution` uniform to the render texture size.
@@ -61,7 +67,10 @@ public:
 
   //! @brief This shader samples the already-rendered frame rather than blending a self-contained texture.
   //! @return Always true; see IShaderSprite::is_post_process() for how this changes composite behaviour.
-  [[nodiscard]] bool is_post_process() const override { return true; }
+  [[nodiscard]] bool is_post_process() const override
+  {
+    return true;
+  }
 
   //! @brief Start (or restart, if already running) the shudder for the given duration, which also becomes the
   //! new default for trigger().
@@ -81,28 +90,49 @@ public:
   void stop();
 
   //! @brief Whether a shudder is currently running.
-  [[nodiscard]] bool is_shuddering() const { return active(); }
+  [[nodiscard]] bool is_shuddering() const
+  {
+    return active();
+  }
 
   //! @brief Set how long a shudder lasts. Changing it mid-shudder stretches/shortens the running one.
   //! @param duration Shudder length; negative values are treated as zero (trigger() then does nothing).
-  void set_duration( sf::Time duration ) { m_duration = std::max( duration, sf::Time::Zero ); }
+  void set_duration( sf::Time duration )
+  {
+    m_duration = std::max( duration, sf::Time::Zero );
+  }
 
   //! @brief Get how long a shudder lasts.
-  [[nodiscard]] sf::Time get_duration() const { return m_duration; }
+  [[nodiscard]] sf::Time get_duration() const
+  {
+    return m_duration;
+  }
 
   //! @brief Set the peak shake distance, reached once the shudder has fully kicked in.
   //! @param amplitude Shake distance in world pixels, clamped to [0, kMaxAmplitude].
-  void set_amplitude( float amplitude ) { m_amplitude = std::clamp( amplitude, 0.f, kMaxAmplitude ); }
+  void set_amplitude( float amplitude )
+  {
+    m_amplitude = std::clamp( amplitude, 0.f, kMaxAmplitude );
+  }
 
   //! @brief Get the peak shake distance, in world pixels.
-  [[nodiscard]] float get_amplitude() const { return m_amplitude; }
+  [[nodiscard]] float get_amplitude() const
+  {
+    return m_amplitude;
+  }
 
   //! @brief Set the main rumble rate. A slower sub-rumble and faster sideways judder are derived from it.
   //! @param frequency Rumble cycles per second (Hz); negative values are treated as zero.
-  void set_frequency( float frequency ) { m_frequency = std::max( frequency, 0.f ); }
+  void set_frequency( float frequency )
+  {
+    m_frequency = std::max( frequency, 0.f );
+  }
 
   //! @brief Get the main rumble rate, in cycles per second.
-  [[nodiscard]] float get_frequency() const { return m_frequency; }
+  [[nodiscard]] float get_frequency() const
+  {
+    return m_frequency;
+  }
 
 private:
   //! @brief Shudder length, see set_duration().

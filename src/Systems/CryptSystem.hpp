@@ -10,6 +10,7 @@
 #include <Systems/BaseSystem.hpp>
 #include <Systems/Stores/StoreKey.hpp>
 
+#include <optional>
 #include <set>
 #include <span>
 
@@ -63,9 +64,11 @@ public:
   //! @brief init the weak pointer for the spatial grid
   //! @param spatial_grid_ptr
   //! @param item_sm Ground world items (see Scene::m_item_sm).
-  void init( const PathFinding::SpatialHashGridSharedPtr &npc_navmesh, const PathFinding::SpatialHashGridSharedPtr &player_navmesh,
-             const PathFinding::SpatialHashGridSharedPtr &reserved_sm = nullptr, const PathFinding::SpatialHashGridSharedPtr &loot_sm = nullptr,
-             const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr )
+  void init(
+      const PathFinding::SpatialHashGridSharedPtr &npc_navmesh, const PathFinding::SpatialHashGridSharedPtr &player_navmesh,
+      const PathFinding::SpatialHashGridSharedPtr &reserved_sm = nullptr, const PathFinding::SpatialHashGridSharedPtr &loot_sm = nullptr,
+      const PathFinding::SpatialHashGridSharedPtr &item_sm = nullptr
+  )
   {
     m_npc_navmesh = npc_navmesh;
     m_player_navmesh = player_navmesh;
@@ -76,10 +79,16 @@ public:
 
   //! @brief Set the variant that owns the crypt's layout/progression policy. Non-owning; the CryptScene owns it.
   //! @param variant The active variant, or nullptr when no crypt scene is active.
-  void set_variant( Crypt::CryptVariant *variant ) { m_variant = variant; }
+  void set_variant( Crypt::CryptVariant *variant )
+  {
+    m_variant = variant;
+  }
 
   //! @brief The shared sound bank, for crypt variants to play room/passage effects.
-  Audio::SoundBank &sound_bank() { return m_sound_bank; }
+  Audio::SoundBank &sound_bank()
+  {
+    return m_sound_bank;
+  }
 
   //! @brief Frame update. Called from Scene::do_update()
   void update( sf::Time dt );
@@ -108,6 +117,10 @@ public:
   //! @brief Lock again every crypt door tagged with Cmp::Crypt::EnteredDoor, i.e. the door the player walked through
   //! into the crypt. Called from GraveyardScene::on_enter() when the player returns to the graveyard.
   void lock_entered_crypt_doors();
+
+  //! @brief Count down the delay set by lock_entered_crypt_doors(), then play the door slam screen shudder and sfx.
+  //! @param dt Frame time.
+  void update_door_slam_effect( sf::Time dt );
 
   //! @brief Check for objective activation
   //! @param action
@@ -280,6 +293,15 @@ private:
 
   //! @brief The active crypt variant (non-owning), or nullptr outside the crypt scene
   Crypt::CryptVariant *m_variant{ nullptr };
+
+  //! @brief Seconds after the graveyard's first frame before the locked crypt door slams shut (shudder + sfx).
+  static constexpr float kDoorSlamDelaySecs{ 0.f };
+
+  //! @brief Time left before the door slam effect plays; empty when none is pending.
+  std::optional<sf::Time> m_door_slam_delay_remaining;
+
+  //! @brief True until the first frame after the scene load has passed: its frame time is the load hitch, not play.
+  bool m_door_slam_skip_load_frame{ false };
 
   //! @brief Time accumulated since the last lava pit fireball was emitted.
   sf::Time m_lava_effect_cooldown_elapsed{ sf::Time::Zero };

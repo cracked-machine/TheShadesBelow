@@ -61,11 +61,11 @@
 #include <Systems/Crypt/Variants/CryptVariant.hpp>
 #include <Systems/CryptSystem.hpp>
 #include <Systems/PersistSystemImpl.hpp>
-#include <Systems/Threats/AttractorSystem.hpp>
 #include <Systems/Render/RenderSystem.hpp>
 #include <Systems/ShaderSystem.hpp>
 #include <Systems/Stores/SpriteStore.hpp>
 #include <Systems/Stores/StoreKey.hpp>
+#include <Systems/Threats/AttractorSystem.hpp>
 #include <Utils/Cardinal.hpp>
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
@@ -82,8 +82,8 @@
 #include <Systems/Stores/ItemStore.hpp>
 #include <algorithm>
 #include <array>
-#include <limits>
 #include <entt/entity/fwd.hpp>
+#include <limits>
 #include <stdexcept>
 
 namespace Game::Sys
@@ -100,6 +100,7 @@ void CryptSystem::update( sf::Time dt )
   if ( Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ) )
   {
     update_mb_zorder<Cmp::Crypt::BuildingMultiBlock, Cmp::Crypt::BuildingSegment>();
+    update_door_slam_effect( dt );
     check_entrance_collision();
     unlock_crypt_door();
   }
@@ -185,7 +186,8 @@ void CryptSystem::check_entrance_collision()
             door_pos_cmp.position.x,
             door_pos_cmp.position.y + Constants::kGridSizePxF.y,
         },
-        Constants::kGridSizePxF );
+        Constants::kGridSizePxF
+    );
     SPDLOG_INFO( "Last known graveyard position {}, {}", last_known_pos.position.x, last_known_pos.position.y );
     Factory::Player::add_player_last_graveyard_pos( reg(), last_known_pos );
     break;
@@ -203,8 +205,12 @@ void CryptSystem::check_exit_collision()
     // optimize: skip if not visible
     if ( !Utils::is_visible_in_view( view_bounds, door_pos_cmp ) ) continue;
 
-    auto decreased_entrance_bounds = Cmp::RectBounds::scaled( door_pos_cmp.position, door_pos_cmp.size, 0.1f,
-                                                              Cmp::RectBounds::ScaleAxis::XY ); // shrink entrance bounds slightly for better UX
+    auto decreased_entrance_bounds = Cmp::RectBounds::scaled(
+        door_pos_cmp.position,
+        door_pos_cmp.size,
+        0.1f,
+        Cmp::RectBounds::ScaleAxis::XY
+    ); // shrink entrance bounds slightly for better UX
 
     if ( not player_pos.findIntersection( decreased_entrance_bounds.getBounds() ) ) continue;
 
@@ -259,7 +265,9 @@ void CryptSystem::unlock_crypt_door()
     }
 
     if ( auto shudder = Sys::ShaderSystem::find<Sprites::ScreenShudderShader>( reg(), "ScreenShudder" ) )
+    {
       shudder->get().trigger( /*duration=*/sf::seconds( 1.5f ), /*amplitude=*/3.f, /*frequency=*/16.f );
+    }
 
     // unlock the crypt door
     SPDLOG_DEBUG( "Player unlocked a crypt door at ({}, {})", door_pos_cmp.position.x, door_pos_cmp.position.y );
@@ -295,11 +303,40 @@ void CryptSystem::lock_entered_crypt_doors()
     entered_doors.push_back( door_entity );
   }
 
+  // nothing was entered, e.g. the player is starting the level: no door slams shut
+  if ( entered_doors.empty() ) return;
+
   for ( auto door_entity : entered_doors )
   {
     close_crypt_door( door_entity, reg().get<Cmp::Position>( door_entity ) );
     reg().remove<Cmp::Crypt::EnteredDoor>( door_entity );
   }
+
+  // the shudder and sfx wait until the graveyard has been on screen a moment; see update_door_slam_effect()
+  m_door_slam_delay_remaining = sf::seconds( kDoorSlamDelaySecs );
+  m_door_slam_skip_load_frame = true;
+}
+
+void CryptSystem::update_door_slam_effect( sf::Time dt )
+{
+  if ( not m_door_slam_delay_remaining ) return;
+
+  // the first frame after the scene load carries the load time, so don't count it
+  if ( m_door_slam_skip_load_frame )
+  {
+    m_door_slam_skip_load_frame = false;
+    return;
+  }
+
+  *m_door_slam_delay_remaining -= dt;
+  if ( *m_door_slam_delay_remaining > sf::Time::Zero ) return;
+  m_door_slam_delay_remaining.reset();
+
+  if ( auto shudder = Sys::ShaderSystem::find<Sprites::ScreenShudderShader>( reg(), "ScreenShudder" ) )
+  {
+    shudder->get().trigger( /*duration=*/sf::seconds( 1.5f ), /*amplitude=*/3.f, /*frequency=*/16.f );
+  }
+  m_sound_bank.get_effect( "crypt_open" ).play();
 }
 
 void CryptSystem::close_crypt_door( entt::entity door_entity, const Cmp::Position &door_pos_cmp )
@@ -338,10 +375,18 @@ void CryptSystem::check_objective_activation( Events::PlayerActionEvent::GameAct
       // drop a random preserved jar on a free cell beside the objective, at most once per objective. It is the player's
       // reward, so it goes straight into an empty slot if items.json "auto_pickup" allows (else it stays on the ground)
       const Cmp::Position objective_bounds( objective_cmp.position, objective_cmp.size );
-      get_systems_event_queue().trigger( Events::CreateItemEvent( objective_bounds, Sys::ItemStore::instance().pick_item( kObjectiveItems ),
-                                                                  "drop_loot", 0.f, /*spawn_nearby=*/true,
-                                                                  /*max_instances=*/1, objective_entity, {}, /*sting=*/false,
-                                                                  /*player_reward=*/true ) );
+      get_systems_event_queue().trigger( Events::CreateItemEvent(
+          objective_bounds,
+          Sys::ItemStore::instance().pick_item( kObjectiveItems ),
+          "drop_loot",
+          0.f,
+          /*spawn_nearby=*/true,
+          /*max_instances=*/1,
+          objective_entity,
+          {},
+          /*sting=*/false,
+          /*player_reward=*/true
+      ) );
       objective_cmp.increment_activation_count();
       SPDLOG_DEBUG( "Player activated crypt objective." );
 
@@ -454,8 +499,10 @@ void CryptSystem::gen_crypt_initial_interior()
     // cosmetic wall sprites never become obstacles
     if ( reg().all_of<Cmp::Wall>( pos_entt ) ) continue;
     const auto reserved = reserved_sm ? reserved_sm->at( pos_cmp ) : std::vector<entt::entity>{};
-    const bool reserved_by_non_wall = std::ranges::any_of( reserved, [&]( entt::entity e )
-    { return not reg().valid( e ) or not reg().all_of<Cmp::Wall>( e ); } );
+    const bool reserved_by_non_wall = std::ranges::any_of(
+        reserved,
+        [&]( entt::entity e ) { return not reg().valid( e ) or not reg().all_of<Cmp::Wall>( e ); }
+    );
     if ( reserved_by_non_wall ) continue;
     if ( item_sm and not item_sm->at( pos_cmp ).empty() ) continue;
     bool add_interior_wall = true;
@@ -503,10 +550,20 @@ void CryptSystem::create_initial_closed_rooms( sf::Vector2u map_grid_size, const
 
     auto is_min_distance_ok = [&]( const Cmp::Crypt::RoomClosed &existing_room, const Cmp::Crypt::RoomClosed &new_room ) -> bool
     {
-      float distance_x = std::max( 0.f, std::max( existing_room.position.x - ( new_room.position.x + new_room.size.x ),
-                                                  new_room.position.x - ( existing_room.position.x + existing_room.size.x ) ) );
-      float distance_y = std::max( 0.f, std::max( existing_room.position.y - ( new_room.position.y + new_room.size.y ),
-                                                  new_room.position.y - ( existing_room.position.y + existing_room.size.y ) ) );
+      float distance_x = std::max(
+          0.f,
+          std::max(
+              existing_room.position.x - ( new_room.position.x + new_room.size.x ),
+              new_room.position.x - ( existing_room.position.x + existing_room.size.x )
+          )
+      );
+      float distance_y = std::max(
+          0.f,
+          std::max(
+              existing_room.position.y - ( new_room.position.y + new_room.size.y ),
+              new_room.position.y - ( existing_room.position.y + existing_room.size.y )
+          )
+      );
       float distance = std::sqrt( ( distance_x * distance_x ) + ( distance_y * distance_y ) );
       return distance >= static_cast<float>( max_distance_between_rooms ) * grid_square_size.x;
     };
@@ -591,7 +648,8 @@ void CryptSystem::create_initial_closed_rooms( sf::Vector2u map_grid_size, const
 
       sf::FloatRect border_area(
           sf::Vector2f{ room_left - Constants::kGridSizePxF.x, room_top - Constants::kGridSizePxF.y },
-          sf::Vector2f{ new_room.size.x + ( Constants::kGridSizePxF.x * 2.f ), new_room.size.y + ( Constants::kGridSizePxF.y * 2.f ) } );
+          sf::Vector2f{ new_room.size.x + ( Constants::kGridSizePxF.x * 2.f ), new_room.size.y + ( Constants::kGridSizePxF.y * 2.f ) }
+      );
 
       for ( auto [pos_entt, pos_cmp] : reg().view<Cmp::Position>().each() )
       {
@@ -660,8 +718,10 @@ void CryptSystem::create_end_room()
   // cover the objective plus a 2-tile approach area below it
   auto end_room_entity = reg().create();
   reg().emplace_or_replace<Cmp::Crypt::RoomEnd>(
-      end_room_entity, objective_bounds.position,
-      sf::Vector2f{ objective_bounds.size.x, objective_bounds.size.y + ( Constants::kGridSizePxF.y * 2.f ) } );
+      end_room_entity,
+      objective_bounds.position,
+      sf::Vector2f{ objective_bounds.size.x, objective_bounds.size.y + ( Constants::kGridSizePxF.y * 2.f ) }
+  );
 }
 
 /// PRIVATE FUNCTIONS
@@ -697,7 +757,8 @@ void CryptSystem::decorate_interior_wall( entt::entity main_entt, const Cmp::Pos
   // We place the room borders on top of the regular interior wall block so to prevent z-fighting,
   // we add the json zorder to the y-axis position as the total zorder.
   // Keep the cap visible over an exterior wall sprite in the row above.
-  const float cap_zorder = Factory::Obstacle::cap_zorder_over_walls( reg(), reserved_sm.get(), main_pos_cmp, ss_cap.zorder( tile_idx, main_pos_cmp.y() ) );
+  const float
+      cap_zorder = Factory::Obstacle::cap_zorder_over_walls( reg(), reserved_sm.get(), main_pos_cmp, ss_cap.zorder( tile_idx, main_pos_cmp.y() ) );
   Factory::Obstacle::add_cap( reg(), main_entt, ss_cap, tile_idx, cap_zorder, reserved_sm.get() );
 }
 
@@ -843,8 +904,17 @@ void CryptSystem::do_lava_pit_animation( sf::Time dt )
     if ( not lava_cell_cmp ) continue;
 
     auto fireball_uuid = Cmp::UUID::generate();
-    Factory::Particle::add_lava_fireball_ps( reg(), fireball_tag, 1, 2.f, 125.f, 3.f, fireball_uuid, lava_cell_cmp->getCenter(),
-                                             lava_cell_cmp->position.y + 64.f );
+    Factory::Particle::add_lava_fireball_ps(
+        reg(),
+        fireball_tag,
+        1,
+        2.f,
+        125.f,
+        3.f,
+        fireball_uuid,
+        lava_cell_cmp->getCenter(),
+        lava_cell_cmp->position.y + 64.f
+    );
   }
 }
 
@@ -1260,8 +1330,11 @@ void CryptSystem::spawn_npc_per_open_room( const Sys::NpcKey &npc_type, int per_
 void CryptSystem::check_cobweb_slowdown()
 {
   const float cobweb_factor = Sys::PersistSystem::get<Cmp::Persist::CobwebSlowFactor>( reg() ).get_value();
-  Utils::Player::set_speed_penalty( reg(), Utils::Player::is_on_cobweb( reg() ) ? cobweb_factor : 0.0f,
-                                    m_sound_bank.get_effect( "cobweb_movement" ) );
+  Utils::Player::set_speed_penalty(
+      reg(),
+      Utils::Player::is_on_cobweb( reg() ) ? cobweb_factor : 0.0f,
+      m_sound_bank.get_effect( "cobweb_movement" )
+  );
 }
 
 void CryptSystem::add_rotten_walls( int per_room )
@@ -1310,8 +1383,14 @@ void CryptSystem::add_rotten_walls( int per_room )
       const auto &wall_pos_cmp = reg().get<Cmp::Position>( wall_entt );
       const auto &wall_uuid_cmp = reg().get<Cmp::UUID>( wall_entt );
       // re-skin in place, keeping the z-order the wall was given when it was built
-      Factory::Obstacle::decorate_obstacle( reg(), wall_entt, wall_pos_cmp, ss_main, kRottenWallSpriteIdx,
-                                            reg().get<Cmp::ZOrderValue>( wall_entt ).get() );
+      Factory::Obstacle::decorate_obstacle(
+          reg(),
+          wall_entt,
+          wall_pos_cmp,
+          ss_main,
+          kRottenWallSpriteIdx,
+          reg().get<Cmp::ZOrderValue>( wall_entt ).get()
+      );
       for ( auto [cap_entt, cap_cmp, cap_uuid_cmp, cap_pos_cmp, cap_zorder_cmp] :
             reg().view<Cmp::ObstacleCap, Cmp::UUID, Cmp::Position, Cmp::ZOrderValue>().each() )
       {
@@ -1341,8 +1420,10 @@ void CryptSystem::add_whirlpools( std::size_t max_count )
   // a circle (centre, radius) touches a rect if the rect's nearest point to the centre is within the radius
   const auto circle_touches = []( sf::Vector2f centre, float radius, const sf::FloatRect &rect )
   {
-    const sf::Vector2f nearest{ std::clamp( centre.x, rect.position.x, rect.position.x + rect.size.x ),
-                                std::clamp( centre.y, rect.position.y, rect.position.y + rect.size.y ) };
+    const sf::Vector2f nearest{
+        std::clamp( centre.x, rect.position.x, rect.position.x + rect.size.x ),
+        std::clamp( centre.y, rect.position.y, rect.position.y + rect.size.y )
+    };
     return ( centre - nearest ).lengthSquared() < radius * radius;
   };
 
@@ -1389,7 +1470,10 @@ void CryptSystem::add_whirlpools( std::size_t max_count )
   {
     std::vector<Candidate> candidates;
     const float size_px = static_cast<float>( cells ) * Constants::kGridSizePxF.x;
-    const float reach_px = std::max( AttractorWellQuery<Cmp::Crypt::Whirlpool>::well_radius( reg(), Cmp::Crypt::Whirlpool{ size_px } ), size_px * 0.5f );
+    const float reach_px = std::max(
+        AttractorWellQuery<Cmp::Crypt::Whirlpool>::well_radius( reg(), Cmp::Crypt::Whirlpool{ size_px } ),
+        size_px * 0.5f
+    );
     for ( const auto &[cx, cy] : open_cells )
     {
       bool fits = true;
@@ -1418,11 +1502,14 @@ void CryptSystem::add_whirlpools( std::size_t max_count )
   // a candidate is still free while its reach overlaps no placed whirlpool's reach
   const auto is_free = [&]( const Candidate &c )
   {
-    return std::ranges::none_of( placed, [&]( const Candidate &p )
+    return std::ranges::none_of(
+        placed,
+        [&]( const Candidate &p )
     {
       const float min_dist = c.reach_px + p.reach_px;
       return ( c.centre - p.centre ).lengthSquared() < min_dist * min_dist;
-    } );
+    }
+    );
   };
 
   Cmp::RandomInt size_roll( 0, 1 );
@@ -1442,7 +1529,10 @@ void CryptSystem::add_whirlpools( std::size_t max_count )
 
     // the first goes anywhere; each later one as far as possible from those already placed
     const Candidate *pick = nullptr;
-    if ( placed.empty() ) { pick = free_candidates[static_cast<std::size_t>( Cmp::RandomInt( 0, static_cast<int>( free_candidates.size() ) - 1 ).gen() )]; }
+    if ( placed.empty() )
+    {
+      pick = free_candidates[static_cast<std::size_t>( Cmp::RandomInt( 0, static_cast<int>( free_candidates.size() ) - 1 ).gen() )];
+    }
     else
     {
       float best = -1.f;
@@ -1497,8 +1587,17 @@ void CryptSystem::crumble_nearby_rotten_walls( std::span<const Sys::NpcKey> spaw
 
     m_sound_bank.get_effect( "pickaxe_final" ).play();
     auto dig_particle_uuid = Cmp::UUID::generate();
-    Factory::Particle::add_obstacledig_ps( reg(), "crypt.obstacle.particle.dig", 50, 2.f, 50.f, 14.f, dig_particle_uuid, wall_pos_cmp.position,
-                                           wall_pos_cmp.y() );
+    Factory::Particle::add_obstacledig_ps(
+        reg(),
+        "crypt.obstacle.particle.dig",
+        50,
+        2.f,
+        50.f,
+        14.f,
+        dig_particle_uuid,
+        wall_pos_cmp.position,
+        wall_pos_cmp.y()
+    );
 
     // the wall and its cap go, leaving rubble as if it had been dug out
     Factory::Obstacle::remove_obstacle( reg(), wall_entt, Factory::Obstacle::DeleteExtras::Yes, reserved_sm );
