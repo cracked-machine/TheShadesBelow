@@ -123,7 +123,6 @@ void RenderGameSystem::render_game( sf::Time dt, const PathFinding::SpatialHashG
   PROFILED( render_arrow_compass() );
 
   PROFILED( render_lightning_strike( dt ) );
-  PROFILED( render_obstacle_cracks() );
 
   // lava pit outline
   render_square_for_floatrect_cmp<Cmp::Crypt::RoomLavaPit>( sf::Color( 16, 16, 16 ), 0.5f );
@@ -173,6 +172,10 @@ void RenderGameSystem::render_zorder_queue()
 
     else if ( const auto *floor_mesh = reg().try_get<Sprites::FloorMesh>( entity ) ) { PROFILED( draw_floor_mesh( *floor_mesh ) ); }
     else if ( const auto *trip_wire = reg().try_get<Cmp::Grave::TripWire>( entity ) ) { PROFILED( render_trip_wire( *trip_wire ) ); }
+    else if ( const auto *crack_cmp = reg().try_get<Cmp::ObstacleCrack>( entity ) )
+    {
+      if ( crack_cmp->sequence.size() >= 2 ) { PROFILED( render_fractal_curve( *crack_cmp ) ); }
+    }
     else if ( const auto *mask_cmp = reg().try_get<Cmp::Village::VisibilityMask>( entity ) )
     {
       PROFILED( m_sys.find<Store::Type::VisibilityMaskRenderSystem>().draw( *mask_cmp ) );
@@ -844,15 +847,6 @@ void RenderGameSystem::render_lightning_strike( sf::Time dt )
     render_screen_flash( cmp.m_flash_color );
     render_fractal_curve( cmp );
     return; // multiple strikes are cued up per event so only render one per frame
-  }
-}
-
-void RenderGameSystem::render_obstacle_cracks()
-{
-  for ( auto [ob_crack_entt, ob_crack_cmp] : reg().view<Cmp::ObstacleCrack>().each() )
-  {
-    if ( ob_crack_cmp.sequence.size() < 2 ) return;
-    render_fractal_curve( ob_crack_cmp );
   }
 }
 

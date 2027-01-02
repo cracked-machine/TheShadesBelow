@@ -1,5 +1,6 @@
 #include <Components/AnimData.hpp>
 #include <Components/Armed.hpp>
+#include <Components/FractalCurve.hpp>
 #include <Components/Grave/TripWire.hpp>
 #include <Components/Inventory/PlayerInventorySlot.hpp>
 #include <Components/NoRender.hpp>
@@ -43,6 +44,8 @@ void ZOrderQueue::refresh( entt::registry &reg, sf::FloatRect view_bounds, const
   PROFILED( queue_all<Cmp::PlayerInventorySlot>( reg ) );
   // grave trip wires are lines with no Position (and there are few of them), so no visibility test
   PROFILED( queue_all<Cmp::Grave::TripWire>( reg ) );
+  // dig cracks are lines on obstacles with no Position (and there are few of them), so no visibility test
+  PROFILED( queue_all<Cmp::ObstacleCrack>( reg ) );
   PROFILED( queue_positioned( reg, view_bounds, render_position_grid ) );
   // armed tiles with no sprite (open ground, Cmp::BlastMarker): queue_positioned() only takes sprites
   PROFILED( queue_unsprited_armed( reg, view_bounds ) );

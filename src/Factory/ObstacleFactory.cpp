@@ -253,6 +253,16 @@ void remove_obstacle( entt::registry &reg, entt::entity search_entt, DeleteExtra
 void add_dig_hit_effects( entt::registry &reg, const Cmp::Position &obstacle_pos, const Cmp::UUID &uuid )
 {
   constexpr int kCracksPerHit = 3;
+
+  // the cracks are drawn in the z-order queue just above the obstacle and its cap (which share its UUID), so later
+  // layers such as the graveyard mist cover them
+  constexpr float kCrackOverObstacleEpsilon = 0.005f;
+  float crack_zorder = obstacle_pos.y();
+  for ( auto [ob_entt, ob_uuid_cmp, ob_zorder_cmp] : reg.view<Cmp::UUID, Cmp::ZOrderValue>( entt::exclude<Cmp::ObstacleCrack> ).each() )
+  {
+    if ( ob_uuid_cmp == uuid ) crack_zorder = std::max( crack_zorder, ob_zorder_cmp.get() + kCrackOverObstacleEpsilon );
+  }
+
   for ( auto crack_iter : std::views::iota( 0, kCracksPerHit ) )
   {
     auto dig_particle_uuid = Cmp::UUID::generate();
@@ -310,6 +320,7 @@ void add_dig_hit_effects( entt::registry &reg, const Cmp::Position &obstacle_pos
     auto entt_main = reg.create();
     reg.emplace_or_replace<Cmp::ObstacleCrack>( entt_main, obstacle_crack_cmp );
     reg.emplace_or_replace<Cmp::UUID>( entt_main, uuid );
+    reg.emplace_or_replace<Cmp::ZOrderValue>( entt_main, crack_zorder );
   }
 }
 

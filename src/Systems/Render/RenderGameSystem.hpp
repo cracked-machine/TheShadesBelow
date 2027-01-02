@@ -236,9 +236,6 @@ private:
   //! @param dt Frame delta, advancing the strike's timer.
   void render_lightning_strike( sf::Time dt );
 
-  //! @brief Renders the crack decal sequence on obstacles that have taken damage.
-  void render_obstacle_cracks();
-
   //! @brief Flashes the screen
   //! @param color
   void render_screen_flash( sf::Color color );
