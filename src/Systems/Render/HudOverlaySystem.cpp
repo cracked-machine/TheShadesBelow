@@ -889,12 +889,12 @@ void HudOverlaySystem::render_world_health_bars()
     render_bar( door_entt, pos_cmp, wear_cmp.m_level );
   }
 
-  // dropped items that rot in the world (items.json spawn_action.wear, e.g. foraged berries) show their wear level
-  // as it decays, see InventorySystem::update_item_expiry_damage(). Tools and other items without a world expiry don't.
-  for ( auto [entity, wear_cmp, pos_cmp, item_cmp] :
+  // worn world items show their wear level: dropped tools worn by use (e.g. the shovel) and items that rot in the world
+  // (items.json spawn_action.wear, e.g. foraged berries) as they decay, see InventorySystem::update_item_expiry_damage()
+  for ( auto [entity, wear_cmp, pos_cmp, _] :
         reg().view<Cmp::Inventory::WearLevel, Cmp::Position, Cmp::WorldItem>( entt::exclude<Cmp::Health, Cmp::PlantMultiBlock> ).each() )
   {
-    if ( wear_cmp.m_level >= 100.f or item_cmp.world_expiry() == sf::Time::Zero ) continue;
+    if ( wear_cmp.m_level >= 100.f ) continue;
     render_bar( entity, pos_cmp, wear_cmp.m_level );
   }
   ImGui::PopStyleColor( 2 );
