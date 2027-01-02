@@ -123,7 +123,8 @@ private:
 
   //! @brief Standing on the held stack's item, E picks it up into the stack as far as it fits (see merge_into_stack()),
   //! and Shift+E drops the stack onto it as far as it fits (see merge_onto_ground_stack()).
-  //! Otherwise E drops one item from the selected slot's stack (see drop_from_slot()) and, once the slot is empty,
+  //! Standing on an item matching a stack with room in another slot, E adds it to that stack instead and selects that
+  //! slot, dropping nothing. Otherwise E drops one item from the selected slot's stack (see drop_from_slot()) and, once the slot is empty,
   //! picks up the world item underfoot into it; Shift+E drops the whole stack and picks nothing up.
   //! @param whole_stack true to drop the whole stack (Shift+E), false to drop one item (E)
   void swap_inventory( bool whole_stack );

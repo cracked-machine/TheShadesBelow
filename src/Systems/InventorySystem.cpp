@@ -557,6 +557,24 @@ void InventorySystem::swap_inventory( bool whole_stack )
     }
   }
 
+  // standing on an item matching a stack in another (unselected) slot with room: E adds it to that stack as far as it
+  // fits, the rest stays on the ground. Nothing is dropped: that slot becomes the selected one instead
+  if ( not whole_stack )
+  {
+    auto world_item_view = reg().view<Cmp::WorldItem, Cmp::Position>( entt::exclude<Cmp::PlantMultiBlock> );
+    for ( auto [world_item_entt, world_item_cmp, world_item_pos_cmp] : world_item_view.each() )
+    {
+      if ( not player_pos.findIntersection( world_item_pos_cmp ) ) continue;
+      const auto stack_slot_entt = Utils::Player::find_stackable_slot( reg(), world_item_entt );
+      if ( stack_slot_entt == entt::null ) continue;
+      merge_into_stack( stack_slot_entt, world_item_entt );
+      const uint8_t stack_slot_idx = reg().get<Cmp::PlayerInventorySlot>( stack_slot_entt ).m_slot_idx;
+      on_select_inventory_slot_event( Events::SelectInventorySlotEvent( Events::SelectInventorySlotEvent::Mode::INDEX, stack_slot_idx ) );
+      m_swap_item_cooldown_timer = sf::Time::Zero;
+      return;
+    }
+  }
+
   // choose what to pick up before dropping, so the item about to be dropped is never picked straight back up.
   // Shift+E only ever drops, so it picks nothing up
   entt::entity pickup_entt = entt::null;
