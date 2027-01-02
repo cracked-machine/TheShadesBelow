@@ -296,3 +296,12 @@ target_compile_options(${TARGET} PRIVATE
 # see ENTT_ASSERT in Debug/AssertHandler.hpp. Defining this would remove them, turning misuse into UB.
 # target_compile_definitions(${TARGET} PUBLIC ENTT_DISABLE_ASSERT)
 
+
+# Restart this workspace's clangd after the game relinks, so its background index picks up added/removed files.
+# The VS Code clangd extension starts a fresh server by itself.
+option(RESTART_CLANGD_AFTER_BUILD "Restart this workspace's clangd after TheShadesBelow is rebuilt" ON)
+if(RESTART_CLANGD_AFTER_BUILD AND CMAKE_HOST_UNIX)
+    add_custom_command( TARGET ${TARGET} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -DSRC_DIR=${CMAKE_SOURCE_DIR} -P ${CMAKE_SOURCE_DIR}/cmake/RestartClangd.cmake
+        VERBATIM )
+endif()
