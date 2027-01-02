@@ -214,7 +214,14 @@ bool OverlayArbitrationSystem::has_barber() { return Utils::is_current_scene( re
 
 bool OverlayArbitrationSystem::has_grimoire() { return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ); }
 
-bool OverlayArbitrationSystem::has_weapon_mod() { return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ); }
+bool OverlayArbitrationSystem::has_weapon_mod()
+{
+  using Cmp::SceneSettings::SceneId;
+  return Utils::is_current_scene( reg(), SceneId::GRAVEYARD ) or Utils::is_current_scene( reg(), SceneId::CRYPT ) or
+         Utils::is_current_scene( reg(), SceneId::RUIN_UPPER_FLOOR ) or Utils::is_current_scene( reg(), SceneId::RUIN_LOWER_FLOOR ) or
+         Utils::is_current_scene( reg(), SceneId::BARBER_SURGEON ) or Utils::is_current_scene( reg(), SceneId::VILLAGE ) or
+         Utils::is_current_scene( reg(), SceneId::UNIVERSITY ) or Utils::is_current_scene( reg(), SceneId::SHOP );
+}
 
 bool OverlayArbitrationSystem::has_level_depth()
 {

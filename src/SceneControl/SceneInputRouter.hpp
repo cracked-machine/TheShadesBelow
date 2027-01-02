@@ -7,8 +7,11 @@
 #include <SFML/Window/Keyboard.hpp>
 #include <SFML/Window/Window.hpp>
 
+#include <cstdint>
+#include <optional>
 #include <string_view>
 
+#include <Components/Player/WeaponMods.hpp>
 #include <Events/PlayerActionEvent.hpp>
 #include <SceneControl/Events/SceneManagerEvent.hpp>
 #include <Systems/BaseSystem.hpp>
@@ -119,8 +122,8 @@ private:
   //! @brief Process input while the grimoire overlay is open. Gameplay is paused, so only the grimoire's own
   //!        controls (process_grimoire_keys, process_grimoire_wheel) and the common window events are handled.
   void grimoire_overlay_input_handler();
-  //! @brief Process input while the weapon-mod overlay is open. Gameplay is paused, so only H (close) and the common
-  //!        window events are handled.
+  //! @brief Process input while the weapon-mod overlay is open. Gameplay is paused, so only H (close), item drags (see
+  //!        process_weapon_mod_drag) and the common window events are handled.
   void weapon_mod_overlay_input_handler();
   //! @brief Check whether the weapon-mod overlay is open in the current scene's registry.
   bool is_weapon_mod_open();
@@ -160,6 +163,32 @@ private:
   //! @param event The polled window event
   //! @param number_keys false in scenes that use the number keys for something else (e.g. buying in the shop)
   void process_inventory_slot_input( const sf::Event &event, bool number_keys );
+
+  //! @brief The player entity, or entt::null if the scene has none.
+  entt::entity find_player();
+
+  //! @brief Start a drag from the inventory slot under `pos`, if it holds an item, by adding Cmp::InventoryDrag to the
+  //!        player. Any earlier drag (Cmp::InventoryDrag or Cmp::Player::WeaponModDrag) is dropped first.
+  //! @param pos Screen (window pixel) position of the press.
+  //! @return true if `pos` is over an inventory slot, even an empty one.
+  bool begin_inventory_drag( sf::Vector2f pos );
+
+  //! @brief End the inventory drag in progress: remove the player's Cmp::InventoryDrag.
+  //! @return The slot being dragged from, or std::nullopt if there was no drag.
+  std::optional<uint8_t> take_inventory_drag();
+
+  //! @brief End the weapon-mod drag in progress: remove the player's Cmp::Player::WeaponModDrag.
+  //! @return The socket being dragged from, or std::nullopt if there was no drag.
+  std::optional<Cmp::Player::WeaponMods::Part> take_weapon_mod_drag();
+
+  //! @brief Drag items with the left mouse button while the weapon-mod overlay is open, hit-testing the inventory slots
+  //!        and the overlay's panel and sockets (Cmp::Player::WeaponMods). From a slot: onto a socket sends
+  //!        Events::ExchangeWeaponModEvent, onto another slot Events::MoveInventorySlotEvent, and off the panel
+  //!        Events::DropInventorySlotEvent. From a socket (Cmp::Player::WeaponModDrag): onto a slot sends
+  //!        Events::ExchangeWeaponModEvent, and off the panel Events::DropWeaponModEvent. Released anywhere else on the
+  //!        panel, the drag is cancelled.
+  //! @param event The polled window event
+  void process_weapon_mod_drag( const sf::Event &event );
 
   //! @brief Drag items between inventory slots with the left mouse button (see Cmp::InventoryDrag): pressing on an
   //!        occupied slot picks its item up, releasing on another slot sends Events::MoveInventorySlotEvent and releasing

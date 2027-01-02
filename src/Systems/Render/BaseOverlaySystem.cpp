@@ -176,7 +176,8 @@ void BaseOverlaySystem::render_outlines_imgui( const Render::UiLayout &ui_layout
   draw_list->PopClipRect();
 }
 
-void BaseOverlaySystem::render_icon( const Sys::SpriteKey &sprite_key, std::size_t sprite_index, sf::Vector2f screen_pos, float scale )
+void BaseOverlaySystem::render_icon( const Sys::SpriteKey &sprite_key, std::size_t sprite_index, sf::Vector2f screen_pos, float scale,
+                                     sf::Color tint )
 {
 
   if ( sprite_key.empty() ) return;
@@ -189,7 +190,7 @@ void BaseOverlaySystem::render_icon( const Sys::SpriteKey &sprite_key, std::size
   const sf::Sprite sprite( sheet.texture(), sf::IntRect( tex_top_left, tex_bottom_right - tex_top_left ) );
 
   ImGui::SetCursorScreenPos( screen_pos );
-  ImGui::Image( sprite, sheet.sprite_size() * scale );
+  ImGui::Image( sprite, sheet.sprite_size() * scale, tint );
 }
 
 unsigned int BaseOverlaySystem::scaled_char_size( unsigned int design_size, const Render::UiLayout *ui_layout )

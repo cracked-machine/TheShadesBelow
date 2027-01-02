@@ -3,6 +3,8 @@
 
 #include <Components/Inventory/WorldItem.hpp>
 
+#include <SFML/Graphics/Rect.hpp>
+
 #include <cstdint>
 #include <optional>
 
@@ -25,6 +27,11 @@ struct PlayerInventorySlot
 
   //! @brief The item held in this inventory slot, or std::nullopt if the slot is empty.
   std::optional<WorldItem> m_item;
+
+  //! @brief Where Sys::HudOverlaySystem drew this slot last frame, in screen (window pixel) coordinates, or std::nullopt
+  //! if it was not drawn. Hit-tested by Utils::Player::inventory_slot_at() for inventory drags. It describes the slot,
+  //! not its item, so Factory::Player::clear_inventory_slot leaves it alone.
+  std::optional<sf::FloatRect> m_screen_rect;
 
   //! @brief Whether the slot holds no item.
   [[nodiscard]] bool empty() const { return not m_item.has_value(); }

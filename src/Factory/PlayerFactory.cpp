@@ -8,7 +8,6 @@
 #include <Components/Inventory/DowsingTarget.hpp>
 #include <Components/Inventory/FlashUIExtraLife.hpp>
 #include <Components/Inventory/Grimoire.hpp>
-#include <Components/Persistent/PrepopulateGrimoire.hpp>
 #include <Components/Inventory/PlayerInventorySlot.hpp>
 #include <Components/Inventory/StackCount.hpp>
 #include <Components/Inventory/StingDamage.hpp>
@@ -16,6 +15,7 @@
 #include <Components/LastDirection.hpp>
 #include <Components/Npc/SummonOffering.hpp>
 #include <Components/Persistent/PlayerRenderOffset.hpp>
+#include <Components/Persistent/PrepopulateGrimoire.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/Curse.hpp>
 #include <Components/Player/Doglegs.hpp>
@@ -29,6 +29,7 @@
 #include <Components/Player/SelectedInventorySlot.hpp>
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/Player/Wealth.hpp>
+#include <Components/Player/WeaponMods.hpp>
 #include <Components/Position.hpp>
 #include <Components/SceneSettings/PlayerStartPosition.hpp>
 #include <Components/SpawnArea.hpp>
@@ -74,6 +75,7 @@ void create_player( entt::registry &reg )
   reg.emplace_or_replace<Cmp::PlayerStats>( entity, Utils::Player::make_starting_stats( reg ) );
 
   reg.emplace_or_replace<Cmp::Direction>( entity, sf::Vector2f{ 0, 0 } );
+  reg.emplace_or_replace<Cmp::Player::WeaponMods>( entity );
   reg.emplace_or_replace<Cmp::LastDirection>( entity, sf::Vector2f{ 0, 0 } );
   reg.emplace_or_replace<Cmp::Player::MovementDelta>( entity );
   reg.emplace_or_replace<Cmp::Player::Footstep>( entity, Cmp::Player::Footstep::Type::GRASS );
@@ -97,7 +99,9 @@ void create_player( entt::registry &reg )
   reg.emplace_or_replace<Cmp::AbsoluteAlpha>( entity, 255 );       // fully opaque
   reg.emplace_or_replace<Cmp::AbsoluteRotation>( entity, 0 );
   reg.emplace_or_replace<Cmp::AbsoluteRenderOffset>(
-      entity, sf::Vector2f{ 0.f, Sys::PersistSystem::get<Cmp::Persist::PlayerRenderOffset>( reg ).get_value() } );
+      entity,
+      sf::Vector2f{ 0.f, Sys::PersistSystem::get<Cmp::Persist::PlayerRenderOffset>( reg ).get_value() }
+  );
   reg.emplace_or_replace<Cmp::Player::HeartBeat>( entity );
   reg.emplace_or_replace<Cmp::Player::Doglegs>( entity );
   auto &grimoire = reg.emplace_or_replace<Cmp::Grimoire>( entity );
@@ -159,8 +163,16 @@ void clear_inventory_slot( entt::registry &reg, entt::entity slot_entt )
   slot_cmp->m_item.reset();
   // every per-item component a slot can carry. Add any new per-item component here, so an emptied slot never keeps
   // stale item state. The entity itself is kept so the slot never moves.
-  reg.remove<Cmp::Inventory::WearLevel, Cmp::Inventory::StingDamage, Cmp::Inventory::StackCount, Cmp::UUID, Cmp::AnimData,
-             Cmp::Inventory::DowsingTarget, Cmp::Npc::SummonOffering, Cmp::Grave::CurseTablet, Cmp::ZOrderValue>( slot_entt );
+  reg.remove<
+      Cmp::Inventory::WearLevel,
+      Cmp::Inventory::StingDamage,
+      Cmp::Inventory::StackCount,
+      Cmp::UUID,
+      Cmp::AnimData,
+      Cmp::Inventory::DowsingTarget,
+      Cmp::Npc::SummonOffering,
+      Cmp::Grave::CurseTablet,
+      Cmp::ZOrderValue>( slot_entt );
 }
 
 void take_one_from_slot( entt::registry &reg, entt::entity slot_entt )

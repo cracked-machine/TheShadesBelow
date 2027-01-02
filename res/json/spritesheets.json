@@ -900,6 +900,71 @@
         }
       }
     },
+    "sprite.weapon.mods.handle": {
+      "spritesheet": {
+        "displayname": "Weapon Mod: Handle",
+        "texture_path": "res/textures/inventoryitems.png",
+        "sprite_indices": [180],
+        "indices_per_sequence": 1,
+        "framerate": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.weapon.mods.shaft": {
+      "spritesheet": {
+        "displayname": "Weapon Mod: Shaft",
+        "texture_path": "res/textures/inventoryitems.png",
+        "sprite_indices": [190],
+        "indices_per_sequence": 1,
+        "framerate": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.weapon.mods.collar": {
+      "spritesheet": {
+        "displayname": "Weapon Mod: Collar",
+        "texture_path": "res/textures/inventoryitems.png",
+        "sprite_indices": [200],
+        "indices_per_sequence": 1,
+        "framerate": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.weapon.mods.blade": {
+      "spritesheet": {
+        "displayname": "Weapon Mod: Blade",
+        "texture_path": "res/textures/inventoryitems.png",
+        "sprite_indices": [210],
+        "indices_per_sequence": 1,
+        "framerate": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
+    "sprite.weapon.mods.tip": {
+      "spritesheet": {
+        "displayname": "Weapon Mod: Tip",
+        "texture_path": "res/textures/inventoryitems.png",
+        "sprite_indices": [220],
+        "indices_per_sequence": 1,
+        "framerate": 1,
+        "grid_size": {
+          "x": 1,
+          "y": 1
+        }
+      }
+    },
     "sprite.graveyard.arrowcompass.altar": {
       "spritesheet": {
         "displayname": "sprite.graveyard.arrowcompass",

@@ -32,6 +32,7 @@
 #include <Components/Player/ItemActivated.hpp>
 #include <Components/Player/NoPath.hpp>
 #include <Components/Player/SelectedInventorySlot.hpp>
+#include <Components/Player/WeaponMods.hpp>
 #include <Components/Position.hpp>
 #include <Components/RectBounds.hpp>
 #include <Components/Stats/ConsumeAction.hpp>
@@ -47,10 +48,13 @@
 #include <Components/ZOrderValue.hpp>
 #include <Events/AddInventoryEvent.hpp>
 #include <Events/ConsumeRefusedEvent.hpp>
+#include <Events/CreateItemEvent.hpp>
 #include <Events/DestroyPlantEvent.hpp>
 #include <Events/DestroyitemEvent.hpp>
 #include <Events/DropInventoryEvent.hpp>
 #include <Events/DropInventorySlotEvent.hpp>
+#include <Events/DropWeaponModEvent.hpp>
+#include <Events/ExchangeWeaponModEvent.hpp>
 #include <Events/ItemPickedUpEvent.hpp>
 #include <Events/MoveInventorySlotEvent.hpp>
 #include <Events/PickupWorldItemEvent.hpp>
@@ -114,6 +118,8 @@ InventorySystem::InventorySystem( entt::registry &reg, sf::RenderWindow &window,
   std::ignore = get_systems_event_queue().sink<Events::SelectInventorySlotEvent>().connect<&InventorySystem::on_select_inventory_slot_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::MoveInventorySlotEvent>().connect<&InventorySystem::on_move_inventory_slot_event>( this );
   std::ignore = get_systems_event_queue().sink<Events::DropInventorySlotEvent>().connect<&InventorySystem::on_drop_inventory_slot_event>( this );
+  std::ignore = get_systems_event_queue().sink<Events::ExchangeWeaponModEvent>().connect<&InventorySystem::on_exchange_weapon_mod_event>( this );
+  std::ignore = get_systems_event_queue().sink<Events::DropWeaponModEvent>().connect<&InventorySystem::on_drop_weapon_mod_event>( this );
   SPDLOG_DEBUG( "InventorySystem initialized" );
 }
 
@@ -302,14 +308,74 @@ void InventorySystem::on_drop_inventory_slot_event( const Events::DropInventoryS
   drop_inventory_item( *drop_pos, slot_entt );
 }
 
+void InventorySystem::on_exchange_weapon_mod_event( const Events::ExchangeWeaponModEvent &ev )
+{
+  // same rules as moving a slot: the held item can't be let go of mid-bite or mid-flight
+  if ( Utils::Player::is_player_eating( reg() ) ) return;
+  if ( Utils::Player::is_flying( reg() ) ) return;
+  if ( ev.m_slot >= Utils::Player::get_inventory_slot_count( reg() ) ) return;
+  const auto slot_entt = Utils::Player::get_inventory_slot_entt( reg(), ev.m_slot );
+  if ( slot_entt == entt::null ) return;
+  auto *mods_cmp = reg().try_get<Cmp::Player::WeaponMods>( Utils::Player::get_entity( reg() ) );
+  if ( not mods_cmp ) return;
+
+  const auto &slot_cmp = reg().get<Cmp::PlayerInventorySlot>( slot_entt );
+  const Sys::ItemKey incoming = slot_cmp.empty() ? Sys::ItemKey{} : slot_cmp.m_item->item_type;
+  // each socket only takes its own part's mod
+  if ( not incoming.empty() and Cmp::Player::WeaponMods::part_of( incoming ) != ev.m_part )
+  {
+    SPDLOG_DEBUG( "{} doesn't fit the {} socket", incoming.str(), Cmp::Player::WeaponMods::info( ev.m_part ).outline_name );
+    return;
+  }
+  const Sys::ItemKey outgoing = mods_cmp->at( ev.m_part );
+  if ( incoming.empty() and outgoing.empty() ) return;
+  // a swap needs the slot emptied for the outgoing mod: a stack of mods would keep it occupied
+  if ( not incoming.empty() and not outgoing.empty() and Utils::Player::get_stack_count( reg(), slot_entt ) > 1 ) return;
+
+  // a drawn bow (or charged burr) belongs to the item being moved
+  if ( ev.m_slot == Utils::Player::get_selected_slot_idx( reg() ) )
+  {
+    get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::CANCEL_BOW ) );
+  }
+
+  mods_cmp->at( ev.m_part ) = incoming;
+  if ( not incoming.empty() ) { Factory::Player::take_one_from_slot( reg(), slot_entt ); }
+  if ( not outgoing.empty() ) { add_inventory_item( outgoing, ev.m_slot ); }
+  SPDLOG_DEBUG( "Weapon mod socket {}: '{}' -> '{}'", Cmp::Player::WeaponMods::info( ev.m_part ).outline_name, outgoing.str(), incoming.str() );
+}
+
+void InventorySystem::on_drop_weapon_mod_event( const Events::DropWeaponModEvent &ev )
+{
+  // same rules as dropping a slot
+  if ( Utils::Player::is_player_eating( reg() ) ) return;
+  if ( Utils::Player::is_flying( reg() ) ) return;
+  auto *mods_cmp = reg().try_get<Cmp::Player::WeaponMods>( Utils::Player::get_entity( reg() ) );
+  if ( not mods_cmp or mods_cmp->at( ev.m_part ).empty() ) return;
+
+  const Sys::ItemKey mod = mods_cmp->at( ev.m_part );
+  const auto drop_pos = find_world_drop_cell( Sys::ItemStore::instance().get( mod ) );
+  if ( not drop_pos )
+  {
+    SPDLOG_DEBUG( "Nowhere to drop weapon mod {}", mod.str() );
+    return;
+  }
+  mods_cmp->at( ev.m_part ) = Sys::ItemKey{};
+  get_systems_event_queue().trigger( Events::CreateItemEvent( Cmp::Position( *drop_pos, Constants::kGridSizePxF ), mod, "drop_inventory" ) );
+}
+
 std::optional<sf::Vector2f> InventorySystem::find_world_drop_cell( entt::entity slot_entt )
 {
   const auto &slot_cmp = reg().get<Cmp::PlayerInventorySlot>( slot_entt );
   if ( slot_cmp.empty() ) return std::nullopt;
+  return find_world_drop_cell( *slot_cmp.m_item );
+}
+
+std::optional<sf::Vector2f> InventorySystem::find_world_drop_cell( const Cmp::WorldItem &item )
+{
   const Cmp::Position player_pos = Utils::Player::get_position( reg() );
 
   // a plant replants at the player's feet, as drop_inventory_item() does for any drop, and never in the spawn area
-  if ( slot_cmp.m_item->sprite_type.contains( "plant" ) )
+  if ( item.sprite_type.contains( "plant" ) )
   {
     if ( Utils::Player::is_in_spawn( reg(), player_pos ) ) return std::nullopt;
     return player_pos.position;
@@ -331,13 +397,12 @@ std::optional<sf::Vector2f> InventorySystem::find_world_drop_cell( entt::entity 
 
 void InventorySystem::update_world_drop_blocked()
 {
-  auto *drag_ctx = reg().ctx().find<Cmp::InventoryDrag>();
-  if ( not drag_ctx ) return;
-  drag_ctx->m_world_drop_blocked = false;
-  if ( not drag_ctx->m_from_slot ) return;
-  const auto slot_entt = Utils::Player::get_inventory_slot_entt( reg(), *drag_ctx->m_from_slot );
+  auto *drag_cmp = reg().try_get<Cmp::InventoryDrag>( Utils::Player::get_entity( reg() ) );
+  if ( not drag_cmp ) return;
+  drag_cmp->m_world_drop_blocked = false;
+  const auto slot_entt = Utils::Player::get_inventory_slot_entt( reg(), drag_cmp->m_from_slot );
   if ( slot_entt == entt::null ) return;
-  drag_ctx->m_world_drop_blocked = not find_world_drop_cell( slot_entt ).has_value();
+  drag_cmp->m_world_drop_blocked = not find_world_drop_cell( slot_entt ).has_value();
 }
 
 entt::entity InventorySystem::prepare_empty_slot( std::optional<uint8_t> idx )

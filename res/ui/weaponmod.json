@@ -107,7 +107,7 @@
                 {
                  "height":100,
                  "id":255,
-                 "name":"",
+                 "name":"tip_outline",
                  "opacity":1,
                  "properties":[
                         {
@@ -165,6 +165,7 @@
         {
          "draworder":"topdown",
          "id":11,
+         "locked":true,
          "name":"blade",
          "objects":[
                 {
@@ -199,7 +200,7 @@
                 {
                  "height":100,
                  "id":252,
-                 "name":"",
+                 "name":"blade_outline",
                  "opacity":1,
                  "properties":[
                         {
@@ -257,6 +258,7 @@
         {
          "draworder":"topdown",
          "id":10,
+         "locked":true,
          "name":"collar",
          "objects":[
                 {
@@ -291,7 +293,7 @@
                 {
                  "height":100,
                  "id":249,
-                 "name":"",
+                 "name":"collar_outline",
                  "opacity":1,
                  "properties":[
                         {
@@ -348,99 +350,8 @@
         }, 
         {
          "draworder":"topdown",
-         "id":8,
-         "name":"handle",
-         "objects":[
-                {
-                 "height":0,
-                 "id":240,
-                 "name":"handle_icon",
-                 "opacity":1,
-                 "point":true,
-                 "properties":[
-                        {
-                         "name":"sprite_index",
-                         "type":"int",
-                         "value":0
-                        }, 
-                        {
-                         "name":"sprite_scale",
-                         "type":"int",
-                         "value":5
-                        }, 
-                        {
-                         "name":"sprite_type",
-                         "type":"string",
-                         "value":""
-                        }],
-                 "rotation":0,
-                 "type":"ui_icon",
-                 "visible":true,
-                 "width":0,
-                 "x":970,
-                 "y":250
-                }, 
-                {
-                 "height":100,
-                 "id":241,
-                 "name":"",
-                 "opacity":1,
-                 "properties":[
-                        {
-                         "name":"fill_color",
-                         "type":"color",
-                         "value":"#ffaaaa7f"
-                        }, 
-                        {
-                         "name":"line_color",
-                         "type":"color",
-                         "value":"#ff555500"
-                        }, 
-                        {
-                         "name":"line_thickness",
-                         "type":"int",
-                         "value":5
-                        }],
-                 "rotation":0,
-                 "type":"ui_outline",
-                 "visible":true,
-                 "width":100,
-                 "x":960,
-                 "y":240
-                }, 
-                {
-                 "height":0,
-                 "id":242,
-                 "name":"handle_txt",
-                 "opacity":1,
-                 "point":true,
-                 "properties":[
-                        {
-                         "name":"font_size",
-                         "type":"int",
-                         "value":40
-                        }, 
-                        {
-                         "name":"value",
-                         "type":"string",
-                         "value":"Handle Mod:"
-                        }],
-                 "rotation":0,
-                 "type":"ui_text",
-                 "visible":true,
-                 "width":0,
-                 "x":960,
-                 "y":230
-                }],
-         "opacity":1,
-         "type":"objectgroup",
-         "visible":true,
-         "x":0,
-         "y":0
-        }, 
-        {
-         "draworder":"topdown",
          "id":9,
+         "locked":true,
          "name":"shaft",
          "objects":[
                 {
@@ -475,7 +386,7 @@
                 {
                  "height":100,
                  "id":244,
-                 "name":"",
+                 "name":"shaft_outline",
                  "opacity":1,
                  "properties":[
                         {
@@ -532,7 +443,101 @@
         }, 
         {
          "draworder":"topdown",
+         "id":8,
+         "locked":true,
+         "name":"handle",
+         "objects":[
+                {
+                 "height":0,
+                 "id":240,
+                 "name":"handle_icon",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"sprite_index",
+                         "type":"int",
+                         "value":0
+                        }, 
+                        {
+                         "name":"sprite_scale",
+                         "type":"int",
+                         "value":5
+                        }, 
+                        {
+                         "name":"sprite_type",
+                         "type":"string",
+                         "value":""
+                        }],
+                 "rotation":0,
+                 "type":"ui_icon",
+                 "visible":true,
+                 "width":0,
+                 "x":970,
+                 "y":250
+                }, 
+                {
+                 "height":100,
+                 "id":241,
+                 "name":"handle_outline",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"fill_color",
+                         "type":"color",
+                         "value":"#ffaaaa7f"
+                        }, 
+                        {
+                         "name":"line_color",
+                         "type":"color",
+                         "value":"#ff555500"
+                        }, 
+                        {
+                         "name":"line_thickness",
+                         "type":"int",
+                         "value":5
+                        }],
+                 "rotation":0,
+                 "type":"ui_outline",
+                 "visible":true,
+                 "width":100,
+                 "x":960,
+                 "y":240
+                }, 
+                {
+                 "height":0,
+                 "id":242,
+                 "name":"handle_txt",
+                 "opacity":1,
+                 "point":true,
+                 "properties":[
+                        {
+                         "name":"font_size",
+                         "type":"int",
+                         "value":40
+                        }, 
+                        {
+                         "name":"value",
+                         "type":"string",
+                         "value":"Handle Mod:"
+                        }],
+                 "rotation":0,
+                 "type":"ui_text",
+                 "visible":true,
+                 "width":0,
+                 "x":960,
+                 "y":230
+                }],
+         "opacity":1,
+         "type":"objectgroup",
+         "visible":true,
+         "x":0,
+         "y":0
+        }, 
+        {
+         "draworder":"topdown",
          "id":4,
+         "locked":true,
          "name":"weapon",
          "objects":[
                 {

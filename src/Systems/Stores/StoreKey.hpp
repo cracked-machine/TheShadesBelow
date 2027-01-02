@@ -63,6 +63,15 @@ public:
     return m_value.contains( s );
   }
 
+  //! @brief Check whether the key matches a pattern.
+  //! @param pattern A key, or a key prefix ending with '*', e.g. "item.talisman*".
+  //! @return True if the key starts with the prefix before the '*', else if it equals the pattern.
+  [[nodiscard]] bool matches( std::string_view pattern ) const
+  {
+    if ( pattern.ends_with( '*' ) ) return m_value.starts_with( pattern.substr( 0, pattern.size() - 1 ) );
+    return m_value == pattern;
+  }
+
   //! @brief Check whether the key is empty.
   [[nodiscard]] bool empty() const
   {

@@ -81,7 +81,9 @@ protected:
   //! @param sprite_index The frame within the sheet.
   //! @param screen_pos The image's top-left, in window pixels.
   //! @param scale The image's scale: its size is the sheet's sprite size times this.
-  static void render_icon( const Sys::SpriteKey &sprite_key, std::size_t sprite_index, sf::Vector2f screen_pos, float scale );
+  //! @param tint Multiplied into the image's colour, e.g. a lower alpha to fade it.
+  static void render_icon( const Sys::SpriteKey &sprite_key, std::size_t sprite_index, sf::Vector2f screen_pos, float scale,
+                           sf::Color tint = sf::Color::White );
 
   //! @brief The layout's current design-to-screen scale, for hard-coded pixel values (outline widths, font sizes).
   //! @param ui_layout The layout, or nullptr.

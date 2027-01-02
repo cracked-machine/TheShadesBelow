@@ -255,11 +255,10 @@ void ItemStore::init_store()
 std::vector<ItemStore::key_type> ItemStore::get_item_matches( const key_type &key ) const
 {
   if ( not key.str().ends_with( '*' ) ) return m_store.contains( key ) ? std::vector<key_type>{ key } : std::vector<key_type>{};
-  const auto prefix = key.str().substr( 0, key.str().size() - 1 );
   std::vector<key_type> matches;
   for ( const auto &[type, _] : m_store )
   {
-    if ( type.str().starts_with( prefix ) ) matches.push_back( type );
+    if ( type.matches( key.str() ) ) matches.push_back( type );
   }
   return matches;
 }

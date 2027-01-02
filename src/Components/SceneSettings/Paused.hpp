@@ -20,7 +20,8 @@ struct Paused
     COMPLETE_GRAVEYARD_PROMPT,
     //! @brief The "quit to the title screen?" prompt is open (Escape), see Sys::QuitGamePromptOverlaySystem
     QUIT_GAME_PROMPT,
-    //! @brief The weapon-mod overlay is open (H), see Sys::WeaponModOverlaySystem
+    //! @brief The weapon-mod overlay is open (H, in the graveyard, crypt, ruin, barber surgeon, village, university and shop), see
+    //! Sys::WeaponModOverlaySystem
     WEAPON_MOD
   };
 

@@ -16,7 +16,8 @@
 #include <optional>
 
 // clang-format off
-namespace Game::Events { struct PlayerActionEvent; struct SelectInventorySlotEvent; struct MoveInventorySlotEvent; struct DropInventorySlotEvent; }
+namespace Game::Events { struct PlayerActionEvent; struct SelectInventorySlotEvent; struct MoveInventorySlotEvent; struct DropInventorySlotEvent; struct ExchangeWeaponModEvent; struct DropWeaponModEvent; }
+namespace Game::Cmp { class WorldItem; }
 // clang-format on
 
 namespace Game::Sys
@@ -24,7 +25,8 @@ namespace Game::Sys
 
 //! @brief Creates player inventory items, moves items between the player's inventory slots and the world, and changes
 //! the selected slot. Event-driven, responding to Events::AddInventoryEvent, Events::DropInventoryEvent,
-//! Events::PickupWorldItemEvent, Events::SelectInventorySlotEvent, Events::MoveInventorySlotEvent, Events::DropInventorySlotEvent and the
+//! Events::PickupWorldItemEvent, Events::SelectInventorySlotEvent, Events::MoveInventorySlotEvent, Events::DropInventorySlotEvent,
+//! Events::ExchangeWeaponModEvent, Events::DropWeaponModEvent and the
 //! SWAP_INVENTORY/CONSUME actions of Events::PlayerActionEvent. Slots always exist and never move; items fill and empty them in place.
 class InventorySystem : public BaseSystem
 {
@@ -90,12 +92,29 @@ private:
   //! @param ev
   void on_drop_inventory_slot_event( const Events::DropInventorySlotEvent &ev );
 
-  //! @brief Where a slot's item would be dropped into the world by Events::DropInventorySlotEvent: a plant at the
-  //! player's feet (as a normal drop replants it), anything else on the free cell beside the player nearest to them.
+  //! @brief Exchange an inventory slot's contents with a weapon-mod socket's: install the slot's mod, remove the
+  //! socket's mod into the empty slot, or swap the two. Refused if the slot holds anything but the socket part's mod,
+  //! or if both are empty. Ignored while eating or flying.
+  //! @param ev
+  void on_exchange_weapon_mod_event( const Events::ExchangeWeaponModEvent &ev );
+
+  //! @brief Remove a socket's installed mod and drop it into the world at find_world_drop_cell(), or do nothing if
+  //! there is nowhere to put it. Ignored while eating or flying.
+  //! @param ev
+  void on_drop_weapon_mod_event( const Events::DropWeaponModEvent &ev );
+
+  //! @brief Where a slot's item would be dropped into the world by Events::DropInventorySlotEvent, see the WorldItem
+  //! overload.
   //! @param slot_entt The occupied inventory slot entity.
+  //! @return std::optional<sf::Vector2f> The drop position, or std::nullopt if the slot is empty or it can't be dropped.
+  std::optional<sf::Vector2f> find_world_drop_cell( entt::entity slot_entt );
+
+  //! @brief Where an item would be dropped into the world: a plant at the player's feet (as a normal drop replants
+  //! it), anything else on the free cell beside the player nearest to them.
+  //! @param item The item to drop.
   //! @return std::optional<sf::Vector2f> The drop position, or std::nullopt if it can't be dropped (no free cell, or a
   //! plant in the spawn area).
-  std::optional<sf::Vector2f> find_world_drop_cell( entt::entity slot_entt );
+  std::optional<sf::Vector2f> find_world_drop_cell( const Cmp::WorldItem &item );
 
   //! @brief Record in Cmp::InventoryDrag whether the item being dragged could be dropped into the world, for the HUD.
   void update_world_drop_blocked();

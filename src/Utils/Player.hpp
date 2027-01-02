@@ -179,6 +179,12 @@ uint8_t get_selected_slot_idx( entt::registry &reg );
 //! @return entt::entity The slot entity, or entt::null if there is no slot with that index.
 entt::entity get_inventory_slot_entt( entt::registry &reg, uint8_t idx );
 
+//! @brief Get the inventory slot drawn under a screen position, see Cmp::PlayerInventorySlot::m_screen_rect.
+//! @param reg The registry.
+//! @param pos Screen (window pixel) position, e.g. the mouse position.
+//! @return std::optional<uint8_t> The slot index, or std::nullopt if pos is over no slot.
+std::optional<uint8_t> inventory_slot_at( entt::registry &reg, sf::Vector2f pos );
+
 //! @brief Get the index of the first empty inventory slot, in slot order. A slot whose entity doesn't exist yet counts
 //! as empty (see Factory::Player::ensure_inventory_slots()).
 //! @param reg The registry.

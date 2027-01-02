@@ -26,6 +26,7 @@
 #include <Components/Inventory/DowsingTarget.hpp>
 #include <Components/Inventory/FlashUIExtraLife.hpp>
 #include <Components/Inventory/Grimoire.hpp>
+#include <Components/Inventory/InventoryDrag.hpp>
 #include <Components/Inventory/PlayerInventorySlot.hpp>
 #include <Components/Inventory/StackCount.hpp>
 #include <Components/Inventory/StingDamage.hpp>
@@ -51,6 +52,8 @@
 #include <Components/Player/SelectedInventorySlot.hpp>
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/Player/Wealth.hpp>
+#include <Components/Player/WeaponModDrag.hpp>
+#include <Components/Player/WeaponMods.hpp>
 #include <Components/Position.hpp>
 #include <Components/Ruin/ObjectiveType.hpp>
 #include <Components/Stats/PlayerStats.hpp>
@@ -76,7 +79,9 @@ namespace
 //! @brief Player components that are scene-local caches and must never be copied/transferred between scenes
 bool is_player_deny_listed( entt::id_type type_hash )
 {
-  return type_hash == entt::type_hash<Cmp::Player::ArrowCompass>::value();
+  return type_hash == entt::type_hash<Cmp::Player::ArrowCompass>::value() or
+         // a drag in progress belongs to the scene it started in
+         type_hash == entt::type_hash<Cmp::InventoryDrag>::value() or type_hash == entt::type_hash<Cmp::Player::WeaponModDrag>::value();
 }
 } // namespace
 
@@ -392,6 +397,7 @@ void RegistryTransfer::init_missing_cmp_storages( entt::registry &registry )
   registry.storage<Cmp::Player::ConsumeTimer>();
   registry.storage<Cmp::Player::ExtraLife>();
   registry.storage<Cmp::FlashUIExtraLife>();
+  registry.storage<Cmp::Player::WeaponMods>();
   // Add other player-related components as needed
 }
 

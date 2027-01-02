@@ -339,6 +339,15 @@ entt::entity get_inventory_slot_entt( entt::registry &reg, uint8_t idx )
   return entt::null;
 }
 
+std::optional<uint8_t> inventory_slot_at( entt::registry &reg, sf::Vector2f pos )
+{
+  for ( auto [slot_entt, slot_cmp] : reg.view<Cmp::PlayerInventorySlot>().each() )
+  {
+    if ( slot_cmp.m_screen_rect and slot_cmp.m_screen_rect->contains( pos ) ) return slot_cmp.m_slot_idx;
+  }
+  return std::nullopt;
+}
+
 std::optional<uint8_t> get_first_empty_slot_idx( entt::registry &reg )
 {
   const auto count = get_inventory_slot_count( reg );

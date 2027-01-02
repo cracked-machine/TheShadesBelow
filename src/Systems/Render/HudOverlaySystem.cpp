@@ -319,9 +319,11 @@ void HudOverlaySystem::render_ui_inventory_table( sf::Time dt )
   const sf::Vector2f slot_size = inventory_slot_size();
   // flash the selected slot's highlight on a recent change (e.g. a repaired tool or an altar reward)
   const bool flash = update_flash_toggle<Cmp::FlashUIInventory>( dt );
-  // where each slot is drawn, for SceneInputRouter to hit-test inventory drags against
-  auto &drag_ctx = reg().ctx().emplace<Cmp::InventoryDrag>();
-  drag_ctx.m_slot_rects.fill( std::nullopt );
+  // where each slot is drawn, for SceneInputRouter to hit-test inventory drags against (see Utils::Player::inventory_slot_at)
+  for ( auto [slot_entt, slot_cmp] : reg().view<Cmp::PlayerInventorySlot>().each() )
+  {
+    slot_cmp.m_screen_rect.reset();
+  }
   // hidden from the debug "HUD" panel: no slot rects (so no drags) and no slot icons (so no torch flames)
   if ( m_layer_toggles.get_hidden( table->layer ) ) return;
 
@@ -349,7 +351,11 @@ void HudOverlaySystem::render_ui_inventory_table( sf::Time dt )
       {
         ImGui::TableSetColumnIndex( idx );
         const ImVec2 cell_min = ImGui::GetCursorScreenPos();
-        drag_ctx.m_slot_rects.at( idx ) = sf::FloatRect( { cell_min.x, cell_min.y }, slot_size );
+        const auto slot_entt = Utils::Player::get_inventory_slot_entt( reg(), idx );
+        if ( slot_entt != entt::null )
+        {
+          reg().get<Cmp::PlayerInventorySlot>( slot_entt ).m_screen_rect = sf::FloatRect( { cell_min.x, cell_min.y }, slot_size );
+        }
         render_inventory_slot( idx, idx == selected_idx, flash, { cell_min.x, cell_min.y } );
       }
       ImGui::EndTable();
@@ -360,15 +366,21 @@ void HudOverlaySystem::render_ui_inventory_table( sf::Time dt )
   ImGui::PopFont();
   ImGui::PopStyleVar( 2 );
 
-  render_inventory_drag_icon( drag_ctx );
+  render_inventory_drag_icon();
 }
 
-void HudOverlaySystem::render_inventory_drag_icon( const Cmp::InventoryDrag &drag_ctx )
+void HudOverlaySystem::render_inventory_drag_icon()
 {
-  // a release missed while a menu was open leaves m_from_slot set until the next press; never draw it then
-  if ( not drag_ctx.m_from_slot or not sf::Mouse::isButtonPressed( sf::Mouse::Button::Left ) ) return;
-  const auto &slot_icon = m_slot_icons.at( *drag_ctx.m_from_slot );
-  const auto slot_entt = Utils::Player::get_inventory_slot_entt( reg(), *drag_ctx.m_from_slot );
+  // only the player carries a Cmp::InventoryDrag, and only while dragging
+  auto drag_view = reg().view<Cmp::InventoryDrag>();
+  if ( drag_view.empty() ) return;
+  const auto &drag_cmp = drag_view.get<Cmp::InventoryDrag>( drag_view.front() );
+  // a release missed while a menu was open leaves the drag until the next press; never draw it then
+  if ( not sf::Mouse::isButtonPressed( sf::Mouse::Button::Left ) ) return;
+  // the weapon-mod overlay draws the dragged item itself: drawn here (SFML) it would be under the overlay's ImGui panel
+  if ( get_pause_reason( reg() ) == Cmp::SceneSettings::Paused::Reason::WEAPON_MOD ) return;
+  const auto &slot_icon = m_slot_icons.at( drag_cmp.m_from_slot );
+  const auto slot_entt = Utils::Player::get_inventory_slot_entt( reg(), drag_cmp.m_from_slot );
   const auto *anim_cmp = slot_entt == entt::null ? nullptr : reg().try_get<Cmp::AnimData>( slot_entt );
   if ( not slot_icon or not anim_cmp ) return;
 
@@ -381,7 +393,7 @@ void HudOverlaySystem::render_inventory_drag_icon( const Cmp::InventoryDrag &dra
                                            { slot_icon->scale, slot_icon->scale }, kDragIconAlpha );
 
   // off the inventory, releasing would drop it into the world: show a "no entry" sign over it if there is no room
-  if ( not drag_ctx.m_world_drop_blocked or drag_ctx.slot_at( mouse_pos ) ) return;
+  if ( not drag_cmp.m_world_drop_blocked or Utils::Player::inventory_slot_at( reg(), mouse_pos ) ) return;
   const Sys::SpriteKey blocked_sprite = "sprite.ui.icons";
   static constexpr std::size_t kBlockedIconIndex = 2;
   const sf::Vector2f blocked_size = Sys::SpriteStore::instance().get( blocked_sprite ).sprite_size();

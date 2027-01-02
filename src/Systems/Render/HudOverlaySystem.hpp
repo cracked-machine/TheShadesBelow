@@ -21,10 +21,6 @@
 #include <string>
 #include <unordered_map>
 
-// clang-format off
-namespace Game::Cmp { struct InventoryDrag; }
-// clang-format on
-
 namespace Game::Sys
 {
 
@@ -108,11 +104,11 @@ private:
   //! @param slot_origin screen position of the slot's top left corner
   void render_inventory_slot( uint8_t idx, bool selected, bool flash, sf::Vector2f slot_origin );
 
-  //! @brief While an inventory slot's item is being dragged (Cmp::InventoryDrag::m_from_slot), draw its icon, faded,
+  //! @brief While an inventory slot's item is being dragged (the player's Cmp::InventoryDrag), draw its icon, faded,
   //! centred on the mouse cursor, with a "no entry" sign over it while it is off the inventory and can't be dropped into
-  //! the world (Cmp::InventoryDrag::m_world_drop_blocked). Call after render_ui_inventory_table() has recorded the slot icons.
-  //! @param drag_ctx The registry's inventory drag state
-  void render_inventory_drag_icon( const Cmp::InventoryDrag &drag_ctx );
+  //! the world (Cmp::InventoryDrag::m_world_drop_blocked). Not while the weapon-mod overlay is open, which draws it
+  //! itself. Call after render_ui_inventory_table() has recorded the slot icons.
+  void render_inventory_drag_icon();
 
   //! @brief Draw ImGui text at a slot layout ui_label: its font_size, and its point aligned per its align property.
   //! @param label the slot layout label

@@ -8,6 +8,8 @@
 #include <Components/Persistent/MaxLevelDepth.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/LevelDepth.hpp>
+#include <Components/Player/WeaponModDrag.hpp>
+#include <Components/Player/WeaponMods.hpp>
 #include <Components/Player/Wealth.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
@@ -24,6 +26,8 @@
 #include <Events/CryptRoomEvent.hpp>
 #include <Events/DismissTooltipEvent.hpp>
 #include <Events/DropInventorySlotEvent.hpp>
+#include <Events/DropWeaponModEvent.hpp>
+#include <Events/ExchangeWeaponModEvent.hpp>
 #include <Events/LoadSettingsEvent.hpp>
 #include <Events/MoveInventorySlotEvent.hpp>
 #include <Events/OverlayEvent.hpp>
@@ -228,6 +232,11 @@ void SceneInputRouter::village_scene_state_handler()
     pause_overlay_input_handler();
     return;
   }
+  if ( is_weapon_mod_open() )
+  {
+    weapon_mod_overlay_input_handler();
+    return;
+  }
   if ( is_yes_no_prompt_open() )
   {
     yes_no_prompt_input_handler();
@@ -257,6 +266,7 @@ void SceneInputRouter::village_scene_state_handler()
     else if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
     {
       if ( keyPressed->scancode == sf::Keyboard::Scancode::P ) { toggle_pause(); }
+      else if ( keyPressed->scancode == sf::Keyboard::Scancode::H ) { toggle_weapon_mod(); }
     }
   }
 
@@ -287,6 +297,11 @@ void SceneInputRouter::university_scene_state_handler()
     pause_overlay_input_handler();
     return;
   }
+  if ( is_weapon_mod_open() )
+  {
+    weapon_mod_overlay_input_handler();
+    return;
+  }
   if ( is_yes_no_prompt_open() )
   {
     yes_no_prompt_input_handler();
@@ -316,6 +331,7 @@ void SceneInputRouter::university_scene_state_handler()
     else if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
     {
       if ( keyPressed->scancode == sf::Keyboard::Scancode::P ) { toggle_pause(); }
+      else if ( keyPressed->scancode == sf::Keyboard::Scancode::H ) { toggle_weapon_mod(); }
     }
     // a left click opens or closes the room door under the mouse, once per press
     else if ( const auto *mousePressed = event->getIf<sf::Event::MouseButtonPressed>() )
@@ -347,6 +363,11 @@ void SceneInputRouter::crypt_scene_state_handler()
   if ( is_paused() )
   {
     pause_overlay_input_handler();
+    return;
+  }
+  if ( is_weapon_mod_open() )
+  {
+    weapon_mod_overlay_input_handler();
     return;
   }
   if ( is_tooltip_paused() )
@@ -392,6 +413,7 @@ void SceneInputRouter::crypt_scene_state_handler()
     else if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
     {
       if ( keyPressed->scancode == sf::Keyboard::Scancode::P ) { toggle_pause(); }
+      else if ( keyPressed->scancode == sf::Keyboard::Scancode::H ) { toggle_weapon_mod(); }
     }
   }
 
@@ -425,6 +447,11 @@ void SceneInputRouter::barber_surgeon_scene_state_handler()
     pause_overlay_input_handler();
     return;
   }
+  if ( is_weapon_mod_open() )
+  {
+    weapon_mod_overlay_input_handler();
+    return;
+  }
   if ( is_tooltip_paused() )
   {
     tooltip_pause_input_handler();
@@ -454,6 +481,7 @@ void SceneInputRouter::barber_surgeon_scene_state_handler()
     else if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
     {
       if ( keyPressed->scancode == sf::Keyboard::Scancode::P ) { toggle_pause(); }
+      else if ( keyPressed->scancode == sf::Keyboard::Scancode::H ) { toggle_weapon_mod(); }
       // KeyPressed, not isKeyPressed: holding E buys only once
       else if ( heal_menu_open and keyPressed->scancode == sf::Keyboard::Scancode::E )
       {
@@ -480,6 +508,11 @@ void SceneInputRouter::shop_scene_state_handler()
   if ( is_paused() )
   {
     pause_overlay_input_handler();
+    return;
+  }
+  if ( is_weapon_mod_open() )
+  {
+    weapon_mod_overlay_input_handler();
     return;
   }
   if ( is_yes_no_prompt_open() )
@@ -516,6 +549,7 @@ void SceneInputRouter::shop_scene_state_handler()
     else if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
     {
       if ( keyPressed->scancode == sf::Keyboard::Scancode::P ) { toggle_pause(); }
+      else if ( keyPressed->scancode == sf::Keyboard::Scancode::H ) { toggle_weapon_mod(); }
     }
   }
 
@@ -537,6 +571,11 @@ void SceneInputRouter::ruin_scene_state_handler()
   if ( is_paused() )
   {
     pause_overlay_input_handler();
+    return;
+  }
+  if ( is_weapon_mod_open() )
+  {
+    weapon_mod_overlay_input_handler();
     return;
   }
   if ( is_tooltip_paused() )
@@ -569,6 +608,7 @@ void SceneInputRouter::ruin_scene_state_handler()
     else if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
     {
       if ( keyPressed->scancode == sf::Keyboard::Scancode::P ) { toggle_pause(); }
+      else if ( keyPressed->scancode == sf::Keyboard::Scancode::H ) { toggle_weapon_mod(); }
     }
   }
 
@@ -686,13 +726,15 @@ void SceneInputRouter::grimoire_overlay_input_handler()
 
 void SceneInputRouter::weapon_mod_overlay_input_handler()
 {
-  // gameplay is paused while the weapon-mod overlay is open, so only H (close) gets through. P (pause), the grimoire and
+  // gameplay is paused while the weapon-mod overlay is open, so only H (close) and item drags between the inventory, the
+  // overlay's sockets and the world get through. P (pause), the grimoire and
   // the F3 debug keys are blocked: no other modal overlay or the debug panels may open while it is open (see
   // OverlayArbitrationSystem).
   while ( const std::optional event = m_window.pollEvent() )
   {
     forward_to_imgui( *event );
     if ( dispatch_common_window_event( *event ) ) continue;
+    process_weapon_mod_drag( *event );
     if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
     {
       if ( keyPressed->scancode == sf::Keyboard::Scancode::H ) { toggle_weapon_mod(); }
@@ -853,44 +895,114 @@ void SceneInputRouter::process_inventory_slot_input( const sf::Event &event, boo
   }
 }
 
+entt::entity SceneInputRouter::find_player()
+{
+  auto player_view = reg().view<Cmp::Player::Character>();
+  return player_view.empty() ? entt::null : player_view.front();
+}
+
+bool SceneInputRouter::begin_inventory_drag( sf::Vector2f pos )
+{
+  // every press starts afresh, so a release missed while a menu was open can't leave a drag stuck on
+  reg().clear<Cmp::InventoryDrag, Cmp::Player::WeaponModDrag>();
+  const auto idx = Utils::Player::inventory_slot_at( reg(), pos );
+  if ( not idx ) return false;
+  const auto player_entt = find_player();
+  const auto slot_entt = Utils::Player::get_inventory_slot_entt( reg(), *idx );
+  if ( player_entt != entt::null and slot_entt != entt::null and not reg().get<Cmp::PlayerInventorySlot>( slot_entt ).empty() )
+  {
+    reg().emplace<Cmp::InventoryDrag>( player_entt, *idx );
+  }
+  // a click on the inventory is never a bow draw, even on an empty slot
+  return true;
+}
+
+std::optional<uint8_t> SceneInputRouter::take_inventory_drag()
+{
+  auto drag_view = reg().view<Cmp::InventoryDrag>();
+  if ( drag_view.empty() ) return std::nullopt;
+  const uint8_t from = drag_view.get<Cmp::InventoryDrag>( drag_view.front() ).m_from_slot;
+  reg().clear<Cmp::InventoryDrag>();
+  return from;
+}
+
+std::optional<Cmp::Player::WeaponMods::Part> SceneInputRouter::take_weapon_mod_drag()
+{
+  auto drag_view = reg().view<Cmp::Player::WeaponModDrag>();
+  if ( drag_view.empty() ) return std::nullopt;
+  const auto from = drag_view.get<Cmp::Player::WeaponModDrag>( drag_view.front() ).m_from_part;
+  reg().clear<Cmp::Player::WeaponModDrag>();
+  return from;
+}
+
 bool SceneInputRouter::process_inventory_drag( const sf::Event &event )
 {
-  // the HUD records the slot rects when it first draws the inventory in this scene
-  auto *drag_ctx = reg().ctx().find<Cmp::InventoryDrag>();
-  if ( not drag_ctx ) return false;
-
   if ( const auto *pressed = event.getIf<sf::Event::MouseButtonPressed>(); pressed and pressed->button == sf::Mouse::Button::Left )
   {
-    // every press starts afresh, so a release missed while a menu was open can't leave a drag stuck on
-    drag_ctx->m_from_slot.reset();
-    const auto idx = drag_ctx->slot_at( sf::Vector2f( pressed->position ) );
-    if ( not idx ) return false;
-    const auto slot_entt = Utils::Player::get_inventory_slot_entt( reg(), *idx );
-    if ( slot_entt != entt::null and not reg().get<Cmp::PlayerInventorySlot>( slot_entt ).empty() ) { drag_ctx->m_from_slot = idx; }
-    // a click on the inventory is never a bow draw, even on an empty slot
-    return true;
+    return begin_inventory_drag( sf::Vector2f( pressed->position ) );
   }
   if ( const auto *released = event.getIf<sf::Event::MouseButtonReleased>(); released and released->button == sf::Mouse::Button::Left )
   {
-    const auto from = std::exchange( drag_ctx->m_from_slot, std::nullopt );
+    const auto from = take_inventory_drag();
     if ( not from ) return false; // not a drag, e.g. releasing a bow drawn in the world
     // dropped on another slot it moves there, off the inventory it drops into the world (if there is room, see
     // Cmp::InventoryDrag::m_world_drop_blocked), and back on its own slot the drag is cancelled
-    const auto to = drag_ctx->slot_at( sf::Vector2f( released->position ) );
+    const auto to = Utils::Player::inventory_slot_at( reg(), sf::Vector2f( released->position ) );
     if ( not to ) { get_systems_event_queue().trigger( Events::DropInventorySlotEvent( *from ) ); }
     else if ( *to != *from ) { get_systems_event_queue().trigger( Events::MoveInventorySlotEvent( *from, *to ) ); }
     return true;
   }
-  if ( event.is<sf::Event::FocusLost>() ) { drag_ctx->m_from_slot.reset(); }
+  if ( event.is<sf::Event::FocusLost>() ) { reg().clear<Cmp::InventoryDrag>(); }
   return false;
+}
+
+void SceneInputRouter::process_weapon_mod_drag( const sf::Event &event )
+{
+  auto mods_view = reg().view<Cmp::Player::WeaponMods>();
+  if ( mods_view.empty() ) return;
+  const auto player_entt = mods_view.front();
+  const auto &mods_cmp = mods_view.get<Cmp::Player::WeaponMods>( player_entt );
+
+  if ( const auto *pressed = event.getIf<sf::Event::MouseButtonPressed>(); pressed and pressed->button == sf::Mouse::Button::Left )
+  {
+    const sf::Vector2f pos( pressed->position );
+    if ( begin_inventory_drag( pos ) ) return;
+    // only a socket with a mod in it can be dragged from
+    if ( const auto part = mods_cmp.socket_at( pos ); part and not mods_cmp.at( *part ).empty() )
+    {
+      reg().emplace<Cmp::Player::WeaponModDrag>( player_entt, *part );
+    }
+    return;
+  }
+  if ( const auto *released = event.getIf<sf::Event::MouseButtonReleased>(); released and released->button == sf::Mouse::Button::Left )
+  {
+    const sf::Vector2f pos( released->position );
+    const auto to_slot = Utils::Player::inventory_slot_at( reg(), pos );
+    // off the panel (and the inventory) it drops into the world; on the panel but not a socket the drag is cancelled
+    const bool into_world = not to_slot and not mods_cmp.over_panel( pos );
+    if ( const auto from_slot = take_inventory_drag() )
+    {
+      if ( const auto to_part = mods_cmp.socket_at( pos ) )
+      {
+        get_systems_event_queue().trigger( Events::ExchangeWeaponModEvent( *from_slot, *to_part ) );
+      }
+      else if ( to_slot and *to_slot != *from_slot ) { get_systems_event_queue().trigger( Events::MoveInventorySlotEvent( *from_slot, *to_slot ) ); }
+      else if ( into_world ) { get_systems_event_queue().trigger( Events::DropInventorySlotEvent( *from_slot ) ); }
+    }
+    else if ( const auto from_part = take_weapon_mod_drag() )
+    {
+      if ( to_slot ) { get_systems_event_queue().trigger( Events::ExchangeWeaponModEvent( *to_slot, *from_part ) ); }
+      else if ( into_world ) { get_systems_event_queue().trigger( Events::DropWeaponModEvent( *from_part ) ); }
+    }
+    return;
+  }
+  if ( event.is<sf::Event::FocusLost>() ) { reg().clear<Cmp::InventoryDrag, Cmp::Player::WeaponModDrag>(); }
 }
 
 bool SceneInputRouter::mouse_on_inventory()
 {
-  const auto *drag_ctx = reg().ctx().find<Cmp::InventoryDrag>();
-  if ( not drag_ctx ) return false;
-  if ( drag_ctx->m_from_slot ) return true;
-  return drag_ctx->slot_at( sf::Vector2f( sf::Mouse::getPosition( m_window ) ) ).has_value();
+  if ( not reg().view<Cmp::InventoryDrag>().empty() ) return true;
+  return Utils::Player::inventory_slot_at( reg(), sf::Vector2f( sf::Mouse::getPosition( m_window ) ) ).has_value();
 }
 
 Events::PlayerActionEvent::GameActions SceneInputRouter::swap_inventory_action()
