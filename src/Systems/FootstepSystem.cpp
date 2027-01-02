@@ -31,7 +31,10 @@ namespace Game::Sys
 void FootstepSystem::update( sf::Time dt )
 {
   auto *movement_delta = reg().try_get<Cmp::Player::MovementDelta>( Utils::Player::get_entity( reg() ) );
-  const bool player_moved = movement_delta and movement_delta->m_distance > 0.f;
+  // a player flying on the witchesbroom (take-off through landing descent) leaves no footprints and makes no step
+  // sounds; the footstep timer and sfx stride are held, not reset, so cadence carries on after touchdown
+  const bool flying = Utils::Player::is_flying( reg() );
+  const bool player_moved = not flying and movement_delta and movement_delta->m_distance > 0.f;
 
   // only advance the footstep timer while the player is actually moving, so standing still
   // or pushing against a wall doesn't stack footsteps on the same spot
@@ -70,7 +73,7 @@ void FootstepSystem::update( sf::Time dt )
   // distance rather than time makes the cadence scale with actual movement speed automatically,
   // including any active Cmp::Player::SpeedPenalty and being blocked by collision.
   const float footstep_sfx_stride_length = Sys::PersistSystem::get<Cmp::Persist::PlayerFootstepSfxStrideLength>( reg() ).get_value();
-  if ( not movement_delta ) return;
+  if ( not movement_delta or flying ) return;
   m_footstep_sfx_distance += movement_delta->m_distance;
   if ( m_footstep_sfx_distance >= footstep_sfx_stride_length )
   {
