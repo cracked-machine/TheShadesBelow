@@ -27,10 +27,9 @@ namespace
 {
 //! @brief Window flags for the overlays' display-only ImGui windows: they never take the mouse from the game or come in
 //! front of other overlays.
-constexpr ImGuiWindowFlags kOverlayWindowFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground |
-                                                 ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoMove |
-                                                 ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoFocusOnAppearing |
-                                                 ImGuiWindowFlags_NoScrollbar;
+constexpr ImGuiWindowFlags kOverlayWindowFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
+                                                 ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus |
+                                                 ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoScrollbar;
 } // namespace
 
 BaseOverlaySystem::BaseOverlaySystem( entt::registry &reg, sf::RenderWindow &window, Audio::SoundBank &sound_bank )
@@ -65,12 +64,14 @@ void BaseOverlaySystem::end_overlay_window()
 
 sf::Vector2f BaseOverlaySystem::measure_text( std::string_view text, float size )
 {
-  const ImVec2 measured = FontStore::get_imgui_font( "font.default", Cmp::FontStyle::REGULAR, size )->CalcTextSizeA( size, FLT_MAX, 0.f, text.data(), text.data() + text.size() );
+  const ImVec2 measured = FontStore::get_imgui_font( "font.default", Cmp::FontStyle::REGULAR, size )
+                              ->CalcTextSizeA( size, FLT_MAX, 0.f, text.data(), text.data() + text.size() );
   return { measured.x, measured.y };
 }
 
-void BaseOverlaySystem::draw_text( std::string_view text, float size, sf::Vector2f pos, sf::Color fill, TextAlign align, sf::Color outline,
-                                   float outline_thickness )
+void BaseOverlaySystem::draw_text(
+    std::string_view text, float size, sf::Vector2f pos, sf::Color fill, TextAlign align, sf::Color outline, float outline_thickness
+)
 {
   if ( text.empty() ) return;
   ImFont *font = FontStore::get_imgui_font( "font.default", Cmp::FontStyle::REGULAR, size );
@@ -84,11 +85,12 @@ void BaseOverlaySystem::draw_text( std::string_view text, float size, sf::Vector
   if ( outline_thickness > 0.f and outline.a > 0 )
   {
     constexpr std::array<std::pair<float, float>, 8> kOffsets{
-        { { -1.f, -1.f }, { 0.f, -1.f }, { 1.f, -1.f }, { -1.f, 0.f }, { 1.f, 0.f }, { -1.f, 1.f }, { 0.f, 1.f }, { 1.f, 1.f } } };
+        { { -1.f, -1.f }, { 0.f, -1.f }, { 1.f, -1.f }, { -1.f, 0.f }, { 1.f, 0.f }, { -1.f, 1.f }, { 0.f, 1.f }, { 1.f, 1.f } }
+    };
     for ( const auto &[dx, dy] : kOffsets )
     {
-      draw_list.AddText( font, size, ImVec2( pos.x + ( dx * outline_thickness ), pos.y + ( dy * outline_thickness ) ), to_imu32( outline ), begin,
-                         end );
+      draw_list
+          .AddText( font, size, ImVec2( pos.x + ( dx * outline_thickness ), pos.y + ( dy * outline_thickness ) ), to_imu32( outline ), begin, end );
     }
   }
   draw_list.AddText( font, size, pos, to_imu32( fill ), begin, end );
@@ -114,6 +116,24 @@ void BaseOverlaySystem::render_outline( const Render::UiLayout::Outline &outline
   draw_screen( rect );
 }
 
+bool BaseOverlaySystem::begin_layout_window( const Render::UiLayout &ui_layout, const char *id, int extra_flags )
+{
+  const auto main_outline_it = std::ranges::find( ui_layout.m_outlines, std::string( "main_outline" ), &Render::UiLayout::Outline::name );
+  if ( main_outline_it != ui_layout.m_outlines.end() )
+  {
+    ImGui::SetNextWindowPos( ImVec2( main_outline_it->rect.position.x, main_outline_it->rect.position.y ) );
+    ImGui::SetNextWindowSize( ImVec2( main_outline_it->rect.size.x, main_outline_it->rect.size.y ) );
+  }
+  else
+  {
+    ImGui::SetNextWindowPos( ImVec2( 0.f, 0.f ) );
+    ImGui::SetNextWindowSize( ImGui::GetIO().DisplaySize );
+  }
+  constexpr ImGuiWindowFlags kWindowFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
+                                            ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoMove;
+  return ImGui::Begin( id, nullptr, kWindowFlags | extra_flags );
+}
+
 void BaseOverlaySystem::render_outlines_imgui( const Render::UiLayout &ui_layout )
 {
   ImDrawList *draw_list = ImGui::GetWindowDrawList();
@@ -127,13 +147,18 @@ void BaseOverlaySystem::render_outlines_imgui( const Render::UiLayout &ui_layout
     auto corners = [&]( float grow )
     {
       const sf::Vector2f size = outline.rect.size;
-      const std::array<sf::Vector2f, 4> local{ sf::Vector2f( -grow, -grow ), sf::Vector2f( size.x + grow, -grow ),
-                                               sf::Vector2f( size.x + grow, size.y + grow ), sf::Vector2f( -grow, size.y + grow ) };
+      const std::array<sf::Vector2f, 4> local{
+          sf::Vector2f( -grow, -grow ),
+          sf::Vector2f( size.x + grow, -grow ),
+          sf::Vector2f( size.x + grow, size.y + grow ),
+          sf::Vector2f( -grow, size.y + grow )
+      };
       std::array<ImVec2, 4> screen{};
       for ( std::size_t i = 0; i < local.size(); ++i )
       {
         const sf::Vector2f &p = local.at( i );
-        screen.at( i ) = ImVec2( outline.rect.position.x + ( p.x * cos_a ) - ( p.y * sin_a ), outline.rect.position.y + ( p.x * sin_a ) + ( p.y * cos_a ) );
+        screen.at( i
+        ) = ImVec2( outline.rect.position.x + ( p.x * cos_a ) - ( p.y * sin_a ), outline.rect.position.y + ( p.x * sin_a ) + ( p.y * cos_a ) );
       }
       return screen;
     };
@@ -153,37 +178,18 @@ void BaseOverlaySystem::render_outlines_imgui( const Render::UiLayout &ui_layout
 
 void BaseOverlaySystem::render_icon( const Sys::SpriteKey &sprite_key, std::size_t sprite_index, sf::Vector2f screen_pos, float scale )
 {
-  auto fallback_square = [&]( sf::Color colour )
-  {
-    const sf::Vector2f size = Constants::kGridSizePxF * scale;
-    ImGui::GetWindowDrawList()->AddRectFilled( screen_pos, ImVec2( screen_pos.x + size.x, screen_pos.y + size.y ),
-                                               to_imu32( colour ) );
-  };
 
-  const Sprites::SpriteSheet *sheet = nullptr;
-  try
-  {
-    sheet = &Sys::SpriteStore::instance().get( sprite_key );
-  } catch ( const std::out_of_range & )
-  {
-    fallback_square( sf::Color::Magenta );
-    return;
-  }
-  if ( sprite_index >= sheet->sheet_size() )
-  {
-    SPDLOG_WARN( "Unable to get idx: {}. {} has sprite count = {}", sprite_index, sprite_key, sheet->sheet_size() );
-    fallback_square( sf::Color::Cyan );
-    return;
-  }
+  if ( sprite_key.empty() ) return;
+  const Sprites::SpriteSheet &sheet = Sys::SpriteStore::instance().get( sprite_key );
 
   // each frame is one rectangle of the sheet's texture: vertex 0 is its top-left, vertex 5 its bottom-right
-  const sf::VertexArray &frame = sheet->get_vertex_array( sprite_index );
+  const sf::VertexArray &frame = sheet.get_vertex_array( sprite_index );
   const sf::Vector2i tex_top_left( frame[0].texCoords );
   const sf::Vector2i tex_bottom_right( frame[5].texCoords );
-  const sf::Sprite sprite( sheet->texture(), sf::IntRect( tex_top_left, tex_bottom_right - tex_top_left ) );
+  const sf::Sprite sprite( sheet.texture(), sf::IntRect( tex_top_left, tex_bottom_right - tex_top_left ) );
 
   ImGui::SetCursorScreenPos( screen_pos );
-  ImGui::Image( sprite, sheet->sprite_size() * scale );
+  ImGui::Image( sprite, sheet.sprite_size() * scale );
 }
 
 unsigned int BaseOverlaySystem::scaled_char_size( unsigned int design_size, const Render::UiLayout *ui_layout )
@@ -191,8 +197,10 @@ unsigned int BaseOverlaySystem::scaled_char_size( unsigned int design_size, cons
   return std::max( 1u, static_cast<unsigned int>( std::lround( static_cast<float>( design_size ) * ui_scale( ui_layout ) ) ) );
 }
 
-void BaseOverlaySystem::render_selection_menu( std::string_view title, std::string_view subtitle, bool subtitle_ok,
-                                               std::span<const std::string_view> rows, std::size_t selected, std::string_view hint )
+void BaseOverlaySystem::render_selection_menu(
+    std::string_view title, std::string_view subtitle, bool subtitle_ok, std::span<const std::string_view> rows, std::size_t selected,
+    std::string_view hint
+)
 {
   constexpr float kMenuTopFraction = 0.2f;
   constexpr float kMenuFontPx = 40.f;
@@ -270,6 +278,9 @@ void BaseOverlaySystem::on_modal_open()
   m_sound_bank.pause_effects();
 }
 
-void BaseOverlaySystem::on_modal_close() { m_sound_bank.resume_effects(); }
+void BaseOverlaySystem::on_modal_close()
+{
+  m_sound_bank.resume_effects();
+}
 
 } // namespace Game::Sys

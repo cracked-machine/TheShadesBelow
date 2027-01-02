@@ -73,6 +73,7 @@ add_executable(${TARGET}
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/BaseOverlaySystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/DebugOverlaySystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/GrimoireOverlaySystem.cpp
+    ${CMAKE_SOURCE_DIR}/src/Systems/Render/WeaponModOverlaySystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/HudOverlaySystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/OverlayArbitrationSystem.cpp
     ${CMAKE_SOURCE_DIR}/src/Systems/Render/PauseOverlaySystem.cpp

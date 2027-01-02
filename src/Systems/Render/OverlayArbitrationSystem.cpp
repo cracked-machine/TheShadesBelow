@@ -14,6 +14,7 @@
 #include <Systems/Render/QuitGamePromptOverlaySystem.hpp>
 #include <Systems/Render/ShopOverlaySystem.hpp>
 #include <Systems/Render/TooltipOverlaySystem.hpp>
+#include <Systems/Render/WeaponModOverlaySystem.hpp>
 #include <Systems/Stores/SystemStore.hpp>
 #include <Utils/Profiling.hpp>
 #include <Utils/Utils.hpp>
@@ -77,6 +78,7 @@ void OverlayArbitrationSystem::update( sf::Time dt, sf::Time world_dt )
   }
   // real dt even while paused, so the grimoire can still be paged
   if ( has_grimoire() ) { PROFILED( m_sys.find<Store::Type::GrimoireOverlaySystem>().update( dt ) ); }
+  if ( has_weapon_mod() ) { PROFILED( m_sys.find<Store::Type::WeaponModOverlaySystem>().update( dt ) ); }
   PROFILED( m_sys.find<Store::Type::PauseOverlaySystem>().update( dt ) );
   // the debug visualisations are hidden while paused
   if ( not is_paused() ) { PROFILED( m_sys.find<Store::Type::DebugOverlaySystem>().update( dt ) ); }
@@ -89,6 +91,7 @@ OverlayArbitrationSystem::Modal OverlayArbitrationSystem::active_modal( entt::re
   const auto reason = BaseOverlaySystem::get_pause_reason( reg );
   if ( reason == Cmp::SceneSettings::Paused::Reason::PAUSEMENU ) { return Modal::PAUSEMENU; }
   if ( grimoire_open( reg ) ) { return Modal::GRIMOIRE; }
+  if ( reason == Cmp::SceneSettings::Paused::Reason::WEAPON_MOD ) { return Modal::WEAPON_MOD; }
   if ( reason == Cmp::SceneSettings::Paused::Reason::COMPLETE_GRAVEYARD_PROMPT ) { return Modal::COMPLETE_GRAVEYARD_PROMPT; }
   if ( reason == Cmp::SceneSettings::Paused::Reason::QUIT_GAME_PROMPT ) { return Modal::QUIT_GAME_PROMPT; }
   if ( reason == Cmp::SceneSettings::Paused::Reason::TOOLTIP ) { return Modal::TOOLTIP; }
@@ -120,6 +123,9 @@ void OverlayArbitrationSystem::on_overlay_event( const Events::OverlayEvent &ev 
       break;
     case Action::GRIMOIRE_TOGGLE:
       toggle_grimoire();
+      break;
+    case Action::WEAPON_MOD_TOGGLE:
+      toggle_weapon_mod();
       break;
     case Action::DEBUG_TOGGLE:
       toggle_debug();
@@ -168,6 +174,13 @@ void OverlayArbitrationSystem::toggle_grimoire()
   m_grimoire_toggle_debounce = sf::Time::Zero;
 }
 
+void OverlayArbitrationSystem::toggle_weapon_mod()
+{
+  auto &weapon_mod = m_sys.find<Store::Type::WeaponModOverlaySystem>();
+  if ( weapon_mod.is_open() ) { weapon_mod.close(); }
+  else if ( can_open_modal( reg() ) and has_weapon_mod() ) { weapon_mod.open(); }
+}
+
 void OverlayArbitrationSystem::open_leave_prompt()
 {
   if ( not can_open_modal( reg() ) or not has_leave_prompt() ) { return; }
@@ -200,6 +213,8 @@ bool OverlayArbitrationSystem::has_shop() { return Utils::is_current_scene( reg(
 bool OverlayArbitrationSystem::has_barber() { return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::BARBER_SURGEON ); }
 
 bool OverlayArbitrationSystem::has_grimoire() { return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ); }
+
+bool OverlayArbitrationSystem::has_weapon_mod() { return Utils::is_current_scene( reg(), Cmp::SceneSettings::SceneId::GRAVEYARD ); }
 
 bool OverlayArbitrationSystem::has_level_depth()
 {

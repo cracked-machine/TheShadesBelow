@@ -17,6 +17,9 @@ struct OverlayEvent
     //! @brief Toggle the grimoire overlay open/closed (debounced). Ignored while another modal overlay or the debug
     //! panels are open, see Sys::OverlayArbitrationSystem::can_open_modal().
     GRIMOIRE_TOGGLE,
+    //! @brief Toggle the weapon-mod overlay open/closed. Ignored while another modal overlay or the debug panels are
+    //! open, see Sys::OverlayArbitrationSystem::can_open_modal().
+    WEAPON_MOD_TOGGLE,
     //! @brief Go to the previous grimoire page. No-op if the grimoire is closed.
     GRIMOIRE_PREV,
     //! @brief Go to the next grimoire page. No-op if the grimoire is closed.

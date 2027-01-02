@@ -56,6 +56,7 @@ class DebugOverlaySystem;
 class RenderGameSystem;
 class RenderMenuSystem;
 class VisibilityMaskRenderSystem;
+class WeaponModOverlaySystem;
 class HudOverlaySystem;
 class OverlayArbitrationSystem;
 class ShopOverlaySystem;
@@ -126,6 +127,8 @@ public:
     FlyingSystem,
     //! @brief Key for GrimoireOverlaySystem.
     GrimoireOverlaySystem,
+    //! @brief Key for WeaponModOverlaySystem.
+    WeaponModOverlaySystem,
     //! @brief Key for HealingSpringSystem.
     HealingSpringSystem,
     //! @brief Key for InventorySystem.
@@ -313,6 +316,7 @@ template<> struct Store::SystemTraits<Store::Type::FumeSystem>               { u
 template<> struct Store::SystemTraits<Store::Type::GraveSystem>              { using type = GraveSystem; };
 template<> struct Store::SystemTraits<Store::Type::FlyingSystem>             { using type = FlyingSystem; };
 template<> struct Store::SystemTraits<Store::Type::GrimoireOverlaySystem>    { using type = GrimoireOverlaySystem; };
+template<> struct Store::SystemTraits<Store::Type::WeaponModOverlaySystem>   { using type = WeaponModOverlaySystem; };
 template<> struct Store::SystemTraits<Store::Type::HealingSpringSystem>      { using type = HealingSpringSystem; };
 template<> struct Store::SystemTraits<Store::Type::InventorySystem>          { using type = InventorySystem; };
 template<> struct Store::SystemTraits<Store::Type::ItemSystem>               { using type = ItemSystem; };

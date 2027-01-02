@@ -133,14 +133,6 @@ private:
   //! @return The offset to pass to Render::UiLayout::sync_to, or {0,0} if the layout has no main_outline.
   sf::Vector2f hover_anchor( Render::UiLayout &ui_layout, sf::Vector2u window_size );
 
-  //! @brief Begin an invisible ImGui window over the layout's main_outline, or over the whole screen without one. Always
-  //! pair with ImGui::End.
-  //! @param ui_layout
-  //! @param id The ImGui window id, e.g. "##grimoire".
-  //! @param extra_flags Flags added to the common grimoire window flags.
-  //! @return The result of ImGui::Begin.
-  static bool begin_layout_window( const Render::UiLayout &ui_layout, const char *id, int extra_flags );
-
   //! @brief Draw the Plants/NPCs tab bar at the layout's "tab_bar" ui_tab, and update m_tab from the open tab.
   //! @param ui_layout The layout of the current tab.
   void render_tab_bar( const Render::UiLayout &ui_layout );

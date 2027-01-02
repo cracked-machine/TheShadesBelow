@@ -119,6 +119,13 @@ private:
   //! @brief Process input while the grimoire overlay is open. Gameplay is paused, so only the grimoire's own
   //!        controls (process_grimoire_keys, process_grimoire_wheel) and the common window events are handled.
   void grimoire_overlay_input_handler();
+  //! @brief Process input while the weapon-mod overlay is open. Gameplay is paused, so only H (close) and the common
+  //!        window events are handled.
+  void weapon_mod_overlay_input_handler();
+  //! @brief Check whether the weapon-mod overlay is open in the current scene's registry.
+  bool is_weapon_mod_open();
+  //! @brief Request the weapon-mod overlay be toggled (Events::OverlayEvent WEAPON_MOD_TOGGLE).
+  void toggle_weapon_mod();
   //! @brief Check whether the player's grimoire overlay is open in the current scene's registry.
   //! @return true if the grimoire is open, false if it is closed or there is no player.
   bool is_grimoire_open();

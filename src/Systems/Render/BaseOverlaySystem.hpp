@@ -17,7 +17,7 @@ namespace Game::Sys
 {
 
 //! @brief Base class for the overlays drawn on top of the game world: HudOverlaySystem, ShopOverlaySystem,
-//! PauseOverlaySystem, GrimoireOverlaySystem, DebugOverlaySystem and TooltipOverlaySystem.
+//! PauseOverlaySystem, GrimoireOverlaySystem, WeaponModOverlaySystem, DebugOverlaySystem and TooltipOverlaySystem.
 //!
 //! Each overlay does all of its per-frame work (timers, state, SFML drawing and ImGui windows) in update(). Overlays only
 //! add ImGui windows: the ImGui frame itself is begun and rendered once per frame by OverlayArbitrationSystem, which also
@@ -64,6 +64,14 @@ protected:
   //! Must be called inside an ImGui window.
   //! @param ui_layout
   static void render_outlines_imgui( const Render::UiLayout &ui_layout );
+
+  //! @brief Begin an invisible ImGui window over the layout's main_outline, or over the whole screen without one. Always
+  //! pair with ImGui::End.
+  //! @param ui_layout
+  //! @param id The ImGui window id, e.g. "##grimoire".
+  //! @param extra_flags Flags added to the common layout window flags.
+  //! @return The result of ImGui::Begin.
+  static bool begin_layout_window( const Render::UiLayout &ui_layout, const char *id, int extra_flags );
 
   //! @brief Draw a sprite sheet frame as an ImGui image at `screen_pos`. It layers with the overlay's ImGui windows,
   //! unlike an SFML sprite draw, which is under every ImGui window. A missing sprite or frame draws a fallback square

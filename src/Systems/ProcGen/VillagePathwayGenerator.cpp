@@ -517,13 +517,13 @@ int VillagePathwayGenerator::create_path_entities( const std::vector<bool> &path
   // a sprite sheet plus a variant picker sized to it
   struct Tile
   {
-    const Sprites::SpriteSheet *sheet;
+    const Sprites::SpriteSheet &sheet;
     Cmp::RandomInt variant_rng;
   };
   auto make_tile = []( const Sys::SpriteKey &name )
   {
     const Sprites::SpriteSheet &sheet = Sys::SpriteStore::instance().get( name );
-    return Tile{ &sheet, Cmp::RandomInt{ 0, static_cast<int>( sheet.sheet_size() ) - 1 } };
+    return Tile{ sheet, Cmp::RandomInt{ 0, static_cast<int>( sheet.sheet_size() ) - 1 } };
   };
 
   Tile center_tile = make_tile( "sprite.village.path.center" );
@@ -563,7 +563,7 @@ int VillagePathwayGenerator::create_path_entities( const std::vector<bool> &path
 
     const sf::Vector2f pos_px = Utils::Grid::cell_to_px( cell );
     const int sprite_index = tile.variant_rng.gen();
-    const auto entt = Factory::Wall::add_path_entity( reg(), pos_px, *tile.sheet, static_cast<std::size_t>( sprite_index ) );
+    const auto entt = Factory::Wall::add_path_entity( reg(), pos_px, tile.sheet, static_cast<std::size_t>( sprite_index ) );
     reg().emplace<Cmp::Village::Path>( entt );
     if ( reserved_sm ) reserved_sm->insert( entt, Cmp::Position( pos_px, Constants::kGridSizePxF ) );
     ++count;

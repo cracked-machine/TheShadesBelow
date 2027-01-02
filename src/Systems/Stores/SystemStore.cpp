@@ -33,6 +33,7 @@
 #include <Systems/Render/CompleteGraveyardPromptOverlaySystem.hpp>
 #include <Systems/Render/DebugOverlaySystem.hpp>
 #include <Systems/Render/GrimoireOverlaySystem.hpp>
+#include <Systems/Render/WeaponModOverlaySystem.hpp>
 #include <Systems/Render/HudOverlaySystem.hpp>
 #include <Systems/Render/LevelCompleteOverlaySystem.hpp>
 #include <Systems/Render/OverlayArbitrationSystem.hpp>
@@ -103,6 +104,7 @@ Store::Store(
   emplace<Type::GraveSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::FlyingSystem>( m_initial_reg, window, sound_bank );
   emplace<Type::GrimoireOverlaySystem>( m_initial_reg, window, sound_bank );
+  emplace<Type::WeaponModOverlaySystem>( m_initial_reg, window, sound_bank );
   emplace<Type::HealingSpringSystem>( m_initial_reg, window, sound_bank, scenemanager_event_dispatcher );
   emplace<Type::InventorySystem>( m_initial_reg, window, sound_bank );
   emplace<Type::ItemSystem>( m_initial_reg, window, sound_bank );

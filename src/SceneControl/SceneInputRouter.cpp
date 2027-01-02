@@ -140,6 +140,11 @@ void SceneInputRouter::graveyard_scene_state_handler()
     grimoire_overlay_input_handler();
     return;
   }
+  if ( is_weapon_mod_open() )
+  {
+    weapon_mod_overlay_input_handler();
+    return;
+  }
   if ( is_yes_no_prompt_open() )
   {
     yes_no_prompt_input_handler();
@@ -171,6 +176,7 @@ void SceneInputRouter::graveyard_scene_state_handler()
     else if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
     {
       if ( keyPressed->scancode == sf::Keyboard::Scancode::P ) { toggle_pause(); }
+      else if ( keyPressed->scancode == sf::Keyboard::Scancode::H ) { toggle_weapon_mod(); }
     }
     else if ( const auto *mouseReleased = event->getIf<sf::Event::MouseButtonReleased>() )
     {
@@ -676,6 +682,32 @@ void SceneInputRouter::grimoire_overlay_input_handler()
     process_grimoire_wheel( *event );
   }
   process_grimoire_keys();
+}
+
+void SceneInputRouter::weapon_mod_overlay_input_handler()
+{
+  // gameplay is paused while the weapon-mod overlay is open, so only H (close) gets through. P (pause), the grimoire and
+  // the F3 debug keys are blocked: no other modal overlay or the debug panels may open while it is open (see
+  // OverlayArbitrationSystem).
+  while ( const std::optional event = m_window.pollEvent() )
+  {
+    forward_to_imgui( *event );
+    if ( dispatch_common_window_event( *event ) ) continue;
+    if ( const auto *keyPressed = event->getIf<sf::Event::KeyPressed>() )
+    {
+      if ( keyPressed->scancode == sf::Keyboard::Scancode::H ) { toggle_weapon_mod(); }
+    }
+  }
+}
+
+bool SceneInputRouter::is_weapon_mod_open()
+{
+  return Sys::OverlayArbitrationSystem::active_modal( reg() ) == Sys::OverlayArbitrationSystem::Modal::WEAPON_MOD;
+}
+
+void SceneInputRouter::toggle_weapon_mod()
+{
+  get_systems_event_queue().trigger( Events::OverlayEvent( Events::OverlayEvent::OverlayActions::WEAPON_MOD_TOGGLE ) );
 }
 
 void SceneInputRouter::tooltip_pause_input_handler()

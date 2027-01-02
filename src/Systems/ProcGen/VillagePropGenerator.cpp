@@ -55,10 +55,12 @@ namespace
 
 constexpr std::array<sf::Vector2i, 4> kCardinals{ sf::Vector2i{ 1, 0 }, sf::Vector2i{ -1, 0 }, sf::Vector2i{ 0, 1 }, sf::Vector2i{ 0, -1 } };
 
-constexpr std::array<const char *, 3> kExteriorSprites{ "sprite.village.exterior.barrels", "sprite.village.exterior.haybales",
-                                                         "sprite.village.exterior.crates" };
-constexpr std::array<const char *, 3> kRugSprites{ "sprite.village.interior.rug.blue", "sprite.village.interior.rug.green",
-                                                    "sprite.village.interior.rug.red" };
+constexpr std::array<const char *, 3> kExteriorSprites{
+    "sprite.village.exterior.barrels", "sprite.village.exterior.haybales", "sprite.village.exterior.crates"
+};
+constexpr std::array<const char *, 3> kRugSprites{
+    "sprite.village.interior.rug.blue", "sprite.village.interior.rug.green", "sprite.village.interior.rug.red"
+};
 constexpr const char *kFenceSprite{ "sprite.village.wall.ext" };
 //! @brief "sprite.village.wall.ext" is a 3x3 fence frame; each tile has a post in its centre and rails to its edges.
 //! Horizontal lines use the bottom row (rail to the right, both sides, to the left), vertical lines the left side.
@@ -85,9 +87,18 @@ public:
         m_cells( static_cast<std::size_t>( size.x * size.y ), fill )
   {
   }
-  [[nodiscard]] bool contains( sf::Vector2i c ) const { return c.x >= 0 and c.y >= 0 and c.x < m_size.x and c.y < m_size.y; }
-  [[nodiscard]] T get( sf::Vector2i c ) const { return m_cells[index( c )]; }
-  void set( sf::Vector2i c, T v ) { m_cells[index( c )] = v; }
+  [[nodiscard]] bool contains( sf::Vector2i c ) const
+  {
+    return c.x >= 0 and c.y >= 0 and c.x < m_size.x and c.y < m_size.y;
+  }
+  [[nodiscard]] T get( sf::Vector2i c ) const
+  {
+    return m_cells[index( c )];
+  }
+  void set( sf::Vector2i c, T v )
+  {
+    m_cells[index( c )] = v;
+  }
   //! @brief Set every in-bounds cell of `rect`.
   void fill( const sf::IntRect &rect, T v )
   {
@@ -99,10 +110,16 @@ public:
       }
     }
   }
-  [[nodiscard]] sf::Vector2i size() const { return m_size; }
+  [[nodiscard]] sf::Vector2i size() const
+  {
+    return m_size;
+  }
 
 private:
-  [[nodiscard]] std::size_t index( sf::Vector2i c ) const { return static_cast<std::size_t>( c.y * m_size.x + c.x ); }
+  [[nodiscard]] std::size_t index( sf::Vector2i c ) const
+  {
+    return static_cast<std::size_t>( c.y * m_size.x + c.x );
+  }
   sf::Vector2i m_size;
   std::vector<T> m_cells;
 };
@@ -114,12 +131,17 @@ sf::IntRect grow( const sf::IntRect &rect, int margin )
 }
 
 //! @brief Roll a percent chance.
-bool roll_percent( Cmp::RandomInt &rng, int percent ) { return rng.gen() <= percent; }
+bool roll_percent( Cmp::RandomInt &rng, int percent )
+{
+  return rng.gen() <= percent;
+}
 
 } // namespace
 
-void VillagePropGenerator::init( const PathFinding::SpatialHashGridSharedPtr &reserved_sm, const PathFinding::SpatialHashGridSharedPtr &item_sm,
-                                 const PathFinding::SpatialHashGridSharedPtr &world_tile_sm )
+void VillagePropGenerator::init(
+    const PathFinding::SpatialHashGridSharedPtr &reserved_sm, const PathFinding::SpatialHashGridSharedPtr &item_sm,
+    const PathFinding::SpatialHashGridSharedPtr &world_tile_sm
+)
 {
   m_reserved_sm = reserved_sm;
   m_item_sm = item_sm;
@@ -138,9 +160,13 @@ void VillagePropGenerator::furnish_buildings()
   {
     furnish( building );
   }
-  SPDLOG_INFO( "Furnished {} village buildings: {} storage items, {} pots, {} furniture items", buildings.size(),
-               reg().view<Cmp::Village::Storage>().size(),
-               reg().view<Cmp::LootContainer>( entt::exclude<Cmp::Village::Storage> ).size_hint(), reg().view<Cmp::Village::Furniture>().size() );
+  SPDLOG_INFO(
+      "Furnished {} village buildings: {} storage items, {} pots, {} furniture items",
+      buildings.size(),
+      reg().view<Cmp::Village::Storage>().size(),
+      reg().view<Cmp::LootContainer>( entt::exclude<Cmp::Village::Storage> ).size_hint(),
+      reg().view<Cmp::Village::Furniture>().size()
+  );
 }
 
 void VillagePropGenerator::furnish( const Cmp::Village::Building &building )
@@ -169,15 +195,28 @@ void VillagePropGenerator::furnish( const Cmp::Village::Building &building )
   // centre pieces, nearest the centre first, each a cell clear of the others. Rugs are walkable.
   struct Piece
   {
-    const Sprites::SpriteSheet *ss;
+    const Sprites::SpriteSheet &ss;
     Occ occ;
     bool is_fireplace;
   };
   Cmp::RandomInt rug_rng{ 0, static_cast<int>( kRugSprites.size() ) - 1 };
-  const std::array<Piece, 3> pieces{ Piece{ &Sys::SpriteStore::instance().get( kTableSprite ), Occ::BLOCKED, false },
-                                     Piece{ &Sys::SpriteStore::instance().get( kFireplaceSprite ), Occ::BLOCKED, true },
-                                     Piece{ &Sys::SpriteStore::instance().get( kRugSprites.at( static_cast<std::size_t>( rug_rng.gen() ) ) ),
-                                            Occ::WALKABLE, false } };
+  const std::array<Piece, 3> pieces{
+      Piece{
+          .ss = Sys::SpriteStore::instance().get( kTableSprite ),
+          .occ = Occ::BLOCKED,
+          .is_fireplace = false,
+      },
+      Piece{
+          .ss = Sys::SpriteStore::instance().get( kFireplaceSprite ),
+          .occ = Occ::BLOCKED,
+          .is_fireplace = true,
+      },
+      Piece{
+          .ss = Sys::SpriteStore::instance().get( kRugSprites.at( static_cast<std::size_t>( rug_rng.gen() ) ) ),
+          .occ = Occ::WALKABLE,
+          .is_fireplace = false
+      }
+  };
   struct Placed
   {
     const Piece *piece;
@@ -188,7 +227,7 @@ void VillagePropGenerator::furnish( const Cmp::Village::Building &building )
   const sf::Vector2i centre2 = size;
   for ( const auto &piece : pieces )
   {
-    const sf::Vector2i fp = piece.ss->get_grid_size();
+    const sf::Vector2i fp = piece.ss.get_grid_size();
     std::vector<sf::Vector2i> best;
     int best_dist = std::numeric_limits<int>::max();
     for ( int y = kCentreInset; y + fp.y <= size.y - kCentreInset; ++y )
@@ -268,7 +307,7 @@ void VillagePropGenerator::furnish( const Cmp::Village::Building &building )
     bool near_piece = false;
     for ( const auto &p : placed )
     {
-      if ( grow( { p.cell, p.piece->ss->get_grid_size() }, 1 ).contains( c ) ) near_piece = true;
+      if ( grow( { p.cell, p.piece->ss.get_grid_size() }, 1 ).contains( c ) ) near_piece = true;
     }
     if ( not near_piece ) candidates.push_back( c );
   }
@@ -288,8 +327,8 @@ void VillagePropGenerator::furnish( const Cmp::Village::Building &building )
   for ( const auto &p : placed )
   {
     const sf::Vector2i cell = interior.position + p.cell;
-    if ( p.piece->is_fireplace ) { reg().emplace<Cmp::Village::Fireplace>( add_blocking_item( cell, *p.piece->ss, 0, true ) ); }
-    else { add_prop( cell, *p.piece->ss, true ); }
+    if ( p.piece->is_fireplace ) { reg().emplace<Cmp::Village::Fireplace>( add_blocking_item( cell, p.piece->ss, 0, true ) ); }
+    else { add_prop( cell, p.piece->ss, true ); }
   }
   // storage always holds gold, pots drop health/repair when smashed, furniture never holds anything
   const Sprites::SpriteSheet &ss_storage = Sys::SpriteStore::instance().get( kStorageSprite );
@@ -301,10 +340,7 @@ void VillagePropGenerator::furnish( const Cmp::Village::Building &building )
   {
     const sf::Vector2i cell = interior.position + c;
     const int roll = percent_rng.gen();
-    if ( roll <= storage_chance )
-    {
-      add_storage( cell, ss_storage );
-    }
+    if ( roll <= storage_chance ) { add_storage( cell, ss_storage ); }
     else if ( roll <= storage_chance + pot_chance ) { add_pot( cell, ss_pot ); }
     else { reg().emplace<Cmp::Village::Furniture>( add_blocking_item( cell, ss_furniture, ss_furniture.get_random_texture_index(), false ) ); }
   }
@@ -426,7 +462,14 @@ void VillagePropGenerator::add_prop( sf::Vector2i cell, const Sprites::SpriteShe
   // the floor already reserves interior cells, which would make the factory skip them: reserve them ourselves
   auto *factory_reserved_sm = interior ? nullptr : reserved_sm.get();
   const auto [prop_entt, segment_entts] = Factory::Multiblock::add_multiblock_with_segments<Cmp::Village::PropMultiBlock, Cmp::Village::PropSegment>(
-      reg(), Utils::Grid::cell_to_px( cell ), ss, 0, 0, factory_reserved_sm, world_tile_sm.get() );
+      reg(),
+      Utils::Grid::cell_to_px( cell ),
+      ss,
+      0,
+      0,
+      factory_reserved_sm,
+      world_tile_sm.get()
+  );
   if ( interior and reserved_sm )
   {
     for ( auto segment_entt : segment_entts )

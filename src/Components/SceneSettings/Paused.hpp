@@ -19,7 +19,9 @@ struct Paused
     //! @brief The "leave the graveyard?" prompt is open (activating the horse), see Sys::CompleteGraveyardPromptOverlaySystem
     COMPLETE_GRAVEYARD_PROMPT,
     //! @brief The "quit to the title screen?" prompt is open (Escape), see Sys::QuitGamePromptOverlaySystem
-    QUIT_GAME_PROMPT
+    QUIT_GAME_PROMPT,
+    //! @brief The weapon-mod overlay is open (H), see Sys::WeaponModOverlaySystem
+    WEAPON_MOD
   };
 
   //! @brief Why the scene is paused, NONE if it is not.

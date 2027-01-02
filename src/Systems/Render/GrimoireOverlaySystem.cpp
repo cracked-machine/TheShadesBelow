@@ -279,24 +279,6 @@ void GrimoireOverlaySystem::update( sf::Time dt )
   ImGui::PopFont();
 }
 
-bool GrimoireOverlaySystem::begin_layout_window( const Render::UiLayout &ui_layout, const char *id, int extra_flags )
-{
-  const auto main_outline_it = std::ranges::find( ui_layout.m_outlines, std::string( "main_outline" ), &Render::UiLayout::Outline::name );
-  if ( main_outline_it != ui_layout.m_outlines.end() )
-  {
-    ImGui::SetNextWindowPos( ImVec2( main_outline_it->rect.position.x, main_outline_it->rect.position.y ) );
-    ImGui::SetNextWindowSize( ImVec2( main_outline_it->rect.size.x, main_outline_it->rect.size.y ) );
-  }
-  else
-  {
-    ImGui::SetNextWindowPos( ImVec2( 0.f, 0.f ) );
-    ImGui::SetNextWindowSize( ImGui::GetIO().DisplaySize );
-  }
-  constexpr ImGuiWindowFlags kWindowFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
-                                            ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoMove;
-  return ImGui::Begin( id, nullptr, kWindowFlags | extra_flags );
-}
-
 void GrimoireOverlaySystem::render_grimoire( const Cmp::Grimoire &grimoire_cmp )
 {
   // the layouts are authored at their Tiled map size; rescale them if the window resolution has changed (no-op otherwise)
