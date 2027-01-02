@@ -49,11 +49,12 @@ public:
   //! @param target_registry Target registry
   void xfer_player_entt( entt::registry &source_registry, entt::registry &target_registry );
 
-  //! @brief Replace every player inventory slot in the target registry with a copy of each slot (empty or not) in the
-  //!        source registry, including the slots' per-item components.
+  //! @brief Replace every player inventory slot (Cmp::PlayerInventorySlot) and weapon-mod socket
+  //!        (Cmp::Player::WeaponModSlot) in the target registry with a copy of each one (empty or not) in the source
+  //!        registry, including the inventory slots' per-item components.
   //! @param source_registry Copy from
   //! @param target_registry Copy to
-  void xfer_inventory_slots( entt::registry &source_registry, entt::registry &target_registry );
+  void xfer_player_slots( entt::registry &source_registry, entt::registry &target_registry );
 
   //! @brief Replace every Cmp::Cart::Barrel entity in the target registry with a copy of each barrel in the source
   //!        registry. Only for the level complete scene, which scores the barrels: every other scene keeps its own.
@@ -75,7 +76,7 @@ public:
     {
       SPDLOG_WARN( "No {} in source registry. Removing it from the target registry", entt::type_id<COMPONENT>().name() );
       // Note, this kills every entity with COMPONENT in the target registry. Player inventory slots use
-      // xfer_inventory_slots() instead.
+      // xfer_player_slots() instead.
       auto target_inventory_view = target_registry.view<COMPONENT>();
       for ( auto inventory_entity : target_inventory_view )
       {
@@ -141,6 +142,14 @@ public:
   }
 
 private:
+  //! @brief Replace every SlotCmp entity in the target registry with a copy of each one in the source registry, with
+  //!        all of its components. Used by xfer_player_slots().
+  //! @tparam SlotCmp The slot component, e.g. Cmp::PlayerInventorySlot.
+  //! @param source_registry Copy from
+  //! @param target_registry Copy to
+  template <typename SlotCmp>
+  void xfer_slot_entities( entt::registry &source_registry, entt::registry &target_registry );
+
   //! @brief Allow transfer on allow list components. Ensure all known player component storages exist in the given registry
   //! @param registry
   void init_missing_cmp_storages( entt::registry &registry );

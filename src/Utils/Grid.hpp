@@ -57,6 +57,10 @@ namespace Game::Utils::Grid
 //! @brief A rect grown by `by` cells on every side (shrunk if `by` is negative).
 [[nodiscard]] sf::IntRect expanded( const sf::IntRect &rect, int by );
 
+//! @brief The grid cells a world pixel rect overlaps, grown by `by` cells on every side, in world pixels. E.g. with
+//!        `by` 1, the 3x3 cells around an entity that fills one cell.
+[[nodiscard]] sf::FloatRect expanded_px( const sf::FloatRect &px, int by );
+
 //! @brief The `size` x `size` square outside `rect` on its `dir` side, centred across that side, with its far edge
 //!        `reach` cells out from `rect`.
 //! @param reach Distance from `rect` to the square's far edge; keep it at least `size` so the square lies wholly

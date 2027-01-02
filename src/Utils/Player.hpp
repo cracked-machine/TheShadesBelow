@@ -1,6 +1,7 @@
 #ifndef SRC_UTILS_PLAYER_HPP__
 #define SRC_UTILS_PLAYER_HPP__
 
+#include <Components/Player/WeaponModEffect.hpp>
 #include <Components/Stats/PlayerStats.hpp>
 #include <SFML/Graphics/Rect.hpp>
 #include <Systems/Stores/StoreKey.hpp>
@@ -428,6 +429,26 @@ Cmp::Player::Doglegs &get_doglegs( entt::registry &reg );
 //! @param weapon The weapon's item key, e.g. "item.shovel" or "item.longbow".
 //! @param damage_to_weapon The hit target's "damage_to_weapon" (items.json/npc.json).
 void wear_held_weapon( entt::registry &reg, const Sys::ItemKey &weapon, const Cmp::WeaponDamage &damage_to_weapon );
+
+//! @brief Whether any installed weapon mod (Cmp::Player::WeaponModSlot) gives the shovel this effect. The mods are
+//! fitted to the shovel, so this is always false while the player's inventory doesn't hold it.
+//! @param reg reference to the entt registry
+//! @param effect The effect, see "weapon_mod.effect" in items.json.
+[[nodiscard]] bool has_weapon_mod_effect( entt::registry &reg, Cmp::Player::WeaponModEffect effect );
+
+//! @brief Wear the player's held shovel, unless an installed weapon mod gives it Cmp::Player::WeaponModEffect::NO_WEAR.
+//! @param reg reference to the entt registry
+//! @param wear The wear to take from the held shovel.
+void wear_shovel( entt::registry &reg, float wear );
+
+//! @brief The damage a weapon hit does to a plant or NPC, after the weapon mods: with the shovel and an installed
+//! Cmp::Player::WeaponModEffect::ONE_SHOT, any hit that can hurt the target takes all of its remaining Cmp::Health.
+//! @param reg reference to the entt registry
+//! @param weapon The weapon's item key, e.g. "item.shovel" or "item.longbow".
+//! @param target_entt The plant multiblock or NPC entity hit.
+//! @param damage The hit's damage before the weapon mods, e.g. the target's "damage_from_weapon".
+//! @return The damage to apply: `damage` unchanged unless the one shot applies. Never more than zero if `damage` isn't.
+[[nodiscard]] float shovel_hit_damage( entt::registry &reg, const Sys::ItemKey &weapon, entt::entity target_entt, float damage );
 
 //! @brief Take damage from a plant's or NPC's Cmp::Health, spawning a Cmp::DamagePopup if Cmp::Persist::ShowDamageText is on.
 //! A world item can opt out of the popup with "show_damage_text": false in items.json (e.g. grass).

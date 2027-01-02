@@ -2,6 +2,7 @@
 #define SRC_COMPONENTS_INVENTORY_WORLDITEM_HPP__
 
 #include <Components/Altar/Kind.hpp>
+#include <Components/Player/WeaponModEffect.hpp>
 #include <Components/Random.hpp>
 #include <Components/Stats/ActionSet.hpp>
 #include <Components/Stats/BaseActionFwd.hpp>
@@ -237,6 +238,11 @@ public:
   bool shows_damage_bar() const { return m_show_damage_bar; }
   void set_show_damage_bar( bool show_damage_bar ) { m_show_damage_bar = show_damage_bar; }
 
+  //! @brief The ability this weapon mod gives the shovel while installed, see "weapon_mod.effect" in items.json and
+  //! Cmp::Player::WeaponModSlot. std::nullopt for every other item, and for a mod with no effect.
+  std::optional<Player::WeaponModEffect> weapon_mod_effect() const { return m_weapon_mod_effect; }
+  void set_weapon_mod_effect( std::optional<Player::WeaponModEffect> effect ) { m_weapon_mod_effect = effect; }
+
   //! @brief Shop base price, see "shop.base_price" in items.json. The shop price fluctuates +/-20% from this, biased by player luck.
   int get_shop_base_price() const { return m_shop_base_price; }
   void set_shop_base_price( int base_price ) { m_shop_base_price = base_price; }
@@ -311,6 +317,9 @@ private:
 
   //! @brief Shop base price, fluctuated +/-20% by luck to get the shop price. Imported from items.json.
   int m_shop_base_price{ 0 };
+
+  //! @brief The weapon mod's ability, if any. Imported from items.json.
+  std::optional<Player::WeaponModEffect> m_weapon_mod_effect;
 };
 
 } // namespace Game::Cmp

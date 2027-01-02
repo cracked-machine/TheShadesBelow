@@ -84,6 +84,8 @@ namespace Game::Utils::Grid
   return { rect.position - sf::Vector2i{ by, by }, rect.size + sf::Vector2i{ 2 * by, 2 * by } };
 }
 
+[[nodiscard]] sf::FloatRect expanded_px( const sf::FloatRect &px, int by ) { return cell_to_px( expanded( px_to_cells( px ), by ) ); }
+
 [[nodiscard]] sf::IntRect centred_square_outside_of( const sf::IntRect &rect, sf::Vector2i dir, int reach, int size )
 {
   if ( dir.y != 0 )

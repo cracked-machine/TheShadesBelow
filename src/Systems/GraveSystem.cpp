@@ -22,6 +22,7 @@
 #include <Components/Persistent/ShovelGraveDigWear.hpp>
 #include <Components/Player/Character.hpp>
 #include <Components/Player/DiggingTimer.hpp>
+#include <Components/Player/Mortality.hpp>
 #include <Components/Position.hpp>
 #include <Components/Random.hpp>
 #include <Components/RectBounds.hpp>
@@ -33,9 +34,9 @@
 #include <Events/CreateNpcEvent.hpp>
 #include <Events/CrowGuideEvent.hpp>
 #include <Events/ExhumeGraveEvent.hpp>
+#include <Events/GrimoireItemUpdateEvent.hpp>
 #include <Events/PlayerActionEvent.hpp>
 #include <Events/SpawnFumesEvent.hpp>
-#include <Events/UpdateDmgEvent.hpp>
 #include <Factory/ParticleFactory.hpp>
 #include <Systems/GraveSystem.hpp>
 #include <Systems/ParticleSystem.hpp>
@@ -246,7 +247,7 @@ void GraveSystem::apply_dig_hit( entt::entity grave_entity, Cmp::Grave::MultiBlo
 
   // has_digging_tool_equipped() guarantees the shovel is equipped
   const float dmg = Sys::PersistSystem::get<Cmp::Persist::ShovelGraveDigWear>( reg() ).get_value();
-  get_systems_event_queue().trigger( Events::UpdateDmgEvent( Utils::Player::get_inventory_entt( reg() ), dmg ) );
+  Utils::Player::wear_shovel( reg(), dmg );
 
   grave_cmp.hp -= Utils::Maths::to_percent( kGraveMaxHp, Sys::PersistSystem::get<Cmp::Persist::DiggingDamagePerHit>( reg() ).get_value() );
 
@@ -403,7 +404,7 @@ void GraveSystem::spawn_grave_loot( const std::vector<Sys::ItemKey> &loot_pool, 
       reg().emplace_or_replace<Cmp::Inventory::BlastProof>( item_entt );
       light_torch_loot( item_entt );
     }, /*sting=*/true, /*player_reward=*/true ) );
-    const auto spawn_action = Utils::Player::apply_action_from_item_store<Cmp::SpawnAction>( reg(), selected_item_type );
+    const auto spawn_action = apply_loot_spawn_action( selected_item_type );
     play_action_sfx( spawn_action );
     trigger_side_effects( spawn_action, bounds );
     return;
@@ -412,9 +413,24 @@ void GraveSystem::spawn_grave_loot( const std::vector<Sys::ItemKey> &loot_pool, 
   get_systems_event_queue().trigger( Events::CreateItemEvent( Utils::Player::get_position( reg() ), selected_item_type, "drop_loot", 0.f, false, 0,
                                                               entt::null, [this]( entt::entity item_entt ) { light_torch_loot( item_entt ); },
                                                               /*sting=*/true, /*player_reward=*/true ) );
-  const auto spawn_action = Utils::Player::apply_action_from_item_store<Cmp::SpawnAction>( reg(), selected_item_type );
+  const auto spawn_action = apply_loot_spawn_action( selected_item_type );
   play_action_sfx( spawn_action );
   trigger_side_effects( spawn_action, Utils::Player::get_position( reg() ) );
+}
+
+Cmp::BaseAction GraveSystem::apply_loot_spawn_action( const Sys::ItemKey &item_type )
+{
+  if ( not Utils::Player::has_weapon_mod_effect( reg(), Cmp::Player::WeaponModEffect::NO_GRAVE_INFAMY ) )
+  {
+    return Utils::Player::apply_action_from_item_store<Cmp::SpawnAction>( reg(), item_type );
+  }
+  auto action = Utils::Player::get_action_from_item_store<Cmp::SpawnAction>( item_type );
+  action.remove_infamy();
+  // as apply_action_from_item_store(): a damaging spawn_action is what killed the player, should it come to that
+  if ( action.health() < 0 ) { Utils::Player::get_mortality( reg() ).last_damage_cause = Cmp::Player::Mortality::State::SKEWERED; }
+  Utils::Player::get_stats( reg() ).apply( action );
+  get_systems_event_queue().trigger( Events::GrimoireItemUpdateEvent( item_type, Cmp::SpawnAction::kKey, action ) );
+  return action;
 }
 
 void GraveSystem::on_player_action( const Events::PlayerActionEvent &event )

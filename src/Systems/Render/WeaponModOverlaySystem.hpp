@@ -16,8 +16,9 @@ namespace Game::Sys
 {
 
 //! @brief Draws the weapon-mod overlay (outlines, icons and texts from res/ui/weaponmod.json) over the frozen gameplay
-//! scene, with the player's installed mods (Cmp::Player::WeaponMods) in their sockets. While open it records the panel
-//! and socket rects in Cmp::Player::WeaponMods, for SceneInputRouter to hit-test mod drags against, and draws the item
+//! scene, with the player's installed mods (Cmp::Player::WeaponModSlot) in their sockets. While open it records the panel
+//! rect in Cmp::Player::WeaponMods and each socket's rect in its Cmp::Player::WeaponModSlot, for SceneInputRouter to
+//! hit-test mod drags against, and draws the item
 //! being dragged (Cmp::InventoryDrag or Cmp::Player::WeaponModDrag) under the cursor. It is open while the scene's Cmp::SceneSettings::Paused reason is WEAPON_MOD, so gameplay is paused while it is
 //! open. OverlayArbitrationSystem opens and closes it on Events::OverlayEvent WEAPON_MOD_TOGGLE.
 class WeaponModOverlaySystem : public BaseOverlaySystem
@@ -44,19 +45,18 @@ public:
   void update( sf::Time dt ) override;
 
 private:
-  //! @brief Record the panel and socket rects, at the layout's current scale, in `mods_cmp`.
-  //! @param mods_cmp The player's weapon mods.
+  //! @brief Record the panel rect in `mods_cmp` and each socket's rect in its Cmp::Player::WeaponModSlot, at the
+  //! layout's current scale.
+  //! @param mods_cmp The player's weapon-mod panel.
   void update_hit_rects( Cmp::Player::WeaponMods &mods_cmp );
 
   //! @brief Draw each installed mod's icon at its socket's ui_icon, except one being dragged out. Must be called inside
   //! the overlay's ImGui window.
-  //! @param mods_cmp The player's weapon mods.
-  void render_installed_mods( const Cmp::Player::WeaponMods &mods_cmp );
+  void render_installed_mods();
 
   //! @brief While an inventory item or an installed mod is being dragged, draw it faded and centred on the cursor, in
   //! front of every other ImGui window.
-  //! @param mods_cmp The player's weapon mods.
-  void render_drag_icon( const Cmp::Player::WeaponMods &mods_cmp );
+  void render_drag_icon();
 
   //! @brief Layout of the overlay, see res/ui/weaponmod.json.
   std::unique_ptr<Render::UiLayout> m_ui_layout;

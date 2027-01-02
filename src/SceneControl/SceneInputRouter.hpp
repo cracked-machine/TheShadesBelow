@@ -11,7 +11,7 @@
 #include <optional>
 #include <string_view>
 
-#include <Components/Player/WeaponMods.hpp>
+#include <Components/Player/WeaponModSlot.hpp>
 #include <Events/PlayerActionEvent.hpp>
 #include <SceneControl/Events/SceneManagerEvent.hpp>
 #include <Systems/BaseSystem.hpp>
@@ -179,10 +179,15 @@ private:
 
   //! @brief End the weapon-mod drag in progress: remove the player's Cmp::Player::WeaponModDrag.
   //! @return The socket being dragged from, or std::nullopt if there was no drag.
-  std::optional<Cmp::Player::WeaponMods::Part> take_weapon_mod_drag();
+  std::optional<Cmp::Player::WeaponModSlot::Part> take_weapon_mod_drag();
+
+  //! @brief The weapon-mod socket under a screen position, if the overlay is open.
+  //! @param pos Screen (window pixel) position, e.g. the mouse position.
+  //! @return The socket's Cmp::Player::WeaponModSlot entity, or entt::null if pos is over no socket.
+  entt::entity weapon_mod_slot_at( sf::Vector2f pos );
 
   //! @brief Drag items with the left mouse button while the weapon-mod overlay is open, hit-testing the inventory slots
-  //!        and the overlay's panel and sockets (Cmp::Player::WeaponMods). From a slot: onto a socket sends
+  //!        and the overlay's panel (Cmp::Player::WeaponMods) and sockets (Cmp::Player::WeaponModSlot). From a slot: onto a socket sends
   //!        Events::ExchangeWeaponModEvent, onto another slot Events::MoveInventorySlotEvent, and off the panel
   //!        Events::DropInventorySlotEvent. From a socket (Cmp::Player::WeaponModDrag): onto a slot sends
   //!        Events::ExchangeWeaponModEvent, and off the panel Events::DropWeaponModEvent. Released anywhere else on the

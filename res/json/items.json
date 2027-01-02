@@ -1403,6 +1403,7 @@
   },
   "item.weapon.mods.handle.basic": {
     "sprite": { "name": "sprite.weapon.mods.handle", "index": 0 },
+    "weapon_mod": { "effect": "no_plant_penalty" },
     "consumable": "none",
     "stackable": false,
     "auto_pickup": true,
@@ -1419,6 +1420,7 @@
   },
   "item.weapon.mods.shaft.basic": {
     "sprite": { "name": "sprite.weapon.mods.shaft", "index": 0 },
+    "weapon_mod": { "effect": "no_wear" },
     "consumable": "none",
     "stackable": false,
     "auto_pickup": true,
@@ -1435,6 +1437,7 @@
   },
   "item.weapon.mods.collar.basic": {
     "sprite": { "name": "sprite.weapon.mods.collar", "index": 0 },
+    "weapon_mod": { "effect": "no_grave_infamy" },
     "consumable": "none",
     "stackable": false,
     "auto_pickup": true,
@@ -1451,6 +1454,7 @@
   },
   "item.weapon.mods.blade.basic": {
     "sprite": { "name": "sprite.weapon.mods.blade", "index": 0 },
+    "weapon_mod": { "effect": "wide_footprint" },
     "consumable": "none",
     "stackable": false,
     "auto_pickup": true,
@@ -1467,6 +1471,7 @@
   },
   "item.weapon.mods.tip.basic": {
     "sprite": { "name": "sprite.weapon.mods.tip", "index": 0 },
+    "weapon_mod": { "effect": "one_shot" },
     "consumable": "none",
     "stackable": false,
     "auto_pickup": true,

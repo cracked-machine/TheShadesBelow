@@ -50,6 +50,19 @@
           "default": true,
           "description": "Optional, default true. Whether this item shows its health bar on the HUD when damaged (or, for a dropped item, its decaying wear bar). Cmp::Persist::ShowHealthBar turns all bars off."
         },
+        "weapon_mod": {
+          "type": "object",
+          "description": "Optional, only on weapon mod items (item.weapon.mods.<part>.*). The special ability the mod gives the shovel while it is installed in its weapon-mod socket and the player carries the shovel. Omitted: the mod installs but does nothing.",
+          "required": ["effect"],
+          "additionalProperties": false,
+          "properties": {
+            "effect": {
+              "type": "string",
+              "enum": ["no_plant_penalty", "no_wear", "no_grave_infamy", "wide_footprint", "one_shot"],
+              "description": "no_plant_penalty: killing a plant with the shovel skips its destroy_action stats and toxidrome (side_effects and drops still happen). no_wear: the shovel takes no wear. no_grave_infamy: grave loot adds no infamy, neither when the grave is opened nor when an item is picked up. wide_footprint: shovel digs and hits also hit targets in the 3x3 cells around the target. one_shot: a shovel hit destroys the obstacle, plant or NPC outright."
+            }
+          }
+        },
         "shop": {
           "type": "object",
           "description": "Optional. Shop settings for the item. Omitted means the item is never stocked by the shop.",

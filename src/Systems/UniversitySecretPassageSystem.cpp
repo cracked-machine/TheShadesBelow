@@ -13,7 +13,6 @@
 #include <Events/CreateItemEvent.hpp>
 #include <Events/PlayerActionEvent.hpp>
 #include <Events/PlayerNoiseEvent.hpp>
-#include <Events/UpdateDmgEvent.hpp>
 #include <Factory/ObstacleFactory.hpp>
 #include <Factory/PlayerFactory.hpp>
 #include <Factory/UniversityFactory.hpp>
@@ -140,7 +139,7 @@ void UniversitySecretPassageSystem::swing_shovel()
   reg().emplace_or_replace<Cmp::SelectedPosition>( faced.door, door_pos_cmp.position );
   reg().emplace_or_replace<Cmp::Player::DiggingTimer>( Utils::Player::get_entity( reg() ) );
   const float wear = Sys::PersistSystem::get<Cmp::Persist::ShovelObstacleDigWear>( reg() ).get_value();
-  get_systems_event_queue().trigger( Events::UpdateDmgEvent( Utils::Player::get_inventory_entt( reg() ), wear ) );
+  Utils::Player::wear_shovel( reg(), wear );
 
   auto &end_cmp = passage_cmp->ends.at( faced.end );
   end_cmp.wear -= static_cast<float>( Sys::PersistSystem::get<Cmp::Persist::DiggingDamagePerHit>( reg() ).get_value() );

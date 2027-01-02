@@ -107,6 +107,8 @@ public:
   [[nodiscard]] int health() const { return m_health; }
   //! @brief Drop any damage from this action, leaving a health gain and the other stat deltas as they are.
   void remove_damage() { m_health = std::max( m_health, 0 ); }
+  //! @brief Drop every stat delta and the toxidrome from this action, leaving its side effects, rewards, wear and sfx.
+  void remove_stat_effects();
   //! @brief Get the fear delta.
   //! @return int The change applied to the fear stat.
   [[nodiscard]] int fear() const { return m_fear; }
@@ -116,6 +118,8 @@ public:
   //! @brief Get the infamy delta.
   //! @return int The change applied to the infamy stat.
   [[nodiscard]] int infamy() const { return m_infamy; }
+  //! @brief Drop the infamy delta from this action, leaving everything else as it is.
+  void remove_infamy() { m_infamy = 0; }
   //! @brief Get the luck delta.
   //! @return int The change applied to the toxicity stat.
   [[nodiscard]] int luck() const { return m_luck; }
@@ -188,7 +192,8 @@ private:
   int m_infamy{ 0 };
   //! @brief The change applied to the luck stat.
   int m_luck{ 0 };
-  // The toxidrome, side effects and rewards are set once at construction and never modified, so copies share them.
+  // The toxidrome, side effects and rewards are never modified in place (remove_stat_effects() swaps the toxidrome for
+  // an empty one), so copies share them.
   // They are held behind pointers so this header needs only forward declarations of their types. Never null, except
   // in a moved-from object.
 

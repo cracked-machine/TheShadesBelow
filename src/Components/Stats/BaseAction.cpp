@@ -112,6 +112,16 @@ BaseAction::BaseAction( BaseAction &&other ) noexcept = default;
 BaseAction &BaseAction::operator=( BaseAction &&other ) noexcept = default;
 
 const Cmp::Toxicity::Toxidrome &BaseAction::toxidrome() const { return *m_toxidrome; }
+
+void BaseAction::remove_stat_effects()
+{
+  m_health = 0;
+  m_fear = 0;
+  m_despair = 0;
+  m_infamy = 0;
+  m_luck = 0;
+  m_toxidrome = std::make_shared<const Cmp::Toxicity::Toxidrome>();
+}
 const SideEffects &BaseAction::side_effects() const { return *m_side_effects; }
 const ActionRewards &BaseAction::rewards() const { return *m_rewards; }
 

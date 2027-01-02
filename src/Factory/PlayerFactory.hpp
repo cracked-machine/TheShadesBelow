@@ -55,6 +55,11 @@ void take_one_from_slot( entt::registry &reg, entt::entity slot_entt );
 //! @param reg the ECS registry
 void ensure_inventory_slots( entt::registry &reg );
 
+//! @brief Make sure there is exactly one Cmp::Player::WeaponModSlot entity for each weapon part, creating missing
+//! sockets empty and removing duplicates.
+//! @param reg the ECS registry
+void ensure_weapon_mod_slots( entt::registry &reg );
+
 //! @brief Use up one item of the given type from a player inventory slot holding it, preferring the selected slot (see
 //! take_one_from_slot(): a stack loses one item, a single item empties its slot).
 //! See "item.xxxx" in res/json/items.json

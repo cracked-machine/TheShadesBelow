@@ -2,6 +2,7 @@
 #include <Components/Inventory/InventoryDrag.hpp>
 #include <Components/Inventory/WorldItem.hpp>
 #include <Components/Player/WeaponModDrag.hpp>
+#include <Components/Player/WeaponModSlot.hpp>
 #include <Components/Player/WeaponMods.hpp>
 #include <Components/SceneSettings/Paused.hpp>
 #include <Systems/Render/WeaponModOverlaySystem.hpp>
@@ -27,6 +28,7 @@ namespace
 {
 
 using WeaponMods = Cmp::Player::WeaponMods;
+using WeaponModSlot = Cmp::Player::WeaponModSlot;
 
 //! @brief Find a layout outline by name.
 //! @return The outline, or nullptr if the layout has none by that name.
@@ -43,7 +45,7 @@ WeaponModOverlaySystem::WeaponModOverlaySystem( entt::registry &reg, sf::RenderW
       m_ui_layout( std::make_unique<Render::UiLayout>( "res/ui/weaponmod.json" ) )
 {
   // a socket missing from the layout can never take a mod
-  for ( const auto &part_info : WeaponMods::kParts )
+  for ( const auto &part_info : WeaponModSlot::kParts )
   {
     if ( not find_outline( *m_ui_layout, part_info.outline_name ) )
     {
@@ -69,8 +71,11 @@ void WeaponModOverlaySystem::close()
   // no sockets to drop on or drag from while closed
   for ( auto [player_entt, mods_cmp] : reg().view<WeaponMods>().each() )
   {
-    mods_cmp.m_socket_rects.fill( std::nullopt );
     mods_cmp.m_panel_rect.reset();
+  }
+  for ( auto [slot_entt, slot_cmp] : reg().view<WeaponModSlot>().each() )
+  {
+    slot_cmp.m_screen_rect.reset();
   }
   reg().clear<Cmp::Player::WeaponModDrag>();
   on_modal_close();
@@ -96,7 +101,7 @@ void WeaponModOverlaySystem::update( [[maybe_unused]] sf::Time dt )
     {
       render_icon( icon.type, static_cast<std::size_t>( icon.index ), icon.rect.position, icon.scale );
     }
-    render_installed_mods( mods_cmp );
+    render_installed_mods();
     // Tiled point y is the text baseline; the text's top is about a font size above it
     for ( const auto &text : m_ui_layout->m_texts )
     {
@@ -105,7 +110,7 @@ void WeaponModOverlaySystem::update( [[maybe_unused]] sf::Time dt )
     }
   }
   ImGui::End();
-  render_drag_icon( mods_cmp );
+  render_drag_icon();
   ImGui::PopFont();
 }
 
@@ -114,32 +119,31 @@ void WeaponModOverlaySystem::update_hit_rects( WeaponMods &mods_cmp )
   // the panel is the first main_outline, as begin_layout_window() places the overlay's window over it
   const auto *panel = find_outline( *m_ui_layout, "main_outline" );
   mods_cmp.m_panel_rect = panel ? std::optional( panel->rect ) : std::nullopt;
-  for ( const auto &part_info : WeaponMods::kParts )
+  for ( auto [slot_entt, slot_cmp] : reg().view<WeaponModSlot>().each() )
   {
-    const auto *socket = find_outline( *m_ui_layout, part_info.outline_name );
-    mods_cmp.m_socket_rects.at( static_cast<std::size_t>( part_info.part ) ) = socket ? std::optional( socket->rect ) : std::nullopt;
+    const auto *socket = find_outline( *m_ui_layout, WeaponModSlot::info( slot_cmp.m_part ).outline_name );
+    slot_cmp.m_screen_rect = socket ? std::optional( socket->rect ) : std::nullopt;
   }
 }
 
-void WeaponModOverlaySystem::render_installed_mods( const WeaponMods &mods_cmp )
+void WeaponModOverlaySystem::render_installed_mods()
 {
   // a mod being dragged out of its socket is drawn under the cursor instead
   const auto drag_view = reg().view<Cmp::Player::WeaponModDrag>();
-  const std::optional<WeaponMods::Part> dragged_part =
+  const std::optional<WeaponModSlot::Part> dragged_part =
       drag_view.empty() ? std::nullopt : std::optional( drag_view.get<Cmp::Player::WeaponModDrag>( drag_view.front() ).m_from_part );
 
-  for ( const auto &part_info : WeaponMods::kParts )
+  for ( auto [slot_entt, slot_cmp] : reg().view<WeaponModSlot>().each() )
   {
-    const auto &mod = mods_cmp.at( part_info.part );
-    if ( mod.empty() or dragged_part == part_info.part ) continue;
-    const auto icon_it = std::ranges::find( m_ui_layout->m_icons, part_info.icon_name, &Render::UiLayout::Icon::name );
+    if ( slot_cmp.empty() or dragged_part == slot_cmp.m_part ) continue;
+    const auto icon_it = std::ranges::find( m_ui_layout->m_icons, WeaponModSlot::info( slot_cmp.m_part ).icon_name, &Render::UiLayout::Icon::name );
     if ( icon_it == m_ui_layout->m_icons.end() ) continue;
-    const auto &item = Sys::ItemStore::instance().get( mod );
+    const auto &item = Sys::ItemStore::instance().get( slot_cmp.m_mod );
     render_icon( item.sprite_type, item.icon_sprite_index(), icon_it->rect.position, icon_it->scale );
   }
 }
 
-void WeaponModOverlaySystem::render_drag_icon( const WeaponMods &mods_cmp )
+void WeaponModOverlaySystem::render_drag_icon()
 {
   // a release missed while a menu was open leaves a drag until the next press; never draw it then
   if ( not sf::Mouse::isButtonPressed( sf::Mouse::Button::Left ) ) return;
@@ -158,16 +162,20 @@ void WeaponModOverlaySystem::render_drag_icon( const WeaponMods &mods_cmp )
   }
   else if ( const auto mod_drag_view = reg().view<Cmp::Player::WeaponModDrag>(); not mod_drag_view.empty() )
   {
-    const auto &mod = mods_cmp.at( mod_drag_view.get<Cmp::Player::WeaponModDrag>( mod_drag_view.front() ).m_from_part );
-    if ( mod.empty() ) return;
-    const auto &item = Sys::ItemStore::instance().get( mod );
-    sprite_type = item.sprite_type;
-    sprite_index = item.icon_sprite_index();
+    const auto from_part = mod_drag_view.get<Cmp::Player::WeaponModDrag>( mod_drag_view.front() ).m_from_part;
+    const Cmp::WorldItem *item = nullptr;
+    for ( auto [slot_entt, slot_cmp] : reg().view<WeaponModSlot>().each() )
+    {
+      if ( slot_cmp.m_part == from_part and not slot_cmp.empty() ) item = &Sys::ItemStore::instance().get( slot_cmp.m_mod );
+    }
+    if ( not item ) return;
+    sprite_type = item->sprite_type;
+    sprite_index = item->icon_sprite_index();
   }
   else { return; }
 
   // at the sockets' icon size, so it previews how it will look installed
-  const auto icon_it = std::ranges::find( m_ui_layout->m_icons, WeaponMods::kParts.front().icon_name, &Render::UiLayout::Icon::name );
+  const auto icon_it = std::ranges::find( m_ui_layout->m_icons, WeaponModSlot::kParts.front().icon_name, &Render::UiLayout::Icon::name );
   const float scale = icon_it == m_ui_layout->m_icons.end() ? ui_scale( m_ui_layout.get() ) : icon_it->scale;
 
   // the dragged item follows the cursor, centred on it, faded so the socket or slot under it shows. Its own window,

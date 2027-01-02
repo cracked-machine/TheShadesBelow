@@ -1,6 +1,7 @@
 #ifndef SRC_SYSTEMS_INVENTORYSYSTEM_HPP__
 #define SRC_SYSTEMS_INVENTORYSYSTEM_HPP__
 
+#include <Components/Player/WeaponModSlot.hpp>
 #include <Events/AddInventoryEvent.hpp>
 #include <Events/DropInventoryEvent.hpp>
 #include <Events/PickupWorldItemEvent.hpp>
@@ -103,6 +104,10 @@ private:
   //! @param ev
   void on_drop_weapon_mod_event( const Events::DropWeaponModEvent &ev );
 
+  //! @brief The player's weapon-mod socket of a part.
+  //! @return The socket's Cmp::Player::WeaponModSlot entity, or entt::null if it doesn't exist.
+  entt::entity find_weapon_mod_slot( Cmp::Player::WeaponModSlot::Part part );
+
   //! @brief Where a slot's item would be dropped into the world by Events::DropInventorySlotEvent, see the WorldItem
   //! overload.
   //! @param slot_entt The occupied inventory slot entity.
@@ -196,6 +201,13 @@ private:
   //! @param world_item_entt The world item to take from.
   //! @return bool true if any of it was taken.
   bool merge_into_stack( entt::entity slot_entt, entt::entity world_item_entt );
+
+  //! @brief Apply a picked-up world item's Cmp::SpawnAction to the player, see
+  //! Utils::Player::apply_action_from_world_item(). With Cmp::Player::WeaponModEffect::NO_GRAVE_INFAMY installed, its
+  //! infamy is dropped first.
+  //! @param world_item_entt The world item being picked up.
+  //! @return The action as applied, for its side effects.
+  Cmp::BaseAction apply_pickup_spawn_action( entt::entity world_item_entt );
 
   //! @brief Move as much of an inventory slot's stack as fits (up to Cmp::Persist::InventoryStackSize) onto a matching
   //! world item's stack (see Utils::Player::is_stack_match()). The slot keeps any leftover count, or is emptied once it

@@ -29,6 +29,7 @@
 #include <Components/Player/SelectedInventorySlot.hpp>
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/Player/Wealth.hpp>
+#include <Components/Player/WeaponModSlot.hpp>
 #include <Components/Player/WeaponMods.hpp>
 #include <Components/Position.hpp>
 #include <Components/SceneSettings/PlayerStartPosition.hpp>
@@ -108,6 +109,7 @@ void create_player( entt::registry &reg )
   if ( Sys::PersistSystem::get<Cmp::Persist::PrepopulateGrimoire>( reg ).get_value() ) { grimoire.reveal_all(); }
   reg.emplace_or_replace<Cmp::Player::SelectedInventorySlot>( entity );
   ensure_inventory_slots( reg );
+  ensure_weapon_mod_slots( reg );
 }
 
 entt::entity add_spawn_area( entt::registry &reg, entt::entity entity, float zorder )
@@ -212,6 +214,30 @@ void ensure_inventory_slots( entt::registry &reg )
   for ( uint8_t idx = 0; idx < count; ++idx )
   {
     if ( not present.at( idx ) ) { create_empty_inventory_slot( reg, idx ); }
+  }
+}
+
+void ensure_weapon_mod_slots( entt::registry &reg )
+{
+  using WeaponModSlot = Cmp::Player::WeaponModSlot;
+  std::array<bool, WeaponModSlot::kPartCount> present{};
+  std::vector<entt::entity> duplicates;
+  for ( auto [slot_entt, slot_cmp] : reg.view<WeaponModSlot>().each() )
+  {
+    auto &seen = present.at( static_cast<std::size_t>( slot_cmp.m_part ) );
+    if ( seen ) { duplicates.push_back( slot_entt ); }
+    seen = true;
+  }
+  for ( auto slot_entt : duplicates )
+  {
+    SPDLOG_WARN( "Removing duplicate weapon mod socket {}", WeaponModSlot::info( reg.get<WeaponModSlot>( slot_entt ).m_part ).outline_name );
+    reg.destroy( slot_entt );
+  }
+
+  for ( const auto &part_info : WeaponModSlot::kParts )
+  {
+    if ( present.at( static_cast<std::size_t>( part_info.part ) ) ) continue;
+    reg.emplace<WeaponModSlot>( reg.create(), WeaponModSlot{ .m_part = part_info.part, .m_mod = {}, .m_effect = std::nullopt, .m_screen_rect = std::nullopt, } );
   }
 }
 

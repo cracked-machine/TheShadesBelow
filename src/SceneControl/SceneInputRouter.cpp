@@ -9,6 +9,7 @@
 #include <Components/Player/Character.hpp>
 #include <Components/Player/LevelDepth.hpp>
 #include <Components/Player/WeaponModDrag.hpp>
+#include <Components/Player/WeaponModSlot.hpp>
 #include <Components/Player/WeaponMods.hpp>
 #include <Components/Player/Wealth.hpp>
 #include <Components/Position.hpp>
@@ -926,13 +927,22 @@ std::optional<uint8_t> SceneInputRouter::take_inventory_drag()
   return from;
 }
 
-std::optional<Cmp::Player::WeaponMods::Part> SceneInputRouter::take_weapon_mod_drag()
+std::optional<Cmp::Player::WeaponModSlot::Part> SceneInputRouter::take_weapon_mod_drag()
 {
   auto drag_view = reg().view<Cmp::Player::WeaponModDrag>();
   if ( drag_view.empty() ) return std::nullopt;
   const auto from = drag_view.get<Cmp::Player::WeaponModDrag>( drag_view.front() ).m_from_part;
   reg().clear<Cmp::Player::WeaponModDrag>();
   return from;
+}
+
+entt::entity SceneInputRouter::weapon_mod_slot_at( sf::Vector2f pos )
+{
+  for ( auto [slot_entt, slot_cmp] : reg().view<Cmp::Player::WeaponModSlot>().each() )
+  {
+    if ( slot_cmp.m_screen_rect and slot_cmp.m_screen_rect->contains( pos ) ) return slot_entt;
+  }
+  return entt::null;
 }
 
 bool SceneInputRouter::process_inventory_drag( const sf::Event &event )
@@ -968,9 +978,10 @@ void SceneInputRouter::process_weapon_mod_drag( const sf::Event &event )
     const sf::Vector2f pos( pressed->position );
     if ( begin_inventory_drag( pos ) ) return;
     // only a socket with a mod in it can be dragged from
-    if ( const auto part = mods_cmp.socket_at( pos ); part and not mods_cmp.at( *part ).empty() )
+    if ( const auto slot_entt = weapon_mod_slot_at( pos ); slot_entt != entt::null )
     {
-      reg().emplace<Cmp::Player::WeaponModDrag>( player_entt, *part );
+      const auto &slot_cmp = reg().get<Cmp::Player::WeaponModSlot>( slot_entt );
+      if ( not slot_cmp.empty() ) { reg().emplace<Cmp::Player::WeaponModDrag>( player_entt, slot_cmp.m_part ); }
     }
     return;
   }
@@ -982,9 +993,9 @@ void SceneInputRouter::process_weapon_mod_drag( const sf::Event &event )
     const bool into_world = not to_slot and not mods_cmp.over_panel( pos );
     if ( const auto from_slot = take_inventory_drag() )
     {
-      if ( const auto to_part = mods_cmp.socket_at( pos ) )
+      if ( const auto to_socket = weapon_mod_slot_at( pos ); to_socket != entt::null )
       {
-        get_systems_event_queue().trigger( Events::ExchangeWeaponModEvent( *from_slot, *to_part ) );
+        get_systems_event_queue().trigger( Events::ExchangeWeaponModEvent( *from_slot, reg().get<Cmp::Player::WeaponModSlot>( to_socket ).m_part ) );
       }
       else if ( to_slot and *to_slot != *from_slot ) { get_systems_event_queue().trigger( Events::MoveInventorySlotEvent( *from_slot, *to_slot ) ); }
       else if ( into_world ) { get_systems_event_queue().trigger( Events::DropInventorySlotEvent( *from_slot ) ); }

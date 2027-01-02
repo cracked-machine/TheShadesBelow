@@ -302,27 +302,53 @@ void PlantSystem::player_plant_interact()
       // Prevent destroying a plant on fire
       if ( reg().any_of<Cmp::Plant::BurningTimer>( plant_entt ) ) continue;
 
-      // a cobweb tears into strands, other plants throw off leaves and twigs
-      if ( reg().all_of<Cmp::Ruin::Cobweb>( plant_entt ) )
+      // the target, and with a wide footprint weapon mod every plant in the cells around it. Collected before any hit:
+      // a hit can destroy plants
+      std::vector<entt::entity> struck{ plant_entt };
+      if ( Utils::Player::has_weapon_mod_effect( reg(), Cmp::Player::WeaponModEffect::WIDE_FOOTPRINT ) )
       {
-        auto strands_particle_uuid = Cmp::UUID::generate();
-        Factory::Particle::add_cobwebstrands_ps( reg(), std::string( kCobwebStrandsTag ), 30, 2.f, 50.f, 6.f, strands_particle_uuid,
-                                                 plant_mb_cmp.getCenter(), plant_mb_cmp.position.y );
+        const sf::FloatRect footprint = Utils::Grid::expanded_px( plant_mb_cmp, 1 );
+        for ( auto [other_entt, other_mb_cmp] : reg().view<Cmp::PlantMultiBlock>().each() )
+        {
+          if ( other_entt != plant_entt and footprint.findIntersection( other_mb_cmp ) ) struck.push_back( other_entt );
+        }
       }
-      else
+      for ( const entt::entity struck_entt : struck )
       {
-        auto plantleaves_particle_uuid = Cmp::UUID::generate();
-        Factory::Particle::add_plantleaves_ps( reg(), "graveyard.plant.particle.leaves", 50, 2.f, 50.f, 14.f, plantleaves_particle_uuid,
-                                               plant_mb_cmp.getCenter(), plant_mb_cmp.position.y );
-        auto planttwigs_particle_uuid = Cmp::UUID::generate();
-        Factory::Particle::add_planttwigs_ps( reg(), "graveyard.plant.particle.twigs", 10, 2.f, 50.f, 14.f, planttwigs_particle_uuid,
-                                              plant_mb_cmp.getCenter(), plant_mb_cmp.position.y );
+        shovel_hit_plant( struck_entt );
       }
-
-      on_weapon_hit_event( Events::WeaponHitEvent( plant_entt, "item.shovel", plant_mb_cmp.getCenter() - Utils::Player::get_position( reg() ).getCenter() ) );
       return;
     }
   }
+}
+
+void PlantSystem::shovel_hit_plant( entt::entity plant_entt )
+{
+  // an earlier hit of the same swing may have destroyed it
+  if ( not reg().valid( plant_entt ) or not reg().all_of<Cmp::PlantMultiBlock, Cmp::WorldItem>( plant_entt ) ) return;
+  // Prevent destroying a plant on fire
+  if ( reg().any_of<Cmp::Plant::BurningTimer>( plant_entt ) ) return;
+  // copied: the hit can destroy the plant
+  const auto plant_mb_cmp = reg().get<Cmp::PlantMultiBlock>( plant_entt );
+
+  // a cobweb tears into strands, other plants throw off leaves and twigs
+  if ( reg().all_of<Cmp::Ruin::Cobweb>( plant_entt ) )
+  {
+    auto strands_particle_uuid = Cmp::UUID::generate();
+    Factory::Particle::add_cobwebstrands_ps( reg(), std::string( kCobwebStrandsTag ), 30, 2.f, 50.f, 6.f, strands_particle_uuid, plant_mb_cmp.getCenter(),
+                                             plant_mb_cmp.position.y );
+  }
+  else
+  {
+    auto plantleaves_particle_uuid = Cmp::UUID::generate();
+    Factory::Particle::add_plantleaves_ps( reg(), "graveyard.plant.particle.leaves", 50, 2.f, 50.f, 14.f, plantleaves_particle_uuid,
+                                           plant_mb_cmp.getCenter(), plant_mb_cmp.position.y );
+    auto planttwigs_particle_uuid = Cmp::UUID::generate();
+    Factory::Particle::add_planttwigs_ps( reg(), "graveyard.plant.particle.twigs", 10, 2.f, 50.f, 14.f, planttwigs_particle_uuid,
+                                          plant_mb_cmp.getCenter(), plant_mb_cmp.position.y );
+  }
+
+  on_weapon_hit_event( Events::WeaponHitEvent( plant_entt, "item.shovel", plant_mb_cmp.getCenter() - Utils::Player::get_position( reg() ).getCenter() ) );
 }
 
 void PlantSystem::forage_plant( entt::entity plant_entt, const Cmp::PlantMultiBlock &plant_mb_cmp, bool wearing_gloves )
@@ -394,7 +420,8 @@ void PlantSystem::on_weapon_hit_event( const Events::WeaponHitEvent &event )
   // the hit takes the plant's damage_from_weapon from its health and wears the weapon by its damage_to_weapon
   const auto &plant_item = reg().get<Cmp::WorldItem>( plant_entt );
   const auto destroy_sfx = plant_item.get_action<Cmp::DestroyAction>().sfx();
-  const auto damage = static_cast<float>( plant_item.damage_from_weapon().get( event.m_weapon ) );
+  const auto damage =
+      Utils::Player::shovel_hit_damage( reg(), event.m_weapon, plant_entt, static_cast<float>( plant_item.damage_from_weapon().get( event.m_weapon ) ) );
   Utils::Player::wear_held_weapon( reg(), event.m_weapon, plant_item.damage_to_weapon() );
   if ( damage <= 0.f ) return;
 
@@ -467,7 +494,7 @@ void PlantSystem::on_plant_killed_event( const Events::PlantKilledEvent &event )
                                                                 false, 0, entt::null, {}, /*sting=*/true, /*player_reward=*/true ) );
   }
   // what chopping the plant down cost the player is shown by PlayerSystem's stat popup
-  const auto destroy_action = Utils::Player::apply_action_from_world_item<Cmp::DestroyAction>( reg(), plant_entt );
+  const auto destroy_action = apply_destroy_action( plant_entt, event.m_weapon );
 
   // the NPCs the plant spawned while alive die with it; its loot is left for the player to collect. Done before the
   // destroy_action side effects, otherwise an NPC they spawn (e.g. a tick from grass) is linked to the plant and dies at once
@@ -475,6 +502,20 @@ void PlantSystem::on_plant_killed_event( const Events::PlantKilledEvent &event )
   trigger_side_effects( destroy_action, plant_pos_cmp, plant_entt );
   get_systems_event_queue().trigger( Events::DestroyPlantEvent( plant_entt ) );
   play_action_sfx( destroy_action );
+}
+
+Cmp::BaseAction PlantSystem::apply_destroy_action( entt::entity plant_entt, const Sys::ItemKey &weapon )
+{
+  if ( weapon != "item.shovel" or not Utils::Player::has_weapon_mod_effect( reg(), Cmp::Player::WeaponModEffect::NO_PLANT_PENALTY ) )
+  {
+    return Utils::Player::apply_action_from_world_item<Cmp::DestroyAction>( reg(), plant_entt );
+  }
+  // as the gloves in forage_plant(): the penalty goes, but the grimoire still learns what was applied
+  const auto &plant_item = reg().get<Cmp::WorldItem>( plant_entt );
+  Cmp::BaseAction action = plant_item.get_action<Cmp::DestroyAction>();
+  action.remove_stat_effects();
+  get_systems_event_queue().trigger( Events::GrimoireItemUpdateEvent( plant_item.item_type, Cmp::DestroyAction::kKey, action ) );
+  return action;
 }
 
 void PlantSystem::try_burn_plant()

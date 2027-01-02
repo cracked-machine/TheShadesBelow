@@ -1,7 +1,7 @@
 #ifndef SRC_EVENTS_DROPWEAPONMODEVENT_HPP__
 #define SRC_EVENTS_DROPWEAPONMODEVENT_HPP__
 
-#include <Components/Player/WeaponMods.hpp>
+#include <Components/Player/WeaponModSlot.hpp>
 
 namespace Game::Events
 {
@@ -13,13 +13,13 @@ struct DropWeaponModEvent
 {
   //! @brief Construct a new DropWeaponModEvent
   //! @param part The socket whose mod is dropped.
-  explicit DropWeaponModEvent( Cmp::Player::WeaponMods::Part part )
+  explicit DropWeaponModEvent( Cmp::Player::WeaponModSlot::Part part )
       : m_part( part )
   {
   }
 
   //! @brief The socket whose mod is dropped.
-  Cmp::Player::WeaponMods::Part m_part;
+  Cmp::Player::WeaponModSlot::Part m_part;
 };
 
 } // namespace Game::Events

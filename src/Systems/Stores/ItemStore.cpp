@@ -1,3 +1,4 @@
+#include <Components/Player/WeaponModSlot.hpp>
 #include <Components/Stats/ActionReward.hpp>
 #include <Components/Stats/BurnAction.hpp>
 #include <Components/Stats/CarryAction.hpp>
@@ -30,6 +31,19 @@ Game::Cmp::WorldItem::Consumable make_consumable_property( const std::string &co
   if ( consumable == "edible" ) return Consumable::EDIBLE;
   SPDLOG_WARN( "Unknown consumable type: {}", consumable );
   return Consumable::NONE;
+}
+
+//! @brief Parse items.json "weapon_mod.effect".
+//! @throws std::runtime_error if the value is not a known effect.
+Game::Cmp::Player::WeaponModEffect make_weapon_mod_effect( const std::string &effect )
+{
+  using Effect = Game::Cmp::Player::WeaponModEffect;
+  if ( effect == "no_plant_penalty" ) return Effect::NO_PLANT_PENALTY;
+  if ( effect == "no_wear" ) return Effect::NO_WEAR;
+  if ( effect == "no_grave_infamy" ) return Effect::NO_GRAVE_INFAMY;
+  if ( effect == "wide_footprint" ) return Effect::WIDE_FOOTPRINT;
+  if ( effect == "one_shot" ) return Effect::ONE_SHOT;
+  throw std::runtime_error( "unknown weapon_mod.effect '" + effect + "'" );
 }
 
 } // namespace
@@ -83,6 +97,27 @@ void ItemStore::init_store()
     if ( worlditem.requires_activation() and consumable != Cmp::WorldItem::Consumable::NONE )
     {
       throw std::runtime_error( "Item '" + item_key + "' requires_activation and consumable are mutually exclusive in " + m_json_file_path.string() );
+    }
+    // optional, weapon mods only: the ability the mod gives the shovel while installed
+    if ( item_value.contains( "weapon_mod" ) )
+    {
+      if ( not Cmp::Player::WeaponModSlot::part_of( key_type( item_key ) ) )
+      {
+        throw std::runtime_error( "Item '" + item_key + "' weapon_mod is only allowed on item.weapon.mods.<part>.* items in " +
+                                  m_json_file_path.string() );
+      }
+      const auto &mod_json = item_value.at( "weapon_mod" );
+      if ( not mod_json.is_object() or mod_json.size() != 1 or not mod_json.contains( "effect" ) )
+      {
+        throw std::runtime_error( "Item '" + item_key + "' weapon_mod must be an object with only an 'effect' in " + m_json_file_path.string() );
+      }
+      try
+      {
+        worlditem.set_weapon_mod_effect( make_weapon_mod_effect( mod_json.at( "effect" ).get<std::string>() ) );
+      } catch ( const std::exception &e )
+      {
+        throw std::runtime_error( "Item '" + item_key + "' " + e.what() + " in " + m_json_file_path.string() );
+      }
     }
     if ( item_value.contains( "shop" ) )
     {

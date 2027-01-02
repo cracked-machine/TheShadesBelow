@@ -58,6 +58,7 @@
 #include <Components/Player/TookDamage.hpp>
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/Player/Wealth.hpp>
+#include <Components/Player/WeaponModSlot.hpp>
 #include <Components/Position.hpp>
 #include <Components/RectBounds.hpp>
 #include <Components/Ruin/Cobweb.hpp>
@@ -786,8 +787,43 @@ void wear_held_weapon( entt::registry &reg, const Sys::ItemKey &weapon, const Cm
   auto [held_entt, held_type, _] = get_inventory( reg );
   if ( const int wear = damage_to_weapon.get( weapon ); wear > 0 and held_type == weapon )
   {
+    if ( weapon == "item.shovel" )
+    {
+      wear_shovel( reg, static_cast<float>( wear ) );
+      return;
+    }
     Sys::BaseSystem::get_systems_event_queue().trigger( Events::UpdateDmgEvent( held_entt, static_cast<float>( wear ) ) );
   }
+}
+
+bool has_weapon_mod_effect( entt::registry &reg, Cmp::Player::WeaponModEffect effect )
+{
+  // the mods are fitted to the shovel, so they only count while the player carries it
+  bool carrying_shovel = false;
+  for ( auto [slot_entt, slot_cmp] : reg.view<Cmp::PlayerInventorySlot>().each() )
+  {
+    if ( not slot_cmp.empty() and slot_cmp.m_item->item_type == "item.shovel" ) carrying_shovel = true;
+  }
+  if ( not carrying_shovel ) return false;
+
+  for ( auto [slot_entt, slot_cmp] : reg.view<Cmp::Player::WeaponModSlot>().each() )
+  {
+    if ( slot_cmp.m_effect == effect ) return true;
+  }
+  return false;
+}
+
+void wear_shovel( entt::registry &reg, float wear )
+{
+  if ( has_weapon_mod_effect( reg, Cmp::Player::WeaponModEffect::NO_WEAR ) ) return;
+  Sys::BaseSystem::get_systems_event_queue().trigger( Events::UpdateDmgEvent( get_inventory_entt( reg ), wear ) );
+}
+
+float shovel_hit_damage( entt::registry &reg, const Sys::ItemKey &weapon, entt::entity target_entt, float damage )
+{
+  if ( damage <= 0.f or weapon != "item.shovel" or not has_weapon_mod_effect( reg, Cmp::Player::WeaponModEffect::ONE_SHOT ) ) return damage;
+  const auto *health_cmp = reg.try_get<Cmp::Health>( target_entt );
+  return health_cmp ? std::max( damage, health_cmp->m_level ) : damage;
 }
 
 bool apply_damage( entt::registry &reg, entt::entity target_entt, float damage )

@@ -87,6 +87,14 @@ private:
   //! @param event
   void on_plant_killed_event( const Events::PlantKilledEvent &event );
 
+  //! @brief Apply a killed plant's destroy_action to the player, see Utils::Player::apply_action_from_world_item(). Killed
+  //! by the shovel with Cmp::Player::WeaponModEffect::NO_PLANT_PENALTY installed, its stat changes and toxidrome are
+  //! dropped first; its side effects, sfx and rewards are kept.
+  //! @param plant_entt The killed plant.
+  //! @param weapon The key of the weapon that made the killing hit, e.g. "item.shovel".
+  //! @return The action as applied, for its side effects and sfx.
+  Cmp::BaseAction apply_destroy_action( entt::entity plant_entt, const Sys::ItemKey &weapon );
+
   //! @brief Generate the given plant type in the game area.
   //! @param plant_type The plant world item, e.g. "item.plant.nettle"
   //! @param pos_cmp Position to place the plant
@@ -107,6 +115,11 @@ private:
   //! @param plant_mb_cmp The plant's multiblock.
   //! @param wearing_gloves true if the player has gloves in hand.
   void forage_plant( entt::entity plant_entt, const Cmp::PlantMultiBlock &plant_mb_cmp, bool wearing_gloves );
+
+  //! @brief Hit a plant with the shovel: throw off its leaves and twigs (or a cobweb's strands), then apply the hit, see
+  //! on_weapon_hit_event(). Skipped if the plant is gone or on fire.
+  //! @param plant_entt The plant multiblock entity.
+  void shovel_hit_plant( entt::entity plant_entt );
 
   //! @brief Attempt to burn a plant
   void try_burn_plant();

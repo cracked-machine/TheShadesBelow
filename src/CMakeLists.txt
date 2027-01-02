@@ -302,7 +302,8 @@ target_compile_options(${TARGET} PRIVATE
 # The VS Code clangd extension starts a fresh server by itself.
 option(RESTART_CLANGD_AFTER_BUILD "Restart this workspace's clangd after TheShadesBelow is rebuilt" ON)
 if(RESTART_CLANGD_AFTER_BUILD AND CMAKE_HOST_UNIX)
-    add_custom_command( TARGET ${TARGET} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -DSRC_DIR=${CMAKE_SOURCE_DIR} -P ${CMAKE_SOURCE_DIR}/cmake/RestartClangd.cmake
-        VERBATIM )
+    # this doesn't force clangd restart so disabled for now
+    # add_custom_command( TARGET ${TARGET} POST_BUILD
+    #     COMMAND ${CMAKE_COMMAND} -DSRC_DIR=${CMAKE_SOURCE_DIR} -P ${CMAKE_SOURCE_DIR}/cmake/RestartClangd.cmake
+    #     VERBATIM )
 endif()

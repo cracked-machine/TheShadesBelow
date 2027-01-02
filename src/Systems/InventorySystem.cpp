@@ -30,9 +30,10 @@
 #include <Components/Player/Character.hpp>
 #include <Components/Player/ConsumeTimer.hpp>
 #include <Components/Player/ItemActivated.hpp>
+#include <Components/Player/Mortality.hpp>
 #include <Components/Player/NoPath.hpp>
 #include <Components/Player/SelectedInventorySlot.hpp>
-#include <Components/Player/WeaponMods.hpp>
+#include <Components/Player/WeaponModSlot.hpp>
 #include <Components/Position.hpp>
 #include <Components/RectBounds.hpp>
 #include <Components/Stats/ConsumeAction.hpp>
@@ -55,6 +56,7 @@
 #include <Events/DropInventorySlotEvent.hpp>
 #include <Events/DropWeaponModEvent.hpp>
 #include <Events/ExchangeWeaponModEvent.hpp>
+#include <Events/GrimoireItemUpdateEvent.hpp>
 #include <Events/ItemPickedUpEvent.hpp>
 #include <Events/MoveInventorySlotEvent.hpp>
 #include <Events/PickupWorldItemEvent.hpp>
@@ -127,6 +129,7 @@ void InventorySystem::update( sf::Time dt )
 {
   m_swap_item_cooldown_timer += dt;
   Factory::Player::ensure_inventory_slots( reg() );
+  Factory::Player::ensure_weapon_mod_slots( reg() );
   Factory::Particle::delete_expired_particle_sprites( reg(), "player.forage.particle.eating" );
   update_item_activation();
 
@@ -316,18 +319,19 @@ void InventorySystem::on_exchange_weapon_mod_event( const Events::ExchangeWeapon
   if ( ev.m_slot >= Utils::Player::get_inventory_slot_count( reg() ) ) return;
   const auto slot_entt = Utils::Player::get_inventory_slot_entt( reg(), ev.m_slot );
   if ( slot_entt == entt::null ) return;
-  auto *mods_cmp = reg().try_get<Cmp::Player::WeaponMods>( Utils::Player::get_entity( reg() ) );
-  if ( not mods_cmp ) return;
+  const auto socket_entt = find_weapon_mod_slot( ev.m_part );
+  if ( socket_entt == entt::null ) return;
+  auto &socket_cmp = reg().get<Cmp::Player::WeaponModSlot>( socket_entt );
 
   const auto &slot_cmp = reg().get<Cmp::PlayerInventorySlot>( slot_entt );
   const Sys::ItemKey incoming = slot_cmp.empty() ? Sys::ItemKey{} : slot_cmp.m_item->item_type;
   // each socket only takes its own part's mod
-  if ( not incoming.empty() and Cmp::Player::WeaponMods::part_of( incoming ) != ev.m_part )
+  if ( not incoming.empty() and Cmp::Player::WeaponModSlot::part_of( incoming ) != ev.m_part )
   {
-    SPDLOG_DEBUG( "{} doesn't fit the {} socket", incoming.str(), Cmp::Player::WeaponMods::info( ev.m_part ).outline_name );
+    SPDLOG_DEBUG( "{} doesn't fit the {} socket", incoming.str(), Cmp::Player::WeaponModSlot::info( ev.m_part ).outline_name );
     return;
   }
-  const Sys::ItemKey outgoing = mods_cmp->at( ev.m_part );
+  const Sys::ItemKey outgoing = socket_cmp.m_mod;
   if ( incoming.empty() and outgoing.empty() ) return;
   // a swap needs the slot emptied for the outgoing mod: a stack of mods would keep it occupied
   if ( not incoming.empty() and not outgoing.empty() and Utils::Player::get_stack_count( reg(), slot_entt ) > 1 ) return;
@@ -338,10 +342,14 @@ void InventorySystem::on_exchange_weapon_mod_event( const Events::ExchangeWeapon
     get_systems_event_queue().trigger( Events::PlayerActionEvent( Events::PlayerActionEvent::GameActions::CANCEL_BOW ) );
   }
 
-  mods_cmp->at( ev.m_part ) = incoming;
-  if ( not incoming.empty() ) { Factory::Player::take_one_from_slot( reg(), slot_entt ); }
+  if ( incoming.empty() ) { socket_cmp.clear(); }
+  else
+  {
+    socket_cmp.install( Sys::ItemStore::instance().get( incoming ) );
+    Factory::Player::take_one_from_slot( reg(), slot_entt );
+  }
   if ( not outgoing.empty() ) { add_inventory_item( outgoing, ev.m_slot ); }
-  SPDLOG_DEBUG( "Weapon mod socket {}: '{}' -> '{}'", Cmp::Player::WeaponMods::info( ev.m_part ).outline_name, outgoing.str(), incoming.str() );
+  SPDLOG_DEBUG( "Weapon mod socket {}: '{}' -> '{}'", Cmp::Player::WeaponModSlot::info( ev.m_part ).outline_name, outgoing.str(), incoming.str() );
 }
 
 void InventorySystem::on_drop_weapon_mod_event( const Events::DropWeaponModEvent &ev )
@@ -349,18 +357,29 @@ void InventorySystem::on_drop_weapon_mod_event( const Events::DropWeaponModEvent
   // same rules as dropping a slot
   if ( Utils::Player::is_player_eating( reg() ) ) return;
   if ( Utils::Player::is_flying( reg() ) ) return;
-  auto *mods_cmp = reg().try_get<Cmp::Player::WeaponMods>( Utils::Player::get_entity( reg() ) );
-  if ( not mods_cmp or mods_cmp->at( ev.m_part ).empty() ) return;
+  const auto socket_entt = find_weapon_mod_slot( ev.m_part );
+  if ( socket_entt == entt::null ) return;
+  auto &socket_cmp = reg().get<Cmp::Player::WeaponModSlot>( socket_entt );
+  if ( socket_cmp.empty() ) return;
 
-  const Sys::ItemKey mod = mods_cmp->at( ev.m_part );
+  const Sys::ItemKey mod = socket_cmp.m_mod;
   const auto drop_pos = find_world_drop_cell( Sys::ItemStore::instance().get( mod ) );
   if ( not drop_pos )
   {
     SPDLOG_DEBUG( "Nowhere to drop weapon mod {}", mod.str() );
     return;
   }
-  mods_cmp->at( ev.m_part ) = Sys::ItemKey{};
+  socket_cmp.clear();
   get_systems_event_queue().trigger( Events::CreateItemEvent( Cmp::Position( *drop_pos, Constants::kGridSizePxF ), mod, "drop_inventory" ) );
+}
+
+entt::entity InventorySystem::find_weapon_mod_slot( Cmp::Player::WeaponModSlot::Part part )
+{
+  for ( auto [socket_entt, socket_cmp] : reg().view<Cmp::Player::WeaponModSlot>().each() )
+  {
+    if ( socket_cmp.m_part == part ) return socket_entt;
+  }
+  return entt::null;
 }
 
 std::optional<sf::Vector2f> InventorySystem::find_world_drop_cell( entt::entity slot_entt )
@@ -894,7 +913,7 @@ void InventorySystem::pickup_world_item( entt::registry &reg, entt::entity world
 {
 
   // items without a Cmp::Inventory::StingDamage (e.g. foraged with gloves) don't sting when picked up
-  const auto spawn_action = Utils::Player::apply_action_from_world_item<Cmp::SpawnAction>( reg, world_item_entt );
+  const auto spawn_action = apply_pickup_spawn_action( world_item_entt );
 
   //! @todo we dont want to automatically play the spawn sfx every time we pick up an item. Maybe this should be a toggle in the json?
   // play_action_sfx( spawn_action );
@@ -994,6 +1013,25 @@ void InventorySystem::pickup_world_item( entt::registry &reg, entt::entity world
   }
 }
 
+Cmp::BaseAction InventorySystem::apply_pickup_spawn_action( entt::entity world_item_entt )
+{
+  if ( not Utils::Player::has_weapon_mod_effect( reg(), Cmp::Player::WeaponModEffect::NO_GRAVE_INFAMY ) )
+  {
+    return Utils::Player::apply_action_from_world_item<Cmp::SpawnAction>( reg(), world_item_entt );
+  }
+
+  // as apply_action_from_world_item(), less the infamy
+  const auto &world_item_cmp = reg().get<Cmp::WorldItem>( world_item_entt );
+  Cmp::BaseAction action = world_item_cmp.get_action<Cmp::SpawnAction>();
+  // items without a Cmp::Inventory::StingDamage (e.g. foraged with gloves) don't sting when picked up
+  if ( not reg().all_of<Cmp::Inventory::StingDamage>( world_item_entt ) ) action.remove_damage();
+  action.remove_infamy();
+  if ( action.health() < 0 ) { Utils::Player::get_mortality( reg() ).last_damage_cause = Cmp::Player::Mortality::State::SKEWERED; }
+  Utils::Player::get_stats( reg() ).apply( action );
+  get_systems_event_queue().trigger( Events::GrimoireItemUpdateEvent( world_item_cmp.item_type, Cmp::SpawnAction::kKey, action ) );
+  return action;
+}
+
 bool InventorySystem::merge_into_stack( entt::entity slot_entt, entt::entity world_item_entt )
 {
   if ( not Utils::Player::can_stack( reg(), slot_entt, world_item_entt ) ) return false;
@@ -1007,7 +1045,7 @@ bool InventorySystem::merge_into_stack( entt::entity slot_entt, entt::entity wor
   const Sys::ItemKey picked_up_item = reg().get<Cmp::WorldItem>( world_item_entt ).item_type;
 
   // the same effects as any other pickup, see pickup_world_item()
-  const auto spawn_action = Utils::Player::apply_action_from_world_item<Cmp::SpawnAction>( reg(), world_item_entt );
+  const auto spawn_action = apply_pickup_spawn_action( world_item_entt );
   if ( const auto *world_item_pos_cmp = reg().try_get<Cmp::Position>( world_item_entt ) )
   {
     trigger_side_effects( spawn_action, *world_item_pos_cmp, world_item_entt );

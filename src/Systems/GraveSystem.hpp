@@ -90,6 +90,12 @@ private:
   //! @param by what opened the grave
   void spawn_grave_loot( const std::vector<Sys::ItemKey> &loot_pool, entt::entity grave_entity, ExhumedBy exhumedby );
 
+  //! @brief Apply a grave loot item's Cmp::SpawnAction to the player, see Utils::Player::apply_action_from_item_store().
+  //! With Cmp::Player::WeaponModEffect::NO_GRAVE_INFAMY installed, its infamy is dropped first.
+  //! @param item_type The loot item, e.g. "item.talisman0".
+  //! @return The action as applied, for its side effects and sfx.
+  Cmp::BaseAction apply_loot_spawn_action( const Sys::ItemKey &item_type );
+
   //! @brief Drop a blood vial, drunk to restore the player's health. See
   //! spawn_grave_loot(). Any blood item that heals (Cmp::WorldItem::get_blood_heal()) can drop.
   //! @param grave_entity the grave the loot came from

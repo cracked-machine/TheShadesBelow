@@ -53,6 +53,7 @@
 #include <Components/Player/TorchRadius.hpp>
 #include <Components/Player/Wealth.hpp>
 #include <Components/Player/WeaponModDrag.hpp>
+#include <Components/Player/WeaponModSlot.hpp>
 #include <Components/Player/WeaponMods.hpp>
 #include <Components/Position.hpp>
 #include <Components/Ruin/ObjectiveType.hpp>
@@ -311,20 +312,27 @@ void RegistryTransfer::xfer_player_entt( entt::registry &source_registry, entt::
   pretty_print( "No Storage Found", no_storage_cmps );
 }
 
-void RegistryTransfer::xfer_inventory_slots( entt::registry &source_registry, entt::registry &target_registry )
+void RegistryTransfer::xfer_player_slots( entt::registry &source_registry, entt::registry &target_registry )
+{
+  xfer_slot_entities<Cmp::PlayerInventorySlot>( source_registry, target_registry );
+  xfer_slot_entities<Cmp::Player::WeaponModSlot>( source_registry, target_registry );
+}
+
+template <typename SlotCmp>
+void RegistryTransfer::xfer_slot_entities( entt::registry &source_registry, entt::registry &target_registry )
 {
   // the target's slots are replaced wholesale, so a slot emptied in the source scene is empty in the target too
-  auto target_slot_view = target_registry.view<Cmp::PlayerInventorySlot>();
+  auto target_slot_view = target_registry.view<SlotCmp>();
   std::vector<entt::entity> stale_slots( target_slot_view.begin(), target_slot_view.end() );
   target_registry.destroy( stale_slots.begin(), stale_slots.end() );
 
   init_missing_cmp_storages( target_registry );
 
-  // every slot, empty ones included. Cmp::PlayerInventorySlot::m_slot_idx is copied with the slot, so items keep
-  // their positions across scenes.
+  // every slot, empty ones included. A slot's identity (e.g. Cmp::PlayerInventorySlot::m_slot_idx) is copied with it,
+  // so items keep their positions across scenes.
   std::vector<std::string> transferred_cmps;
   std::vector<std::string> no_storage_cmps;
-  for ( auto source_entity : source_registry.view<Cmp::PlayerInventorySlot>() )
+  for ( auto source_entity : source_registry.view<SlotCmp>() )
   {
     const auto target_entity = target_registry.create();
     for ( auto &&curr : source_registry.storage() )
@@ -339,7 +347,7 @@ void RegistryTransfer::xfer_inventory_slots( entt::registry &source_registry, en
       else { no_storage_cmps.emplace_back( source_storage.type().name() ); }
     }
   }
-  pretty_print( "Transferred inventory slot", transferred_cmps );
+  pretty_print( std::string( "Transferred " ) + std::string( entt::type_id<SlotCmp>().name() ), transferred_cmps );
   pretty_print( "No Storage Found", no_storage_cmps );
 }
 
@@ -398,6 +406,7 @@ void RegistryTransfer::init_missing_cmp_storages( entt::registry &registry )
   registry.storage<Cmp::Player::ExtraLife>();
   registry.storage<Cmp::FlashUIExtraLife>();
   registry.storage<Cmp::Player::WeaponMods>();
+  registry.storage<Cmp::Player::WeaponModSlot>();
   // Add other player-related components as needed
 }
 

@@ -1,7 +1,7 @@
 #ifndef SRC_CMPS_PLAYER_WEAPONMODDRAG_HPP_
 #define SRC_CMPS_PLAYER_WEAPONMODDRAG_HPP_
 
-#include <Components/Player/WeaponMods.hpp>
+#include <Components/Player/WeaponModSlot.hpp>
 
 namespace Game::Cmp::Player
 {
@@ -12,7 +12,7 @@ namespace Game::Cmp::Player
 struct WeaponModDrag
 {
   //! @brief The socket whose mod is being dragged.
-  WeaponMods::Part m_from_part;
+  WeaponModSlot::Part m_from_part;
 };
 
 } // namespace Game::Cmp::Player

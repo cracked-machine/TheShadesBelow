@@ -397,7 +397,8 @@ void NpcSystem::on_weapon_hit_event( const Events::WeaponHitEvent &event )
   // copy what's needed afterwards: the hit's event handlers may touch the storage
   const auto &npc_cmp = reg().get<Cmp::Npc::NPC>( npc_entt );
   const auto destroy_sfx = npc_cmp.at<Cmp::DestroyAction>().action.sfx();
-  const auto damage = static_cast<float>( npc_cmp.damage_from_weapon.get( event.m_weapon ) );
+  const auto damage =
+      Utils::Player::shovel_hit_damage( reg(), event.m_weapon, npc_entt, static_cast<float>( npc_cmp.damage_from_weapon.get( event.m_weapon ) ) );
   Utils::Player::wear_held_weapon( reg(), event.m_weapon, npc_cmp.damage_to_weapon );
   if ( damage <= 0.f ) return;
 

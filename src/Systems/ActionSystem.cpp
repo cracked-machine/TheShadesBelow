@@ -45,6 +45,7 @@
 #include <Utils/Collision.hpp>
 #include <Utils/Constants.hpp>
 #include <Utils/Fractal.hpp>
+#include <Utils/Grid.hpp>
 #include <Utils/Maths.hpp>
 #include <Utils/Optimizations.hpp>
 #include <Utils/Player.hpp>
@@ -108,7 +109,7 @@ void ActionSystem::apply_tool_wear()
   auto [_, inventory_type, _] = Utils::Player::get_inventory( reg() );
   if ( inventory_type != "item.shovel" ) { return; }
   const float dmg = Sys::PersistSystem::get<ShovelWear>( reg() ).get_value();
-  get_systems_event_queue().trigger( Events::UpdateDmgEvent( Utils::Player::get_inventory_entt( reg() ), dmg ) );
+  Utils::Player::wear_shovel( reg(), dmg );
 }
 
 void ActionSystem::check_player_dig_obstacle_collision()
@@ -128,7 +129,9 @@ void ActionSystem::check_player_dig_obstacle_collision()
 
   auto mouse_position_bounds = Utils::get_mouse_bounds_in_gameview( m_window, RenderSystem::get_world_view() );
 
-  // Iterate through all entities with Position and Obstacle components
+  // find the mouse-selected obstacle the player is next to and facing. Hit it after the view loop: a hit can remove
+  // obstacles
+  entt::entity target_entt = entt::null;
   auto position_view = reg().view<Cmp::Position, Cmp::Obstacle, Cmp::AbsoluteAlpha, Cmp::AnimData, Cmp::UUID>( entt::exclude<Cmp::SelectedPosition> );
   for ( auto [obstacle_entt, obstacle_pos_cmp, obstacle_cmp, obstacle_alpha_cmp, obstacle_anim_cmp, obstacle_uuid_cmp] : position_view.each() )
   {
@@ -139,65 +142,105 @@ void ActionSystem::check_player_dig_obstacle_collision()
     // comes from this obstacle's own Position, so the cap of a different obstacle stacked above can never pick it.
     const bool mouse_over_obstacle_or_cap = mouse_position_bounds.findIntersection( obstacle_pos_cmp ) or
                                             mouse_position_bounds.findIntersection( Utils::Obstacle::cap_drawn_rect( obstacle_pos_cmp ) );
+    if ( not mouse_over_obstacle_or_cap ) continue;
 
-    if ( mouse_over_obstacle_or_cap )
+    // check player is near obstacle that was mouse-selected
+    if ( not Utils::Player::is_player_near( reg(), obstacle_pos_cmp ) ) continue;
+
+    // check player is facing the obstacle
+    if ( not Utils::Player::get_projected_position( reg() ).findIntersection( obstacle_pos_cmp ) ) continue;
+
+    target_entt = obstacle_entt;
+    break;
+  }
+
+  if ( target_entt != entt::null )
+  {
+    auto reserved_sm = m_reserved_sm.lock();
+    if ( not reserved_sm ) return;
+
+    // We are in proximity to an entity that is a candidate for a new SelectedPosition component.
+    // Add a new SelectedPosition component to the entity
+    const Cmp::Position target_pos_cmp = reg().get<Cmp::Position>( target_entt );
+    reg().emplace_or_replace<Cmp::SelectedPosition>( target_entt, target_pos_cmp.position );
+    reg().emplace_or_replace<Cmp::Player::DiggingTimer>( Utils::Player::get_entity( reg() ) );
+
+    // one swing wears the shovel once, however many obstacles it hits
+    apply_tool_wear<Cmp::Persist::ShovelObstacleDigWear>();
+
+    for ( const entt::entity obstacle_entt : dig_footprint( target_entt, target_pos_cmp ) )
     {
-      auto reserved_sm = m_reserved_sm.lock();
-      if ( not reserved_sm ) return;
-
-      // check player is near obstacle that was mouse-selected
-      if ( not Utils::Player::is_player_near( reg(), obstacle_pos_cmp ) ) continue;
-
-      // check player is facing the obstacle
-      if ( not Utils::Player::get_projected_position( reg() ).findIntersection( obstacle_pos_cmp ) ) continue;
-
-      // We are in proximity to an entity that is a candidate for a new SelectedPosition component.
-      // Add a new SelectedPosition component to the entity
-      reg().emplace_or_replace<Cmp::SelectedPosition>( obstacle_entt, obstacle_pos_cmp.position );
-      reg().emplace_or_replace<Cmp::Player::DiggingTimer>( Utils::Player::get_entity( reg() ) );
-
-      // calculate new alpha value and apply to the current obstacle and any obstacle with matching UUID (cap sprite obstacles)
-      const auto damage_per_hit = Sys::PersistSystem::get<Cmp::Persist::DiggingDamagePerHit>( reg() ).get_value();
-      obstacle_cmp.damage += damage_per_hit;
-
-      apply_tool_wear<Cmp::Persist::ShovelObstacleDigWear>();
-
-      // Destroy the obstacle?
-      if ( obstacle_cmp.damage >= 100 )
-      {
-        // select the final smash sound
-        m_sound_bank.get_effect( "pickaxe_final" ).play();
-
-        // replace the obstacle with a detonated component
-        Factory::Obstacle::remove_obstacle( reg(), obstacle_entt, Factory::Obstacle::DeleteExtras::Yes, reserved_sm );
-        Factory::Obstacle::remove_dig_cracks( reg(), obstacle_uuid_cmp );
-        // skip if a detonated entity already occupies this position (e.g. overlapping blast patterns)
-        bool already_detonated = false;
-        Utils::Collision::for_each_intersect<Cmp::DestroyedObstacle>(
-            reg(), obstacle_pos_cmp, [&]( entt::entity, Cmp::DestroyedObstacle &, Cmp::Position & ) { already_detonated = true; } );
-        if ( not already_detonated ) { Factory::Bomb::add_detonated( reg(), obstacle_entt, obstacle_pos_cmp ); }
-
-        // add the position to the spatial grid so it can be used in pathfinding
-        if ( PathFinding::SpatialHashGridSharedPtr pathfinding_navmesh = m_npc_navmesh.lock() )
-          pathfinding_navmesh->insert( obstacle_entt, obstacle_pos_cmp );
-        if ( PathFinding::SpatialHashGridSharedPtr ghost_navmesh = m_ghost_navmesh.lock() ) ghost_navmesh->insert( obstacle_entt, obstacle_pos_cmp );
-        if ( PathFinding::SpatialHashGridSharedPtr player_navmesh = m_player_navmesh.lock() )
-          player_navmesh->insert( obstacle_entt, obstacle_pos_cmp );
-
-        Factory::Obstacle::add_dig_break_effects( reg(), obstacle_pos_cmp );
-      }
-      else
-      {
-        // select all pickaxe sounds except the final smash sound
-        Cmp::RandomInt random_picker( 1, 6 );
-        m_sound_bank.get_effect( "pickaxe" + std::to_string( random_picker.gen() ) ).play();
-
-        Factory::Obstacle::add_dig_hit_effects( reg(), obstacle_pos_cmp, obstacle_uuid_cmp );
-      }
+      dig_obstacle_hit( obstacle_entt, reserved_sm );
     }
   }
 
   play_melee_sound();
+}
+
+std::vector<entt::entity> ActionSystem::dig_footprint( entt::entity target_entt, const Cmp::Position &target_pos_cmp )
+{
+  std::vector<entt::entity> struck{ target_entt };
+  if ( not Utils::Player::has_weapon_mod_effect( reg(), Cmp::Player::WeaponModEffect::WIDE_FOOTPRINT ) ) return struck;
+
+  const sf::FloatRect footprint = Utils::Grid::expanded_px( target_pos_cmp, 1 );
+  for ( auto [obstacle_entt, obstacle_pos_cmp, obstacle_cmp, obstacle_alpha_cmp, obstacle_anim_cmp, obstacle_uuid_cmp] :
+        reg().view<Cmp::Position, Cmp::Obstacle, Cmp::AbsoluteAlpha, Cmp::AnimData, Cmp::UUID>().each() )
+  {
+    if ( obstacle_entt == target_entt or not obstacle_anim_cmp.m_sprite_type.contains( ".main" ) ) continue;
+    if ( footprint.findIntersection( obstacle_pos_cmp ) ) struck.push_back( obstacle_entt );
+  }
+  return struck;
+}
+
+void ActionSystem::dig_obstacle_hit( entt::entity obstacle_entt, const PathFinding::SpatialHashGridSharedPtr &reserved_sm )
+{
+  // a hit on an earlier obstacle of the same swing may have removed this one
+  if ( not reg().valid( obstacle_entt ) or not reg().all_of<Cmp::Obstacle, Cmp::Position, Cmp::UUID>( obstacle_entt ) ) return;
+  auto &obstacle_cmp = reg().get<Cmp::Obstacle>( obstacle_entt );
+  // copied: removing the obstacle below invalidates the references
+  Cmp::Position obstacle_pos_cmp = reg().get<Cmp::Position>( obstacle_entt );
+  const Cmp::UUID obstacle_uuid_cmp = reg().get<Cmp::UUID>( obstacle_entt );
+
+  // a one shot weapon mod breaks the obstacle outright
+  constexpr int kObstacleBreakDamage = 100;
+  if ( Utils::Player::has_weapon_mod_effect( reg(), Cmp::Player::WeaponModEffect::ONE_SHOT ) ) { obstacle_cmp.damage = kObstacleBreakDamage; }
+  else
+  {
+    // calculate new alpha value and apply to the current obstacle and any obstacle with matching UUID (cap sprite obstacles)
+    const auto damage_per_hit = Sys::PersistSystem::get<Cmp::Persist::DiggingDamagePerHit>( reg() ).get_value();
+    obstacle_cmp.damage += damage_per_hit;
+  }
+
+  // Destroy the obstacle?
+  if ( obstacle_cmp.damage >= kObstacleBreakDamage )
+  {
+    // select the final smash sound
+    m_sound_bank.get_effect( "pickaxe_final" ).play();
+
+    // replace the obstacle with a detonated component
+    Factory::Obstacle::remove_obstacle( reg(), obstacle_entt, Factory::Obstacle::DeleteExtras::Yes, reserved_sm );
+    Factory::Obstacle::remove_dig_cracks( reg(), obstacle_uuid_cmp );
+    // skip if a detonated entity already occupies this position (e.g. overlapping blast patterns)
+    bool already_detonated = false;
+    Utils::Collision::for_each_intersect<Cmp::DestroyedObstacle>(
+        reg(), obstacle_pos_cmp, [&]( entt::entity, Cmp::DestroyedObstacle &, Cmp::Position & ) { already_detonated = true; } );
+    if ( not already_detonated ) { Factory::Bomb::add_detonated( reg(), obstacle_entt, obstacle_pos_cmp ); }
+
+    // add the position to the spatial grid so it can be used in pathfinding
+    if ( PathFinding::SpatialHashGridSharedPtr pathfinding_navmesh = m_npc_navmesh.lock() ) pathfinding_navmesh->insert( obstacle_entt, obstacle_pos_cmp );
+    if ( PathFinding::SpatialHashGridSharedPtr ghost_navmesh = m_ghost_navmesh.lock() ) ghost_navmesh->insert( obstacle_entt, obstacle_pos_cmp );
+    if ( PathFinding::SpatialHashGridSharedPtr player_navmesh = m_player_navmesh.lock() ) player_navmesh->insert( obstacle_entt, obstacle_pos_cmp );
+
+    Factory::Obstacle::add_dig_break_effects( reg(), obstacle_pos_cmp );
+  }
+  else
+  {
+    // select all pickaxe sounds except the final smash sound
+    Cmp::RandomInt random_picker( 1, 6 );
+    m_sound_bank.get_effect( "pickaxe" + std::to_string( random_picker.gen() ) ).play();
+
+    Factory::Obstacle::add_dig_hit_effects( reg(), obstacle_pos_cmp, obstacle_uuid_cmp );
+  }
 }
 
 void ActionSystem::check_player_smash_pot()
@@ -399,12 +442,36 @@ void ActionSystem::check_player_melee_npc_kill()
       // Add a new SelectedPosition component to the entity
       reg().emplace_or_replace<Cmp::SelectedPosition>( npc_entity, npc_pos_cmp.position );
 
-      // NpcSystem applies the hit: damage, shovel wear, knockback or death
+      // NpcSystem applies the hit: damage, shovel wear, knockback or death. Hit after the view loop: a hit can kill
       m_melee_hit_clock.restart();
-      get_systems_event_queue().trigger(
-          Events::WeaponHitEvent( npc_entity, "item.shovel", npc_pos_cmp.getCenter() - Utils::Player::get_position( reg() ).getCenter() ) );
+      hit_npcs_in_footprint( npc_entity, npc_pos_cmp );
       return;
     }
+  }
+}
+
+void ActionSystem::hit_npcs_in_footprint( entt::entity target_entt, const Cmp::Position &target_pos_cmp )
+{
+  // the target, and with a wide footprint weapon mod every other NPC the shovel can hurt in the cells around it
+  std::vector<entt::entity> struck{ target_entt };
+  if ( Utils::Player::has_weapon_mod_effect( reg(), Cmp::Player::WeaponModEffect::WIDE_FOOTPRINT ) )
+  {
+    const sf::FloatRect footprint = Utils::Grid::expanded_px( target_pos_cmp, 1 );
+    for ( auto [npc_entt, npc_pos_cmp, npc_cmp] : reg().view<Cmp::Position, Cmp::Npc::NPC>( entt::exclude<Cmp::Npc::SpawnMeleeGrace> ).each() )
+    {
+      if ( npc_entt == target_entt or npc_cmp.damage_from_weapon.shovel <= 0 ) continue;
+      if ( footprint.findIntersection( npc_pos_cmp ) ) struck.push_back( npc_entt );
+    }
+  }
+
+  const sf::Vector2f player_centre = Utils::Player::get_position( reg() ).getCenter();
+  for ( const entt::entity npc_entt : struck )
+  {
+    // an earlier hit may have killed it (e.g. a death side effect)
+    if ( not reg().valid( npc_entt ) ) continue;
+    const auto *npc_pos_cmp = reg().try_get<Cmp::Position>( npc_entt );
+    if ( not npc_pos_cmp ) continue;
+    get_systems_event_queue().trigger( Events::WeaponHitEvent( npc_entt, "item.shovel", npc_pos_cmp->getCenter() - player_centre ) );
   }
 }
 

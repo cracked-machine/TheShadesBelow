@@ -6,6 +6,8 @@
 
 #include <SFML/System/Clock.hpp>
 
+#include <vector>
+
 // clang-format off
 namespace Game::Events { struct PlayerActionEvent; }
 // clang-format on
@@ -56,6 +58,18 @@ private:
   //! @brief Uses Cmp::SelectedPosition to mark the targetted Cmp::Obstacle then applies digging damage until the obstacle is destroyed.
   void check_player_dig_obstacle_collision();
 
+  //! @brief The obstacles a dig at `target_entt` hits: the target, and with Cmp::Player::WeaponModEffect::WIDE_FOOTPRINT
+  //! installed every other ".main" obstacle in the cells around it.
+  //! @param target_entt The obstacle the player dug at.
+  //! @param target_pos_cmp The target's position.
+  std::vector<entt::entity> dig_footprint( entt::entity target_entt, const Cmp::Position &target_pos_cmp );
+
+  //! @brief Apply one dig hit to an obstacle: add Cmp::Persist::DiggingDamagePerHit (or break it outright with
+  //! Cmp::Player::WeaponModEffect::ONE_SHOT installed), then break it at 100 damage or show the hit's cracks.
+  //! @param obstacle_entt The obstacle hit. Skipped if it is no longer an obstacle.
+  //! @param reserved_sm Un-reserves the obstacle's cells when it breaks.
+  void dig_obstacle_hit( entt::entity obstacle_entt, const PathFinding::SpatialHashGridSharedPtr &reserved_sm );
+
   //! @brief Break the targetted Cmp::LootContainer with a tool via Events::UpdateDmgEvent and DestroyLootContainerEvent
   void check_player_smash_pot();
 
@@ -78,6 +92,12 @@ private:
   //! (npc.json) and dies at zero health. NPCs with a shovel damage of 0 can't be hit. At most one hit per
   //! Cmp::Persist::MeleeHitCooldown.
   void check_player_melee_npc_kill();
+
+  //! @brief Send an Events::WeaponHitEvent from the shovel to the target NPC and, with
+  //! Cmp::Player::WeaponModEffect::WIDE_FOOTPRINT installed, to every other NPC the shovel can hurt in the cells around it.
+  //! @param target_entt The NPC the player hit.
+  //! @param target_pos_cmp The target's position.
+  void hit_npcs_in_footprint( entt::entity target_entt, const Cmp::Position &target_pos_cmp );
 
   //! @brief Time since the last shovel melee hit, see check_player_melee_npc_kill().
   sf::Clock m_melee_hit_clock;
