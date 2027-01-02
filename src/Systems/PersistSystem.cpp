@@ -72,6 +72,7 @@
 #include <Components/Persistent/GraveTripWireChance.hpp>
 #include <Components/Persistent/GraveTripWireColour.hpp>
 #include <Components/Persistent/GraveTripWireMaxGap.hpp>
+#include <Components/Persistent/GraveTripWireThickness.hpp>
 #include <Components/Persistent/GraveyardProcGenBirthThreshold.hpp>
 #include <Components/Persistent/GraveyardProcGenInitChance.hpp>
 #include <Components/Persistent/GraveyardProcGenMaxIterations.hpp>
@@ -325,6 +326,7 @@ void PersistSystem::initialize_component_registry()
   add_component<Cmp::Persist::GraveTripWireMaxGap>();
   add_component<Cmp::Persist::GraveTripWireChance>();
   add_component<Cmp::Persist::GraveTripWireColour>();
+  add_component<Cmp::Persist::GraveTripWireThickness>();
   add_component<Cmp::Persist::GraveClusterExternalPadding>();
   add_component<Cmp::Persist::VillageBuildingMaxCount>();
   add_component<Cmp::Persist::VillageBuildingMinArea>();

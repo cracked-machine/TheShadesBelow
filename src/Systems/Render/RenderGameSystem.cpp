@@ -28,6 +28,7 @@
 #include <Components/Persistent/CameraSmoothSpeed.hpp>
 #include <Components/Persistent/DisplayResolution.hpp>
 #include <Components/Persistent/GraveTripWireColour.hpp>
+#include <Components/Persistent/GraveTripWireThickness.hpp>
 #include <Components/Persistent/HeldItemOffset.hpp>
 #include <Components/Persistent/HeldItemRotation.hpp>
 #include <Components/Persistent/HeldItemRotationSouth.hpp>
@@ -827,13 +828,10 @@ void RenderGameSystem::render_fractal_curve( const Cmp::FractalCurve &curve )
 
 void RenderGameSystem::render_trip_wire( const Cmp::Grave::TripWire &wire )
 {
-  // read every frame, so a colour change in the settings menu shows at once
+  // read every frame, so a colour or thickness change in the settings menu shows at once
   const sf::Color colour = Sys::PersistSystem::get<Cmp::Persist::GraveTripWireColour>( reg() );
-  // SFML draws sf::PrimitiveType::Lines as 1 pixel hairlines
-  sf::VertexArray line( sf::PrimitiveType::Lines, 2 );
-  line[0] = sf::Vertex{ wire.start, colour };
-  line[1] = sf::Vertex{ wire.end, colour };
-  draw_world( line );
+  const float thickness = Sys::PersistSystem::get<Cmp::Persist::GraveTripWireThickness>( reg() ).get_value();
+  draw_world( Utils::Maths::thick_line_rect( wire.start, wire.end, colour, thickness ) );
 }
 
 void RenderGameSystem::render_lightning_strike( sf::Time dt )

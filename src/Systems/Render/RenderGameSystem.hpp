@@ -227,7 +227,7 @@ private:
   //! @param curve The vertex sequence to draw
   void render_fractal_curve( const Cmp::FractalCurve &curve );
 
-  //! @brief Draw a grave trip wire as a single pixel line (Cmp::Persist::GraveTripWireColour) between its two graves. Drawn from render_zorder_queue().
+  //! @brief Draw a grave trip wire as a line (Cmp::Persist::GraveTripWireColour, Cmp::Persist::GraveTripWireThickness) between its two graves. Drawn from render_zorder_queue().
   //! @param wire
   void render_trip_wire( const Cmp::Grave::TripWire &wire );
 
